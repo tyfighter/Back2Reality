@@ -1,0 +1,61 @@
+# ERL makes kuseg unmapped and uncached, pa = va (r4k.inc 4).  The data translation cache must not
+# answer for it: with ERL set (and in cache mode) the core probes with R4K_DTLB_NOPROBE.  Before
+# 2026-11-14 it probed with the key a flushed slot had then, and va page 0's key
+# ((va & ~0xfff) | probe) was that key itself: a flushed slot "hit", and the access went to va ^ the
+# slot's stale value with no TLB check (the IP17 ide's TLB tests found it in cache mode).
+# Here slot 0 is filled by a mapped load of va 0x400 (va ^ pa = 0x40000) and emptied by a TLBWI;
+# then va 0x400 and 0x420 are used with ERL set: they must reach pa 0x400 / 0x420, not 0x40400 /
+# 0x40420.  With ERL clear again, va 0x420 is mapped to pa 0x40420, which the ERL store left alone.
+.name erl_page0
+.status 0
+.pc 0x80001000
+.org 0x80000000
+    lui     $k1, 0xbf00             # no exception is expected: halt 0xbad
+    li      $k0, 0xbad
+    sw      $k0, 0($k1)
+.org 0x80000180
+    lui     $k1, 0xbf00
+    li      $k0, 0xbad
+    sw      $k0, 0($k1)
+.org 0x80001000
+    li      $t0, 0x80000000         # every entry out of kuseg's way: the reset TLB is all zero, and
+    mtc0    $t0, $10                # those entries all match va 0 (the cache fills only on a single
+    mtc0    $zero, $2               # match)
+    mtc0    $zero, $3
+    mtc0    $zero, $5               # 4 KiB pages
+    li      $t1, 47
+1:  mtc0    $t1, $0
+    tlbwi
+    bnez    $t1, 1b
+    addiu   $t1, $t1, -1
+    mtc0    $zero, $0               # Index 0
+    mtc0    $zero, $10              # EntryHi: VPN2 0, ASID 0
+    li      $t0, 0x101e             # PFN 0x40, C 3, D, V
+    mtc0    $t0, $2
+    li      $t0, 0x105e             # PFN 0x41
+    mtc0    $t0, $3
+    tlbwi
+    lw      $s0, 0x400($zero)       # mapped: pa 0x40400; fills slot 0 (va ^ pa = 0x40000)
+    tlbwi                           # (entry 0 again) the translation cache emptied: slot 0's key
+                                    # EMPTY, its value kept
+    li      $t0, 4
+    mtc0    $t0, $12                # Status.ERL
+    lw      $s1, 0x400($zero)       # ERL: pa 0x400
+    li      $t1, 0x5a5a
+    sw      $t1, 0x420($zero)       # ERL: pa 0x420
+    mtc0    $zero, $12              # ERL off
+    lw      $s2, 0x420($zero)       # mapped again: pa 0x40420, untouched
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.org 0x80000400
+    .word 0x00000400
+.org 0x80000420
+    .word 0x00000420
+.org 0x80040400
+    .word 0x00040400
+.org 0x80040420
+    .word 0x00040420
+.expect s0=0x00040400, s1=0x00000400, s2=0x00040420
+.expect mem 0x80000420 = 0x5a5a
+.expect mem 0x80040420 = 0x00040420
+.expect halt=0

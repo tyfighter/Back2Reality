@@ -1,0 +1,64 @@
+# User mode (KSU = 2, r4k.inc 4, 5, 7): ERET from EXL into user code mapped through a global TLB
+# entry; CP0 instructions (CACHE, MFC0) without CU0 take CpU (CE = 0); kseg0 is an address error
+# (AdEL, AdES); a page of the empty TLB entries (VPN2 0, ASID 0, V = 0) is TLBL invalid.  The
+# handler logs Cause, Status, EPC, BadVAddr, resumes at EPC + 4, and halts on the last syscall.
+.name user_mode
+.status 0
+.pc 0x80001000
+.init gp=0xffffffff80010000
+.org 0x80000180
+    mfc0    $k0, $13
+    sw      $k0, 0($gp)
+    mfc0    $k0, $12
+    sw      $k0, 4($gp)
+    dmfc0   $k0, $14
+    sd      $k0, 8($gp)
+    dmfc0   $k0, $8
+    sd      $k0, 16($gp)
+    daddiu  $gp, $gp, 24
+    dmfc0   $k0, $14
+    li      $k1, u7
+    beq     $k0, $k1, done
+    daddiu  $k0, $k0, 4
+    dmtc0   $k0, $14
+    eret
+done:
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.org 0x80001000
+    mtc0    $zero, $5
+    mtc0    $zero, $0               # entry 0
+    li      $t0, 0x00400000
+    mtc0    $t0, $10
+    li      $t0, 0x81f              # PFN 0x20, C 3, D, V, G
+    mtc0    $t0, $2
+    li      $t0, 0x85f              # PFN 0x21, C 3, D, V, G
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 0x00400000
+    mtc0    $t0, $14                # EPC
+    li      $t0, 0x12               # KSU = user, EXL
+    mtc0    $t0, $12
+    eret
+.org 0x00400000, 0x20000
+u1: cache   INDEX_LOAD_TAG_D, 0($zero)  # CpU
+u2: mfc0    $t1, $12                # CpU
+    lui     $t2, 0x8000
+u3: lw      $t3, 0($t2)             # AdEL
+u4: sw      $t3, 0($t2)             # AdES
+u5: lw      $t4, 0x1000($zero)      # the empty entries match, V = 0: TLBL
+    lui     $t6, 0x0040
+    lw      $t5, 0x1000($t6)        # the odd page: pa 0x21000
+u7: syscall
+.org 0x80021000
+    .word 0x11000011
+.org 0x80010000
+    .space 144
+.expect mem 0x80010000 = 0x2c 0x12 0 u1 0 0
+.expect mem 0x80010018 = 0x2c 0x12 0 u2 0 0
+.expect mem 0x80010030 = 0x10 0x12 0 u3 0xffffffff 0x80000000
+.expect mem 0x80010048 = 0x14 0x12 0 u4 0xffffffff 0x80000000
+.expect mem 0x80010060 = 0x08 0x12 0 u5 0 0x1000
+.expect mem 0x80010078 = 0x20 0x12 0 u7 0 0x1000
+.expect t1=0, t3=0, t4=0, t5=0x11000011, cp0.12=0x12
+.expect halt=0

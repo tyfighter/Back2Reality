@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 150" width="499.5" height="225">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="0" y="9" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Complete fragment</text>
+<path d="M0 24L13 24L13 37L0 37Z" fill="#bfbfbf" stroke="#000000" stroke-width="0.5"/>
+<text x="6.5" y="33.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">1</text>
+<path d="M13 24L26 24L26 37L13 37Z" fill="#bfbfbf" stroke="#000000" stroke-width="0.5"/>
+<text x="19.5" y="33.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">1</text>
+<path d="M26 24L39 24L39 37L26 37Z" fill="#bfbfbf" stroke="#000000" stroke-width="0.5"/>
+<text x="32.5" y="33.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">1</text>
+<path d="M39 24L52 24L52 37L39 37Z" fill="#bfbfbf" stroke="#000000" stroke-width="0.5"/>
+<text x="45.5" y="33.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">1</text>
+<text x="0" y="47" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >Mask</text>
+<path d="M100 14L192 14L192 48L100 48Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="146" y="33.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle"></text>
+<path d="M106 20L124 20L124 32L106 32Z" fill="#ffffff" stroke="#000000" stroke-width="0.5"/>
+<path d="M126.5 20L144.5 20L144.5 32L126.5 32Z" fill="#ffffff" stroke="#000000" stroke-width="0.5"/>
+<path d="M147 20L165 20L165 32L147 32Z" fill="#ffffff" stroke="#000000" stroke-width="0.5"/>
+<path d="M167.5 20L185.5 20L185.5 32L167.5 32Z" fill="#ffffff" stroke="#000000" stroke-width="0.5"/>
+<text x="146" y="43" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Sample colors</text>
+<path d="M246 14L333 14L333 48L246 48Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="289.5" y="33.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Color buffer</text>
+<path d="M289 48L290.71 52.5L287.29 52.5Z" fill="#000000"/>
+<path d="M52 30.5L76 30.5L76 59L289 59L289 52.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="146" y="56.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">Color</text>
+<text x="0" y="85" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Partial fragment</text>
+<path d="M0 100L13 100L13 113L0 113Z" fill="#ffffff" stroke="#000000" stroke-width="0.5"/>
+<text x="6.5" y="109.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">0</text>
+<path d="M13 100L26 100L26 113L13 113Z" fill="#bfbfbf" stroke="#000000" stroke-width="0.5"/>
+<text x="19.5" y="109.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">1</text>
+<path d="M26 100L39 100L39 113L26 113Z" fill="#bfbfbf" stroke="#000000" stroke-width="0.5"/>
+<text x="32.5" y="109.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">1</text>
+<path d="M39 100L52 100L52 113L39 113Z" fill="#ffffff" stroke="#000000" stroke-width="0.5"/>
+<text x="45.5" y="109.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">0</text>
+<text x="0" y="123" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >Mask</text>
+<path d="M100 90L192 90L192 124L100 124Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="146" y="109.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle"></text>
+<path d="M106 96L124 96L124 108L106 108Z" fill="#ffffff" stroke="#000000" stroke-width="0.5"/>
+<path d="M126.5 96L144.5 96L144.5 108L126.5 108Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.5"/>
+<path d="M147 96L165 96L165 108L147 108Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.5"/>
+<path d="M167.5 96L185.5 96L185.5 108L167.5 108Z" fill="#ffffff" stroke="#000000" stroke-width="0.5"/>
+<text x="146" y="119" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Sample colors</text>
+<path d="M246 90L333 90L333 124L246 124Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="289.5" y="109.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Color buffer</text>
+<path d="M100 106.5L95.5 108.21L95.5 104.79Z" fill="#000000"/>
+<path d="M52 106.5L95.5 106.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M246 106.5L241.5 108.21L241.5 104.79Z" fill="#000000"/>
+<path d="M192 106.5L241.5 106.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="219" y="102.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">Average</text>
+<text x="333" y="73" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" font-style="italic" text-anchor="end">The pixel is tagged.</text>
+<text x="333" y="137" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" font-style="italic" text-anchor="end">The tag is cleared.</text>
+</svg>

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 168" width="756" height="252">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M0 4L92 4L92 32L0 32Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="46" y="16.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Request with a GC</text>
+<text x="46" y="25.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">and a window</text>
+<path d="M128 4L212 4C216.42 4 220 7.58 220 12L220 24C220 28.42 216.42 32 212 32L128 32C123.58 32 120 28.42 120 24L120 12C120 7.58 123.58 4 128 4Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="170" y="16.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">GC or window</text>
+<text x="170" y="25.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">changed?</text>
+<path d="M258 4L386 4L386 32L258 32Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="322" y="16.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Validate: compute</text>
+<text x="322" y="25.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">the 26 words of the slot</text>
+<path d="M258 46L386 46L386 74L258 74Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="322" y="58.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Take a slot if there is none</text>
+<text x="322" y="67.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">x_load_gc</text>
+<path d="M128 74L212 74C216.42 74 220 77.58 220 82L220 94C220 98.42 216.42 102 212 102L128 102C123.58 102 120 98.42 120 94L120 82C120 77.58 123.58 74 128 74Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="170" y="90.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Slot selected?</text>
+<path d="M258 88L386 88L386 116L258 116Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="322" y="104.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">x_select_gc</text>
+<path d="M120 130L220 130L220 158L120 158Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="170" y="146.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Drawing commands</text>
+<path d="M120 18L115.5 19.71L115.5 16.29Z" fill="#000000"/>
+<path d="M92 18L115.5 18" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M258 18L253.5 19.71L253.5 16.29Z" fill="#000000"/>
+<path d="M220 18L253.5 18" fill="none" stroke="#000000" stroke-width="0.7"/>
+<text x="239" y="14" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" font-style="italic" text-anchor="middle">yes</text>
+<path d="M322 46L320.29 41.5L323.71 41.5Z" fill="#000000"/>
+<path d="M322 32L322 41.5" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M170 74L168.29 69.5L171.71 69.5Z" fill="#000000"/>
+<path d="M170 32L170 69.5" fill="none" stroke="#000000" stroke-width="0.7"/>
+<text x="166" y="46" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" font-style="italic" text-anchor="end">no</text>
+<path d="M170 60L174.5 58.29L174.5 61.71Z" fill="#000000"/>
+<path d="M258 60L174.5 60" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M258 95L253.5 96.71L253.5 93.29Z" fill="#000000"/>
+<path d="M220 95L253.5 95" fill="none" stroke="#000000" stroke-width="0.7"/>
+<text x="239" y="91" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" font-style="italic" text-anchor="middle">no</text>
+<path d="M170 130L168.29 125.5L171.71 125.5Z" fill="#000000"/>
+<path d="M170 102L170 125.5" fill="none" stroke="#000000" stroke-width="0.7"/>
+<text x="166" y="118" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" font-style="italic" text-anchor="end">yes</text>
+<path d="M220 144L224.5 142.29L224.5 145.71Z" fill="#000000"/>
+<path d="M322 116L322 144L224.5 144" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M414 4L504 4L504 158L414 158Z" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="459" y="15" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Geometry Engines</text>
+<path d="M424 22L494 22L494 36L424 36Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="459" y="31.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">0</text>
+<path d="M424 36L494 36L494 50L424 50Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="459" y="45.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">1</text>
+<path d="M424 50L494 50L494 64L424 64Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="459" y="59.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">2</text>
+<path d="M424 64L494 64L494 82L424 82Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="459" y="75.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">. . .</text>
+<path d="M424 82L494 82L494 96L424 96Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="459" y="91.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">256</text>
+<text x="459" y="105" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7"  text-anchor="middle">GC slots</text>
+<path d="M424 116L494 116L494 136L424 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="459" y="128.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">selected GC</text>
+<text x="459" y="147" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">used by all commands</text>
+<path d="M424 60L419.5 61.71L419.5 58.29Z" fill="#000000"/>
+<path d="M386 60L419.5 60" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M424 126L419.5 127.71L419.5 124.29Z" fill="#000000"/>
+<path d="M386 102L404 102L404 126L419.5 126" fill="none" stroke="#000000" stroke-width="0.7"/>
+</svg>

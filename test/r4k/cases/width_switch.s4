@@ -1,0 +1,112 @@
+# From 64-bit to 32-bit addresses (r4k_t.dtlb_wide, 2026-12-19): the width isn't in the data translation
+# cache's key, so what a wide address has filled must not answer when the mode's addresses are 32 bits
+# wide again: 0x100400000 is 0x00400000 then.  Loops of loads and stores through both (one slot), with KX
+# set, clear, and set again; xkphys's 0x9800000000021000, which is 0x00021000 in 32-bit mode; and the
+# same in user mode with UX.
+.name width_switch
+.status 0x00000080                  # KX
+.pc 0x80001000
+.org 0x80000180
+    mfc0    $k0, $13
+    andi    $k1, $k0, 0x7c
+    daddiu  $k1, $k1, -0x20
+    beqz    $k1, back               # the body's syscall
+    lui     $k1, 0xbf00
+    li      $k0, 0xbad
+    sw      $k0, 0($k1)
+back:
+    li      $k1, 0x80
+    mtc0    $k1, $12
+    jr      $ra
+    nop
+.org 0x80001000
+    mtc0    $zero, $5
+    mtc0    $zero, $0               # entry 0: 0x100400000, pa 0x20000
+    dli     $t0, 0x100400000
+    dmtc0   $t0, $10
+    li      $t0, 0x81f
+    mtc0    $t0, $2
+    li      $t0, 0x85f
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 1                  # entry 1: 0x00400000, pa 0x22000
+    mtc0    $t0, $0
+    li      $t0, 0x00400000
+    dmtc0   $t0, $10
+    li      $t0, 0x89f
+    mtc0    $t0, $2
+    li      $t0, 0x8df
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 2                  # entry 2: 0x00020000, pa 0x26000 (0x00021000: 0x27000)
+    mtc0    $t0, $0
+    li      $t0, 0x00020000
+    dmtc0   $t0, $10
+    li      $t0, 0x99f
+    mtc0    $t0, $2
+    li      $t0, 0x9df
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 3                  # entry 3: 0x00404000, the body for user mode, pa 0x24000
+    mtc0    $t0, $0
+    li      $t0, 0x00404000
+    dmtc0   $t0, $10
+    li      $t0, 0x91f
+    mtc0    $t0, $2
+    li      $t0, 1
+    mtc0    $t0, $3
+    tlbwi
+    dli     $a0, 0x100400000
+    dli     $a1, 0x9800000000021000
+    la      $s0, body
+    jal     run
+    li      $s1, 0x82               # kernel, KX
+    move    $s2, $s5                # 4 * (0x20000 + 0x21000)
+    jal     run
+    li      $s1, 0x02               # KX = 0: the other pages
+    move    $s3, $s5                # + 4 * (0x22000 + 0x27000)
+    jal     run
+    li      $s1, 0x82
+    move    $s4, $s5
+    li      $s0, 0x00404000
+    li      $a1, 0x00400000         # (user mode has no xkphys)
+    jal     run
+    li      $s1, 0xb2               # user, UX
+    move    $s6, $s5                # + 4 * (0x20000 + 0x22000)
+    jal     run
+    li      $s1, 0x92               # UX = 0
+    move    $s7, $s5                # + 4 * (0x22000 + 0x22000)
+    jal     run
+    li      $s1, 0xb2
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+run:
+    li      $t9, 4
+    dmtc0   $s0, $14
+    mtc0    $s1, $12
+    eret
+.org 0x80024000
+body:
+1:  lw      $t0, 0($a0)
+    lw      $t1, 0($a1)
+    addu    $s5, $s5, $t0
+    addu    $s5, $s5, $t1
+    lw      $t2, 4($a0)             # a count in the page
+    addiu   $t2, $t2, 1
+    sw      $t2, 4($a0)
+    addiu   $t9, $t9, -1
+    bnez    $t9, 1b
+    nop
+    syscall
+.org 0x80020000
+    .word 0x20000, 0
+.org 0x80021000
+    .word 0x21000, 0
+.org 0x80022000
+    .word 0x22000, 0
+.org 0x80027000
+    .word 0x27000, 0
+.expect s2=0x104000, s3=0x228000, s4=0x32c000, s6=0x434000, s7=0x544000, s5=0x64c000
+.expect mem 0x80020004 = 16
+.expect mem 0x80022004 = 8
+.expect halt=0

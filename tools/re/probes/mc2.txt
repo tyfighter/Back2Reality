@@ -1,0 +1,28 @@
+# mc2: IRIS GL's colour-index clear under writemask (u.lo 82, then u.lo 23 color and u.lo 85 {3,
+# 0, 0} clear) in igl's ci_writemask cell (gt5's state at that test's finish, 172:93: IRIX 6.2, a
+# 12-bit colour-index window, the cell (0, 0)-(63, 63) of index 7 with 0x35 over -0.9..0.9 and
+# 0xFA5 in the middle), a quarter each under scrmask (u.hi 2F: x0, y0, x1, y1).  ge.u sends a
+# masked-write fill under the mask as libgl sends it (& 0xFFF), none for 0 and a plain fill for
+# 0xFFF (docs/re-raster.md "Masked writes")
+# lower left: 0x0F0, index 0xFAA: (old & 0xF0F) | 0x0A0
+12F 0 0 1F 1F
+82 F0
+23 FAA
+85 3 0 0
+# lower right: 0x00F, index 0x35A: (old & 0xFF0) | 0x00A
+12F 20 0 3F 1F
+82 F
+23 35A
+85 3 0 0
+# upper left: 0: nothing
+12F 0 20 1F 3F
+82 0
+23 FF
+85 3 0 0
+# upper right: 0xFFF, index 0x1C3: a plain fill
+12F 20 20 3F 3F
+82 FFF
+23 1C3
+85 3 0 0
+82 FFF
+12F 0 0 3F 3F

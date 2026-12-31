@@ -1,0 +1,155 @@
+# IRIX 6.5's refill vector patched (6.5.5 utlbmiss_resume): its first word LD k1 from the
+# PDA (0xffffffffffffc4c8, p_utlbmisshndlr), then JR k1 with the DSRA in its delay slot - one
+# instruction more than the copied prolog (irix65_refill.s4: 16 KiB pages, KX = 1, ASID 5).
+# PTEBase 1 here: va's PTE pair at 0xc000000080000000 + (va >> 15) * 16 (wired entry 0: pa
+# 0x30000 / 0x34000), and the shared segment's, which utlbmiss2 reads for a sentinel (EntryLo
+# 0x100), 0x20000000 below (entry 2: pa 0x38000 / 0x3c000).  The PDA's page is entry 1 (va
+# 0xffffffffffffc000, the odd page: pa 0x60000).  The handlers it names:
+#   0xa800000000070000 (xkphys, pa 0x70000): utlbmiss's 19 words - done natively with -I
+#   0xa800000000071000: utlbmiss with DADDIU s7 in a NOP's place, as an unknown handler - left
+#   to the vector (s7 counts its refills)
+#   0xa800000000026b00: 6.5.22's utlbmiss2 and its shared-segment paths, where the kernel has
+#   them (its J instructions are absolute) - natively without a sentinel, else the vector
+# Loads, XTLB refills: 0x00400008 by utlbmiss (s6 = its k0), 0x00410008 by the unknown one,
+# 0x00418008 by utlbmiss2 (s4, s5 = its k0, k1), 0x00420008 by utlbmiss2 with a sentinel for
+# the even page (utlbmiss_sharedseg1: the shared table's PTE); s0-s3 where each TLBWR put its
+# entry.
+.name irix65_patched
+.status 0x00000080
+.pc 0x80001000
+.org 0x80000000
+    .word 0xdc1bc4c8, 0x403aa000, 0x03600008, 0x001ad1bb, 0x001ad138, 0x241b0003, 0x001bdfbc
+    .word 0x035bd025, 0xdf5b0000, 0xdf5a0008, 0x42000008, 0x001bd8c2, 0x409b1000, 0x001ad0c2
+    .word 0x401b0000, 0x409a1800, 0x07610005, 0x00000000, 0x42000006, 0x00000000, 0x00000000
+    .word 0x00000000, 0x42000018
+.org 0x80000080
+    .word 0xdc1bc4c8, 0x403aa000, 0x03600008, 0x001ad1bb, 0x001ad138, 0x241b0003, 0x001bdfbc
+    .word 0x035bd025, 0xdf5b0000, 0xdf5a0008, 0x42000008, 0x001bd8c2, 0x409b1000, 0x001ad0c2
+    .word 0x401b0000, 0x409a1800, 0x07610005, 0x00000000, 0x42000006, 0x00000000, 0x00000000
+    .word 0x00000000, 0x42000018
+.org 0x80000180
+    lui     $at, 0xbf00
+    addiu   $v0, $zero, 0xbad
+    sw      $v0, 0($at)
+.org 0xa800000000026b00             # utlbmiss2 (6.5.22's IP19 kernel, as IDA shows it)
+    .word 0x001ad138, 0x241b0003, 0x001bdfbc, 0x035bd025, 0xdf5b0000, 0xdf5a0008, 0x42000008
+    .word 0x001bd8c2, 0x409b1000, 0x001ad0c2, 0x3b7b0100, 0x1360000c, 0x409a1800, 0x401b0000
+    .word 0x3b5a0100, 0x1340000a, 0x3c1a2000, 0x07610005, 0x00000000, 0x42000006, 0x00000000
+    .word 0x00000000, 0x00000000, 0x42000018
+    .word 0x08009adc, 0x403ba000    # j utlbmiss_sharedseg1; dmfc0 k1, XContext
+    .word 0x08009af3, 0x403ba000    # j utlbmiss_sharedseg2; dmfc0 k1, XContext
+    .word 0x3c1a2000, 0x001bd9bb, 0x001bd938, 0x037ad82f, 0x241a0003, 0x001ad7bc, 0x037ad825
+    .word 0xdf7a0000, 0x401b1800, 0x001ad0c2, 0x409a1000, 0x3b7b0100, 0x401a0000, 0x13600008
+    .word 0x403ba000, 0x07410005, 0x00000000, 0x42000006, 0x00000000, 0x00000000, 0x00000000
+    .word 0x42000018                # (utlbmiss_sharedseg1, 0x...26b70)
+    .word 0x3c1a2000                # utlbmiss_sharedseg2a
+    .word 0x001bd9bb, 0x001bd938, 0x037ad82f, 0x241a0003, 0x001ad7bc, 0x037ad825, 0xdf7b0008
+    .word 0x401a0000, 0x001bd8c2, 0x409b1800, 0x07410005, 0x00000000, 0x42000006, 0x00000000
+    .word 0x00000000, 0x00000000, 0x42000018    # (utlbmiss_sharedseg2, 0x...26bcc)
+.org 0x80070000                     # utlbmiss
+    .word 0x001ad138, 0x241b0003, 0x001bdfbc, 0x035bd025, 0xdf5b0000, 0xdf5a0008, 0x42000008
+    .word 0x001bd8c2, 0x409b1000, 0x001ad0c2, 0x401b0000, 0x409a1800, 0x07610005, 0x00000000
+    .word 0x42000006, 0x00000000, 0x00000000, 0x00000000, 0x42000018
+.org 0x80071000                     # an unknown handler: DADDIU s7, s7, 1 after the TLBWR
+    .word 0x001ad138, 0x241b0003, 0x001bdfbc, 0x035bd025, 0xdf5b0000, 0xdf5a0008, 0x42000008
+    .word 0x001bd8c2, 0x409b1000, 0x001ad0c2, 0x401b0000, 0x409a1800, 0x07610005, 0x00000000
+    .word 0x42000006, 0x00000000, 0x66f70001, 0x00000000, 0x42000018
+.org 0x80001000
+    li      $t0, 0x6000
+    mtc0    $t0, $5                 # PageMask: 16 KiB pages
+    mtc0    $zero, $0               # entry 0: the page table
+    dli     $t0, 0xc000000080000000
+    dmtc0   $t0, $10
+    li      $t0, 0xc1f              # PFN 0x30, C 3, D, V, G
+    mtc0    $t0, $2
+    li      $t0, 0xd1f              # PFN 0x34
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 2                  # entry 2: the shared segment's table
+    mtc0    $t0, $0
+    dli     $t0, 0xc000000060000000
+    dmtc0   $t0, $10
+    li      $t0, 0xe1f              # PFN 0x38
+    mtc0    $t0, $2
+    li      $t0, 0xf1f              # PFN 0x3c
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 1                  # entry 1: the PDA's page pair
+    mtc0    $t0, $0
+    dli     $t0, 0xffffffffffffc000
+    dmtc0   $t0, $10
+    li      $t0, 1                  # (G only: the even page invalid)
+    mtc0    $t0, $2
+    li      $t0, 0x181f             # PFN 0x60, C 3, D, V, G
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 3
+    mtc0    $t0, $6                 # Wired = 3
+    dli     $t0, 0x200000000
+    dmtc0   $t0, $20                # XContext: PTEBase 1
+    li      $t0, 5
+    dmtc0   $t0, $10                # ASID 5
+    dli     $t8, 0xffffffffffffc4c8 # the PDA's handler
+    li      $t2, 0x00400008
+    ld      $t1, 0($t2)             # utlbmiss: pa 0x40008
+    move    $s6, $k0
+    dli     $t0, 0xa800000000071000
+    sd      $t0, 0($t8)             # the unknown handler
+    li      $t2, 0x00410008
+    ld      $t3, 0($t2)             # pa 0x50008
+    dli     $t0, 0xa800000000026b00
+    sd      $t0, 0($t8)             # utlbmiss2
+    li      $t2, 0x00418008
+    ld      $t5, 0($t2)             # pa 0x58008
+    move    $s4, $k0
+    move    $s5, $k1
+    li      $t2, 0x00420008
+    ld      $t7, 0($t2)             # the even page's sentinel: the shared table's PTE, pa 0x48008
+    li      $v0, 0x00400005         # where each TLBWR put its entry
+    dmtc0   $v0, $10
+    tlbp
+    mfc0    $s0, $0
+    li      $v0, 0x00410005
+    dmtc0   $v0, $10
+    tlbp
+    mfc0    $s1, $0
+    li      $v0, 0x00418005
+    dmtc0   $v0, $10
+    tlbp
+    mfc0    $s2, $0
+    li      $v0, 0x00420005
+    dmtc0   $v0, $10
+    tlbp
+    mfc0    $s3, $0
+    lui     $at, 0xbf00
+    sw      $zero, 0($at)
+.org 0x800604c8
+    .dword 0xa800000000070000
+.org 0x80030800                     # the PTE pairs: va 0x00400000 (PFN 0x40 / 0x44), 0x00410000
+    .dword 0x12345678000080f3       # (0x50 / 0x54), 0x00418000 (0x58 / 0x5c), 0x00420000
+    .dword 0x00000000000088f6       # (the sentinel / 0x4c)
+    .dword 0x00000000000000000
+    .dword 0x00000000000000000
+    .dword 0x000000000000a0f0
+    .dword 0x0000000f0000a8f0
+    .dword 0x000000000000b0f0
+    .dword 0x000000000000b8f5
+    .dword 0x0000000000000803
+    .dword 0x00000000000098f0
+.org 0x80038840                     # the shared segment's: va 0x00420000's even page, PFN 0x48
+    .dword 0x00000000000090f0
+.org 0x80040008
+    .dword 0x40008cafe40008f0
+.org 0x80050008
+    .dword 0x50008d00d0050008
+.org 0x80058008
+    .dword 0x58008feed0058008
+.org 0x80048008
+    .dword 0x48008abcd0048008
+.expect t1=0x40008cafe40008f0, t3=0x50008d00d0050008, t5=0x58008feed0058008, s7=1
+.expect t7=0x48008abcd0048008, s6=0x111e, s4=0x20000000
+.expect cp0.2=0x121e, cp0.3=0x131e, cp0.5=0x6000, cp0.6=3
+.expect mem 0x800604c8 = 0xa8000000 0x26b00
+.expect s0=0xb, s1=0x15, s2=0x1b, s3=0x19, s5=0xffffffff80000001
+.expect k0=0xffffffff80000001, k1=0x200002100, cp0.0=0x19, cp0.1=0x2a, cp0.9=0xe6
+.expect halt=0

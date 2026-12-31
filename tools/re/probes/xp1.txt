@@ -1,0 +1,156 @@
+# xp1: X's drawing in the overlay, underlay and popup visuals and its window-plane fills (docs/re-
+# raster.md "Overlay, underlay and popup planes", docs/re/hle-x.md "Window planes: u.lo E6"), in
+# wm1's state at its 37th u.lo C3 (IRIX 5.3's ge.u, the 4D/480's X server), the GC words as re.so
+# writes them for each visual (pmask0 / pmask1, cimask, drawmode): 8-plane overlay 0x42, 2-plane
+# overlay 0x12, 8-plane underlay 0x44, 2-plane underlay 0x14, the popup visual 0x18, 20 x 10 boxes
+# 30 pixels apart from x = 110.  Row 0 (y 110): each visual's box, every plane.  Row 1 (y 130): the
+# same, then the right half under a planemask (0x0F, 1, 0xF0, 2, 2).  Row 2 (y 150): the right half
+# in GXxor.  Row 3 (y 170): a GC of every plane, then u.lo C7 {2, m} (0xF0, 1, 0x0F, 1, 1) and the
+# right half (GUESS in venice HLE: ge.u's C7 {2} as re.so's table for these visuals).  Row 4
+# (y 190): CopyArea of row 1's overlay, underlay and popup boxes, each in its own visual, and
+# PolyText in the 8-plane overlay.  Row 5 (y 210): u.lo E6 in every mode the GEs know: the window
+# ID 9, the overlay display ID 5, the clip IDs (main 33, overlay 11, underlay 6), X's opaque-normal
+# bits set (C1) and cleared over its right half (D1), the underlay enable on (E4) and off over its
+# right half (F4); then over row 0's boxes' left halves: the overlay's flags (D2, on the 2-plane
+# overlay's), the overlay's banks (F2, on the 8-plane overlay's) and the popup planes (F8)
+# row 0
+c0 21 ffffffff 5a 0 3 0 42 0 0 0 0 0 0 0 0 ff00000 ff 40 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 21
+dd 6e 6e 82 78
+c0 22 ffffffff 2 0 3 0 12 0 0 0 0 0 0 0 0 300000 3 40 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 22
+dd 8c 6e a0 78
+c0 23 ffffffff 66 0 3 0 44 0 0 0 0 0 0 0 ff000 0 ff 80 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 23
+dd aa 6e be 78
+c0 24 ffffffff 1 0 3 0 14 0 0 0 0 0 0 0 3000 0 3 80 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 24
+dd c8 6e dc 78
+c0 25 ffffffff 1 0 3 0 18 0 0 0 0 0 0 0 c0000 0 3 20 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 25
+dd e6 6e fa 78
+# row 1: grounds as row 0, then the right halves under a planemask
+c3 21
+dd 6e 82 82 8c
+c3 22
+dd 8c 82 a0 8c
+c3 23
+dd aa 82 be 8c
+c3 24
+dd c8 82 dc 8c
+c3 25
+dd e6 82 fa 8c
+c0 26 f a5 0 3 0 42 0 0 0 0 0 0 0 0 f00000 ff 40 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 26
+dd 78 82 82 8c
+c0 27 1 1 0 3 0 12 0 0 0 0 0 0 0 0 100000 3 40 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 27
+dd 96 82 a0 8c
+c0 28 f0 99 0 3 0 44 0 0 0 0 0 0 0 f0000 0 ff 80 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 28
+dd b4 82 be 8c
+c0 29 2 3 0 3 0 14 0 0 0 0 0 0 0 2000 0 3 80 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 29
+dd d2 82 dc 8c
+c0 2a 2 2 0 3 0 18 0 0 0 0 0 0 0 80000 0 3 20 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 2a
+dd f0 82 fa 8c
+# row 2: grounds, then the right halves in GXxor (fg every plane of the visual)
+c3 21
+dd 6e 96 82 a0
+c3 22
+dd 8c 96 a0 a0
+c3 23
+dd aa 96 be a0
+c3 24
+dd c8 96 dc a0
+c3 25
+dd e6 96 fa a0
+c0 2b ffffffff ff 0 6 0 42 0 0 0 0 0 0 0 0 ff00000 ff 40 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 2b
+dd 78 96 82 a0
+c0 2c ffffffff 3 0 6 0 12 0 0 0 0 0 0 0 0 300000 3 40 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 2c
+dd 96 96 a0 a0
+c0 2d ffffffff ff 0 6 0 44 0 0 0 0 0 0 0 ff000 0 ff 80 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 2d
+dd b4 96 be a0
+c0 2e ffffffff 3 0 6 0 14 0 0 0 0 0 0 0 3000 0 3 80 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 2e
+dd d2 96 dc a0
+c0 2f ffffffff 3 0 6 0 18 0 0 0 0 0 0 0 c0000 0 3 20 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 2f
+dd f0 96 fa a0
+# row 3: grounds, then a GC of every plane in another colour, C7 {2, m}, the right halves
+c3 21
+dd 6e aa 82 b4
+c3 22
+dd 8c aa a0 b4
+c3 23
+dd aa aa be b4
+c3 24
+dd c8 aa dc b4
+c3 25
+dd e6 aa fa b4
+c0 30 ffffffff a5 0 3 0 42 0 0 0 0 0 0 0 0 ff00000 ff 40 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 30
+c7 2 f0
+dd 78 aa 82 b4
+c0 31 ffffffff 1 0 3 0 12 0 0 0 0 0 0 0 0 300000 3 40 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 31
+c7 2 1
+dd 96 aa a0 b4
+c0 32 ffffffff 99 0 3 0 44 0 0 0 0 0 0 0 ff000 0 ff 80 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 32
+c7 2 f
+dd b4 aa be b4
+c0 33 ffffffff 2 0 3 0 14 0 0 0 0 0 0 0 3000 0 3 80 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 33
+c7 2 1
+dd d2 aa dc b4
+c0 34 ffffffff 2 0 3 0 18 0 0 0 0 0 0 0 c0000 0 3 20 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 34
+c7 2 1
+dd f0 aa fa b4
+# row 4: CopyArea of row 1's boxes (y 130..139: bottom raster row 884) in their visuals, to x 300,
+# 330 and 360 on y 190..199 (bottom raster row 824), and PolyText in the 8-plane overlay
+c3 21
+17c 9 0
+17c 8 0
+1c4 0
+189 14 a 6e 374 12c 338 9 13
+1ff deadbeef
+17c 9 0
+17c 8 1
+c3 23
+17c 9 0
+17c 8 0
+1c4 0
+189 14 a aa 374 14a 338 9 13
+1ff deadbeef
+17c 9 0
+17c 8 1
+c3 25
+17c 9 0
+17c 8 0
+1c4 0
+189 14 a e6 374 168 338 9 13
+1ff deadbeef
+17c 9 0
+17c 8 1
+c3 21
+1c2 2461111
+e2 190 be 8 4 1 2 4 0 3 ff000000 81810000 00ff0000 18180000
+# row 5: E6 {mode, id, x1, y1, x2, y2}, inclusive, screen-absolute
+e6 1 9 6e d2 77 db
+e6 2 5 82 d2 8b db
+e6 11 21 96 d2 9f db
+e6 12 b aa d2 b3 db
+e6 14 6 be d2 c7 db
+e6 c1 0 d2 d2 e5 db
+e6 d1 0 dc d2 e5 db
+e6 e4 0 f0 d2 103 db
+e6 f4 0 fa d2 103 db
+e6 d2 0 8c 6e 95 77
+e6 f2 0 6e 6e 77 77
+e6 f8 0 e6 6e ef 77

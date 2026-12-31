@@ -1,0 +1,186 @@
+# FPU arithmetic, rounding modes and compares (r4k.inc 8; manual appendix B, chapter 7).  Each
+# case: FCR31 set by CTC1 (RM in bits 1:0), one operation, its result stored with SDC1 and FCR31
+# with SW, 16 bytes per case at 0x80002000.  FR = 1.  Results worked out by hand:
+#   1 + 2^-53 is half an ulp above 1.0: RN (ties to even) and RZ, RM give 1.0, RP 1 + 2^-52;
+#   1/3 = 0x3fd5555555555555 (the rest is 1/3 ulp: RN = RZ), RP one more; sqrt(2) is
+#   0x3ff6a09e667f3bcd; 1/3 to single rounds up to 0x3eaaaaab and back exactly 0x3fd5555560000000;
+#   CVT.W.D 2.5 -> 2 and 3.5 -> 4 (ties to even), TRUNC.W.D -2.7 -> -2, CEIL.W.S 2.1 -> 3,
+#   FLOOR.L.D -2.1 -> -3, ROUND.L.D 2^40 + 0.5 -> 2^40, CVT.D.L 2^63 - 1 -> 2^63, CVT.S.W 2^24 + 1
+#   -> 2^24 (all inexact: I); 1/0 -> inf, Z; 0/0 -> the default NaN, V; NEG and ABS change the sign
+#   bit only and clear Cause; MOV leaves Cause.  Single results go to f21, zeroed first.
+# Then C.cond and BC1T/BC1F/BC1TL/BC1FL: s1 collects a bit per delay slot or path that ran.
+.name fpu_arith
+.status 0x24400000
+.init f0=0x3ff0000000000000, f1=0x3ca0000000000000, f2=0x4008000000000000, f3=0x4000000000000000
+.init f4=0x4004000000000000, f5=0x400c000000000000, f6=0xc00599999999999a, f7=0x40066666
+.init f8=0xc000cccccccccccd, f9=0x4270000000000800, f10=0x7fffffffffffffff, f11=0x01000001
+.init f12=0x7ff0000000000001, f13=0, f14=0x7fc00000, f15=0xbff0000000000000
+.init f16=0x3f800000, f17=0x40000000, f18=0x3fd5555555555555
+.org 0xbfc00000
+    lui     $s0, 0x8000
+    ori     $s0, $s0, 0x2000
+    li      $t1, 1
+    li      $t2, 2
+    li      $t3, 3
+    lui     $t4, 1
+    ori     $t4, $t4, 0xf000        # Cause V Z O U I, no enables: no trap
+    ctc1    $zero, $31              # 1: RN
+    add.d   $f20, $f0, $f1
+    sdc1    $f20, 0($s0)
+    cfc1    $t9, $31
+    sw      $t9, 8($s0)
+    ctc1    $t2, $31                # 2: RP
+    add.d   $f20, $f0, $f1
+    sdc1    $f20, 16($s0)
+    cfc1    $t9, $31
+    sw      $t9, 24($s0)
+    ctc1    $t3, $31                # 3: RM
+    add.d   $f20, $f0, $f1
+    sdc1    $f20, 32($s0)
+    cfc1    $t9, $31
+    sw      $t9, 40($s0)
+    ctc1    $t1, $31                # 4: RZ
+    add.d   $f20, $f0, $f1
+    sdc1    $f20, 48($s0)
+    cfc1    $t9, $31
+    sw      $t9, 56($s0)
+    ctc1    $zero, $31              # 5: 1/3, RN
+    div.d   $f20, $f0, $f2
+    sdc1    $f20, 64($s0)
+    cfc1    $t9, $31
+    sw      $t9, 72($s0)
+    ctc1    $t2, $31                # 6: 1/3, RP
+    div.d   $f20, $f0, $f2
+    sdc1    $f20, 80($s0)
+    cfc1    $t9, $31
+    sw      $t9, 88($s0)
+    ctc1    $zero, $31              # 7: sqrt 2
+    sqrt.d  $f20, $f3
+    sdc1    $f20, 96($s0)
+    cfc1    $t9, $31
+    sw      $t9, 104($s0)
+    ctc1    $zero, $31              # 8: 1/3 to single
+    dmtc1   $zero, $f21
+    cvt.s.d $f21, $f18
+    sdc1    $f21, 112($s0)
+    cfc1    $t9, $31
+    sw      $t9, 120($s0)
+    ctc1    $zero, $31              # 9: back to double, exact
+    cvt.d.s $f20, $f21
+    sdc1    $f20, 128($s0)
+    cfc1    $t9, $31
+    sw      $t9, 136($s0)
+    ctc1    $zero, $31              # 10: CVT.W.D 2.5
+    dmtc1   $zero, $f21
+    cvt.w.d $f21, $f4
+    sdc1    $f21, 144($s0)
+    cfc1    $t9, $31
+    sw      $t9, 152($s0)
+    ctc1    $zero, $31              # 11: CVT.W.D 3.5
+    dmtc1   $zero, $f21
+    cvt.w.d $f21, $f5
+    sdc1    $f21, 160($s0)
+    cfc1    $t9, $31
+    sw      $t9, 168($s0)
+    ctc1    $zero, $31              # 12: TRUNC.W.D -2.7
+    dmtc1   $zero, $f21
+    trunc.w.d $f21, $f6
+    sdc1    $f21, 176($s0)
+    cfc1    $t9, $31
+    sw      $t9, 184($s0)
+    ctc1    $zero, $31              # 13: CEIL.W.S 2.1
+    dmtc1   $zero, $f21
+    ceil.w.s $f21, $f7
+    sdc1    $f21, 192($s0)
+    cfc1    $t9, $31
+    sw      $t9, 200($s0)
+    ctc1    $zero, $31              # 14: FLOOR.L.D -2.1
+    floor.l.d $f20, $f8
+    sdc1    $f20, 208($s0)
+    cfc1    $t9, $31
+    sw      $t9, 216($s0)
+    ctc1    $zero, $31              # 15: ROUND.L.D 2^40 + 0.5
+    round.l.d $f20, $f9
+    sdc1    $f20, 224($s0)
+    cfc1    $t9, $31
+    sw      $t9, 232($s0)
+    ctc1    $zero, $31              # 16: CVT.D.L 2^63 - 1
+    cvt.d.l $f20, $f10
+    sdc1    $f20, 240($s0)
+    cfc1    $t9, $31
+    sw      $t9, 248($s0)
+    ctc1    $zero, $31              # 17: CVT.S.W 2^24 + 1
+    dmtc1   $zero, $f21
+    cvt.s.w $f21, $f11
+    sdc1    $f21, 256($s0)
+    cfc1    $t9, $31
+    sw      $t9, 264($s0)
+    ctc1    $zero, $31              # 18: 1 / 0
+    div.d   $f20, $f0, $f13
+    sdc1    $f20, 272($s0)
+    cfc1    $t9, $31
+    sw      $t9, 280($s0)
+    ctc1    $zero, $31              # 19: 0 / 0
+    div.d   $f20, $f13, $f13
+    sdc1    $f20, 288($s0)
+    cfc1    $t9, $31
+    sw      $t9, 296($s0)
+    ctc1    $t4, $31                # 20: NEG.S of a signalling NaN
+    dmtc1   $zero, $f21
+    neg.s   $f21, $f14
+    sdc1    $f21, 304($s0)
+    cfc1    $t9, $31
+    sw      $t9, 312($s0)
+    ctc1    $t4, $31                # 21: MOV.D leaves Cause
+    mov.d   $f20, $f15
+    sdc1    $f20, 320($s0)
+    cfc1    $t9, $31
+    sw      $t9, 328($s0)
+    ctc1    $t4, $31                # 22: ABS.D
+    abs.d   $f20, $f15
+    sdc1    $f20, 336($s0)
+    cfc1    $t9, $31
+    sw      $t9, 344($s0)
+    ctc1    $zero, $31
+    c.eq.d  $f0, $f0                # 1.0 = 1.0: C = 1
+    cfc1    $s2, $31                # 0x00800000
+    bc1t    B1
+    ori     $s1, $s1, 1             # slot
+    ori     $s1, $s1, 2             # skipped
+B1: c.lt.s  $f17, $f16              # 2.0 < 1.0: C = 0
+    bc1f    B2
+    ori     $s1, $s1, 4
+    ori     $s1, $s1, 8             # skipped
+B2: bc1tl   B3                      # not taken: nullified
+    ori     $s1, $s1, 0x10
+    ori     $s1, $s1, 0x20
+B3: c.ule.d $f12, $f0               # quiet NaN: unordered, ULE true, no V
+    cfc1    $s3, $31                # 0x00800000
+    bc1fl   B4                      # not taken: nullified
+    ori     $s1, $s1, 0x40
+    ori     $s1, $s1, 0x80
+B4: c.lt.d  $f12, $f0               # signalling predicate, NaN: V; C = 0
+    cfc1    $s4, $31                # 0x00010040
+    ctc1    $zero, $31
+    c.eq.s  $f14, $f16              # a signalling NaN: V even for EQ; C = 0
+    cfc1    $s5, $31                # 0x00010040
+    bc1t    B5                      # not taken (ordinary): the slot runs
+    ori     $s1, $s1, 0x100
+    ori     $s1, $s1, 0x200
+B5: lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.org 0x80002000
+    .space 352
+.expect mem 0x80002000 = 0x3ff00000 0x00000000 0x1004 0  0x3ff00000 0x00000001 0x1006 0
+.expect mem 0x80002020 = 0x3ff00000 0x00000000 0x1007 0  0x3ff00000 0x00000000 0x1005 0
+.expect mem 0x80002040 = 0x3fd55555 0x55555555 0x1004 0  0x3fd55555 0x55555556 0x1006 0
+.expect mem 0x80002060 = 0x3ff6a09e 0x667f3bcd 0x1004 0  0x00000000 0x3eaaaaab 0x1004 0
+.expect mem 0x80002080 = 0x3fd55555 0x60000000 0x0000 0  0x00000000 0x00000002 0x1004 0
+.expect mem 0x800020a0 = 0x00000000 0x00000004 0x1004 0  0x00000000 0xfffffffe 0x1004 0
+.expect mem 0x800020c0 = 0x00000000 0x00000003 0x1004 0  0xffffffff 0xfffffffd 0x1004 0
+.expect mem 0x800020e0 = 0x00000100 0x00000000 0x1004 0  0x43e00000 0x00000000 0x1004 0
+.expect mem 0x80002100 = 0x00000000 0x4b800000 0x1004 0  0x7ff00000 0x00000000 0x8020 0
+.expect mem 0x80002120 = 0x7ff7ffff 0xffffffff 0x10040 0  0x00000000 0xffc00000 0 0
+.expect mem 0x80002140 = 0xbff00000 0x00000000 0x1f000 0  0x3ff00000 0x00000000 0 0
+.expect s1=0x3a5, s2=0x00800000, s3=0x00800000, s4=0x00010040, s5=0x00010040
+.expect halt=0

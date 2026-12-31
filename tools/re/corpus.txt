@@ -1,0 +1,22 @@
+# The RealityEngine trace corpus for tools/re/regress.py.  The traces are MPG traces recorded by
+# the emulator (b2r --system IP15 --mem 32 -G GE8prom.u -g build/re/NAME.mpgtrace) and live in
+# build/re (tens of MB each, not in git).  Columns: name, trace, checks (pipe, screen), the
+# approved screen's hash (regress.py --approve NAME sets it; '-' = none yet).
+#
+# name     trace              checks         approved
+prom       prom.mpgtrace      pipe,screen    d8b367573dc63c63 # the PROM textport (console=g)
+promG      promG.mpgtrace     pipe,screen    a6fb585f12a0bf4d # the PROM's logo screen (console=G)
+wm1        wm1.mpgtrace       pipe,screen    03ce729ab347f234 # X, 4Dwm, an xterm, the root menu (popup planes)
+xt5        xt5.mpgtrace       pipe,screen    8d2f56ebc59275c4 # X text: xterm typing
+click6     click6.mpgtrace    pipe,screen    13e14383edd656b3 # buttonfly: a click, textured labels (recorded with the context restore)
+ov2        ov2.mpgtrace       pipe,screen    2712d294664f4b3f # snapshot's rubber band and its frame on the button (IRIS GL OVERDRAW, 2-plane overlay)
+ov3        ov3.mpgtrace       pipe,screen    0be7030b46b32e4e # toolchest's menus and icons
+ov5        ov5.mpgtrace       pipe,screen    0be7030b46b32e4e # toolchest, its menus opened and closed
+survey9    survey9.mpgtrace   pipe           -   # the RE diagnostics' pipe tests (CP2_func, DMA, ...)
+ep4        ep4.mpgtrace       pipe,screen    4059ae4258fdddc9 # ep (electropaint) in colour: double-buffered, context restores (p.hi 19), X's downward reads
+ideas1     ideas1.mpgtrace    pipe,screen    1a0905715e8588fe # ideas (the visualization demo): the depth test, lit tmesh strips over many GEs (the hand-off packets: SH on .END [01]); ends on its title
+ideas3     ideas3.mpgtrace    pipe,screen    3c6b5dc90dc45f43 # ideas, the whole animation (1,365 frames) since the retrace seqid kept 32 bits: the logo lifts off the paper, tumbles, its shadow (solid: no stipple), the lamp swinging; ends mid-fade
+bt2        bt2.mpgtrace       pipe,screen    9efbc2ff107b01c2 # backtrace (OpenGL): in-band command batches, the stencil test (reflections), lit strips, triangles clipped at the window edges, edges sent scaled by 16; blending (spotlight pools ONE / ONE, the glass sphere: smooth alpha, the i860 K-load fix), colour masks (per-light shadows); floor untextured (open)
+shad62     shad62.mpgtrace    pipe           -   # IRIX 6.2 on the IP17 (1998 cp.u / ge.u): shad's frame-buffer-to-texture copy (u.hi 60, u.hi ff, u.hi 83's readback POPs, 0x2C4 a row's 16 packets), GEs blocked in a bla's delay slot, then getmatrix's 16 words (cut after its u.hi 6E)
+shadow62   shadow62.mpgtrace  pipe,screen    b4725329e32692ad # IRIX 6.2 on the IP17: shad with its three lights, each frame three frame-buffer-to-texture copies of the light's depth (TX_FRAMEBUFFER_SRC, 0x05's chunk offsets, the texels made on the GPU: raster.c tex_copy) and the eye view through the shadow textures (0x7200 = 0x400, R = 0x31-0x34, TX_BILINEAR_GEQUAL: tex_shadow); cut in shad's kill (87,762,496 bytes of build/ip17/shad/sh3.mpgtrace), after its third swap: the screen is the shadowed frame (all three lights' shadows since 2026-11-27, when the third copy's place was fixed: re-raster.md "Download"; approved again 2026-12-04, when its frame's lines began writing their depth: re-raster.md "Edge primitives' fragments"; and 2026-12-05, when the shadow test compared whole depth units and mixed in 12 bits, from SGI's gold frame: re-raster.md "Shadow textures")
+onyx12     onyx12.mpgtrace    pipe           -   # IRIX 6.5.22 on the R10000 Onyx, a RealityEngine2's 12 GEs (fcg_cp.u / fcg_ge.u, --jit): X's login, then tools/gltest's 41 OpenGL tests, as 32- and as 64-bit programs, with their context switches (recorded with four RM5s, which the screen check has no option for)

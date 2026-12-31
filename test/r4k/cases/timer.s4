@@ -1,0 +1,106 @@
+# The timer interrupt (r4k.inc 6, "Count, Random and the timer, exactly"; manual 5-103/104):
+# with the timer on, Cause.IP7 is set at the check before the first instruction whose Count
+# equals Compare (counting from the instruction after a write to Count or Compare) and stays set
+# until Compare is written.  An instruction reads Count as it is before its own cycle; taking an
+# interrupt costs no cycle.  The handler logs Cause, Count and EPC, then moves Compare 40 on.
+#   n=0 Count := 0 (base 1: the instruction at n reads n - 1); n=2 Compare = 10: IP7 before n=11.
+#   n=4 IE | IM7.  n=5.. the body: 60 x addiu s0.  The interrupt is taken before n=11, the 7th
+#   addiu (index 6).  The handler runs n=11..22 (Count read at n=13: 12; Compare 50 written at
+#   n=21: next match before n=51), back at n=23; index 6 + (51 - 23) = 34 is interrupted at
+#   n=51 (Count read 52, Compare 90: n=91).  The body ends at n=88, interrupts off at 89, the
+#   halt's lui at 90, its sw at 91: IP7 is set at the check before 91 (masked), so the final
+#   Cause is 0x8000.
+.name timer
+.timer on
+.status 0
+.pc 0x80001000
+.init gp=0xffffffff80010000
+.org 0x80000180
+    mfc0    $k0, $13                # Cause
+    sw      $k0, 0($gp)
+    mfc0    $k0, $9                 # Count
+    sw      $k0, 4($gp)
+    dmfc0   $k0, $14                # EPC
+    sd      $k0, 8($gp)
+    daddiu  $gp, $gp, 16
+    addiu   $s1, $s1, 1
+    mfc0    $k1, $11                # Compare
+    addiu   $k1, $k1, 40
+    mtc0    $k1, $11                # clears IP7
+    eret
+.org 0x80001000
+    mtc0    $zero, $9               # n=0
+    addiu   $t0, $zero, 10          # n=1
+    mtc0    $t0, $11                # n=2: Compare
+    ori     $t1, $zero, 0x8001      # n=3
+    mtc0    $t1, $12                # n=4: IE, IM7
+body:
+    addiu   $s0, $s0, 1             # index 0
+    addiu   $s0, $s0, 1             # index 1
+    addiu   $s0, $s0, 1             # index 2
+    addiu   $s0, $s0, 1             # index 3
+    addiu   $s0, $s0, 1             # index 4
+    addiu   $s0, $s0, 1             # index 5
+    addiu   $s0, $s0, 1             # index 6
+    addiu   $s0, $s0, 1             # index 7
+    addiu   $s0, $s0, 1             # index 8
+    addiu   $s0, $s0, 1             # index 9
+    addiu   $s0, $s0, 1             # index 10
+    addiu   $s0, $s0, 1             # index 11
+    addiu   $s0, $s0, 1             # index 12
+    addiu   $s0, $s0, 1             # index 13
+    addiu   $s0, $s0, 1             # index 14
+    addiu   $s0, $s0, 1             # index 15
+    addiu   $s0, $s0, 1             # index 16
+    addiu   $s0, $s0, 1             # index 17
+    addiu   $s0, $s0, 1             # index 18
+    addiu   $s0, $s0, 1             # index 19
+    addiu   $s0, $s0, 1             # index 20
+    addiu   $s0, $s0, 1             # index 21
+    addiu   $s0, $s0, 1             # index 22
+    addiu   $s0, $s0, 1             # index 23
+    addiu   $s0, $s0, 1             # index 24
+    addiu   $s0, $s0, 1             # index 25
+    addiu   $s0, $s0, 1             # index 26
+    addiu   $s0, $s0, 1             # index 27
+    addiu   $s0, $s0, 1             # index 28
+    addiu   $s0, $s0, 1             # index 29
+    addiu   $s0, $s0, 1             # index 30
+    addiu   $s0, $s0, 1             # index 31
+    addiu   $s0, $s0, 1             # index 32
+    addiu   $s0, $s0, 1             # index 33
+    addiu   $s0, $s0, 1             # index 34
+    addiu   $s0, $s0, 1             # index 35
+    addiu   $s0, $s0, 1             # index 36
+    addiu   $s0, $s0, 1             # index 37
+    addiu   $s0, $s0, 1             # index 38
+    addiu   $s0, $s0, 1             # index 39
+    addiu   $s0, $s0, 1             # index 40
+    addiu   $s0, $s0, 1             # index 41
+    addiu   $s0, $s0, 1             # index 42
+    addiu   $s0, $s0, 1             # index 43
+    addiu   $s0, $s0, 1             # index 44
+    addiu   $s0, $s0, 1             # index 45
+    addiu   $s0, $s0, 1             # index 46
+    addiu   $s0, $s0, 1             # index 47
+    addiu   $s0, $s0, 1             # index 48
+    addiu   $s0, $s0, 1             # index 49
+    addiu   $s0, $s0, 1             # index 50
+    addiu   $s0, $s0, 1             # index 51
+    addiu   $s0, $s0, 1             # index 52
+    addiu   $s0, $s0, 1             # index 53
+    addiu   $s0, $s0, 1             # index 54
+    addiu   $s0, $s0, 1             # index 55
+    addiu   $s0, $s0, 1             # index 56
+    addiu   $s0, $s0, 1             # index 57
+    addiu   $s0, $s0, 1             # index 58
+    addiu   $s0, $s0, 1             # index 59
+    mtc0    $zero, $12
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.org 0x80010000
+    .space 32
+.expect mem 0x80010000 = 0x8000 12 0xffffffff (body+24)&0xffffffff
+.expect mem 0x80010010 = 0x8000 52 0xffffffff (body+136)&0xffffffff
+.expect s0=60, s1=2, cp0.13=0x8000, cp0.12=0, cp0.14=body+136, cp0.11=90
+.expect halt=0, instret=92

@@ -1,0 +1,124 @@
+# tools/perf/load62.txt (2026-11-25): a fixed load for timing the IRIS Crimson (IP17, IRIX 6.2) with
+# its RealityEngine live.  Run it with tools/perf/run62.sh, read it with tools/perf/report62.py.
+# The path is build/ip17/vt62n.txt's (the PROM menu, the kernel, xdm's visual login, root through
+# its icon, the desktop), then one window per program, each program alone but the last:
+#   idle       the desktop, nothing started
+#   ep         electropaint
+#   skyfly     skyfly -c -w640,512
+#   atlantis
+#   ideas      ideas_ogl
+#   shad       shad in disco mode (its right-button menu, build/ip17/shad/sh9_steps.txt's clicks):
+#              a frame-buffer-to-texture copy every frame
+#   perfly     Performer's perfly on esprit.flt
+#   mix        skyfly, atlantis and ideas_ogl at once
+# A program gets 12 s to start (perfly 25, shad 25 and its menu), then its window: the stamps NAME
+# and NAME_end around a guest `sleep 30` (with the window, the guest's clock is the host's), a
+# screenshot, the kill.  The guest shuts itself down at the end.
+# Markers are zq<n>, typed as z''q<n> so that the command's echo can't match.  The guest's tty
+# cuts lines at about 250 characters: keep commands short.
+stamp start
+fail PANIC
+expect Option?
+sendline 1
+expect login:
+sleep 2
+sendline root
+expect TERM
+sendline
+expect #
+sendline exec sh
+expect #
+sendline until [ `ps -ef | grep -c "[c]login"` -gt 0 ]; do sleep 2; done; sleep 15; echo z''q1
+expect zq1
+stamp clogin
+mouse 386 262
+mouse 386 262 L
+mouse 386 262
+mouse 386 262 L
+mouse 386 262
+sendline until [ `ps -ef | grep -c "[t]oolchest"` -gt 0 ]; do sleep 2; done; sleep 20; echo z''q2
+expect zq2
+stamp desktop
+stamp idle
+sendline sleep 30; echo z''q3
+expect zq3
+stamp idle_end
+shot 1
+sendline cd /usr/demos/bin; DISPLAY=:0 ./ep > /dev/null 2>&1 & sleep 12; echo z''q4
+expect zq4
+stamp ep
+sendline sleep 30; echo z''q5
+expect zq5
+stamp ep_end
+shot 2
+sendline killall ep; sleep 3; cd /usr/demos/data/textures; echo z''q6
+expect zq6
+sendline DISPLAY=:0 /usr/demos/bin/skyfly -c -w640,512 > /dev/null 2>&1 & sleep 12; echo z''q7
+expect zq7
+stamp skyfly
+sendline sleep 30; echo z''q8
+expect zq8
+stamp skyfly_end
+shot 3
+sendline killall skyfly; sleep 3; DISPLAY=:0 /usr/demos/bin/atlantis > /dev/null 2>&1 & sleep 12; echo z''q9
+expect zq9
+stamp atlantis
+sendline sleep 30; echo z''q10
+expect zq10
+stamp atlantis_end
+shot 4
+sendline killall atlantis; sleep 3; DISPLAY=:0 /usr/demos/bin/ideas_ogl > /dev/null 2>&1 & sleep 12; echo z''q11
+expect zq11
+stamp ideas
+sendline sleep 30; echo z''q12
+expect zq12
+stamp ideas_end
+shot 5
+sendline killall ideas_ogl; sleep 3; cd /usr/demos/data/sgo; echo z''q13
+expect zq13
+sendline DISPLAY=:0 /usr/demos/bin/shad knot.sgo base.sgo > /dev/null 2>&1 & sleep 25; echo z''q14
+expect zq14
+mouse 350 250
+sleep 2
+mouse 350 250 R
+sleep 6
+mouse 380 300 R
+sleep 2
+mouse 400 330 R
+sleep 3
+mouse 400 330
+sleep 4
+stamp shad
+sendline sleep 30; echo z''q15
+expect zq15
+stamp shad_end
+shot 6
+sendline killall shad; sleep 3; cd /usr/share/Performer/data; echo z''q16
+expect zq16
+sendline DISPLAY=:0 /usr/sbin/perfly esprit.flt > /tmp/perfly.log 2>&1 & sleep 25; echo z''q17
+expect zq17
+stamp perfly
+sendline sleep 30; echo z''q18
+expect zq18
+stamp perfly_end
+shot 7
+sendline killall perfly perfly_igl; sleep 3; cd /usr/demos/data/textures; echo z''q19
+expect zq19
+sendline DISPLAY=:0 /usr/demos/bin/skyfly -c -w640,512 > /dev/null 2>&1 & sleep 1; echo z''q20
+expect zq20
+sendline DISPLAY=:0 /usr/demos/bin/atlantis > /dev/null 2>&1 & sleep 1; echo z''q21
+expect zq21
+sendline DISPLAY=:0 /usr/demos/bin/ideas_ogl > /dev/null 2>&1 & sleep 15; echo z''q22
+expect zq22
+stamp mix
+sendline sleep 30; echo z''q23
+expect zq23
+stamp mix_end
+shot 8
+sendline killall skyfly atlantis ideas_ogl; sleep 3; cd /; sync; echo z''q24
+expect zq24
+stamp killed
+sendline /etc/init 0
+expect System Maintenance Menu
+stamp down
+stop

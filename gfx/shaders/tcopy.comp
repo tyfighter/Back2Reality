@@ -1,0 +1,117 @@
+// tcopy.comp - a texture copy's words, made on the GPU (vk.asm vk_tcopy, raster.asm tc_word / tc_flush; the rules
+// and their evidence are tools/re/repipe/raster.c tex_copy's): the frame buffer, as the read before the copy found
+// it, into texture memory at the bins buffer's TMEM, two texels' slices a word, as ge.u packs them.  The CPU's copy
+// of these words keeps the GEs' stand-ins (raster.asm g_texw), and texdec.comp takes the words from here
+// (raster.asm tex_own), so the pixels never come back to the host.
+//
+// A workgroup a run of at most 64 words.  From the draw buffer at pc.base: a 16-word header (TC_HDR; the words'
+// names TCH_*, gfx/layout.py's) -
+// [0] the runs (also pc.tex), [1] N, the read's rows, [2] the texture's first word in texture memory, [3] x0 and
+// [4] y0, the pixel of the copy's first texel, [5] / [6] / [7] the read's x0, x1 and y1 (y0 is [4]; outside the
+// read: 0, as the model), [8] 0 for a copy GE 0 didn't tell (shad's depth copies: an N x N I_16 texture, texel
+// (s, t) the pixel (x0 + s, y0 + t)), else 0x1000 | the source << 8 (0 / 1 the colour buffer, 2 the depth) |
+// components << 4 | the kind (venice.h DST_TEXEL_*), [9] / [10] the texture's W and H (0: 4096), [11] / [12] S and T,
+// the column and row ge.u puts the pixel (x0, y0) in (s0 & ~1, t0 rounded up to even), texel (S + i, T + j) the
+// pixel (x0 + i, y0 + j), [13] w = s1 - s0 + 1: texel S + i, i >= w, is ge.u's pad, a pixel 0 with alpha 0, or 4095
+// for 4 components (raster.c tex_copy), [14..15] 0 - then each run's first word in texture memory and its word count.
+#version 450
+#extension GL_GOOGLE_include_directive : require
+layout(local_size_x = 64) in;
+
+layout(binding = 0, rgba16ui) uniform readonly uimage2D fb;
+layout(std430, binding = 1) readonly buffer Draw { uint d[]; };
+layout(std430, binding = 5) buffer Bins { uint b[]; };
+layout(push_constant) uniform PC { uint n; uint base; uint tex; } pc;
+
+#include "bins.glsl"
+
+// the read's pixel (x, y), or false outside the read or the screen (raster.c tex_depth)
+bool inread(int x, int y)
+{
+    uint h = pc.base;
+    if (x < int(d[h + TCH_RX0]) || x > int(d[h + TCH_RX1]) || y < int(d[h + TCH_Y0]) || y > int(d[h + TCH_RY1])) return false;
+    return x >= 0 && x < W && y >= 0 && y < H;
+}
+
+// its depth's low 16 bits (the frame buffer's third band, bits 15:0 in R); 0 outside
+uint depth16(int x, int y)
+{
+    if (!inread(x, y)) return 0u;
+    return imageLoad(fb, ivec2(BAND_ZS * W + x, y)).r & 0xffffu;
+}
+
+// a colour buffer's pixel: R, G, B and the alpha planes' A (bits 15:4), 12 bits each; 0 outside
+uvec4 colour(uint buf, int x, int y)
+{
+    if (!inread(x, y)) return uvec4(0u);
+    uvec4 p = imageLoad(fb, ivec2(int(buf) * W + x, y));
+    return uvec4(p.r & 0xfffu, p.g & 0xfffu, p.b & 0xfffu, p.a >> 4);
+}
+
+// ge.u's packing of a 12-bit value v as the CP sends it (u12n), each exact over the 4,096 values (INFERRED
+// 2026-12-06 by injection into 6.2's ge.u: raster.c tex_copy): 8 bits round(255 v / 4095), 4 bits
+// round(15 v / 4095), IA_8's (round(32640 v / 4095) + 128) >> 8, RGB_5's R round(31 v / 4095), G
+// (round(2016 v / 4095) + 16) >> 5 and B (round(63488 v / 4095) + 1024) >> 11, ties up; 12 bits v
+uint c8(uint v) { return (510u * v + 4095u) / 8190u; }
+uint c4(uint v) { return (30u * v + 4095u) / 8190u; }
+uint ia8(uint v) { return ((130560u * v + 4095u) / 8190u + 128u) >> 8; }
+uint rgb5(uvec4 c)
+{
+    return (((126976u * c.b + 4095u) / 8190u + 1024u) >> 11) << 11 | (((4032u * c.g + 4095u) / 8190u + 16u) >> 5) << 5
+         | (62u * c.r + 4095u) / 8190u;
+}
+
+// a texel's slice as ge.u packs it from the CP's fields (n 1: R; 2: R, A; 3: R, G, B; 4: R, G, B, A; docs/re-raster.md
+// "Texel kinds"): I_16 the 16-bit field 3, of a colour pixel A << 4 | A >> 8 (GUESS); I_12A_4 A's top 4 bits (one
+// component: 0) over I; IA_8 A (one component: I) over I; RGB_5 B G R; RGBA_4 A B G R; IA_12 A, then I; RGBA_8 A B
+// (three components: A 0xFF, GUESS: ge.u's is its register's), then G R; RGB_12 B, G, R, then 0; RGBA_12 A, B, G, R
+uint texel(uint kind, uint n, uint slice, uvec4 c)
+{
+    switch (kind) {
+    case 1u: return (c.a << 4 | c.a >> 8) & 0xffffu;
+    case 2u: return (n == 2u ? (c.a >> 8) << 12 : 0u) | c.r;
+    case 3u: { uint i = ia8(c.r); return (n == 2u ? ia8(c.a) : i) << 8 | i; }
+    case 4u: return rgb5(c);
+    case 5u: return c4(c.a) << 12 | c4(c.b) << 8 | c4(c.g) << 4 | c4(c.r);
+    case 6u: return slice == 0u ? c.a : c.r;
+    case 7u: return slice == 0u ? (n == 4u ? c8(c.a) : 0xffu) << 8 | c8(c.b) : c8(c.g) << 8 | c8(c.r);
+    case 8u: return slice == 0u ? c.b : slice == 1u ? c.g : slice == 2u ? c.r : 0u;
+    case 9u: return slice == 0u ? c.a : slice == 1u ? c.b : slice == 2u ? c.g : c.r;
+    }
+    return 0u;
+}
+
+uint side(uint n) { return n == 0u ? 4096u : max(n, 2u); }      // a side of the texture's level, as stored
+
+void main()
+{
+    uint r = gl_WorkGroupID.x, k = gl_LocalInvocationID.x, h = pc.base;
+    if (r >= pc.tex) return;
+    uint first = d[h + TC_HDR + 2u * r], cnt = d[h + TC_HDR + 1u + 2u * r];
+    if (k >= cnt || k >= 64u) return;
+    uint w = first + k, base = d[h + TCH_BASE];
+    if (w >= TEXM_WORDS || w < base) return;
+    uint rel = w - base, told = d[h + TCH_KIND];
+    if (told == 0u) {
+        // shad's: 16-bit texels (bins.glsl tm_place: strips of min(64, S) columns, each all its row pairs)
+        uint N = d[h + TCH_N], S = max(N, 2u);
+        uvec3 q = tm_place(rel, tm_cols(1u, 0u, S), 1u, S);
+        int x = int(d[h + TCH_X0]) + int(q.x), y = int(d[h + TCH_Y0]) + int(q.y);
+        b[TMEM + w] = depth16(x, y) << 16 | depth16(x + 1, y);
+        return;
+    }
+    // told: the kind's layout (raster.asm tc_shape; bins.glsl tm_place): nsl slices a texel, strips of min(64,
+    // W) columns (16 bits) or min(32, W), each all its row pairs, a column pair's 2 nsl words in a row pair;
+    // the even column in the high half
+    uint kind = told & 15u, n = (told >> 4) & 15u, src = (told >> 8) & 3u;
+    uint nsl = kind == 6u || kind == 7u ? 2u : kind == 8u || kind == 9u ? 4u : 1u;
+    uint Ws = side(d[h + TCH_W]), Hs = side(d[h + TCH_H]);
+    uvec3 q = tm_place(rel, tm_cols(nsl, 0u, Ws), nsl, Hs);
+    uint slice = q.z;
+    int i = int(q.x) - int(d[h + TCH_S]), j = int(q.y) - int(d[h + TCH_T]), wd = int(d[h + TCH_WD]);
+    int x = int(d[h + TCH_X0]) + i, y = int(d[h + TCH_Y0]) + j;
+    uint hi, lo, pad = src == 2u ? 0u : texel(kind, n, slice, uvec4(0u, 0u, 0u, n == 4u ? 4095u : 0u));
+    if (src == 2u) { hi = depth16(x, y); lo = depth16(x + 1, y); }
+    else { hi = texel(kind, n, slice, colour(src, x, y)); lo = texel(kind, n, slice, colour(src, x + 1, y)); }
+    b[TMEM + w] = (i < wd ? hi : pad) << 16 | (i + 1 < wd ? lo : pad);
+}

@@ -1,0 +1,69 @@
+# Kernel mode without KX (um 23, 327; r10k.inc 4): xkphys and xkseg are closed, to fetches too, and an
+# address keeps all 64 bits: the one in EPC and BadVAddr isn't cut to 32.  Each pass goes to an xkphys
+# address, clears KX there (what SGI's ide.IP25 does to its other CPUs) and comes back by the exception.
+.name kx_off
+.cpu r10000
+.status SR_KX
+.pc 0x80001000
+.ram 0x200000
+.init gp=0xffffffff80010000, s0=5, s7=0xffffffff80003000
+# An exception: EPC, BadVAddr and Cause to the log at gp, and on at s7 with KX; a SYSCALL ends the test.
+.org 0x80000180
+    dmfc0   $k0, $14
+    sd      $k0, 0($gp)
+    dmfc0   $k1, $8
+    sd      $k1, 8($gp)
+    mfc0    $k1, $13
+    sd      $k1, 16($gp)
+    daddiu  $gp, $gp, 24
+    andi    $k1, $k1, 0x7c
+    xori    $k1, $k1, 0x20
+    beqz    $k1, end
+    li      $k0, 0x82
+    mtc0    $k0, $12
+    dmtc0   $s7, $14
+    eret
+end:
+    lui     $k0, 0xbf00
+    sw      $zero, 0($k0)
+    nop
+.org 0x80001000
+    dli     $s1, 0xa800000000100000
+    dli     $s2, 0xa800000000002000
+    dli     $s3, 0xc000000000000000
+    jr      $s2
+    nop
+.org 0x80002000                             # = 0xa800000000002000
+    ld      $t0, 0($s1)                     # open
+    daddu   $t0, $t0, $s0
+    sd      $t0, 0($s1)
+    mtc0    $zero, $12
+    nop                                     # AdEL: this very fetch
+    daddiu  $s4, $s4, 1                     # not reached
+.org 0x80003000
+    addiu   $s0, $s0, -1
+    bnez    $s0, 1f
+    nop
+    la      $s7, 2f                         # the last pass: loads and stores, from kseg0
+    mtc0    $zero, $12
+    ld      $t1, 0($s1)                     # AdEL
+2:  la      $s7, 3f
+    mtc0    $zero, $12
+    sd      $zero, 8($s1)                   # AdES
+3:  la      $s7, 4f
+    mtc0    $zero, $12
+    lw      $t1, 4($s3)                     # AdEL
+4:  syscall
+    nop
+1:  jr      $s2
+    nop
+.org 0x80100000
+    .dword  0x0123456700000000, 0x89abcdef01020304
+# 5 + 4 + 3 + 2 + 1 = 15
+.expect mem 0x80100000 = 0x01234567 0x0000000f 0x89abcdef 0x01020304
+.expect mem 0x80010000 = 0xa8000000 0x00002010 0xa8000000 0x00002010 0 0x10
+.expect mem 0x80010060 = 0xa8000000 0x00002010 0xa8000000 0x00002010 0 0x10
+.expect mem 0x80010080 = 0xa8000000 0x00100000 0 0x10
+.expect mem 0x80010098 = 0xa8000000 0x00100008 0 0x14
+.expect mem 0x800100b0 = 0xc0000000 0x00000004 0 0x10
+.expect s4=0, t1=0, gp=0xffffffff800100d8

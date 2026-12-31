@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 104" width="499.5" height="156">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M0 8L88 8L88 38L0 38Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="44" y="25.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Pipe 0</text>
+<path d="M110 8L170 8L170 38L110 38Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="140" y="25.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">DG2</text>
+<path d="M110 23L105.5 24.71L105.5 21.29Z" fill="#000000"/>
+<path d="M88 23L105.5 23" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="44" y="47" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">Frames 1, 3, 5 …</text>
+<path d="M0 62L88 62L88 92L0 92Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="44" y="79.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Pipe 1</text>
+<path d="M110 62L170 62L170 92L110 92Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="140" y="79.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">DG2</text>
+<path d="M110 77L105.5 78.71L105.5 75.29Z" fill="#000000"/>
+<path d="M88 77L105.5 77" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="44" y="101" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">Frames 2, 4, 6 …</text>
+<path d="M214 26L262 26L262 74L214 74Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="238" y="52.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">VX2</text>
+<path d="M214 34L209.5 35.71L209.5 32.29Z" fill="#000000"/>
+<path d="M170 23L192 23L192 34L209.5 34" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M214 66L209.5 67.71L209.5 64.29Z" fill="#000000"/>
+<path d="M170 77L192 77L192 66L209.5 66" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M214 46L210.5 47.33L210.5 44.67Z" fill="#000000"/>
+<path d="M140 38L140 46L210.5 46" fill="none" stroke="#000000" stroke-width="0.5" stroke-dasharray="2 2"/>
+<path d="M214 54L210.5 55.33L210.5 52.67Z" fill="#000000"/>
+<path d="M140 62L140 54L210.5 54" fill="none" stroke="#000000" stroke-width="0.5" stroke-dasharray="2 2"/>
+<text x="132" y="52.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="end">Select</text>
+<path d="M284 50L279.5 51.71L279.5 48.29Z" fill="#000000"/>
+<path d="M262 50L279.5 50" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="288" y="48" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Monitor:</text>
+<text x="288" y="58" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >1, 2, 3, 4 …</text>
+</svg>

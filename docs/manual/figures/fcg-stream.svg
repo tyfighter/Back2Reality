@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 78" width="499.5" height="117">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M0 24L37 24L37 44L0 44Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="18.5" y="36.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">0x018</text>
+<path d="M37 24L74 24L74 44L37 44Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="55.5" y="36.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">red</text>
+<path d="M74 24L111 24L111 44L74 44Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="92.5" y="36.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">green</text>
+<path d="M111 24L148 24L148 44L111 44Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="129.5" y="36.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">blue</text>
+<path d="M148 24L185 24L185 44L148 44Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="166.5" y="36.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">0x002</text>
+<path d="M185 24L222 24L222 44L185 44Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="203.5" y="36.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">x</text>
+<path d="M222 24L259 24L259 44L222 44Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="240.5" y="36.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">y</text>
+<path d="M259 24L296 24L296 44L259 44Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="277.5" y="36.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">z</text>
+<path d="M296 24L333 24L333 44L296 44Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="314.5" y="36.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">0x007</text>
+<text x="18.5" y="14" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Color</text>
+<path d="M18.5 24L17.17 20.5L19.83 20.5Z" fill="#000000"/>
+<path d="M18.5 16.5L18.5 20.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="166.5" y="14" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Vertex</text>
+<path d="M166.5 24L165.17 20.5L167.83 20.5Z" fill="#000000"/>
+<path d="M166.5 16.5L166.5 20.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="314.5" y="14" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">End</text>
+<path d="M314.5 24L313.17 20.5L315.83 20.5Z" fill="#000000"/>
+<path d="M314.5 16.5L314.5 20.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M37 50L37 56L148 56L148 50" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="92.5" y="67" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="middle">mapper[0x18] = 2: three words</text>
+<path d="M185 50L185 56L296 56L296 50" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="240.5" y="67" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="middle">mapper[0x02] = 2: three words</text>
+</svg>

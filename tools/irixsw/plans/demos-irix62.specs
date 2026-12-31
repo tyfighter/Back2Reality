@@ -1,0 +1,31 @@
+# IRIX 6.2's demo software for the IRIS Crimson master (imgs/irix62_ip17.img), 2026-11-15: what
+# buttonfly's menus launch, and the other demos on IRIX 6.2's own CDs.
+# For `irixsw.py fetch --out DIR @tools/irixsw/plans/demos-irix62.specs`.  Installed and checked
+# on a copy, then on the master (docs/ip17.md, docs/irix-software.md "Results").
+#
+# The products.  In inst, `keep *`, then only these subsystems (the master already had
+# demos.sw.demos, demos.man.demos / relnotes and inventor_eoe.sw):
+#   demos.sw.games demos.sw.tools demos.sw.visualization demos.sw.mekton demos.man.mekton
+#   inventor_eoe.demo.progs inventor_eoe.data.sample
+#   performer_eoe.sw.common_performer performer_eoe.sw.igl_performer performer_eoe.sw.ogl_performer
+#   performer_eoe.sw.data performer_eoe.sw.demo performer_eoe.man.relnotes
+demos@1232792132
+inventor_eoe@1232792136
+performer_eoe@1232792133
+# Their patches (`irixsw.py patches TARGET --assume` with the subsystems above).  Install only the
+# subsystems whose base is above:
+#   patchSG0002979.inventor_eoe_demo.progs (2979 itself was already installed: its demo subsystem
+#     comes with the new base);
+#   patchSG0001347.eoe_sw.{common_performer,igl_performer,ogl_performer,data,asddata,demo} and
+#     patchSG0001347.man.relnotes (Performer 2.0.2: the only one with 2.0.2's sample data and the
+#     ASD terrain);
+#   patchSG0001696.performer_eoe_sw.{common_performer,igl_performer,ogl_performer,demo} and
+#     patchSG0001696.performer_eoe_man.relnotes (Performer 2.0.4).
+# 1347 and 1696 don't replace each other; SGI's own 6.2 Fix on Fail CDs (1998) carry both, and inst
+# found no conflict.  patchSG0001414 (the IRIX 5.3 build of 1347) also passes the rules: leave it.
+# During `go`, three Performer post-ops fail (`mv usr/sbin/perfly_igl_link usr/sbin/perfly` twice,
+# then the same for pfconv): the first subsystem to install the link already renamed it.  Answer
+# `continue`; perfly and pfconv end up as the IRIS GL builds, as their mach() rule wants on VENICE.
+patchSG0002979
+patchSG0001347
+patchSG0001696

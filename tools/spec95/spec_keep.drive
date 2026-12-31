@@ -1,0 +1,10 @@
+# spec_keep.drive - spec_auto.drive for tools/spec95/specrun.sh KEEP=1: after the last marker the
+# guest powers off by itself (S99specauto's /etc/init 0), which writes its filesystems back, and the
+# run ends at the PROM's menu, so tools/xfs.py can read the kept disks (the run's logs and the
+# benchmarks' outputs).  spec_auto.drive stops at the marker: its disks are left mid-flight.
+fail System Maintenance Menu
+expect SPECALL
+stamp done
+fail
+expect System Maintenance Menu
+stop

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 212" width="499.5" height="318">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M60 12L256 12L256 190L60 190Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="66" y="24" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">Command Processor</text>
+<path d="M0 36L44 36L44 70L0 70Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="22" y="51.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">MPG or</text>
+<text x="22" y="60.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">FCG</text>
+<path d="M72 36L144 36L144 70L72 70Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="108" y="51.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Dispatch and</text>
+<text x="108" y="60.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">sequencer</text>
+<path d="M172 36L244 36L244 70L172 70Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="208" y="51.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Microcode</text>
+<text x="208" y="60.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">memory</text>
+<path d="M72 86L144 86L144 112L72 112Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="108" y="97.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Registers and</text>
+<text x="108" y="106.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">counters</text>
+<path d="M72 146L144 146L144 172L72 172Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="108" y="161.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Pixel unit</text>
+<path d="M172 86L244 86L244 112L172 112Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="208" y="97.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Shadow RAM</text>
+<text x="208" y="106.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">(3 stages)</text>
+<path d="M172 146L244 146L244 172L172 172Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="208" y="161.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Converter</text>
+<path d="M72 46L67.5 47.71L67.5 44.29Z" fill="#000000"/>
+<path d="M44 46L67.5 46" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="50" y="43" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">Tag</text>
+<path d="M144 53L148.5 51.29L148.5 54.71Z" fill="#000000"/>
+<path d="M172 53L167.5 54.71L167.5 51.29Z" fill="#000000"/>
+<path d="M148.5 53L167.5 53" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M108 70L109.71 74.5L106.29 74.5Z" fill="#000000"/>
+<path d="M108 86L106.29 81.5L109.71 81.5Z" fill="#000000"/>
+<path d="M108 74.5L108 81.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M72 154L67.5 155.71L67.5 152.29Z" fill="#000000"/>
+<path d="M22 70L22 154L67.5 154" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="26" y="151" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >Data</text>
+<path d="M172 159L167.5 160.71L167.5 157.29Z" fill="#000000"/>
+<path d="M144 159L167.5 159" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M108 146L108 129L160 129" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M144 99L148.5 97.29L148.5 100.71Z" fill="#000000"/>
+<path d="M160 129L160 99L148.5 99" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M208 112L209.71 116.5L206.29 116.5Z" fill="#000000"/>
+<path d="M208 146L208 116.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M270 99L265.5 100.71L265.5 97.29Z" fill="#000000"/>
+<path d="M244 99L265.5 99" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M270 159L265.5 160.71L265.5 157.29Z" fill="#000000"/>
+<path d="M244 159L265.5 159" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M270 30L270 190L282 190L282 30Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="276" y="24" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">48 bits</text>
+<path d="M294 36L333 36L333 56L294 56Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="313.5" y="48.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">GE 0</text>
+<path d="M294 46L290.5 47.33L290.5 44.67Z" fill="#000000"/>
+<path d="M282 46L290.5 46" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M294 67L333 67L333 87L294 87Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="313.5" y="79.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">GE 1</text>
+<path d="M294 77L290.5 78.33L290.5 75.67Z" fill="#000000"/>
+<path d="M282 77L290.5 77" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M294 98L333 98L333 118L294 118Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="313.5" y="110.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">GE 2</text>
+<path d="M294 108L290.5 109.33L290.5 106.67Z" fill="#000000"/>
+<path d="M282 108L290.5 108" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="313" y="141" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">. . .</text>
+<path d="M294 160L333 160L333 180L294 180Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="313.5" y="172.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">GE n – 1</text>
+<path d="M294 170L290.5 171.33L290.5 168.67Z" fill="#000000"/>
+<path d="M282 170L290.5 170" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M108 172L109.71 176.5L106.29 176.5Z" fill="#000000"/>
+<path d="M108 206L108 176.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="113" y="206" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >Pixels read back from the raster subsystem</text>
+</svg>

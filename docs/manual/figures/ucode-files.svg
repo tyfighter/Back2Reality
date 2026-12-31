@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 218" width="499.5" height="327">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="49" y="8" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">cp.u, fcg_cp.u</text>
+<path d="M0 14L98 14L98 30L0 30Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="49" y="24.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Header</text>
+<path d="M0 30L98 30L98 46L0 46Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="49" y="40.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Identification</text>
+<path d="M0 46L98 46L98 59L0 59Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="49" y="55.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Address, length</text>
+<path d="M0 59L98 59L98 93L0 93Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="49" y="78.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Dispatch table</text>
+<path d="M0 93L98 93L98 139L0 139Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="49" y="118.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Instructions</text>
+<path d="M0 139L98 139L98 152L0 152Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="49" y="148.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">End record</text>
+<path d="M0 152L98 152L98 178L0 178Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="49" y="167.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Line numbers</text>
+<path d="M0 178L98 178L98 193L0 193Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="49" y="188.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Source files</text>
+<path d="M0 193L98 193L98 208L0 208Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="49" y="203.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Names</text>
+<text x="166" y="8" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">ge.u, fcg_ge.u</text>
+<path d="M117 14L215 14L215 30L117 30Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="166" y="24.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">COFF header</text>
+<path d="M117 30L215 30L215 46L117 46Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="166" y="40.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Section headers</text>
+<path d="M117 46L215 46L215 66L117 66Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="166" y="58.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Text: bootstrap</text>
+<path d="M117 66L215 66L215 146L117 146Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="166" y="108.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Text: program</text>
+<path d="M117 146L215 146L215 180L117 180Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="166" y="165.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Data</text>
+<text x="283" y="8" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">GE8prom.u</text>
+<path d="M234 14L332 14L332 30L234 30Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="283" y="24.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Header</text>
+<path d="M234 30L332 30L332 70L234 70Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="283" y="48.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Program for the</text>
+<text x="283" y="57.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">main processor</text>
+<path d="M234 70L332 70L332 88L234 88Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="283" y="81.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Backup video format</text>
+<path d="M234 88L332 88L332 122L234 122Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="283" y="107.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Gate arrays</text>
+<path d="M234 122L332 122L332 160L234 160Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="283" y="139.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Command Processor</text>
+<text x="283" y="148.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">microcode</text>
+<path d="M234 160L332 160L332 198L234 198Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="283" y="177.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Geometry Engine</text>
+<text x="283" y="186.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">program</text>
+<path d="M234 198L332 198L332 212L234 212Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="283" y="207.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Unused</text>
+</svg>

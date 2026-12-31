@@ -1,0 +1,243 @@
+# An exception's handler can read the instruction at EPC: its page is in the TLB, for the
+# instruction has just been fetched (r4k.inc 3).  IRIX 6.5's handler of a user's BREAK does it with
+# EXL set, where a miss would be a second exception (handle_brkpt); IRIX 5.3 does it on an interrupt
+# out of user mode (test/cases/epc_fetch.s, the R3000's form of this test, which says what went wrong
+# until 2026-12-23).
+#   The case: a call into another page, whose loads take more refills than TLBWR has entries, so that
+# the caller's page is gone from the TLB when it returns.  Then in the caller:
+#   1. BREAK, the first instruction after the return
+#   2. ADD that overflows, further on in the same block
+#   3. SW to a page that the TLB holds and that isn't dirty: Mod
+#   4. SYSCALL in the delay slot of a branch in the page's last word, which the call returned to; the
+#      slot's page, the next one, is the last that the callee has loaded from
+#   5. the timer's interrupt, at one instruction later in each round, from before the return to after it
+# 1-4 sixteen times, 5 for 64 rounds; first in user mode, then all again in kernel mode, still at
+# kuseg addresses.  The refill vectors are IRIX 6.5's (irix65_refill.s4), so r4ktest -I does the
+# refills itself.
+#
+# The handler compares the instruction at EPC (in a delay slot the next one too) with the same word
+# read through kseg0; s0 counts the exceptions, s1 the interrupts.  Another word or exception halts
+# with 0xbad.
+#
+# 16 KiB pages; pa = va - 0x003c0000:
+#   0x00404000 -> pa 0x44000 V  the caller (an odd page: the next one is in another TLB entry)
+#   0x00408000 -> pa 0x48000 V  the page after it       0x00418000 -> pa 0x58000 V  data, clean
+#   0x00410000 -> pa 0x50000 V  the callee
+#   0x00810000, + 0x8000 ... (160 pairs) -> pa 0x60000 V: the pages that empty the TLB (their
+#     second 4 KiB, which shares no slot of the core's translation cache with the others)
+.name epc_fetch
+.timer on
+.status 0x00000080
+.maxcycles 8000000
+.pc 0x80001000
+.init t7=0x7fffffff, a3=0x00418000
+.org 0x80000000
+    .word 0x10000002                # b      1f            IRIX 6.5's refill handler (irix65_refill.s4)
+    .word 0x403aa000                # dmfc0  k0, XContext
+    .word 0x03600008                # jr     k1
+    .word 0x001ad1bb                # 1: dsra k0, k0, 6
+    .word 0x001ad138                # dsll   k0, k0, 4
+    .word 0x241b0003                # li     k1, 3
+    .word 0x001bdfbc                # dsll32 k1, k1, 30
+    .word 0x035bd025                # or     k0, k0, k1
+    .word 0xdf5b0000                # ld     k1, 0(k0)
+    .word 0xdf5a0008                # ld     k0, 8(k0)
+    .word 0x42000008                # tlbp
+    .word 0x001bd8c2                # srl    k1, k1, 3
+    .word 0x409b1000                # mtc0   k1, EntryLo0
+    .word 0x001ad0c2                # srl    k0, k0, 3
+    .word 0x401b0000                # mfc0   k1, Index
+    .word 0x409a1800                # mtc0   k0, EntryLo1
+    .word 0x07610005                # bgez   k1, 2f
+    .word 0x00000000                # nop
+    .word 0x42000006                # tlbwr
+    .word 0x00000000                # nop
+    .word 0x00000000                # nop
+    .word 0x00000000                # nop
+    .word 0x42000018                # 2: eret
+.org 0x80000080
+    .word 0x10000002, 0x403aa000, 0x03600008, 0x001ad1bb, 0x001ad138, 0x241b0003, 0x001bdfbc
+    .word 0x035bd025, 0xdf5b0000, 0xdf5a0008, 0x42000008, 0x001bd8c2, 0x409b1000, 0x001ad0c2
+    .word 0x401b0000, 0x409a1800, 0x07610005, 0x00000000, 0x42000006, 0x00000000, 0x00000000
+    .word 0x00000000, 0x42000018
+.org 0x80000180
+    j       general
+    mfc0    $v0, $13                # Cause
+.org 0x80001000
+    li      $t0, 0x6000
+    mtc0    $t0, $5                 # PageMask: 16 KiB pages
+    mtc0    $zero, $0               # entry 0: xkseg's first 32 KiB, the page table
+    dli     $t0, 0xc000000000000000
+    dmtc0   $t0, $10
+    li      $t0, 0xc1f              # PFN 0x30, C 3, D, V, G
+    mtc0    $t0, $2
+    li      $t0, 0xd1f              # PFN 0x34
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 1
+    mtc0    $t0, $6                 # Wired = 1: TLBWR leaves entry 0 alone
+    dmtc0   $zero, $20              # XContext: PTEBase 0
+    li      $t0, 5
+    dmtc0   $t0, $10                # ASID 5
+    li      $t0, 0xffffffff80031020 # the PTE pairs of the pages that empty the TLB
+    li      $t1, 160
+    li      $t2, 0xc0d0             # (PFN 0x60, C 3, V) << 3
+1:  sd      $t2, 0($t0)
+    sd      $zero, 8($t0)
+    addiu   $t1, $t1, -1
+    bnez    $t1, 1b
+    addiu   $t0, $t0, 16
+    li      $t0, -1
+    mtc0    $t0, $11                # Compare: far away
+    li      $t0, 0x00404000
+    dmtc0   $t0, $14
+    li      $t0, 0x10008093         # CU0 (for Count and Compare), IM7, KX, user mode, EXL, IE
+    mtc0    $t0, $12
+    eret
+
+general:
+    andi    $v1, $v0, 0x7c
+    addiu   $at, $zero, 8           # TLBL: the load below has missed
+    beq     $v1, $at, bad
+    dmfc0   $k0, $14
+    lw      $k1, 0($k0)             # the instruction at EPC
+    lui     $at, 0x7fc4
+    addu    $at, $at, $k0
+    lw      $gp, 0($at)             # ... and by its kseg0 address
+    bne     $gp, $k1, bad
+    nop
+    bgez    $v0, 1f
+    nop
+    lw      $k1, 4($k0)             # in a delay slot: that one's too
+    lw      $gp, 4($at)
+    bne     $gp, $k1, bad
+    nop
+1:  beqz    $v1, interrupt
+    addiu   $at, $zero, 0x20        # Sys
+    beq     $v1, $at, system
+    addiu   $at, $zero, 0x24        # Bp
+    beq     $v1, $at, next
+    addiu   $at, $zero, 0x30        # Ov
+    beq     $v1, $at, next
+    addiu   $at, $zero, 0x04        # Mod
+    beq     $v1, $at, next
+    nop
+bad:
+    lui     $at, 0xbf00
+    addiu   $v0, $zero, 0xbad
+    sw      $v0, 0($at)
+interrupt:
+    li      $at, -1
+    mtc0    $at, $11
+    addiu   $s1, $s1, 1
+    eret
+system:
+    bnez    $fp, done               # (the last SYSCALL; counted too)
+next:
+    addiu   $s0, $s0, 1
+    bltz    $v0, 1f
+    addiu   $k0, $k0, 4
+    dmtc0   $k0, $14
+    eret
+1:  dmtc0   $t9, $14                # (in a delay slot: on at t9)
+    eret
+done:
+    bnez    $s5, 1f
+    addiu   $s5, $s5, 1
+    li      $fp, 0                  # again, in kernel mode
+    li      $t0, 0x00404000
+    dmtc0   $t0, $14
+    li      $t0, 0x10008083
+    mtc0    $t0, $12
+    eret
+1:  lui     $at, 0xbf00
+    sw      $zero, 0($at)
+
+.org 0x00404000, 0x44000
+    li      $s7, 0x00410000         # the callee
+    li      $s6, 16
+round:
+    jalr    $s7                     # 1.
+    nop
+    break
+    jalr    $s7                     # 2.
+    nop
+    addiu   $t5, $t5, 1
+    add     $t6, $t7, $t7
+    jalr    $s7                     # 3.
+    nop
+    addiu   $t5, $t5, 1
+    sw      $t5, 0($a3)
+    li      $t9, resume             # 4.
+    j       last
+    nop
+resume:
+    addiu   $s6, $s6, -1
+    bnez    $s6, round
+    nop
+    li      $s6, 64                 # 5.
+    mfc0    $s4, $9
+    jalr    $s7
+    nop
+    mfc0    $t8, $9
+    subu    $s4, $t8, $s4           # what a call takes, in Count's steps
+    addiu   $s4, $s4, -40
+tick:
+    addiu   $s3, $s3, 1
+    mfc0    $t8, $9
+    addu    $t8, $t8, $s4
+    mtc0    $t8, $11
+    addiu   $s4, $s4, 1
+    jalr    $s7
+    nop
+    addiu   $t5, $t5, 1
+    addiu   $t5, $t5, 1
+    addiu   $t5, $t5, 1
+    addiu   $t5, $t5, 1
+1:  bne     $s1, $s3, 1b            # (a round has one interrupt)
+    nop
+    addiu   $s6, $s6, -1
+    bnez    $s6, tick
+    nop
+    li      $fp, 1
+    syscall
+.org 0x00407ff4, 0x47ff4
+last:
+    jalr    $s7
+    nop
+    b       last                    # the slot is the next page's first word (and the branch isn't gone
+.org 0x00408000, 0x48000            # back to: the handler goes on at t9)
+    syscall
+    .word   0x12340000
+
+.org 0x00410000, 0x50000
+    li      $a0, 0x00811000
+    li      $a1, 160
+    li      $a2, 0x8000
+1:  lw      $t0, 0($a0)             # 29 cycles a round, a refill included: Random names each of its
+    addiu   $a1, $a1, -1            # 47 entries (the R10000's 63) in as many rounds
+    nop
+    nop
+    bnez    $a1, 1b
+    addu    $a0, $a0, $a2
+    lw      $t1, 4($a3)             # the clean page
+    li      $a2, 0x00408000
+    lw      $t2, 4($a2)             # the page after the caller
+    addu    $t3, $t3, $t0
+    b       1f
+    addu    $t4, $t4, $t2
+1:  jr      $ra
+    nop
+
+.org 0x80030800                     # the PTE pairs: va 0x00400000, 0x00408000, 0x00410000, 0x00418000
+    .dword 0, 0x88d0                # (PFN 0x44, C 3, V) << 3
+    .dword 0x90d0, 0
+    .dword 0xa0d0, 0
+    .dword 0xb0d0, 0
+.org 0x80058000
+    .word 0x55550000, 0x55550004
+.org 0x80061000
+    .word 0x101
+.expect s0=2*(16*4+1), s1=2*64, s3=2*64, s5=2, s6=0, t1=0x55550004
+.expect t3=2*(16*4+65)*0x101
+.expect halt=0

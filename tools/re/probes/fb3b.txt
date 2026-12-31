@@ -1,0 +1,2 @@
+# fb3b: control, a render-mode glClear (bt2)
+87 4000

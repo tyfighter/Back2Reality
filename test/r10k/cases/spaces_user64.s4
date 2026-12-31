@@ -1,0 +1,71 @@
+# The user's address space with UX = 1 (um 316-317): 2^44 bytes, and nothing else.
+.name spaces_user64
+.cpu r10000
+.status SR_KSU_USER | SR_UX | SR_KX | SR_EXL
+.pc 0x80001000
+.init gp=0xffffffff80010000
+# Every exception appends its vector and Cause to the log at gp and goes on behind the instruction;
+# a SYSCALL ends the test.
+.org 0x80000000
+    li      $k0, 0x000
+    b       log
+    nop
+.org 0x80000080
+    li      $k0, 0x080
+    b       log
+    nop
+.org 0x80000180
+    li      $k0, 0x180
+log:
+    sw      $k0, 0($gp)
+    mfc0    $k0, $13
+    sw      $k0, 4($gp)
+    daddiu  $gp, $gp, 8
+    andi    $k0, $k0, 0x7c
+    xori    $k0, $k0, 0x20
+    beqz    $k0, end
+    dmfc0   $k0, $14
+    daddiu  $k0, $k0, 4
+    dmtc0   $k0, $14
+    eret
+end:
+    lui     $k0, 0xbf00
+    sw      $zero, 0($k0)
+    nop
+.org 0x80001000
+    li      $t0, 0x40000                    # the code's page at va 0x400000: entry 0, global
+    mtc0    $zero, $0
+    mtc0    $zero, $5
+    li      $t0, 0x400000
+    mtc0    $t0, $10
+    li      $t0, 0x81f                      # PFN 0x20, C 3, D, V, G
+    mtc0    $t0, $2
+    li      $t0, 0x001                      # the odd page: not valid, G
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 0x400000
+    dmtc0   $t0, $14
+    mfc0    $t0, $12
+    ori     $t0, $t0, SR_EXL
+    mtc0    $t0, $12
+    eret
+.org 0x400000, 0x20000
+    li      $t1, 0x1000
+    lbu     $t2, 0($t1)                     # mapped: 0x080
+    dli     $t1, 0x00000ffffffff000
+    lbu     $t2, 0($t1)                     # mapped
+    dli     $t1, 0x0000100000000000
+    lbu     $t2, 0($t1)                     # AdEL, as all of these
+    dli     $t1, 0x4000000000000000
+    lbu     $t2, 0($t1)
+    dli     $t1, 0x9000000000000000
+    lbu     $t2, 0($t1)
+    dli     $t1, 0xc000000000000000
+    lbu     $t2, 0($t1)
+    dli     $t1, 0xffffffff80000000
+    lbu     $t2, 0($t1)
+    dli     $t1, 0xffffffffc0000000
+    lbu     $t2, 0($t1)
+    syscall
+.expect mem 0x80010000 = 0x080 0x08 0x080 0x08 0x180 0x10 0x180 0x10 0x180 0x10 0x180 0x10
+.expect mem 0x80010030 = 0x180 0x10 0x180 0x10 0x180 0x20

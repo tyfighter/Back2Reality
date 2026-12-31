@@ -1,0 +1,98 @@
+# tools/gltest/live53.txt (tools/gltest/lrun.sh 480 TAG jit|hle): the RealityEngine tests live on
+# the 4D/480, IRIX 5.3 (docs/re-tests.md).  As build/re/hle/live/nt11.txt up to the desktop:
+# root's 4Dwm session cleared of the applications it would restore (xterm, ToolChest and Background
+# kept; SGI's original kept as /.desktop-IRIS/4Dwmsession.pre_ab), IRIX's own xdm login (the double
+# click on root's icon), then from the serial console: the run disk (SCSI ID 2) unpacked into
+# /usr/tmp/gt; ogl, then igl, each held on screen 8 s after its last test (GLTEST_HOLD) for a shot;
+# GLperf's six scripts one at a time, a stamp (gp_NAME) and a shot after each; a clean /etc/init 0.
+# The waits and saves are live62.txt's: gtw, a shell function defined once, waits at most 300 s for
+# a program's "I done" or run.sh's "X NAME exit" line, then tars res/ and the run logs onto the run
+# disk's partition 7 (each stage's results kept if a later one fails); one still running at its
+# bound ("zl4 300", "zl6 300", "zlpa 300"...) fails the run at the next expect, after its tar and
+# its shot: the next `wait` would never end.  Markers are zl<n> (zlp<a-f> for GLperf), typed as
+# z''l<n>; typed lines stay under IRIX's 256-character canonical line (MAX_CANON).
+stamp start
+expect login:
+sleep 2
+sendline root
+expect TERM
+sendline
+expect #
+sendline exec sh
+expect #
+sendline rm -rf /usr/tmp/gt; mkdir -p /usr/tmp/gt; cd /usr/tmp/gt; tar xf /dev/rdsk/dks0d2s6; ls; echo z''l1
+expect zl1
+# sh's own complaint about gtw ends the run at once (not drive.py's 600 s timeout)
+fail syntax error
+fail gtw:
+sendline gtw() { n=0; until egrep "$1" res/$2.txt > /dev/null 2>&1 || [ $n -ge 300 ]; do sleep 1; n=`expr $n + 1`; done; tar cf /dev/rdsk/dks0d2s7 res run_*.log; }; echo z''lw
+expect zlw
+fail
+sendline cd /.desktop-IRIS; [ -f 4Dwmsession.pre_ab ] || cp 4Dwmsession 4Dwmsession.pre_ab; cd /usr/tmp/gt; echo z''la
+expect zla
+sendline awk '/^application /{s=1} /^application "xterm/{s=0} /^application "ToolChest/{s=0} /^application "Background/{s=0} s==0{print} /^}/{s=0}' /.desktop-IRIS/4Dwmsession.pre_ab > /tmp/4dws; echo z''lb
+expect zlb
+sendline [ -s /tmp/4dws ] && cp /tmp/4dws /.desktop-IRIS/4Dwmsession; grep -c application /.desktop-IRIS/4Dwmsession; echo z''lc
+expect zlc
+sendline until [ `ps -ef | grep -c "[c]login"` -gt 0 ]; do sleep 2; done; sleep 10; echo z''l2
+expect zl2
+stamp clogin
+mouse 385 265
+mouse 385 265 L
+mouse 385 265
+mouse 385 265 L
+mouse 385 265
+sendline until [ `ps -ef | grep -c "[t]oolchest"` -gt 0 ]; do sleep 2; done; sleep 15; echo z''l3
+expect zl3
+stamp desktop
+shot 1
+fail zl4 300
+sendline GLTEST_HOLD=8; export GLTEST_HOLD; sh run.sh ogl > run_ogl.log 2>&1 & gtw "^I done|^X ogl exit" ogl; echo z''l4 $n
+expect zl4
+stamp ogl
+shot 2
+sendline wait; tail -2 res/ogl.txt; echo z''l5
+expect zl5
+fail zl6 300
+sendline sh run.sh igl > run_igl.log 2>&1 & gtw "^I done|^X igl exit" igl; echo z''l6 $n
+expect zl6
+stamp igl
+shot 3
+sendline wait; tail -2 res/igl.txt; unset GLTEST_HOLD; echo z''l7
+expect zl7
+fail zlpa 300
+sendline wait; sh run.sh prim > run_gp_prim.log 2>&1 & gtw "^X GLperf" gp_prim; echo z''lpa $n
+expect zlpa
+stamp gp_prim
+shot 4
+fail zlpb 300
+sendline wait; sh run.sh light > run_gp_light.log 2>&1 & gtw "^X GLperf" gp_light; echo z''lpb $n
+expect zlpb
+stamp gp_light
+shot 5
+fail zlpc 300
+sendline wait; sh run.sh frag > run_gp_frag.log 2>&1 & gtw "^X GLperf" gp_frag; echo z''lpc $n
+expect zlpc
+stamp gp_frag
+shot 6
+fail zlpd 300
+sendline wait; sh run.sh tex > run_gp_tex.log 2>&1 & gtw "^X GLperf" gp_tex; echo z''lpd $n
+expect zlpd
+stamp gp_tex
+shot 7
+fail zlpe 300
+sendline wait; sh run.sh pix > run_gp_pix.log 2>&1 & gtw "^X GLperf" gp_pix; echo z''lpe $n
+expect zlpe
+stamp gp_pix
+shot 8
+fail zlpf 300
+sendline wait; sh run.sh misc > run_gp_misc.log 2>&1 & gtw "^X GLperf" gp_misc; echo z''lpf $n
+expect zlpf
+stamp gp_misc
+shot 9
+sendline wait; for f in res/gp_*.txt; do tail -1 $f; done; tar cf /dev/rdsk/dks0d2s7 res run_*.log; echo z''l9 rc $?
+expect zl9
+sendline cd /; sync; sync; /etc/init 0
+expect Loading Monitor
+stamp down
+stop 30

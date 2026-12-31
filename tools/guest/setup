@@ -1,0 +1,118 @@
+#!/bin/sh
+#
+# setup - makes this IRIX one that B2R, the emulator it runs in, can copy files into and out of,
+# and that can use the Windows folders that B2R shares
+#
+#   Once for each disk, as root, with this folder in the CD-ROM drive:     sh /CDROM/setup
+#
+# B2R does the copying with what IRIX has: it runs tar through the remote shell (rshd), as the
+# user the files are for.  IRIX starts rshd by itself, but out of the box it leaves its Ethernet off.
+# So this puts in place:
+#
+#   /etc/init.d/b2r          turns the Ethernet to B2R on, at every start
+#   /etc/rc2.d/S32b2r        (the link that has it run)
+#   /etc/hosts               a line with B2R's address, which no other machine can have
+#   /etc/hosts.equiv         a line that lets B2R in to accounts with a password, except root's
+#   /etc/X0.hosts            a line with B2R's address, in an IRIX whose X server lets no other
+#                            machine in (6.3 and later): files that are dropped on the desktop, or
+#                            dragged out of it, need B2R as one of X's programs
+#   /host, /etc/fstab        a folder, and a line that says: B2R's shared folders go there, by NFS
+#
+# IRIX's own address, and its network if it has one, stay as they are.  Nothing of B2R's runs in
+# IRIX afterwards.  To take it all out again:     sh /CDROM/setup remove
+#
+# B2R was called insane until 2026-12-26 and Veduta until 2026-12-28, and so were these files and
+# lines.  A disk with those works as it is; both of the above replace or remove them.
+
+PATH=/sbin:/usr/sbin:/usr/bin:/bin:/etc:/usr/etc:/usr/bsd; export PATH
+b2r=192.0.2.254
+here=`dirname $0`
+shares="$b2r:/ /host nfs rw,noauto,hard,intr,vers=2,retry=0,actimeo=1 0 0"
+xhosts=/etc/X0.hosts
+
+if [ "`id | sed 's/(.*//'`" != uid=0 ]; then
+    echo "setup: only root can do this."
+    exit 1
+fi
+
+# X's access list as it is now, with B2R (+) or without it (-); it can be that no X runs.  Not waited
+# for: while the login screen is up, X answers nobody else, and this goes on when someone has logged in
+xlist() {
+    DISPLAY=:0 /usr/bin/X11/xhost $1$b2r > /dev/null 2>&1 &
+}
+
+# the file $1 without B2R's line
+without() {
+    grep -v '^[ 	0-9.]*b2r[ 	]*$' $1 | grep -v '^[ 	0-9.]*veduta[ 	]*$' |
+        grep -v '^[ 	0-9.]*insane[ 	]*$' | grep -v "^$b2r:/" | grep -v "^$b2r\$" > /tmp/b2r.$$
+    cp /tmp/b2r.$$ $1
+    rm -f /tmp/b2r.$$
+}
+
+if [ "$1" = remove ]; then
+    for n in b2r veduta insane; do
+        [ -r /etc/init.d/$n ] || continue
+        if sh /etc/init.d/$n stop; then :; else
+            echo "setup: something in IRIX still uses a folder in /host, so nothing was changed."
+            exit 1
+        fi
+    done
+    for n in b2r veduta insane; do
+        rm -f /etc/rc2.d/S32$n /etc/init.d/$n
+    done
+    for f in /etc/hosts /etc/hosts.equiv /etc/fstab $xhosts; do
+        [ -r $f ] && without $f
+    done
+    if [ -r $xhosts ]; then
+        [ -s $xhosts ] || rm -f $xhosts
+        xlist -
+    fi
+    rmdir /host 2> /dev/null
+    echo "B2R's set-up is gone from this disk."
+    exit 0
+fi
+
+if grep "^$b2r:/" /etc/fstab > /dev/null; then :
+elif [ "`ls -a /host 2> /dev/null | sed '/^\.\.*$/d'`" ]; then
+    echo "setup: this disk has a /host with something in it. The Windows folders that B2R"
+    echo "shares would cover it: move it first."
+    exit 1
+fi
+
+cp $here/b2r.rc /etc/init.d/b2r || exit 1
+chmod 755 /etc/init.d/b2r
+chown root /etc/init.d/b2r
+chgrp sys /etc/init.d/b2r
+for n in veduta insane; do
+    rm -f /etc/rc2.d/S32$n /etc/init.d/$n
+done
+rm -f /etc/rc2.d/S32b2r
+ln -s ../init.d/b2r /etc/rc2.d/S32b2r || exit 1
+
+without /etc/hosts
+echo "$b2r	b2r" >> /etc/hosts
+if [ ! -r /etc/hosts.equiv ]; then
+    cp /dev/null /etc/hosts.equiv
+    chmod 644 /etc/hosts.equiv
+fi
+without /etc/hosts.equiv
+echo b2r >> /etc/hosts.equiv
+[ -d /host ] || mkdir /host
+without /etc/fstab
+echo "$shares" >> /etc/fstab
+# (the program behind the toolchest's "Enable Remote Display": without that, X is for this machine only)
+if [ -r /usr/lib/desktop/togglexhost ]; then
+    [ -r $xhosts ] || cp /dev/null $xhosts
+    without $xhosts
+    echo $b2r >> $xhosts
+    xlist +
+fi
+
+sh /etc/init.d/b2r start
+if ping -c 1 $b2r > /dev/null 2>&1; then
+    echo "Done: B2R can copy files into and out of this IRIX, now and after every start."
+    echo "The Windows folders that it shares are in /host."
+else
+    echo "The set-up is in place, but B2R doesn't answer at $b2r."
+    exit 1
+fi

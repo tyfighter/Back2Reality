@@ -1,0 +1,46 @@
+# Exceptions with EXL = 1 (manual figure 5-17, r4k.inc 5): EPC and Cause.BD are left alone and the
+# vector is the general one (0x180) even for a TLB miss; ExcCode, BadVAddr, EntryHi, Context and
+# XContext are still written.  The handler logs Cause, EPC, BadVAddr and jumps to s7.
+.name exc_exl1
+.status 0x00000002
+.pc 0x80001000
+.init gp=0xffffffff80010000
+.org 0x80000000
+    lui     $k1, 0xbf00             # (the refill vector must not be used)
+    li      $k0, 0xbad
+    sw      $k0, 0($k1)
+.org 0x80000180
+    mfc0    $k0, $13
+    sw      $k0, 0($gp)
+    dmfc0   $k0, $14
+    sd      $k0, 8($gp)
+    dmfc0   $k0, $8
+    sd      $k0, 16($gp)
+    daddiu  $gp, $gp, 24
+    jr      $s7
+    nop
+.org 0x80001000
+    dli     $t0, 0x1234567812345678
+    dmtc0   $t0, $14                # EPC
+    la      $s7, r1
+x1: syscall
+r1: la      $s7, r2
+    li      $t1, 0x4000
+x2: lw      $t2, 0($t1)             # kuseg, no entry: a refill, but EXL = 1: general vector
+r2: la      $s7, r3
+x3: beq     $zero, $zero, r3
+    break                           # in a delay slot with EXL = 1: BD stays 0
+r3: mfc0    $s0, $10                # EntryHi
+    mfc0    $s1, $4                 # Context
+    dmfc0   $s2, $20                # XContext
+    mfc0    $s3, $12                # Status
+    dmfc0   $s4, $14                # EPC
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.org 0x80010000
+    .space 72
+.expect mem 0x80010000 = 0x20 0 0x12345678 0x12345678 0 0
+.expect mem 0x80010018 = 0x08 0 0x12345678 0x12345678 0 0x4000
+.expect mem 0x80010030 = 0x24 0 0x12345678 0x12345678 0 0x4000
+.expect s0=0x4000, s1=0x20, s2=0x20, s3=2, s4=0x1234567812345678, t2=0
+.expect halt=0, instret=49

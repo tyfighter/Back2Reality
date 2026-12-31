@@ -1,0 +1,25 @@
+# ev1: a curve's colour map (MAP1_COLOR_4, red to blue) with its vertex map (MAP1_VERTEX_3), a line
+# strip of glEvalCoord1 (u.lo 76) in ogl's eval2 cell (gt3), then the maps off and a quad with no
+# colour command after a glColor3f green: GL says evaluation leaves the current colour green
+72 0.0 1.0 0.0
+1B9 2 4 2 0.0 1.0
+111 1.0 0 0 1.0
+111 0 0 1.0 1.0
+1B9 0 3 2 0.0 1.0
+110 -0.9 0.5 0
+110 0.9 0.5 0
+5A 0
+76 0.0
+76 0.25
+76 0.5
+76 0.75
+76 1.0
+08 0
+1F2 1 2
+1F2 1 0
+5E 0
+0A -0.25 -0.75
+0A 0.25 -0.75
+0A 0.25 -0.25
+0A -0.25 -0.25
+08 0

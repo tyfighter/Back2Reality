@@ -1,0 +1,40 @@
+# sc2: glCopyPixels onto itself (u.hi 89 with the raster position on its source) in GLperf misc
+# 41's colour-index window (gt6, after the test's draw, MAP_COLOR off): misc 41's 10th copy again
+# (64 x 48 at (192, 0), the raster position as GLperf sends it, + 0.375), the same rectangle under
+# INDEX_OFFSET 16, a 32 x 32 one at (64, 96) under INDEX_SHIFT 1, a 16 x 16 one at (8, 200) with the
+# transfer the identity again, and a 16 x 16 copy one pixel right, from (0, 2) to (1, 2), where
+# both frames are equal (elsewhere misc 41's 24th copy, its source off the window, left them apart)
+# 1: the identity
+F5 3F00C000 BF7F4000 BF800000
+17C B 0
+17C D 0
+189 40 30 C0 0 0 0 2F 3F
+1FF 0
+# 2: INDEX_OFFSET 16
+17C 6 10
+F5 3F00C000 BF7F4000 BF800000
+17C B 0
+17C D 0
+189 40 30 C0 0 0 0 2F 3F
+1FF 0
+# 3: INDEX_SHIFT 1
+17C 6 0
+17C 0 1
+F5 BEFE8000 BE7D0000 BF800000
+17C B 0
+17C D 0
+189 20 20 40 60 0 0 1F 1F
+1FF 0
+# 4: the identity
+17C 0 0
+F5 BF6F4000 3F10C000 BF800000
+17C B 0
+17C D 0
+189 10 10 8 C8 0 0 F F
+1FF 0
+# 5: one pixel right
+F5 BF7D4000 BF7B4000 BF800000
+17C B 0
+17C D 0
+189 10 10 0 2 0 0 F F
+1FF 0

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 190" width="499.5" height="285">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M0 4L333 4L333 16L0 16Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="166.5" y="13" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Triangle Bus</text>
+<path d="M20 34L106 34L106 64L20 64Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="63" y="51.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">PG</text>
+<path d="M222 34L308 34L308 64L222 64Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="265" y="51.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">TA</text>
+<path d="M222 90L308 90L308 112L222 112Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="265" y="103.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Texture memory</text>
+<path d="M222 138L308 138L308 168L222 168Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="265" y="155.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">TD</text>
+<path d="M20 138L106 138L106 168L20 168Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="63" y="155.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">IB</text>
+<path d="M63 34L61.29 29.5L64.71 29.5Z" fill="#000000"/>
+<path d="M63 16L63 29.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M222 49L217.5 50.71L217.5 47.29Z" fill="#000000"/>
+<path d="M106 49L217.5 49" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M63 138L61.29 133.5L64.71 133.5Z" fill="#000000"/>
+<path d="M63 64L63 133.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M265 90L263.29 85.5L266.71 85.5Z" fill="#000000"/>
+<path d="M265 64L265 85.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M265 112L266.71 116.5L263.29 116.5Z" fill="#000000"/>
+<path d="M265 138L263.29 133.5L266.71 133.5Z" fill="#000000"/>
+<path d="M265 116.5L265 133.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M308 153L312.5 151.29L312.5 154.71Z" fill="#000000"/>
+<path d="M308 49L324 49L324 153L312.5 153" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M106 153L110.5 151.29L110.5 154.71Z" fill="#000000"/>
+<path d="M222 153L110.5 153" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M40 186L38.29 181.5L41.71 181.5Z" fill="#000000"/>
+<path d="M40 168L40 181.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M0 153L4.5 151.29L4.5 154.71Z" fill="#000000"/>
+<path d="M20 153L4.5 153" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M121 49C121 50.66 119.66 52 118 52C116.34 52 115 50.66 115 49C115 47.34 116.34 46 118 46C119.66 46 121 47.34 121 49Z" fill="#000000" stroke="#000000" stroke-width="0.6"/>
+<text x="122" y="44" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >pgcrc (coordinates)</text>
+<path d="M66 76C66 77.66 64.66 79 63 79C61.34 79 60 77.66 60 76C60 74.34 61.34 73 63 73C64.66 73 66 74.34 66 76Z" fill="#000000" stroke="#000000" stroke-width="0.6"/>
+<text x="69" y="78.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >pgcrc (fragments)</text>
+<path d="M268 76C268 77.66 266.66 79 265 79C263.34 79 262 77.66 262 76C262 74.34 263.34 73 265 73C266.66 73 268 74.34 268 76Z" fill="#000000" stroke="#000000" stroke-width="0.6"/>
+<text x="259" y="78.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="end">tacrc (addresses)</text>
+<path d="M327 124C327 125.66 325.66 127 324 127C322.34 127 321 125.66 321 124C321 122.34 322.34 121 324 121C325.66 121 327 122.34 327 124Z" fill="#000000" stroke="#000000" stroke-width="0.6"/>
+<text x="319" y="126.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="end">tacrc</text>
+<path d="M268 124C268 125.66 266.66 127 265 127C263.34 127 262 125.66 262 124C262 122.34 263.34 121 265 121C266.66 121 268 122.34 268 124Z" fill="#000000" stroke="#000000" stroke-width="0.6"/>
+<text x="259" y="126.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="end">tdcrc (texels)</text>
+<path d="M213 153C213 154.66 211.66 156 210 156C208.34 156 207 154.66 207 153C207 151.34 208.34 150 210 150C211.66 150 213 151.34 213 153Z" fill="#000000" stroke="#000000" stroke-width="0.6"/>
+<text x="207" y="148" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="end">tdcrc (result)</text>
+<path d="M43 178C43 179.66 41.66 181 40 181C38.34 181 37 179.66 37 178C37 176.34 38.34 175 40 175C41.66 175 43 176.34 43 178Z" fill="#000000" stroke="#000000" stroke-width="0.6"/>
+<text x="46" y="180.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >ibcrc: to the 16 Image Engines</text>
+<path d="M13 153C13 154.66 11.66 156 10 156C8.34 156 7 154.66 7 153C7 151.34 8.34 150 10 150C11.66 150 13 151.34 13 153Z" fill="#000000" stroke="#000000" stroke-width="0.6"/>
+<text x="16" y="155.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" ></text>
+<text x="0" y="133" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >ibcrc_rout</text>
+</svg>

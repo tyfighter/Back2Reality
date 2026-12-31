@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 218" width="499.5" height="327">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M0 2L60 2L60 26L0 26Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="30" y="16.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Host</text>
+<path d="M30 26L30 216" fill="none" stroke="#000000" stroke-width="0.5" stroke-dasharray="2 2"/>
+<path d="M148 2L208 2L208 26L148 26Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="178" y="12.08" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Command</text>
+<text x="178" y="21.68" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Processor</text>
+<path d="M178 26L178 216" fill="none" stroke="#000000" stroke-width="0.5" stroke-dasharray="2 2"/>
+<path d="M273 2L333 2L333 26L273 26Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="303" y="12.08" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Geometry</text>
+<text x="303" y="21.68" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Engines</text>
+<path d="M303 26L303 216" fill="none" stroke="#000000" stroke-width="0.5" stroke-dasharray="2 2"/>
+<path d="M178 42L174 43.52L174 40.48Z" fill="#000000"/>
+<path d="M30 42L174 42" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="104" y="39" font-family="'Courier New', Courier, monospace" font-size="7"  text-anchor="middle">0x3F7: microcode</text>
+<path d="M178 61L174 62.52L174 59.48Z" fill="#000000"/>
+<path d="M30 61L174 61" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="104" y="58" font-family="'Courier New', Courier, monospace" font-size="7"  text-anchor="middle">cp_init_cp</text>
+<path d="M178 80L174 81.52L174 78.48Z" fill="#000000"/>
+<path d="M30 80L174 80" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="104" y="77" font-family="'Courier New', Courier, monospace" font-size="7"  text-anchor="middle">cp_ge_bootstrap</text>
+<path d="M303 80L299 81.52L299 78.48Z" fill="#000000"/>
+<path d="M178 80L299 80" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="240.5" y="77" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">Packet to all</text>
+<path d="M178 99L174 100.52L174 97.48Z" fill="#000000"/>
+<path d="M30 99L174 99" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="104" y="96" font-family="'Courier New', Courier, monospace" font-size="7"  text-anchor="middle">cp_ge_load, repeated</text>
+<path d="M303 99L299 100.52L299 97.48Z" fill="#000000"/>
+<path d="M178 99L299 99" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="240.5" y="96" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">16 words each</text>
+<path d="M178 118L174 119.52L174 116.48Z" fill="#000000"/>
+<path d="M30 118L174 118" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="104" y="115" font-family="'Courier New', Courier, monospace" font-size="7"  text-anchor="middle">cp_ge_goto</text>
+<path d="M303 118L299 119.52L299 116.48Z" fill="#000000"/>
+<path d="M178 118L299 118" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="240.5" y="115" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">Branch</text>
+<path d="M273 127L333 127L333 153L273 153Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="303" y="138.44" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Trap handler,</text>
+<text x="303" y="146.24" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">page tables</text>
+<path d="M178 171L174 172.52L174 169.48Z" fill="#000000"/>
+<path d="M30 171L174 171" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="104" y="168" font-family="'Courier New', Courier, monospace" font-size="7"  text-anchor="middle">cp_init_ge</text>
+<path d="M303 171L299 172.52L299 169.48Z" fill="#000000"/>
+<path d="M178 171L299 171" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="240.5" y="168" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">One packet for each</text>
+<path d="M178 190L174 191.52L174 188.48Z" fill="#000000"/>
+<path d="M30 190L174 190" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="104" y="187" font-family="'Courier New', Courier, monospace" font-size="7"  text-anchor="middle">cp_kcomm_setup</text>
+<path d="M303 190L299 191.52L299 188.48Z" fill="#000000"/>
+<path d="M178 190L299 190" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="240.5" y="187" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">Packet to all</text>
+<path d="M30 209L34 207.48L34 210.52Z" fill="#000000"/>
+<path d="M303 209L34 209" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="104" y="206" font-family="'Courier New', Courier, monospace" font-size="7"  text-anchor="middle">ALIVE, PRINTF</text>
+<text x="240.5" y="206" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">Output DMA, interrupt</text>
+</svg>

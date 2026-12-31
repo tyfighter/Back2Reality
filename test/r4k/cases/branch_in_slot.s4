@@ -1,0 +1,41 @@
+# r4k.inc 9: a branch or jump in a delay slot executes as an ordinary one and the first branch's
+# target is forgotten; ERET in a delay slot is an ordinary ERET.  (The architecture leaves these
+# UNPREDICTABLE; fuzz4.py's branch profile relies on this rule.)  s0 gets a bit per instruction
+# that runs.
+#   1: BEQ (taken, to T1) with BEQ (taken, to T2) in its slot: the second's slot runs, then T2.
+#   2: BEQ (taken, to T3) with BNE (not taken) in its slot: the BNE's slot runs, then on in
+#      sequence; T3 is forgotten.
+#   3: BEQL not taken: the branch in its slot is nullified.
+#   4: BEQ (taken, to T4) with J (to J5) in its slot: the J's slot, then J5.
+#   5: BEQ (taken, to T6) with ERET in its slot: to EPC, no delay slot.
+.name branch_in_slot
+.status 0x00400000
+.org 0xbfc00000
+    beq     $zero, $zero, T1
+    beq     $zero, $zero, T2
+    ori     $s0, $s0, 0x1           # the second branch's slot
+T1: ori     $s0, $s0, 0x2           # forgotten target: not run
+T2: ori     $s0, $s0, 0x4
+    beq     $zero, $zero, T3
+    bne     $zero, $zero, T3
+    ori     $s0, $s0, 0x8           # the BNE's slot
+    ori     $s0, $s0, 0x10          # in sequence after it
+T3: ori     $s0, $s0, 0x20          # also in sequence (the target was forgotten)
+    beql    $zero, $s0, T4x         # 0 != s0: not taken, the slot is nullified
+    beq     $zero, $zero, T4x       # (nullified)
+    ori     $s0, $s0, 0x40
+T4x: beq    $zero, $zero, T4
+    j       J5
+    ori     $s0, $s0, 0x80          # the J's slot
+T4: ori     $s0, $s0, 0x100         # not run
+J5: ori     $s0, $s0, 0x200
+    la      $t0, E6
+    mtc0    $t0, $14                # EPC
+    beq     $zero, $zero, T6
+    eret                            # to EPC (E6), not T6
+    ori     $s0, $s0, 0x400         # not run
+T6: ori     $s0, $s0, 0x800         # not run
+E6: ori     $s0, $s0, 0x1000
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.expect s0=0x12fd, halt=0, instret=23

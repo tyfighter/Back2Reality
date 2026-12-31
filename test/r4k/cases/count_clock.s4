@@ -1,0 +1,173 @@
+# The timer while Count runs on a clock of the system's (r4k.inc 6, "A system may run Count on a
+# clock of its own" and "Such a clock moves in steps").  The clock moves when the program says so,
+# in the middle of a run (0xbf00000c); the match is looked for when a run starts (0xbf000010 ends
+# one).  On a crystal a value ahead of the Count that a program knows is always met: a step that
+# goes over it, before Compare is written, must not lose the interrupt.  Each line of the log is
+# Cause.IP7 after a look.
+.name count_clock
+.timer on
+.clock on
+.status 0
+.pc 0x80001000
+.init gp=0xffffffff80010080
+.org 0x80000180
+    dmfc0   $k0, $14                # EPC
+    sd      $k0, 0($gp)
+    daddiu  $gp, $gp, 8
+    mfc0    $k0, $11
+    mtc0    $k0, $11                # Compare's own value again: IP7 cleared, and not set anew
+    eret
+.org 0x80001000
+    lui     $a0, 0xbf00
+    lui     $s0, 0x8001             # the log
+    li      $t0, 31250              # a step: 0.25 ms at 125 MHz
+    li      $t1, 1000
+    li      $t2, 100
+    lui     $s2, 0x7000             # (a Compare out of the way)
+# IRIX's resetcounter for a late tick, a step between its two writes
+    mtc0    $zero, $9
+    sw      $t0, 12($a0)
+    mtc0    $t1, $11
+    bal     look                    # 0: 8000
+    nop
+# the same value again: Count was there already
+    mtc0    $t1, $11
+    bal     look                    # 1: 0
+    nop
+    sw      $t1, 12($a0)
+    bal     look                    # 2: 0
+    nop
+# looks between the writes change nothing
+    mtc0    $s2, $11
+    mtc0    $zero, $9
+    bal     look                    # 3: 0
+    nop
+    sw      $t0, 12($a0)
+    bal     look                    # 4: 0
+    nop
+    mtc0    $t1, $11
+    bal     look                    # 5: 8000
+    nop
+# no step over it: at the value, not one before
+    mtc0    $zero, $9
+    li      $t3, 500
+    sw      $t3, 12($a0)
+    mtc0    $t1, $11
+    li      $t3, 499
+    sw      $t3, 12($a0)
+    bal     look                    # 6: 0 (Count 999)
+    nop
+    li      $t3, 1
+    sw      $t3, 12($a0)
+    bal     look                    # 7: 8000 (Count 1000)
+    nop
+    mtc0    $t1, $11
+    bal     look                    # 8: 0
+    nop
+# Compare = the Count just read: at it isn't ahead of it
+    mfc0    $t3, $9
+    sw      $t2, 12($a0)
+    mtc0    $t3, $11
+    bal     look                    # 9: 0
+    nop
+    sw      $t2, 12($a0)
+    bal     look                    # 10: 0
+    nop
+# 50 ahead of the Count read, and a step of 100
+    mfc0    $t3, $9
+    sw      $t2, 12($a0)
+    addiu   $t3, $t3, 50
+    mtc0    $t3, $11
+    bal     look                    # 11: 8000
+    nop
+    dmfc0   $t3, $9
+    sw      $t2, 12($a0)
+    addiu   $t3, $t3, 50
+    mtc0    $t3, $11
+    bal     look                    # 12: 8000
+    nop
+# one behind it
+    mfc0    $t3, $9
+    addiu   $t3, $t3, -1
+    mtc0    $t3, $11
+    sw      $t2, 12($a0)
+    bal     look                    # 13: 0
+    nop
+# what the program knew long ago (2^26 cycles) isn't what it goes by: Count = 2^26 + 10 counts as
+# known from 10 on
+    mtc0    $s2, $11
+    mtc0    $zero, $9
+    lui     $t4, 0x0400
+    addiu   $t4, $t4, 10
+    sw      $t4, 12($a0)
+    bal     look                    # 14: 0
+    nop
+    li      $t3, 5
+    mtc0    $t3, $11
+    bal     look                    # 15: 0
+    nop
+    li      $t3, 20
+    mtc0    $t3, $11
+    bal     look                    # 16: 8000
+    nop
+# a match that came is known: the values up to it are behind, those after it ahead
+    mtc0    $zero, $9
+    mtc0    $t1, $11
+    sw      $t0, 12($a0)
+    bal     look                    # 17: 8000
+    nop
+    li      $t3, 999
+    mtc0    $t3, $11
+    bal     look                    # 18: 0
+    nop
+    li      $t3, 1001
+    mtc0    $t3, $11
+    bal     look                    # 19: 8000
+    nop
+# over the end of 32 bits
+    li      $t3, -16
+    mtc0    $t3, $9
+    sw      $t2, 12($a0)
+    li      $t3, 5
+    mtc0    $t3, $11
+    bal     look                    # 20: 8000
+    nop
+    mfc0    $s3, $9                 # Count 84
+# a step that lands on it
+    mfc0    $t3, $9
+    sw      $t2, 12($a0)
+    addiu   $t3, $t3, 100
+    mtc0    $t3, $11
+    bal     look                    # 21: 8000
+    nop
+# the interrupt: before the first instruction of the next run
+    mtc0    $zero, $9
+    sw      $t0, 12($a0)
+    mtc0    $t1, $11
+    ori     $t3, $zero, 0x8001
+    mtc0    $t3, $12                # IE, IM7
+    addiu   $s1, $s1, 1
+    sw      $zero, 16($a0)
+after:
+    addiu   $s1, $s1, 1
+    addiu   $s1, $s1, 1
+    sw      $t1, 12($a0)
+    sw      $zero, 16($a0)          # (and no second one)
+    addiu   $s1, $s1, 1
+    mtc0    $zero, $12
+    sw      $zero, 0($a0)
+    nop
+look:
+    sw      $zero, 16($a0)
+    mfc0    $t9, $13
+    andi    $t9, $t9, 0x8000
+    sw      $t9, 0($s0)
+    jr      $ra
+    daddiu  $s0, $s0, 4
+.org 0x80010000
+    .space 160
+.expect mem 0x80010000 = 0x8000 0 0 0 0 0x8000 0 0x8000
+.expect mem 0x80010020 = 0 0 0 0x8000 0x8000 0 0 0
+.expect mem 0x80010040 = 0x8000 0x8000 0 0x8000 0x8000 0x8000 0 0
+.expect mem 0x80010080 = 0xffffffff after&0xffffffff 0 0
+.expect s1=4, s3=84, halt=0

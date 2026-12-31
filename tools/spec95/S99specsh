@@ -1,0 +1,19 @@
+#! /sbin/sh
+# S99specsh (B2R, 2026-12-17; /etc/rc2.d on the Onyx's SPEC system disk, docs/ip19.md "SPEC
+# CPU95"): when a transfer disk at SCSI 0,2 carries a file named autorun.sh, run it with its output on
+# the console and power off: a run with nothing typed, so that the guest's work is the same from one
+# emulator to the next (tools/spec95/onyxspec.sh).
+case "$1" in
+start)
+	mkdir -p /tmp/auto
+	cd /tmp/auto
+	rm -f autorun.sh
+	tar xf /dev/rdsk/dks0d2s6 > /dev/null 2>&1
+	if [ -s /tmp/auto/autorun.sh ]
+	then
+		mount /spec
+		sh /tmp/auto/autorun.sh > /dev/console 2>&1
+		/etc/init 0
+	fi
+	;;
+esac

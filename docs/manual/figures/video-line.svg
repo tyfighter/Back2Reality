@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 164" width="756" height="246">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="0" y="26" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Composite sync</text>
+<path d="M118 26L145.57 26L145.57 15L504 15" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="147.57" y="23" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6" >120</text>
+<text x="0" y="47" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Active video</text>
+<path d="M118 47L186.93 47L186.93 36L481.02 36L481.02 47L504 47" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="184.93" y="44" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6"  text-anchor="end">300</text>
+<text x="483.02" y="44" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6" >1,580</text>
+<text x="0" y="68" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Composite blank</text>
+<path d="M118 57L200.71 57L200.71 68L494.81 68L494.81 57L504 57" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="202.71" y="65" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6" >360</text>
+<text x="492.81" y="65" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6"  text-anchor="end">1,640</text>
+<text x="0" y="89" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Horizontal cursor</text>
+<path d="M118 78L123.74 78L123.74 89L504 89" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="125.74" y="86" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6" >25</text>
+<text x="0" y="110" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Video address request</text>
+<path d="M118 110L399.46 110L399.46 99L405.2 99L405.2 110L504 110" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="397.46" y="107" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6"  text-anchor="end">1,225</text>
+<text x="407.2" y="107" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6" >1,250</text>
+<text x="0" y="131" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">HWALK</text>
+<path d="M118 120L155.91 120L155.91 131L479.88 131L479.88 120L504 120" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="157.91" y="128" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6" >165</text>
+<text x="477.88" y="128" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6"  text-anchor="end">1,575</text>
+<path d="M118 158L504 158" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M118 158L118 161" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M150.17 158L150.17 161" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M182.33 158L182.33 161" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M214.5 158L214.5 161" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M246.67 158L246.67 161" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M278.83 158L278.83 161" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M311 158L311 161" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M343.17 158L343.17 161" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M375.33 158L375.33 161" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M407.5 158L407.5 161" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M439.67 158L439.67 161" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M471.83 158L471.83 161" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M504 158L504 161" fill="none" stroke="#000000" stroke-width="0.5"/>
+<text x="118" y="155" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6" >0</text>
+<text x="182.33" y="155" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6"  text-anchor="middle">280</text>
+<text x="246.67" y="155" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6"  text-anchor="middle">560</text>
+<text x="311" y="155" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6"  text-anchor="middle">840</text>
+<text x="375.33" y="155" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6"  text-anchor="middle">1,120</text>
+<text x="439.67" y="155" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6"  text-anchor="middle">1,400</text>
+<text x="504" y="155" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6"  text-anchor="end">1,680</text>
+<text x="0" y="160" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Pixels</text>
+</svg>

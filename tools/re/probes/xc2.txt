@@ -1,0 +1,25 @@
+# xc2: X's own sequence for one PolyFillArc request of several circles of one size (re.so's
+# venPolyFillArc, 0x5F8479B8: u.lo 53 at the request's first circle and again only when d changes,
+# u.lo 54 for each circle, u.lo C7 {1, 0} after the run), in wm1's state at its 37th u.lo C3: on a
+# ground of 0x55 over (20, 500)-(420, 560), filled 16s at x = 30, 60, 90 (one 53), filled 24s at
+# x = 130, 170 (one 53), then an outline 16 and two more at x = 250, 280, 310 (one 53).  Every 54
+# draws the last 53's circle (INFERRED: X sends no other 53); venice JIT's raster models drew only
+# the first after each 53 until 2026-12-07, when they came to keep the glyph rows past a glyph
+# (docs/re-raster.md "Glyphs").
+c0 20 ffffffff 55 33 3 0 10011 0 0 0 0 0 0 0 0 7fff0000 ff 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 20
+dd 14 1f4 1a4 230
+c0 21 ffffffff f 33 3 0 10011 0 0 0 0 0 0 0 0 7fff0000 ff 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 21
+53 10 1
+54 1e 1fe
+54 3c 1fe
+54 5a 1fe
+53 18 1
+54 82 1fe
+54 aa 1fe
+53 10 0
+54 fa 1fe
+54 118 1fe
+54 136 1fe
+c7 1 0

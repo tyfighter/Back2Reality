@@ -1,0 +1,8 @@
+# gpo1: glPolygonOffsetEXT, then glGet of POLYGON_OFFSET_FACTOR_EXT and BIAS_EXT (u.hi 2B, u.hi E7
+# 0x8038, 0x8039) in ogl's poffset cell (gt3, IRIX 6.2)
+1E7 8038
+1E7 8039
+12B 2.5 -3.0 0
+1E7 8038
+1E7 8039
+172 1

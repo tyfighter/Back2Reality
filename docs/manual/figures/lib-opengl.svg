@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 196" width="756" height="294">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M0 78L84 78L84 110L0 110Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="42" y="92.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Program</text>
+<text x="42" y="101.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">glVertex3f()</text>
+<path d="M112 78L196 78L196 110L112 110Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="154" y="92.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">libGL.so</text>
+<text x="154" y="101.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">entry point</text>
+<path d="M222 0L504 0L504 196L222 196Z" fill="none" stroke="#000000" stroke-width="0.5" stroke-dasharray="3 2"/>
+<text x="228" y="11" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">libGLcore.so</text>
+<path d="M234 60L306 60L306 128L234 128Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="270" y="87.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Table of</text>
+<text x="270" y="96.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">routines in</text>
+<text x="270" y="105.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">the context</text>
+<path d="M346 22L492 22L492 48L346 48Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="419" y="37.34" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">__glvenim_Vertex3f(): store into the FIFO</text>
+<path d="M346 56L492 56L492 82L346 82Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="419" y="71.34" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">__glvenlc_Vertex3f(): compile</text>
+<path d="M346 98L492 98L492 124L346 124Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="419" y="113.34" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">__glim_Vertex3f(): software renderer</text>
+<path d="M346 132L492 132L492 158L346 158Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="419" y="147.34" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">__gllc_Vertex3f(): compile</text>
+<path d="M112 94L107.5 95.71L107.5 92.29Z" fill="#000000"/>
+<path d="M84 94L107.5 94" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M234 94L229.5 95.71L229.5 92.29Z" fill="#000000"/>
+<path d="M196 94L229.5 94" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M346 35L341.5 36.71L341.5 33.29Z" fill="#000000"/>
+<path d="M306 84L324 84L324 35L341.5 35" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M346 69L341.5 70.71L341.5 67.29Z" fill="#000000"/>
+<path d="M306 90L330 90L330 69L341.5 69" fill="none" stroke="#000000" stroke-width="0.7" stroke-dasharray="3 2"/>
+<path d="M346 111L341.5 112.71L341.5 109.29Z" fill="#000000"/>
+<path d="M306 98L330 98L330 111L341.5 111" fill="none" stroke="#000000" stroke-width="0.7" stroke-dasharray="1 2"/>
+<path d="M346 145L341.5 146.71L341.5 143.29Z" fill="#000000"/>
+<path d="M306 104L324 104L324 145L341.5 145" fill="none" stroke="#000000" stroke-width="0.7" stroke-dasharray="1 2"/>
+<text x="234" y="172" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >Solid: normal drawing. Dashed: between glNewList() and glEndList().</text>
+<text x="234" y="183" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >Dotted: entries of the common part, replaced on RealityEngine.</text>
+</svg>

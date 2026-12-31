@@ -1,0 +1,12 @@
+# gpo2: 5.3's glPolygonOffsetEXT (u.hi 4A: the factor alone; the bias dropped), then glGet of
+# POLYGON_OFFSET_FACTOR_EXT, BIAS_EXT and POLYGON_OFFSET_EXT (u.hi E7 0x8038, 0x8039, 0x8037)
+# in bt2's context (IRIX 5.3), before and after glEnable(POLYGON_OFFSET_EXT)
+1E7 8038
+1E7 8039
+1E7 8037
+14A 2.5
+98 8037
+1E7 8038
+1E7 8039
+1E7 8037
+172 1

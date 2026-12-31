@@ -1,0 +1,26 @@
+# bm1: glBitmap's u.lo AF, the tile through the CP's swap modes (docs/re-cp.md "u.lo AF's
+# two-word rows"), in ogl's bitmap cell (gt5's state at that test's glFinish):
+# (1) red, 24 x 16 at (-0.9, -0.9), MSB first, the rows' first bit 16: two words a row, [3][0a]
+#     0x200000, gt5's GLperf form, the row's first five bytes as libGLcore sends them, the 16 bits
+#     before the first pixel ones;
+# (2) green, 16 x 8 at (-0.1, -0.9), LSB first: 0x111, a word a row, bytes 2-3 past the width 0x5A
+#     and 0xC3;
+# (3) blue, 20 x 12 at (-0.9, 0.1), LSB first with the rows' first bit 5: 0x200111, the 5 bits
+#     before the first pixel and the 15 after the width ones.
+# Each B0 {0}, the tile, B1 {0, 0}; then u.hi F6 {0}, a command after the last packet.
+72 1.0 0.0 0.0
+F3 -0.9 -0.9
+B0 0
+AF 18 10 0.0 0.0 100000 200000 38 2461111 1B 0 FFFFFFFF FF000000 FFFF4444 45000000 FFFF2222 23000000 FFFF1111 11000000 FFFF8888 89000000 FFFF4444 45000000 FFFF2222 23000000 FFFF1111 11000000 FFFF8888 89000000 FFFF4444 45000000 FFFF2222 23000000 FFFF1111 11000000 FFFF8888 89000000 FFFF4444 45000000 FFFF2222 23000000 FFFF1111 11000000 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+B1 0.0 0.0
+72 0.0 1.0 0.0
+F3 -0.1 -0.9
+B0 0
+AF 10 8 0.0 0.0 0 111 1C 2461111 1B 0 A1D05AC3 85C25AC3 148A5AC3 50A85AC3 42A15AC3 A855AC3 28945AC3 A1D05AC3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+B1 0.0 0.0
+72 0.0 0.0 1.0
+F3 -0.9 0.1
+B0 0
+AF 14 C 0.0 0.0 50000 200111 38 2461111 1B 0 3F4992FE FF000000 9F2449FE FF000000 5F9224FF FF000000 3F4992FE FF000000 9F2449FE FF000000 5F9224FF FF000000 3F4992FE FF000000 9F2449FE FF000000 5F9224FF FF000000 3F4992FE FF000000 9F2449FE FF000000 FFFFFFFF FF000000 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+B1 0.0 0.0
+1F6 0

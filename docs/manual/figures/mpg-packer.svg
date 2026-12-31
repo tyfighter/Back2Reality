@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 158" width="499.5" height="237">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="0" y="25" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Pixel</text>
+<path d="M76 14L140.25 14L140.25 31L76 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="108.12" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Alpha</text>
+<text x="77.5" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">47</text>
+<text x="138.75" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">36</text>
+<path d="M140.25 14L204.5 14L204.5 31L140.25 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="172.38" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Blue</text>
+<text x="141.75" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">35</text>
+<text x="203" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">24</text>
+<path d="M204.5 14L268.75 14L268.75 31L204.5 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="236.62" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Green</text>
+<text x="206" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">23</text>
+<text x="267.25" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">12</text>
+<path d="M268.75 14L333 14L333 31L268.75 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="300.88" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Red</text>
+<text x="270.25" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">11</text>
+<text x="331.5" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">0</text>
+<path d="M150 48L258 48L258 66L150 66Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="204" y="59.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Select component</text>
+<path d="M150 76L258 76L258 94L150 94Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="204" y="87.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Truncate, widen, mask</text>
+<path d="M150 104L258 104L258 122L150 122Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="204" y="115.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Shift into place</text>
+<path d="M108.12 31L108.12 38" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M172.38 31L172.38 38" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M236.62 31L236.62 38" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M300.88 31L300.88 38" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M108.12 38L300.88 38" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M204 48L202.29 43.5L205.71 43.5Z" fill="#000000"/>
+<path d="M204 38L204 43.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M204 76L202.29 71.5L205.71 71.5Z" fill="#000000"/>
+<path d="M204 66L204 71.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M204 104L202.29 99.5L205.71 99.5Z" fill="#000000"/>
+<path d="M204 94L204 99.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M204 136L202.29 131.5L205.71 131.5Z" fill="#000000"/>
+<path d="M204 122L204 131.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="142" y="60" font-family="'Courier New', Courier, monospace" font-size="6"  text-anchor="end">PACKER_COMP0–COMP3</text>
+<text x="142" y="85" font-family="'Courier New', Courier, monospace" font-size="6"  text-anchor="end">PACKER_TRUNCPAD, _MASK</text>
+<text x="142" y="113" font-family="'Courier New', Courier, monospace" font-size="6"  text-anchor="end">PACKER_COMPSIZE, _DIRECTION</text>
+<text x="0" y="147" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Host word</text>
+<path d="M76 136L140.25 136L140.25 153L76 153Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="108.12" y="147.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Alpha</text>
+<path d="M140.25 136L204.5 136L204.5 153L140.25 153Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="172.38" y="147.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Blue</text>
+<path d="M204.5 136L268.75 136L268.75 153L204.5 153Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="236.62" y="147.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Green</text>
+<path d="M268.75 136L333 136L333 153L268.75 153Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="300.88" y="147.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Red</text>
+</svg>

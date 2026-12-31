@@ -1,0 +1,18 @@
+#! /sbin/sh
+# S99specauto (B2R, 2026-11-15; /etc/rc2.d on the SPEC system disk, docs/r4k.md): when a transfer
+# disk at SCSI 0,2 carries a file named autorun ("SIZE BENCH..."), run tools/spec95/runall.sh with
+# it and power off: a measured run with no console input at all, so that the guest's work is the
+# same from one emulator to the next (tools/spec95/specrun.sh).
+case "$1" in
+start)
+	cd /tmp
+	rm -f autorun
+	tar xf /dev/rdsk/dks0d2s6 autorun > /dev/null 2>&1
+	if [ -s /tmp/autorun ]
+	then
+		set -- `cat /tmp/autorun`
+		sh /spec/runall.sh "$@" > /dev/console 2>&1
+		/etc/init 0
+	fi
+	;;
+esac

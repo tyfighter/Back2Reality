@@ -1,0 +1,16 @@
+# vpm1: the largest viewport (docs/re/hle-opengl.md "u.lo 91"): glViewport 3840, 2560, 2561, 2048, 2049
+# and 2559 pixels wide and 1024, 2048, 2049, 2048, 2047 and 3840 high, and glGet(GL_VIEWPORT) after
+# each. IRIX 5.3's GEs cut both to 2048
+091 0 0 f00 400
+1E7 BA2
+091 0 0 a00 800
+1E7 BA2
+091 5 fffffffb a01 801
+1E7 BA2
+091 0 0 800 800
+1E7 BA2
+091 fffffb00 5 801 7ff
+1E7 BA2
+091 1 2 9ff f00
+1E7 BA2
+172 1

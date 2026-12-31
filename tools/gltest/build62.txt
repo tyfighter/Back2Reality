@@ -1,0 +1,29 @@
+# tools/gltest/build62.txt: a tools/drive.py script (tools/gltest/brun.sh runs it): IRIX 6.2 on the
+# Crimson with no graphics, from the PROM menu to root's shell on the serial console; unpacks the
+# transfer disk (SCSI ID 2, partition 6) into /usr/tmp/gt, runs build.sh there into build.log,
+# writes build.log and out/ to partition 7 as a tar, and shuts IRIX down.  Markers are zb<n>, typed
+# z''b<n> so that the command's echo can't match.
+stamp start
+fail PANIC
+expect Option?
+sendline 1
+expect login:
+sleep 2
+sendline root
+expect TERM
+sendline
+expect #
+sendline exec sh
+expect #
+sendline rm -rf /usr/tmp/gt; mkdir -p /usr/tmp/gt; cd /usr/tmp/gt; tar xf /dev/rdsk/dks0d2s6; ls; echo z''b1
+expect zb1
+stamp unpacked
+sendline sh build.sh > build.log 2>&1; echo z''b2 rc $?; tail -4 build.log
+expect zb2
+stamp built
+sendline tar cf /dev/rdsk/dks0d2s7 build.log out; echo z''b3 rc $?
+expect zb3
+sendline cd /; sync; /etc/init 0
+expect Maintenance Menu
+stamp down
+stop 30

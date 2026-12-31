@@ -1,0 +1,46 @@
+# tools/perf/ideas.txt: a baseline, ideas alone in its 640x512 window (as in load3d.txt). Run it
+# with tools/perf/run.sh.  Written on 2026-11-09 by changing
+# load3d.txt's programs only: the same 4D/480, boot, xdm login and saved session, and the same
+# stamps ("demos" once the programs are started, "steady" 60 s later, "steady_end" 120 s after
+# that, "killed"), so tools/perf/report.py reads it the same way.
+stamp start
+expect login:
+sleep 2
+sendline root
+expect TERM
+sendline
+expect #
+sendline exec sh
+expect #
+sendline cd /.desktop-IRIS; [ -f 4Dwmsession.pre_ab ] || cp 4Dwmsession 4Dwmsession.pre_ab; cd /; echo z''q8
+expect zq8
+sendline awk '/^application /{s=1} /^application "xterm/{s=0} /^application "ToolChest/{s=0} /^application "Background/{s=0} s==0{print} /^}/{s=0}' /.desktop-IRIS/4Dwmsession.pre_ab > /tmp/4dws; echo z''q9
+expect zq9
+sendline [ -s /tmp/4dws ] && cp /tmp/4dws /.desktop-IRIS/4Dwmsession; grep -c application /.desktop-IRIS/4Dwmsession; echo z''q0
+expect zq0
+sendline until [ `ps -ef | grep -c "[c]login"` -gt 0 ]; do sleep 2; done; sleep 10; echo z''q1
+expect zq1
+stamp clogin
+mouse 385 265
+mouse 385 265 L
+mouse 385 265
+mouse 385 265 L
+mouse 385 265
+sendline until [ `ps -ef | grep -c "[t]oolchest"` -gt 0 ]; do sleep 2; done; sleep 15; echo z''q2
+expect zq2
+stamp ready
+sendline echo 'ideas*geometry: 640x512+20+40' > /tmp/ideas.xd; cd /usr/demos/bin; DISPLAY=:0 XENVIRONMENT=/tmp/ideas.xd ./ideas > /tmp/ideas.log 2>&1 & sleep 5; echo z''q3
+expect zq3
+stamp demos
+sendline sleep 60; grep Frame /tmp/sv.log | tail -1; echo z''q6
+expect zq6
+stamp steady
+sendline sleep 120; grep Frame /tmp/sv.log | tail -1; ps -ef | egrep "[s]olidview|[i]deas|[a]tlantis" | cut -c1-100; echo z''r1
+expect zr1
+stamp steady_end
+sendline killall solidview ideas atlantis; sleep 3; echo z''q7
+expect zq7
+stamp killed
+sendline sync; /etc/init 0
+expect Loading Monitor
+stop 30

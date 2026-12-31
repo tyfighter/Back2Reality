@@ -1,0 +1,78 @@
+# MIPS IV in user mode with Status.XX = 0 (um 356, table 17-4), CU1 = 1: RI (0x28), but E (0x3c) for the
+# operations of the COP1 opcode other than BC1.  Condition 0 is MIPS I and works.
+.name mips4_noxx
+.cpu r10000
+.status SR_KSU_USER | SR_UX | SR_KX | SR_CU1 | SR_EXL
+.pc 0x80001000
+.init gp=0xffffffff80010000
+# Every exception appends its vector and Cause to the log at gp and goes on behind the instruction;
+# a SYSCALL ends the test.
+.org 0x80000000
+    li      $k0, 0x000
+    b       log
+    nop
+.org 0x80000080
+    li      $k0, 0x080
+    b       log
+    nop
+.org 0x80000180
+    li      $k0, 0x180
+log:
+    sw      $k0, 0($gp)
+    mfc0    $k0, $13
+    sw      $k0, 4($gp)
+    daddiu  $gp, $gp, 8
+    andi    $k0, $k0, 0x7c
+    xori    $k0, $k0, 0x20
+    beqz    $k0, end
+    dmfc0   $k0, $14
+    daddiu  $k0, $k0, 4
+    dmtc0   $k0, $14
+    eret
+end:
+    lui     $k0, 0xbf00
+    sw      $zero, 0($k0)
+    nop
+.org 0x80001000
+    li      $t0, 0x40000                    # the code's page at va 0x400000: entry 0, global
+    mtc0    $zero, $0
+    mtc0    $zero, $5
+    li      $t0, 0x400000
+    mtc0    $t0, $10
+    li      $t0, 0x81f                      # PFN 0x20, C 3, D, V, G
+    mtc0    $t0, $2
+    li      $t0, 0x001                      # the odd page: not valid, G
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 0x400000
+    dmtc0   $t0, $14
+    mfc0    $t0, $12
+    ori     $t0, $t0, SR_EXL
+    mtc0    $t0, $12
+    eret
+.org 0x400000, 0x20000
+    movz    $t2, $t1, $zero                 # RI
+    movn    $t2, $t1, $sp
+    movf    $t2, $t1, 0
+    movt    $t2, $t1, 0
+    pref    0, 0($zero)
+    prefx   0, $t0($zero)
+    lwxc1   $f0, $t0($zero)
+    sdxc1   $f0, $t0($zero)
+    madd.d  $f0, $f0, $f0, $f0
+    bc1t    1, 1f                           # RI
+    nop
+1:  c.eq.d  1, $f0, $f0                     # E
+    movf.d  $f0, $f0, 0
+    movz.d  $f0, $f0, $zero
+    recip.d $f0, $f0
+    rsqrt.s $f0, $f0
+    c.eq.d  0, $f0, $f0                     # works
+    bc1f    0, 1f
+    nop
+    ori     $s0, $s0, 1
+1:  syscall
+.expect s0=1, t2=0
+.expect mem 0x80010000 = 0x180 0x28 0x180 0x28 0x180 0x28 0x180 0x28 0x180 0x28 0x180 0x28 0x180 0x28
+.expect mem 0x80010038 = 0x180 0x28 0x180 0x28 0x180 0x28 0x180 0x3c 0x180 0x3c 0x180 0x3c 0x180 0x3c
+.expect mem 0x80010070 = 0x180 0x3c 0x180 0x20

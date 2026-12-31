@@ -1,0 +1,117 @@
+# A TLB write removes what matches the new entry too, wired or not, and sets Status.TS (um 249, 260, 299,
+# 330); software clears TS.  No address ever has two entries.  TLBP answers with the new one; TLBR of
+# a removed one gives its pages not valid (GUESS, r10k.inc 4).
+#   v0 gets a bit for each step whose TS or index is right.
+.name tlb_clash
+.cpu r10000
+.status SR_KX | SR_UX
+.pc 0x80001000
+.org 0x80001000
+    li      $t0, 8
+    mtc0    $t0, $6                 # Wired = 8
+    # entry 5 (wired): va 0x400000, ASID 1, pages 0x20 and 0x21
+    li      $t0, 0x00400001
+    mtc0    $t0, $10
+    li      $t0, 0x81e
+    mtc0    $t0, $2
+    li      $t0, 0x85e
+    mtc0    $t0, $3
+    li      $t0, 5
+    mtc0    $t0, $0
+    tlbwi
+    tlbwi                           # the same again: not another entry
+    mfc0    $t1, $12
+    lui     $t2, 0x0020             # TS
+    and     $t1, $t1, $t2
+    bnez    $t1, 1f
+    nop
+    ori     $v0, $v0, 0x01
+    # entry 9: the same va and ASID: 5 goes
+1:  li      $t0, 9
+    mtc0    $t0, $0
+    tlbwi
+    mfc0    $t1, $12
+    and     $t1, $t1, $t2
+    beqz    $t1, 1f
+    nop
+    ori     $v0, $v0, 0x02
+1:  tlbp
+    mfc0    $s0, $0                 # 9
+    li      $t0, 5
+    mtc0    $t0, $0
+    tlbr
+    dmfc0   $s1, $2                 # V gone: 0x81c
+    dmfc0   $s2, $3                 # 0x85c
+    dmfc0   $s3, $10                # EntryHi as it was
+    # TS stays until software clears it
+    li      $t0, 0xa0
+    mtc0    $t0, $12
+    # entry 10: the same va, ASID 2: nothing goes
+    li      $t0, 0x00400002
+    mtc0    $t0, $10
+    li      $t0, 0x81e
+    mtc0    $t0, $2
+    mtc0    $t0, $3
+    li      $t0, 10
+    mtc0    $t0, $0
+    tlbwi
+    mfc0    $t1, $12
+    and     $t1, $t1, $t2
+    bnez    $t1, 1f
+    nop
+    ori     $v0, $v0, 0x04
+    # entry 11: 64 KiB pages over 0x400000 (its pair 0x400000-0x41ffff), ASID 1: 9 goes, 10 stays
+1:  li      $t0, 0x1e000
+    mtc0    $t0, $5
+    li      $t0, 0x00400001
+    mtc0    $t0, $10
+    li      $t0, 0x81e              # PFN 0x20: aligned to 64 KiB
+    mtc0    $t0, $2
+    li      $t0, 0xc1e              # PFN 0x30
+    mtc0    $t0, $3
+    li      $t0, 11
+    mtc0    $t0, $0
+    tlbwi
+    mfc0    $t1, $12
+    and     $t1, $t1, $t2
+    beqz    $t1, 1f
+    nop
+    ori     $v0, $v0, 0x08
+1:  li      $t0, 0x00406001         # within it, ASID 1
+    mtc0    $t0, $10
+    tlbp
+    mfc0    $s4, $0                 # 11
+    li      $t0, 0x00400002
+    mtc0    $t0, $10
+    tlbp
+    mfc0    $s5, $0                 # 10
+    # entry 12: a global page at 0x402000: 11 overlaps it and goes, 10 doesn't
+    li      $t0, 0xa0
+    mtc0    $t0, $12
+    mtc0    $zero, $5
+    li      $t0, 0x00402003
+    mtc0    $t0, $10
+    li      $t0, 0x81f
+    mtc0    $t0, $2
+    mtc0    $t0, $3
+    li      $t0, 12
+    mtc0    $t0, $0
+    tlbwi
+    mfc0    $t1, $12
+    and     $t1, $t1, $t2
+    beqz    $t1, 1f
+    nop
+    ori     $v0, $v0, 0x10
+1:  li      $t0, 0x00406001
+    mtc0    $t0, $10
+    mtc0    $zero, $0
+    tlbp
+    mfc0    $s6, $0                 # none: P
+    li      $t0, 0x00400002
+    mtc0    $t0, $10
+    tlbp
+    mfc0    $s7, $0                 # 10
+    lui     $k0, 0xbf00
+    sw      $zero, 0($k0)
+    nop
+.expect v0=0x1f, s0=9, s1=0x81c, s2=0x85c, s3=0x400001, s4=11, s5=10, s6=0xffffffff80000000, s7=10

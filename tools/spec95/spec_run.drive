@@ -1,0 +1,23 @@
+# spec_run.drive - a tools/drive.py script: boot the SPEC system disk (a copy of the IRIX 6.2
+# master with MIPSpro 7.3, the SPEC disk at SCSI 0,3 mounted at /spec by fstab), log in as root,
+# run tools/spec95/runall.sh with @SIZE@ and @BENCH@ (tools/specwatch.py stamps its markers), shut
+# down.  E.g.
+#   python tools/drive.py tools/spec95/spec_run.drive --exe build/b2r.exe --tag ip17spr \
+#       --timeout 36000 --set SIZE=test --set "BENCH=129.compress 102.swim" -- \
+#       --system IP17 -n build/ip17/nvram62_spr.bin -D 0,1,SYSCOPY.img -D 0,3,SPECCOPY.img -e
+expect Option?
+sendline 1
+expect login:
+sendline root
+expect TERM
+sendline
+expect #
+sendline sh
+expect #
+stamp booted
+sendline sh /spec/runall.sh @SIZE@ @BENCH@
+expect SPECALL
+stamp done
+sendline sync; /etc/init 0
+expect Option?
+stop

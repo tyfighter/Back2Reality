@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 132" width="756" height="198">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="0" y="14" font-family="'Courier New', Courier, monospace" font-size="7" >glNewList(1, GL_COMPILE);</text>
+<text x="0" y="28" font-family="'Courier New', Courier, monospace" font-size="7" >glBegin(GL_TRIANGLES);</text>
+<text x="0" y="42" font-family="'Courier New', Courier, monospace" font-size="7" >glNormal3f(0, 0, 1);</text>
+<text x="0" y="56" font-family="'Courier New', Courier, monospace" font-size="7" >glVertex3f(x0, y0, z0);</text>
+<text x="0" y="70" font-family="'Courier New', Courier, monospace" font-size="7" >glVertex3f(x1, y1, z1);</text>
+<text x="0" y="84" font-family="'Courier New', Courier, monospace" font-size="7" >glVertex3f(x2, y2, z2);</text>
+<text x="0" y="98" font-family="'Courier New', Courier, monospace" font-size="7" >glEnd();</text>
+<text x="0" y="112" font-family="'Courier New', Courier, monospace" font-size="7" >glEndList();</text>
+<path d="M158 56L153.5 57.71L153.5 54.29Z" fill="#000000"/>
+<path d="M122 56L153.5 56" fill="none" stroke="#000000" stroke-width="1.2"/>
+<text x="140" y="50" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" font-style="italic" text-anchor="middle">compile</text>
+<path d="M166 2L298 2L298 17L166 17Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="232" y="12.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">begin, mode 4</text>
+<path d="M166 21L216 21L216 36L166 36Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="191" y="31.02" font-family="'Courier New', Courier, monospace" font-size="7"  text-anchor="middle">0000006E</text>
+<path d="M216 21L298 21L298 36L216 36Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="257" y="31.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">0  0  1</text>
+<path d="M166 36L216 36L216 51L166 51Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="191" y="46.02" font-family="'Courier New', Courier, monospace" font-size="7"  text-anchor="middle">0000000F</text>
+<path d="M216 36L298 36L298 51L216 51Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="257" y="46.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">x0  y0  z0</text>
+<path d="M166 51L216 51L216 66L166 66Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="191" y="61.02" font-family="'Courier New', Courier, monospace" font-size="7"  text-anchor="middle">0000000F</text>
+<path d="M216 51L298 51L298 66L216 66Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="257" y="61.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">x1  y1  z1</text>
+<path d="M166 66L216 66L216 81L166 81Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="191" y="76.02" font-family="'Courier New', Courier, monospace" font-size="7"  text-anchor="middle">0000000F</text>
+<path d="M216 66L298 66L298 81L216 81Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="257" y="76.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">x2  y2  z2</text>
+<path d="M166 85L298 85L298 100L166 100Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="232" y="95.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">end</text>
+<text x="232" y="113" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="middle">List in main memory</text>
+<path d="M350 51L345.5 52.71L345.5 49.29Z" fill="#000000"/>
+<path d="M306 51L345.5 51" fill="none" stroke="#000000" stroke-width="1.2"/>
+<text x="328" y="45" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">glCallList()</text>
+<path d="M358 2L504 2L504 17L358 17Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="431" y="12.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Store: opengl_triangles</text>
+<path d="M358 21L504 21L504 81L358 81Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="431" y="45.12" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Three-way transfer:</text>
+<text x="431" y="53.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">plain data words, with the</text>
+<text x="431" y="61.92" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">commands in-band</text>
+<path d="M358 85L504 85L504 100L358 100Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="431" y="95.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Store: end</text>
+<text x="431" y="113" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="middle">Command FIFO</text>
+</svg>

@@ -1,0 +1,106 @@
+# Supervisor mode (KSU = 1; r4k.inc 4, 7).  The data translation cache's key has a bit for user mode and
+# none for supervisor mode, which takes the slow path for every mapped address (R4K_DTLB_NOPROBE,
+# 2026-12-19).  One loop of loads and stores of suseg (0x00400000) and sseg (0xc0000000), both mapped, in
+# supervisor mode, then kernel, then supervisor again; kseg0 and kseg3 are address errors there, sseg one
+# in user mode.  The handler counts in s7, adds the Causes in s6 and goes on after the instruction.
+.name supervisor
+.status 0
+.pc 0x80001000
+.org 0x80000180
+    mfc0    $k0, $13
+    andi    $k1, $k0, 0x7c
+    daddiu  $k1, $k1, -0x20
+    beqz    $k1, back               # the body's syscall
+    dmfc0   $k1, $14
+    daddiu  $k1, $k1, 4
+    dmtc0   $k1, $14
+    daddiu  $s7, $s7, 1
+    daddu   $s6, $s6, $k0
+    eret
+back:
+    mtc0    $zero, $12
+    jr      $ra
+    nop
+.org 0x80001000
+    mtc0    $zero, $5
+    mtc0    $zero, $0               # entry 0: 0x00400000, pa 0x20000; 0x00401000 the body
+    li      $t0, 0x00400000
+    mtc0    $t0, $10
+    li      $t0, 0x81f
+    mtc0    $t0, $2
+    li      $t0, 0x91f
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 1                  # entry 1: 0xc0000000, pa 0x22000
+    mtc0    $t0, $0
+    lui     $t0, 0xc000
+    mtc0    $t0, $10
+    li      $t0, 0x89f
+    mtc0    $t0, $2
+    li      $t0, 1
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 2                  # entry 2: 0xe0000000, pa 0x26000
+    mtc0    $t0, $0
+    lui     $t0, 0xe000
+    mtc0    $t0, $10
+    li      $t0, 0x99f
+    mtc0    $t0, $2
+    li      $t0, 1
+    mtc0    $t0, $3
+    tlbwi
+    li      $a0, 0x00400000
+    lui     $a1, 0xc000
+    lui     $a2, 0x8002
+    lui     $a3, 0xe000
+    li      $s0, 0x00401000
+    jal     run
+    li      $s1, 0x0a               # supervisor
+    move    $s2, $s5                # 4 * (0x20000 + 0x22000)
+    move    $t8, $s7                # 4 * 2
+    la      $s0, 0xffffffff80024000
+    jal     run
+    li      $s1, 0x02               # kernel: all four
+    move    $s3, $s5
+    li      $s0, 0x00401000
+    jal     run
+    li      $s1, 0x0a
+    move    $s4, $s5
+    jal     run
+    li      $s1, 0x12               # user: three address errors
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+run:
+    li      $t9, 4
+    dmtc0   $s0, $14
+    mtc0    $s1, $12
+    eret
+.org 0x80024000
+body:
+1:  li      $t0, 0
+    li      $t1, 0
+    li      $t2, 0
+    li      $t3, 0
+    lw      $t0, 0($a0)
+    lw      $t1, 0($a1)
+    lw      $t2, 0($a2)
+    lw      $t3, 0($a3)
+    addu    $s5, $s5, $t0
+    addu    $s5, $s5, $t1
+    addu    $s5, $s5, $t2
+    addu    $s5, $s5, $t3
+    lw      $t4, 4($a0)
+    addiu   $t4, $t4, 1
+    sw      $t4, 4($a0)
+    addiu   $t9, $t9, -1
+    bnez    $t9, 1b
+    nop
+    syscall
+.org 0x80020000
+    .word 0x20000, 0
+.org 0x80022000
+    .word 0x22000
+.org 0x80026000
+    .word 0x26000
+.expect s2=0x108000, t8=8, s7=28, halt=0
+.expect mem 0x80020004 = 16

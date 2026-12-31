@@ -1,0 +1,94 @@
+# pl2: IRIS GL's logicop (u.hi 43) in the plane draw modes, in igl's overlay cell (gt5's state at
+# its OVERDRAW, 1a2:102, as pl1: two overlay planes, two popup).  ge.u's programs for them carry
+# the op in their function entry, on the plane word, and both models apply it to the planes' value
+# (docs/re-raster.md "Overlay, underlay and popup planes")
+# the cell's own state from its u.hi A2 on: OVERDRAW, one buffer, bank 0; colour index, the clamp 3
+1A2 1 40 1 0 1 0 0 0
+137 0
+150 3.0
+23 0
+82 3
+12E 3f800000 43800000 439f8000 43a00000 43bf8000 4eff7ff0 ca7fdffe
+8B 1
+6B 3f800000 0 0 0 0 3f800000 0 0 0 0 bf800000 0 80000000 80000000 80000000 3f800000
+8B 2
+6B 3f800000 0 0 0 0 3f800000 0 0 0 0 3f800000 0 0 0 0 3f800000
+# lower left: OVERDRAW bank 0: clear(0), polf in 1 and in 2 (overlapping), then logicop(LO_XOR)
+# and in 3 a polf, a polygon (bgnpolygon, v3f) and a line over them, then logicop(LO_SRC)
+12F 100 140 11F 15F
+85 3 0 0
+23 1
+04 deadbeef
+0a -0.9 -0.9
+0a -0.3 -0.9
+0a -0.3 -0.3
+0a -0.9 -0.3
+52 deadbeef
+23 2
+04 deadbeef
+0a -0.6 -0.6
+0a -0.1 -0.6
+0a -0.1 -0.1
+0a -0.6 -0.1
+52 deadbeef
+143 6
+23 3
+04 deadbeef
+0a -0.8 -0.5
+0a -0.4 -0.5
+0a -0.4 -0.2
+0a -0.8 -0.2
+52 deadbeef
+04 deadbeef
+0f -0.5 -0.95 0
+0f -0.15 -0.95 0
+0f -0.15 -0.7 0
+0f -0.5 -0.7 0
+08 0
+02 0
+0f -0.95 -0.05 0
+0f -0.05 -0.95 0
+08 0
+143 3
+# lower right: OVERDRAW: clear(2), then logicop(LO_XOR) and rectcopy of a 16 x 16 piece of the
+# lower left's (from (260, 324), window coordinates) to (292, 324), then logicop(LO_SRC)
+12F 120 140 13F 15F
+23 2
+85 3 0 0
+143 6
+189 10 10 104 144 124 144 F F
+1FF DEADBEEF
+143 3
+# upper left: PUPDRAW: clear(1), then logicop(LO_XOR) and a polf in 3 (1 ^ 3 = 2), then LO_SRC
+1A2 1 20 1 0 0 0 0 0
+12F 100 160 11F 17F
+82 3
+23 1
+85 3 0 0
+143 6
+23 3
+04 deadbeef
+0a -0.9 0.1
+0a -0.4 0.1
+0a -0.4 0.6
+0a -0.9 0.6
+52 deadbeef
+143 3
+# upper right: UNDERDRAW with four underlay planes (u.hi 4B {2, 4, 2}): clear(5), then
+# logicop(LO_XOR) and a polf in 3 (5 ^ 3 = 6), then LO_SRC and the window's planes back
+1A2 1 80 1 0 0 0 0 0
+14B 2 4 2
+82 f
+12F 120 160 13F 17F
+23 5
+85 3 0 0
+143 6
+23 3
+04 deadbeef
+0a 0.1 0.1
+0a 0.6 0.1
+0a 0.6 0.6
+0a 0.1 0.6
+52 deadbeef
+143 3
+14B 2 0 2

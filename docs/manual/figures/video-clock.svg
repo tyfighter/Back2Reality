@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 128" width="499.5" height="192">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M0 14L84 14L84 40L0 40Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="42" y="25.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Reference</text>
+<text x="42" y="34.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">107.352 MHz</text>
+<path d="M104 27L99.5 28.71L99.5 25.29Z" fill="#000000"/>
+<path d="M84 27L99.5 27" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M104 14L166 14L166 40L104 40Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="135" y="25.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Divider</text>
+<text x="135" y="34.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">÷ 1,677</text>
+<path d="M196 45L191.5 46.71L191.5 43.29Z" fill="#000000"/>
+<path d="M166 27L184 27L184 45L191.5 45" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M0 54L84 54L84 80L0 80Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="42" y="69.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Genlock input</text>
+<path d="M104 67L99.5 68.71L99.5 65.29Z" fill="#000000"/>
+<path d="M84 67L99.5 67" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M104 54L166 54L166 80L104 80Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="135" y="65.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Sync</text>
+<text x="135" y="74.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">separator†</text>
+<path d="M196 55L191.5 56.71L191.5 53.29Z" fill="#000000"/>
+<path d="M166 67L184 67L184 55L191.5 55" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M196 37L252 37L252 63L196 63Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="224" y="48.32" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Phase</text>
+<text x="224" y="56.72" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">comparator†</text>
+<path d="M268 50L263.5 51.71L263.5 48.29Z" fill="#000000"/>
+<path d="M252 50L263.5 50" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M268 37L333 37L333 63L268 63Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="300.5" y="52.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Oscillator†</text>
+<path d="M300 96L298.29 91.5L301.71 91.5Z" fill="#000000"/>
+<path d="M300 63L300 91.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M268 96L333 96L333 122L268 122Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="300.5" y="107.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">VOF:</text>
+<text x="300.5" y="116.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">÷ 1,680</text>
+<path d="M224 63L225.71 67.5L222.29 67.5Z" fill="#000000"/>
+<path d="M268 109L224 109L224 67.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="228" y="105" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >Line rate</text>
+<path d="M300 80L316 80" fill="none" stroke="#000000" stroke-width="0.5"/>
+<text x="319" y="74" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">Pixel</text>
+<text x="319" y="87" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">clock</text>
+<text x="184" y="23" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">Internal</text>
+<text x="184" y="80" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">External</text>
+</svg>

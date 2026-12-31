@@ -1,0 +1,53 @@
+# With FR = 1 a single or a word clears the high half of the register it goes to: results, MOV.S,
+# LWC1, LWXC1, MTC1, and a conditional move of a single that doesn't move (um 306, 313).  A double's
+# that doesn't move leaves the register alone.  With FR = 0 the other half is another register and stays.
+.name single64
+.cpu r10000
+.status SR_CU1 | SR_FR | SR_KX
+.pc 0x80001000
+.init f0=0x1234567850000000, f1=0x1234567850000001, f2=0x1234567850000002, f3=0x1234567850000003
+.init f4=0x1234567850000004, f5=0x1234567850000005, f6=0x1234567850000006, f7=0x1234567850000007
+.init f8=0x1234567850000008, f9=0x1234567850000009, f10=0x123456785000000a, f11=0x123456785000000b
+.init f12=0x9999999940400000, f13=0x8888888840000000        # 3 and 2, single, with something above
+.init f14=0x123456785000000e, f15=0x123456785000000f, f16=0x4008000000000000          # f16 = 3, double
+.init f17=0x1234567850000011, f18=0x1234567850000012, f19=0x1234567850000013
+.init f20=0xaaaaaaaabbbbbbbb, f22=0xccccccccdddddddd, f24=0xeeeeeeee00000000, f26=0x123456785000001a
+.org 0x80010000
+    .word   0x7f812345
+.org 0x80001000
+    lui     $a0, 0x8001
+    li      $t0, 1
+    li      $t1, 0x12345678
+    mtc1    $zero, $f0
+    lwc1    $f1, 0($a0)
+    add.s   $f2, $f12, $f13         # 5
+    mov.s   $f3, $f12
+    movz.s  $f4, $f12, $t0          # doesn't move
+    movt.s  $f5, $f12, 0            # nor this one
+    movn.s  $f6, $f12, $t0          # moves
+    trunc.w.s $f7, $f12             # 3
+    cvt.s.w $f8, $f7
+    neg.s   $f9, $f12
+    lwxc1   $f10, $zero($a0)
+    movz.d  $f11, $f12, $t0         # doesn't move
+    mul.s   $f14, $f12, $f13        # 6
+    cvt.s.d $f15, $f16
+    round.w.d $f17, $f16
+    madd.s  $f18, $f13, $f12, $f12  # 3 * 3 + 2
+    recip.s $f19, $f13              # 1/2
+    dmfc1   $s0, $f0
+    dmfc1   $s1, $f4
+    li      $t2, SR_CU1 | SR_KX     # FR = 0
+    mtc0    $t2, $12
+    mtc1    $t1, $f20
+    mtc1    $t1, $f23
+    add.s   $f24, $f12, $f12        # 6
+    movz.s  $f26, $f12, $t0         # doesn't move
+    lui     $k0, 0xbf00
+    sw      $zero, 0($k0)
+    nop
+.expect s0=0, s1=0x50000004
+.expect f0=0, f1=0x7f812345, f2=0x40a00000, f3=0x40400000, f4=0x50000004, f5=0x50000005
+.expect f6=0x40400000, f7=3, f8=0x40400000, f9=0xc0400000, f10=0x7f812345, f11=0x123456785000000b
+.expect f14=0x40c00000, f15=0x40400000, f17=3, f18=0x41300000, f19=0x3f000000
+.expect f20=0xaaaaaaaa12345678, f22=0x12345678dddddddd, f24=0xeeeeeeee40c00000, f26=0x123456785000001a

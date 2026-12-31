@@ -1,0 +1,15 @@
+# gcu1: glGet's current values (u.hi EE, venice_get_current) in bt2's RGBA state (IRIX 5.3):
+# EDGE_FLAG after glEdgeFlag(FALSE) and (TRUE); then glColor4f, glTexCoord4f and glRasterPos3f, and
+# a new colour and coordinate: the raster's colour and coordinate those at glRasterPos, its
+# position the window's on the vertex grid's corners and the clip w, the index the colour's red
+BE 0
+1EE BABEFEED
+BE 1
+1EE BABEFEED
+73 0.25 0.5 0.75 0.125
+27 2.0 3.0 0.5 1.0
+F5 0.0 0.0 0.0
+1EE BABEFEED
+73 0.5 0.25 0.125 1.0
+27 7.0 6.0 0.0 1.0
+1EE BABEFEED

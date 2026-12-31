@@ -1,0 +1,131 @@
+# MULT/MULTU/DIV/DIVU and the doubleword forms, with r4k.inc 9's edge cases: division by zero
+# (LO = -1, +1 for a negative signed dividend; HI = the dividend), 0x80000000 / -1 and
+# 2^63 / -1.  Results are stored (sd) to 0x80002000 and checked there; each pair is LO then HI.
+# Hand-derived: signed division truncates toward zero, the remainder takes the dividend's sign.
+.name muldiv
+.status 0x00400000
+.org 0xbfc00000
+    lui     $gp, 0x8000
+    ori     $gp, $gp, 0x2000
+    li      $t0, -2
+    li      $t1, 3
+    mult    $t0, $t1                # -6
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 0($gp)
+    sd      $v1, 8($gp)
+    multu   $t0, $t1                # 0xfffffffe * 3 = 0x2fffffffa
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 16($gp)
+    sd      $v1, 24($gp)
+    lui     $t2, 0x8000
+    li      $t3, -1
+    div     $t2, $t3                # 0x80000000 / -1
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 32($gp)
+    sd      $v1, 40($gp)
+    li      $t4, 7
+    li      $t5, -2
+    div     $t4, $t5                # 7 / -2 = -3 rem 1
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 48($gp)
+    sd      $v1, 56($gp)
+    li      $t6, -7
+    div     $t6, $t1                # -7 / 3 = -2 rem -1
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 64($gp)
+    sd      $v1, 72($gp)
+    div     $t4, $zero              # 7 / 0
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 80($gp)
+    sd      $v1, 88($gp)
+    div     $t6, $zero              # -7 / 0
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 96($gp)
+    sd      $v1, 104($gp)
+    divu    $t0, $t1                # 0xfffffffe / 3 = 0x55555554 rem 2
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 112($gp)
+    sd      $v1, 120($gp)
+    divu    $t6, $zero              # low word 0xfffffff9 / 0
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 128($gp)
+    sd      $v1, 136($gp)
+    li      $t7, 0x100000002        # low word 2
+    li      $t8, 0x2ffffffff        # low word 0xffffffff = -1
+    mult    $t7, $t8                # r4k.inc 9: the low words, 2 * -1
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 144($gp)
+    sd      $v1, 152($gp)
+    dli     $t0, 0x8000000000000000
+    li      $t1, -1
+    ddiv    $t0, $t1                # 2^63 / -1
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 160($gp)
+    sd      $v1, 168($gp)
+    dmultu  $t1, $t1                # (2^64 - 1)^2 = 0xfffffffffffffffe:0000000000000001
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 176($gp)
+    sd      $v1, 184($gp)
+    dmult   $t1, $t1                # (-1)(-1) = 1
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 192($gp)
+    sd      $v1, 200($gp)
+    ddivu   $t1, $zero              # (2^64 - 1) / 0
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 208($gp)
+    sd      $v1, 216($gp)
+    ddiv    $t0, $zero              # -2^63 / 0: a negative dividend
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 224($gp)
+    sd      $v1, 232($gp)
+    li      $t2, 1000000000000      # 0xe8d4a51000
+    li      $t3, -7
+    ddiv    $t2, $t3                # -142857142857 rem 1
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 240($gp)
+    sd      $v1, 248($gp)
+    dmult   $t2, $t3                # -7000000000000
+    mflo    $v0
+    mfhi    $v1
+    sd      $v0, 256($gp)
+    sd      $v1, 264($gp)
+    mthi    $t2
+    mtlo    $t3
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.org 0x80002000
+    .space 272
+.expect mem 0x80002000 = 0xffffffff 0xfffffffa  0xffffffff 0xffffffff
+.expect mem 0x80002010 = 0xffffffff 0xfffffffa  0x00000000 0x00000002
+.expect mem 0x80002020 = 0xffffffff 0x80000000  0x00000000 0x00000000
+.expect mem 0x80002030 = 0xffffffff 0xfffffffd  0x00000000 0x00000001
+.expect mem 0x80002040 = 0xffffffff 0xfffffffe  0xffffffff 0xffffffff
+.expect mem 0x80002050 = 0xffffffff 0xffffffff  0x00000000 0x00000007
+.expect mem 0x80002060 = 0x00000000 0x00000001  0xffffffff 0xfffffff9
+.expect mem 0x80002070 = 0x00000000 0x55555554  0x00000000 0x00000002
+.expect mem 0x80002080 = 0xffffffff 0xffffffff  0xffffffff 0xfffffff9
+.expect mem 0x80002090 = 0xffffffff 0xfffffffe  0xffffffff 0xffffffff
+.expect mem 0x800020a0 = 0x80000000 0x00000000  0x00000000 0x00000000
+.expect mem 0x800020b0 = 0x00000000 0x00000001  0xffffffff 0xfffffffe
+.expect mem 0x800020c0 = 0x00000000 0x00000001  0x00000000 0x00000000
+.expect mem 0x800020d0 = 0xffffffff 0xffffffff  0xffffffff 0xffffffff
+.expect mem 0x800020e0 = 0x00000000 0x00000001  0x80000000 0x00000000
+.expect mem 0x800020f0 = 0xffffffde 0xbd0cfdb7  0x00000000 0x00000001
+.expect mem 0x80002100 = 0xfffff9a2 0x2f7c9000  0xffffffff 0xffffffff
+.expect hi=0xe8d4a51000, lo=0xfffffffffffffff9, halt=0

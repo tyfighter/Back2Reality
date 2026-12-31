@@ -1,0 +1,616 @@
+# The injected probes (tools/re/hleprobe.py, docs/re-tests.md "Injected probes"): each line a
+# script here (NAME.txt) spliced into a recorded trace just before one of the program's own
+# commands, venice HLE against venice JIT.  Columns: name, kind (words: what the program reads
+# back; reads: the same with the pixels of its host reads, from made-up ones; frame: what is
+# drawn), the trace, where (TAG:K the K-th command of TAG, TAG@R record R),
+# options ('-' none; ignore=TAG:I,... words known to differ), the approved result ('-' none yet;
+# hleprobe.py --approve writes it).  The traces aren't in git:
+#   build/re/bt2.mpgtrace             backtrace (OpenGL) on the 4D/480; 172:1 is its first glFinish
+#   build/re/hle/live/rec8.mpgtrace   powerflip (IRIS GL) on the 4D/480; 086:3 its third acbuf
+#   build/re/hle/live/hle9.mpgtrace   chess (IRIS GL) on the 4D/480; 149:1 its first pick (u.hi 49)
+#   build/quake/qt3.mpgtrace          GLQuake on the Crimson; 172:1 its first glFinish (se2q: 3 s a
+#                                     run there, 14 s at the bind below, the same answer),
+#                                     06D@28928555 its 446th bind (u.lo 6D), a texture bound
+#   build/gltest/live/gt3/gt3.mpgtrace  ogl's tests on the Crimson (docs/re-tests.md); 172:13 is
+#                                     the copypixels test's glFinish
+#   build/perf/load3d.mpgtrace        ideas (IRIS GL) on the 4D/480, patch 918's microcode; 004:1 its
+#                                     first polygon
+#   build/ip19/run/gr3.trace          the X server's start on the Onyx (IRIX 6.5.22's microcode), with
+#                                     no GL program: a script brings its own context (rp3)
+#   build/ip25/run/og1.trace          ogl's tests on the R10000 Onyx (IRIX 6.5.22), up to its first
+#                                     cell's glReadPixels, 187:7
+# The probes were written for the venice HLE work of 2026-12-03 (selection and feedback, texgen and
+# the integer forms, the texture commands between binds) and checked by hand then; the approved
+# results are what both did when they were put here (2026-12-03), every difference in them one of
+# those the documents keep, as each group's note says.
+#
+# name  kind  trace                           at             options      approved
+#
+# Selection and feedback (OpenGL: u.lo E5 glRenderMode, BB glFeedbackBuffer, B6 glPassThrough, BC
+# the bitmap and pixel tokens, B7-BA the name stack; IRIS GL: u.hi 48 feedback, 98 passthrough,
+# 08 / 09 bbox2's answer).  The differences approved are re-pick.md's "Differences the HLE keeps":
+# the JIT's stale texture-coordinate words (fb1, fb2, fbi2), lit colours fed back unlit by the HLE
+# (fb2's case p, chess's in fbi2), glBitmap's move and the raster position's default z (fb1, fb2),
+# 5.3's seq one higher in the HLE (se1, se2: libGLcore drops it), a clipped colour a ulp off (fbi1).
+fb1     words build/re/bt2.mpgtrace           172:1          -            words=118 diff=25 sig=87d8224e
+fb2     words build/re/bt2.mpgtrace           172:1          -            words=926 diff=123 sig=97451921
+fb3     words build/re/bt2.mpgtrace           172:1          -            words=0 diff=0
+fb3a    frame build/re/bt2.mpgtrace           172:1          -            jit=0 hle=0
+fb3b    frame build/re/bt2.mpgtrace           172:1          -            jit=452813 hle=452813
+se1     words build/re/bt2.mpgtrace           172:1          -            words=21 diff=4 sig=03890fe6
+se2     words build/re/bt2.mpgtrace           172:1          -            words=20 diff=4 sig=f0142d68
+se2q    words build/quake/qt3.mpgtrace        172:1          -            words=18 diff=0
+fbi1    words build/re/hle/live/rec8.mpgtrace 086:3          -            words=233 diff=2 sig=32e7df58
+fbi2    words build/re/hle/live/hle9.mpgtrace 149:1          -            words=39 diff=13 sig=0b8895a2
+fbi3    words build/re/hle/live/rec8.mpgtrace 086:3          -            words=0 diff=0
+#
+# glGet and glGetTexGen (u.hi E7, u.lo 7E).  Approved: u.hi E7's count at word 1, 0 from the HLE
+# (gget: libGLcore reads only the values, hle-opengl.md "Readbacks (not in bt2)"); tgget2's two
+# bad requests, which libGLcore's own checks never send, answered by the GEs, 0 by the HLE.  tg62
+# and cmat1 (IRIX 6.2, 2026-12-08): glGetTexGen of what glTexGen set, which 6.2's GEs answer (5.3's
+# their defaults), and the colour matrix (libGLcore's matrix mode 4) with its stack of two, its
+# errors and glGet's 0x80B1, 0x80B2 and MATRIX_MODE; cmat1 leaves out u.hi E7's and E8's count
+# (word 1), which libGLcore doesn't read.  Both approved 2026-12-08 by Ty.
+gget    words build/re/bt2.mpgtrace           172:1          -            words=25 diff=8 sig=506cd32f
+tgget   words build/re/bt2.mpgtrace           172:1          -            words=25 diff=0
+tgget2  words build/re/bt2.mpgtrace           172:1          -            words=46 diff=4 sig=247c869e
+tg62    words build/gltest/live/gt3/gt3.mpgtrace 172:13         -            words=61 diff=0
+cmat1   words build/gltest/live/gt3/gt3.mpgtrace 172:13         ignore=1E7:1,1E8:1 words=157 diff=0
+#
+# Texgen, glTexCoord4's q and the integer forms (u.lo AB, AC; normals, materials, lights).
+# Approved: in qt3's state textured quads within 33 / 4095 (the texture coordinates' precision and
+# filtering's rounding, one 8-bit step: re-hle.md's perfly) and li6's lit quad within the 6.2 GEs'
+# power table's 25 / 4095 (the HLE keeps pow); in bt2's sp1's under 16 / 4095.
+tg1     frame build/quake/qt3.mpgtrace        06D@28928555   -            jit=188905 hle=188908 vis=1 <16=34404 alpha=6569 a<16=15326
+tg2     frame build/quake/qt3.mpgtrace        06D@28928555   -            jit=47224 hle=47224 <16=12019 alpha=2682 a<16=5411
+tg3     frame build/quake/qt3.mpgtrace        06D@28928555   -            jit=188917 hle=188917 vis=2 <16=40486 alpha=7478 a<16=17799
+tg4     frame build/quake/qt3.mpgtrace        06D@28928555   -            jit=70835 hle=70838 <16=14677 alpha=2938 a<16=6404
+ni1     frame build/re/bt2.mpgtrace           172:1          -            jit=493920 hle=493920
+ni2     frame build/re/bt2.mpgtrace           172:1          -            jit=493920 hle=493920
+sp1     frame build/re/bt2.mpgtrace           172:1          -            jit=493920 hle=493920 <16_1=40739
+li5     frame build/re/bt2.mpgtrace           172:1          -            jit=493920 hle=493920
+li6     frame build/quake/qt3.mpgtrace        06D@28928555   -            jit=188928 hle=188928 vis=23616 <16=23892
+#
+# The texture commands between binds (u.lo D4, D7, DA, u.hi 9D).  Approved, hle-opengl.md's three
+# (its "Checked by injection" under the texture commands): GLQuake's own small differences (t1b, the
+# control, has them: 17 / 4095 at most), one row of ties in nearest sampling (t1: 34 pixels up to
+# 160 / 4095), u.hi 9D's clamps alone, black in the JIT (t2's Q5 and Q6).
+t1      frame build/quake/qt3.mpgtrace        06D@28928555   -            jit=188293 hle=188293 vis=145 <16=4281 alpha=563 a<16=752
+t1b     frame build/quake/qt3.mpgtrace        06D@28928555   -            jit=188862 hle=188862 <16=11839 alpha=1151 a<16=3152
+t2      frame build/quake/qt3.mpgtrace        06D@28928555   -            jit=188906 hle=188906 vis=38612 <16=3902 alpha=7663 a<16=2085
+#
+# glPushAttrib / glPopAttrib (u.lo 9F, A0) with the GEs' attribute stack in a window: the kernel's
+# GE_PAGE x10 and GE_PAGEKEY {0, 3, 10} (p.hi 09, 20) first, as gt2's kernel sent them, which bind
+# window 3 to the stack (re-ge.md "ge.u's page tables": the trap and the windows, carried out by
+# both models since 2026-12-03).  pa1b, the control, draws pa1's quads with nothing pushed: both
+# results are the same, so the pop put back everything the quads depend on, in both.  Approved:
+# the smooth quad's colours 1 / 4095 apart (85,045 pixels, the shading's rounding; the control has
+# them; pa1q's, 24,808).  pa1q and pa1qb are the same in GLQuake's state, IRIX 6.2's ge.u.  Without
+# the paging commands venice JIT draws 29 pixels of pa1 (its pop reads the GEs' low memory,
+# hle-opengl.md's "Not checked against the JIT"; 2026-12-03, not kept as a probe).
+pa1     frame build/re/bt2.mpgtrace           172:1          -            jit=291885 hle=291885 <16_1=85045
+pa1b    frame build/re/bt2.mpgtrace           172:1          -            jit=291885 hle=291885 <16_1=85045
+pa1q    frame build/quake/qt3.mpgtrace        172:1          -            jit=147456 hle=147456 <16_1=24808
+pa1qb   frame build/quake/qt3.mpgtrace        172:1          -            jit=147456 hle=147456 <16_1=24808
+#
+# glDrawPixels' u.hi 8B by the unpacker's order word (re-cp.md "The unpacker"), drawn by venice
+# HLE as both CPs read it since 2026-12-03.  dp1: GL_RGBA and GL_ABGR_EXT unsigned shorts, every
+# pixel the JIT's.  dp2: the same in 6.2's state, then GL_LUMINANCE_ALPHA shorts and bytes, GL_RGB
+# bytes and shorts, GL_LUMINANCE, GL_RED, GL_GREEN and GL_BLUE bytes, every pixel the JIT's and
+# GL's (0/4095 off), and GL_UNPACK_SWAP_BYTES (each word's four bytes reversed, the CP's 0x201)
+# on GL_RGBA shorts and bytes, the JIT's: (G, R, A) each short byte-swapped, (A, B, G).  Until
+# the later reading of the order word, dp2 had the JIT's (L, A, A) and a swap the HLE drew as GL's
+# (vis1=512).
+dp1     frame build/re/bt2.mpgtrace           172:1          -            jit=527 hle=527
+dp2     frame build/quake/qt3.mpgtrace        172:1          -            jit=3087 hle=3087
+#
+# glCopyPixels zoomed (u.hi 2A, 89, FF) in ogl's copypixels cell, gt3's state at the test's glFinish
+# (IRIX 6.2's cp.u and ge.u; the cell scissored): (2, 1.5) and (2, -1.5) (zc1), (-2, 1.5) (zc2),
+# (-2, -1.5) (zc3), each from the test's 16 x 16 source.  The GEs place a negative zoom's copy
+# leftwards or downwards from the raster position as GL does, but don't mirror it (hle-opengl.md
+# "u.hi 89: glCopyPixels"): every pixel the JIT's.
+zc1     frame build/gltest/live/gt3/gt3.mpgtrace 172:13         -            jit=1536 hle=1536
+zc2     frame build/gltest/live/gt3/gt3.mpgtrace 172:13         -            jit=768 hle=768
+zc3     frame build/gltest/live/gt3/gt3.mpgtrace 172:13         -            jit=768 hle=768
+#
+# IRIX 6.2's question before a zoomed copy (u.hi 2A), in the same cell: the GEs' two words in the
+# rdata page (1, then 0 when the zoomed destination overlaps the source in a bank both drawn and
+# read; hle-opengl.md "u.hi 2A: the zoomed copy's question") at 44 places, zooms and banks.
+cz1     words build/gltest/live/gt3/gt3.mpgtrace 172:13         -            words=132 diff=0
+# cz2: the same question's banks in a double-buffered window (qt3: GLQuake on the Crimson, at its
+# first glFinish), with sources that overlap any destination or none.
+cz2     words build/quake/qt3.mpgtrace        172:1          -            words=51 diff=0
+#
+# Evaluators (OpenGL's glMap1 / glMap2: u.hi B9 / 0E, the points u.hi BF / 0F-11, u.hi F2 a map off,
+# u.lo 76 / 39 glEvalCoord1 / 2) in ogl's eval2 cell, gt3's state at that test's glFinish (hle-
+# opengl.md "Evaluators").  ev1: a curve's colour map on a line strip, then a quad without a colour
+# command: the HLE's line drawn smooth, the JIT's flat (its known gap: hle-opengl.md "Pixels"), both
+# leave the current colour as it was.  ev2: lit saddles without a normal map, with one, with
+# AUTO_NORMAL, with both, then a quad after the maps: every pixel the JIT's (since the quads split as
+# the GEs split them, below).
+ev1     frame build/gltest/live/gt3/gt3.mpgtrace 172:12         -            jit=314 hle=314 <16=22
+ev2     frame build/gltest/live/gt3/gt3.mpgtrace 172:12         -            jit=2522 hle=2522 <16=458
+#
+# Quads split by their vertices' normals (ge.u: along v0-v2 when n0.n2 > n1.n3, else v1-v3: hle-
+# opengl.md "How the GEs assemble each mode").  qd1: twelve GL_QUADS quads, unlit and lit, in ogl's
+# eval2 cell (gt3): depth and colour play no part, the normals as sent (not normalised, not
+# transformed) do.  qd2: a GL_POLYGON of 4, flat GL_QUADS (v3's colour either way) and GL_POLYGON (v0's),
+# a GL_QUAD_STRIP quad, two quads in one GL_QUADS.  qdi1: IRIS GL's polygon of 4 and qstrip quad in
+# powerflip's context (rec8).  fbq1: the triangles' vertex order in OpenGL feedback, (q0, q1, q2),
+# (q2, q3, q0) and (q3, q0, q1), (q1, q2, q3), quads, a strip's quad (s0, s1, s3, s2) and a polygon of
+# 4, in bt2's context; its differences are the JIT's stale texture-coordinate words, as fb2's.
+# Before the split, every one but fbq1's strip of equal normals differed where a quad split along
+# v0-v2 (ev2: vis=339).
+qd1     frame build/gltest/live/gt3/gt3.mpgtrace 172:12         -            jit=2544 hle=2544 <16=1196
+qd2     frame build/gltest/live/gt3/gt3.mpgtrace 172:12         -            jit=2522 hle=2522 <16=792
+qdi1    frame build/re/hle/live/rec8.mpgtrace 086:3          -            jit=787200 hle=787200 <16_1=284989
+fbq1    words build/re/bt2.mpgtrace           172:1          -            words=532 diff=54 sig=86655476
+#
+# glPixelMap and MAP_COLOR (u.lo B5, u.hi 95, u.hi 8F key 0) on the float path (u.hi 8A), in ogl's
+# pixelmap cell (gt3's state at that test's glFinish; hle-opengl.md "u.hi 8A: the float path"): the
+# kernel's GE_PAGE and GE_PAGEKEY first, as gt3's kernel sent them; maps of 7, 3, 33 and 2 entries;
+# unsigned bytes, the same under scales and biases past [0, 1], floats at each map's ties and the
+# special values, and the bytes again after u.lo B5 {0, 0, 0} (ge.u's static table: black).  Every
+# pixel the JIT's, the bytes GL's too.  The JIT's 96 more changed pixels are the test's own last
+# image's top 3 rows, which its cut before the script misses.
+pm1     frame build/gltest/live/gt3/gt3.mpgtrace 172:17         -            jit=1024 hle=1024
+#
+# OpenGL's depth reads (glReadPixels' GL_DEPTH_COMPONENT as floats: u.hi 7C 0x0D 9 and 0x0E 9, u.hi
+# 87, u.hi FF) in ogl's drawdepth cell (gt3's state at that test's glFinish; hle-opengl.md
+# "glReadPixels"): under getest -t (no raster stage) neither model reads pixels back, so this checks
+# the words both write for the reads; the floats themselves are hlereads.py's (regress "gt3 reads").
+zr1     words build/gltest/live/gt3/gt3.mpgtrace 172:16         -            words=2 diff=0
+#
+# glDrawPixels(GL_DEPTH_COMPONENT) (u.hi 8A after u.hi 7C 0x0B 9) in the same cell: a float image
+# in red under LESS against the cell's depth, a zoomed one (2 x 1.5) in blue under ALWAYS, then a
+# depth-tested quad that shows the depths they left.  The GEs send a depth image as one
+# edge-function span a pixel with its depth, which both raster models draw through the fragment
+# stage; venice HLE draws each pixel as a point at its depth (hle-opengl.md "u.hi 8A: the float
+# path").  Before 2026-12-04 the JIT drew the spans flat, without their depths, and the HLE nothing.
+dd1     frame build/gltest/live/gt3/gt3.mpgtrace 172:16         -            jit=7542 hle=7542 depth=3734
+#
+# The depth images' colour (dc1, 2026-12-08) in the same cell: ge.u's 4095 c x 4096 modulo 8192 a
+# channel (hle-opengl.md "The depth images' colour"), eight images in eight raster colours, two
+# blended by their alpha; venice HLE drew GL's raster colour before 2026-12-08.  Approved
+# 2026-12-08 by Ty.
+dc1     frame build/gltest/live/gt3/gt3.mpgtrace 172:16         -            jit=5098 hle=5098 depth=512
+#
+# The accumulation buffer in IRIX 6.2 (u.lo BD's word 8: its size, which 6.2's libGLcore sends there
+# and not as u.hi 4E; hle-opengl.md "glAccum") in ogl's accum cell (gt3's state at that test's
+# glFinish): glClearAccum, glClear(GL_ACCUM_BUFFER_BIT), glAccum(GL_RETURN, 1.0).  Both clear the
+# same accumulators and return them, equal (GL's), since 2026-12-05, when both raster models took
+# each library's accumulators in its own colour units and drew OpenGL's return program, a word
+# shorter than IRIS GL's (re-raster.md "The accumulation buffer": the units); until then venice JIT
+# returned nothing in an OpenGL context (vis=4096).  Before 2026-12-04 the HLE took no size from
+# u.lo BD and did nothing (hle=0).
+ac1     frame build/gltest/live/gt3/gt3.mpgtrace 172:21         -            jit=8192 hle=8192
+#
+# A 24-bit accumulation buffer (ge.u's own routine and programs, 6.2's sub_FFE7CA20: re-raster.md
+# "The 24-bit buffer"), both libraries: a24 OpenGL's in ogl's accum cell with u.lo BD's word 8 =
+# 24 (gt3), a24i IRIS GL's in igl's acbuf cell (gt6, acsize 24 on 1 RM), each operation and sign in
+# a quarter of the cell under the scissor (the scripts' comments).  Before 2026-12-05 neither raster
+# model knew the 24-bit programs (venice JIT drew nothing) and venice HLE drew the 12-bit buffer's.
+a24     frame build/gltest/live/gt3/gt3.mpgtrace 172:21         -            jit=12288 hle=12288 <16=3036 accum=4624
+a24i    frame build/gltest/live/gt6/gt6.mpgtrace 086:7          -            jit=12288 hle=12288 vis=1584 <16=928 accum=2672
+#
+# glDrawPixels(GL_STENCIL_INDEX) (u.hi 8B after u.hi 7C 0x0B 8; both models' IMAGE_STENCIL records,
+# raster.c XY_Image) in ogl's drawstencil cell (gt3's state at that test's glFinish): unsigned bytes
+# under glStencilMask(5), unsigned shorts (the index's low 8 bits), a quad through the stencil test.
+# Both write GL's values to every pixel and draw the same 40 white pixels; the GEs put the mask in
+# 0x800E bits 19:12 (0x00005000 here).  Before 2026-12-04 the JIT drew the indexes as colour (0-3 /
+# 4095) and the HLE nothing.
+ds1     frame build/gltest/live/gt3/gt3.mpgtrace 172:15         -            jit=167 hle=167
+#
+# glPolygonOffsetEXT in IRIX 6.2 (u.hi 2B and glEnable(0x8037)) in ogl's poffset cell (gt3's state
+# at that test's glFinish): coplanar copies offset forward, moved back by 0.9 and 1.1 of the GEs'
+# offset, drawn or not under GL_LESS (the bias, and the factor's largest slope).  Both draw the
+# 0.9 copies and not the 1.1 ones; the depths differ by the two models' planes' own few units.
+# Without an offset (the HLE before 2026-12-04 kept u.hi 2B only) no copy would be drawn.
+po1     frame build/gltest/live/gt3/gt3.mpgtrace 172:5          -            jit=4224 hle=4224 depth=1582
+#
+# glClear under glColorMask (u.lo A4, u.lo 87) in ogl's clear_mask cell (gt3's state at that test's
+# glFinish), a quarter each: G alone, R and B, no channel, R G B with the stencil (COLOR | STENCIL).
+# ge.u writes a masked colour clear as a read-modify-write of each colour word (ops 2, 2, 7, 5 on
+# two source registers: the word's mask and value, docs/re-raster.md "Masked writes").  Before
+# 2026-12-04 the raster models drew none of it (the JIT nothing, the HLE GL's result).
+cm1     frame build/gltest/live/gt3/gt3.mpgtrace 172:2          -            jit=4096 hle=4096
+#
+# 3D textures (GL_EXT_texture3D: u.hi 5F with a depth, u.lo 6D type 0x200 | the 2D type, u.lo 2C)
+# in ogl's tex3d cell (gt3's state at that test's glFinish; docs/re-raster.md "3D textures"): a
+# 32 x 8 x 2 RGBA_8 texture magnified under NEAREST, minified under LINEAR with r wrapping, and
+# magnified under LINEAR with r clamped (u.lo D7 {4, ...}); a 16 x 4 x 8 I_12A_4 texture in
+# perspective.  Approved (2026-12-04): one column of nearest ties (6 pixels, a texel apart: s
+# 19.996 texels, the JIT's 19, the HLE's 20) and 66 pixels one 8-bit step apart (16/4095: the
+# fractions of s and r rounded the other way); the 16-bit quad every pixel the JIT's.  The first
+# run found both raster models dropping the download's last chunk (vis=189), which our GEs'
+# merge had sent after the close (tools/re/repipe/raster.c's header, R.dl3010).
+t3d     frame build/gltest/live/gt3/gt3.mpgtrace 172:23         -            jit=3600 hle=3600 vis=66 <16=11
+#
+# OpenGL's texture load (u.hi 5F) through the CP's float path in ogl's tex3d cell (gt3's state at
+# that test's glFinish; docs/re-cp.md "The float path's fields"): four 8 x 8 levels into texture
+# memory, each bound and drawn NEAREST, 3 pixels a texel: GLperf's luminance of GL_RGBA unsigned
+# shorts (one 64-bit field: gt4's tex hang, 2026-12-04), GLQuake's RGB (blue and the padding byte
+# one 16-bit field), GL_RGBA unsigned shorts, and GL_RGBA bytes swapped (word 38 = 0x201).
+tl1     frame build/gltest/live/gt3/gt3.mpgtrace 172:23         -            jit=2304 hle=2304
+#
+# glBitmap's u.lo AF (docs/re-cp.md "u.lo AF's two-word rows": [3][0a] bit 21, two words a POP.SW,
+# the 32 bits [3][00] bits 20:16 in) in ogl's bitmap cell (gt5's state at that test's glFinish, the
+# 38th u.hi 72): MSB first from bit 16 (gt5's GLperf form, which hung pix), LSB first a word a row,
+# LSB first from bit 5.  Checked against GL's own image of the three bitmaps (2026-12-04).
+bm1     frame build/gltest/live/gt5/gt5.mpgtrace 172:38         -            jit=261 hle=261
+#
+# polymode (u.hi 3C) as both releases' ge.u draw it (docs/re/hle-irisgl.md "polymode"): HOLLOW, each
+# triangle in three stencil passes (hlegl.asm hol_draw), LINE_FAST as the mode before it, LINE's
+# polygons flat in their last vertex's colour.  hol1, hol2 and hol4 in igl's polymode cell (gt5's
+# state at that test's finish, the 89th u.hi 72; IRIX 6.2), hol3 in ep4's (5.3) before its 500th
+# polygon.  Approved (2026-12-04): hol1 and hol2's differences are the 2-pixel bands' end pixels at
+# vertices (gl.vert band's ends, a pixel past or short of the GEs' E3 / E4 there; a neighbouring
+# triangle's pass then colours it) and one or two 8-bit steps of the edges' shading; hol3 every
+# pixel the JIT's; hol4's 39 are the stipple's phase on the LINE pentagon (OPEN: the GEs start at
+# index 15).  Before the HLE's passes (and with LINE_FAST filled, LINE's outline coloured by each
+# edge) hol3 differed in 932 pixels and gt5's polymode cut in 449.  hol1 and hol2 approved again
+# (2026-12-05, Ty) since the lines' shading moved 1/16 pixel along each edge: hol1 166 -> 16 pixels
+# past 16/4095 and 593 -> 712 under, hol2 64 -> 4 and 317 -> 355; hol2's JIT draws 644 pixels, not
+# 645, since the stipple's count runs along the major axis.
+hol1    frame build/gltest/live/gt5/gt5.mpgtrace 172:89         -            jit=1074 hle=1083 vis=16 <16=712
+hol2    frame build/gltest/live/gt5/gt5.mpgtrace 172:89         -            jit=644 hle=648 vis=4 <16=355
+hol3    frame build/re/ep4.mpgtrace           004:500        -            jit=114051 hle=114051
+hol4    frame build/gltest/live/gt5/gt5.mpgtrace 172:89         -            jit=407 hle=409 vis=39
+#
+# Concave polygons (u.hi 39) as both releases' ge.u decompose them (docs/re/hle-irisgl.md "Concave
+# polygons", hlegl.asm cc_end): a fan from the first vertex when every turn goes the same way, else
+# ear clipping in the plane of the largest area; an old-style polygon's (u.lo 52) outline after each
+# of its triangles.  cc1 and cc2 in igl's concave cell (gt5's state at that test's finish, the 49th
+# u.hi 72; IRIX 6.2), cc3 in ep4's (5.3) before its 500th polygon; the scripts' own headers list
+# their polygons.  Approved (2026-12-04): cc1 and cc3 cover every pixel the JIT covers, their colours
+# within 16/4095; cc2's flat cells are every pixel the JIT's, and its 194 are at the outlines' and
+# HOLLOW's bands' ends (as hol1's and hol2's: a pixel past or short of the GEs' ends, the HLE 23
+# pixels more) and one or two 8-bit steps of their shading; 46 of them are vertices' pixels where a
+# line's colour from the GEs passes 4095 (a vertex channel of 0xFF, the pixel's centre past the
+# vertex) and the JIT wraps it to 0 (raster.c plane12's 13-bit plane; OPEN: the hardware's colour at
+# a line's ends isn't known) while the HLE keeps the vertex's.  A polygon of 144 vertices or more
+# isn't probed: the JIT draws garbage there on both releases (a fan and a line to a corner); the HLE
+# draws nothing (GUESS).  Before cc_end (the HLE fanned every polygon) gt5's concave cut differed in
+# 352 pixels; now in none.
+cc1     frame build/gltest/live/gt5/gt5.mpgtrace 172:49         -            jit=71753 hle=71753 <16=52760
+cc2     frame build/gltest/live/gt5/gt5.mpgtrace 172:49         -            jit=49285 hle=49308 vis=194 <16=29126
+cc3     frame build/re/ep4.mpgtrace           004:500        -            jit=477653 hle=477653 <16_1=365075
+#
+# IRIS GL's sclear (u.lo 85 {1, 1, v}) on IRIX 6.2's ge.u (docs/re/hle-irisgl.md "u.lo 85"), in igl's
+# nmode cell (gt5's state at that test's finish, the 62nd u.hi 72; igl's window has 8 stencil planes,
+# u.hi 3E's word 1): v's low 8 bits through swritemask's mask over the screen mask, and nothing while
+# u.hi 3E says the window has no stencil bits (CONFIRMED by this injection: the JIT's stencil 0x5A ->
+# 0x53 and 0 -> 0x03 under swritemask(0x0F) and sclear(0xA3), the second box unwritten).  venice HLE
+# didn't clear the stencil before 2026-12-04 (igl's cells kept ogl's stencil: nmode's 768 pixels).
+sc1     frame build/gltest/live/gt5/gt5.mpgtrace 172:62         -            jit=216448 hle=216448
+#
+# IRIS GL's scale command (u.lo 8D) and the normal matrix as ge.u's GE_SCALE (0xFFE7005C) has it
+# (docs/re/hle-opengl.md "Normals"), in igl's nmode cell (gt5's state at that test's finish: its
+# light, material and lighting model bound; IRIX 6.2): four of igl's domes, under scale(0.2, 0.64,
+# 1.0) (N changed: a stripe), scale(0.25, 1.0, 2.0) then scale(0.5, 0.5, 0.5) (no common bit, then
+# uniform: N left, a round highlight), multmatrix diag(0.2, 0.64, 1.0) (as the first) and
+# scale(-0.2, 0.64, 1.0) (mirrored).  Approved (2026-12-04): each dome the JIT's shape; 695 pixels a
+# dome (826 in the second) at the specular peak, blue at most 26/4095 (35): the GEs' power table
+# against the HLE's pow (Ty kept pow, 2026-11-28).  Before hgl_scale took the rule (2026-12-04) the
+# HLE drew igl's nmode test with round highlights (1,856 pixels past 16/4095 in gt5's cut).
+nm1     frame build/gltest/live/gt5/gt5.mpgtrace 172:62         -            jit=71520 hle=71520 vis=2911 <16=40798
+#
+# IRIS GL's sphere map (texgen TG_SPHEREMAP) and its eye normal (docs/re/hle-irisgl.md "u.hi 69"), in
+# igl's texgen cell (gt5's state at that test's finish, IRIX 6.2: its texture bound, POINT sampling):
+# igl's dome sphere-mapped under a non-uniform scale and multmatrix (the eye normal renormalised, as
+# lighting's), under scales ge.u's GE_SCALE skips (the normal as it comes) and under a uniform
+# loadmatrix (over N's scale).  Approved (2026-12-04): 67 isolated pixels, POINT sampling's ties at
+# texel boundaries.  Before the HLE took lighting's rule for the sphere map (2026-12-04: tgen, n_uni),
+# gt5's texgen cut differed in 841 pixels; now in 5, ties.
+tgs1    frame build/gltest/live/gt5/gt5.mpgtrace 172:79         -            jit=71258 hle=71258 vis=67
+#
+# IRIS GL's rectcopy (u.hi 89 then u.hi FF) under rectzoom, from a Gouraud source in igl's
+# rectcopy cell (IRIX 6.2's ge.u), 18 copies on a grey ground: the destination nx, ny plus the
+# window's origin, unzoomed as it is, zoomed as lrectwrite's lr_zoom places an image (floor(i z +
+# 1/2) for z > 0, one mirrored column a pixel for x <= -1, rows down from floor(k y + 0.65) for
+# y <= -1, nothing for -1 < z <= 0), the GEs' black pixel past each row 16 pixels long; PM_TTOB
+# reads the source downwards for y > 0 only.  Approved: the HLE's Gouraud source within 16/4095 of
+# the JIT's in 225 of its 256 pixels, and the copies with it (rc1).
+# rc1 approved again (2026-12-15, Ty) since both raster models end a span before x1
+# (docs/re-raster.md "The span's last column"): under a positive zoom the black pixel past a row 16
+# long shows only where the rounding leaves it inside the span; jit 78007 -> 78006, alpha 214 -> 40.
+rc1     frame build/gltest/live/gt5/gt5.mpgtrace 172:65         -            jit=78006 hle=78006 <16=7733 alpha=40
+
+# IRIS GL's rectwrite (u.hi 7E: {w, h, x, y, skip, the two order words, data words, h - 1, w - 1},
+# then 16-bit pixels, the rows one after another) in igl's colour-map window (rw1: 23 images, odd
+# widths and heights, rectzoom's factors as rc1's, PM_TTOB at nine zooms) and its RGB window (rw2:
+# nine images, widths 1 to 32), IRIX 6.2's ge.u.  The HLE writes each pixel as the unpacker's slots
+# by the mode's order word, values with the colour-index flag clear (as the JIT: the DG2 shows them
+# by the window's CIMODE), zoomed by lr_zoom; under PM_TTOB the GEs turn the image about row y0
+# (rows y0 - p(k + 1) + 1 .. y0 - p(k), or from y0 + 2 - p(k) up for y <= -1: CONFIRMED here).
+# Approved (2026-12-05): rw2 equal; rw1's 91 pixels the 7 x 3 images from an odd halfword (word 4 =
+# 16): the HLE skips the 16 bits (GUESS, as writepixels' word 1), the JIT draws 0xDEAD's first (cp.u
+# puts word 4 in register 0x76, the CP model's unpacker skips by 0x60).  gt5's ci_rectwrite (cut 96,
+# 1,304 pixels before) is equal since.  A probe whose words 8 and 9 were w - 1, h - 1 (2026-12-05's
+# first try) set the unpacker's rows to h pixels: libgl's order is h - 1, w - 1 (INFERRED: rows of
+# [3][09] + 1, and every other IRIS GL pixel command sends that order; gt5's are all 16 x 16).
+# rw1 and rw2 approved again (2026-12-15, Ty) since both raster models end a span before x1
+# (docs/re-raster.md "The span's last column"): the pixel past a zoomed row 16 wide, the GEs'
+# leftover word, isn't drawn at x1 (rw2's 16 x 16 at (2, 1.5): 34 words for a span of 32); rw1 jit
+# 130393 -> 130327, alpha 331 -> 48; rw2's alpha=24 gone.
+rw1     frame build/gltest/live/gt5/gt5.mpgtrace 172:97         -            jit=130327 hle=130327 vis=5 <16=86 alpha=48
+rw2     frame build/gltest/live/gt5/gt5.mpgtrace 172:65         -            jit=128150 hle=128150
+#
+# IRIS GL's old-style polygons (u.lo 52) under setpattern (2026-12-05, docs/re-raster.md "Polygon
+# pattern"): ge.u writes 0x418E = 2 before each triangle, its outline's lines after it, then 3, so
+# both models pattern a triangle in the glyph mode by rows loaded since the last glyph, and a
+# stipple no longer uses the rows up (the JIT drew these solid, with only the first line stippled).
+# op1 in igl's RGB window, op2 in its colour-map window (gt5): a rectf, polfs of 5, 14 and 26
+# vertices, a bgnpolygon triangle and a thin old-style one under an asymmetric pattern, then a rectf
+# after setpattern(0).
+# op2 approved again (2026-12-15, Ty) since both raster models end a span before x1
+# (docs/re-raster.md "The span's last column"): its alpha=24 was the column at x1 of gt5's own
+# zoomed image just before the script (16 wide at 2 x 1.5: 34 words for a span of 32), which neither
+# draws now.
+op1     frame build/gltest/live/gt5/gt5.mpgtrace 172:65         -            jit=180889 hle=180889
+op2     frame build/gltest/live/gt5/gt5.mpgtrace 172:97         -            jit=180984 hle=180984
+#
+# Colour-index lighting (2026-12-05, docs/re/hle-irisgl.md "Colour-index lighting"): venice HLE's
+# lit_ci (gl.vert) as ge.u lights in colour-index mode, IRIS GL's lights 1.0 there: one light at
+# infinity a + D (1 - S) (d - a) + S (s - a), not held to s, its specular scale where u.hi 34-36
+# or an RGB material last made it; more lights or a local one, IRIS GL's a + sum (D_l (1 - T_l)
+# (d - a) + S_l (s - a)) at most s (CONFIRMED in the reference model).  All three in igl's
+# colour-map window at ci_light's finish (gt5), igl's dome in twelve viewports: cl1 under changes
+# of the model, the lights, the material, two-sided and flat; cl2 the shininess of materials sent
+# after the light; cl3 the general path (two and three lights, local ones, attenuation, a spot).
+# Approved with the GEs' table steps, which pow (Ty, 2026-11-28) does not take: an index either
+# way (the one-light path floors the table's j, the rest round it), and up to 5 higher under the
+# one-light path in cl1's cell of indexes (1000, 4000, 4095).
+cl1     frame build/gltest/live/gt5/gt5.mpgtrace 172:95         -            jit=158690 hle=158631 index=7543
+cl2     frame build/gltest/live/gt5/gt5.mpgtrace 172:95         -            jit=158690 hle=158631 index=3656
+cl3     frame build/gltest/live/gt5/gt5.mpgtrace 172:95         -            jit=158700 hle=158563 index=3087
+#
+# OpenGL's colour-index images (2026-12-05, docs/re/hle-opengl.md "Colour-index images"): u.hi 8B's
+# indexes through the GEs' index stages, as venice HLE's it_index runs them (ge.u's, CONFIRMED from
+# its code): INDEX_SHIFT and INDEX_OFFSET (u.hi 7C 0 and 6) in 12.4 fixed point, then under
+# MAP_COLOR the I_TO_I map.  In ogl's colour-index window at ci_drawpixels' finish (gt5).
+ix1     frame build/gltest/live/gt5/gt5.mpgtrace 172:46         -            jit=4087 hle=3233 ciflag=4087
+# Polygon mode POINT's point size (2026-12-05, docs/re/hle-opengl.md "glPolygonMode"): pp1 OpenGL's
+# glPolygonMode(GL_POINT) in GLperf's prim state (gt6), squares max(size, 1) + 1 wide under
+# POINT_SMOOTH; pp2 and pp3 IRIS GL's polymode(PYM_POINT) in IRIX 6.2 (gt5's igl) and 5.3 (ep4),
+# the size as sent; pp4-pp6 (2026-12-07) OpenGL's with POINT_SMOOTH off, int(size + 1/2) as
+# GL_POINTS', in 6.2 (gt6) and 5.3 (bt2), and on in 5.3
+pp1     frame build/gltest/live/gt6/gt6.mpgtrace 172:167        -            jit=1513 hle=1513 alpha=39
+pp2     frame build/gltest/live/gt5/gt5.mpgtrace 172:89         -            jit=156 hle=156
+pp3     frame build/re/ep4.mpgtrace           004:500        -            jit=158 hle=158
+pp4     frame build/gltest/live/gt6/gt6.mpgtrace 172:167        -            jit=1314 hle=1314
+pp5     frame build/re/bt2.mpgtrace           172:1          -            jit=1346 hle=1346
+pp6     frame build/re/bt2.mpgtrace           172:1          -            jit=1057 hle=1057
+# glEdgeFlag (2026-12-07, docs/re/hle-opengl.md "glPolygonMode"): under GL_LINE the GEs hide
+# GL_TRIANGLES' edges alone, from a vertex whose flag is FALSE; the flag lasts as GL says; in
+# GLperf's prim state (gt6, IRIX 6.2) and bt2's (5.3)
+ef1     frame build/gltest/live/gt6/gt6.mpgtrace 172:167        -            jit=1281 hle=1281 vis=2 alpha=65
+ef2     frame build/gltest/live/gt6/gt6.mpgtrace 172:167        -            jit=582 hle=582
+ef3     frame build/re/bt2.mpgtrace           172:1          -            jit=928 hle=928
+# glGet's current values, u.hi EE (2026-12-07, docs/re/hle-opengl.md "Readbacks"): the edge flag,
+# the raster's colour, index, coordinate and position kept from glRasterPos, the colour and the
+# index one place; bt2's state, RGBA (gcu1, gcu3) and colour index (gcu2)
+gcu1    words build/re/bt2.mpgtrace           172:1          -            words=120 diff=0
+gcu2    words build/re/bt2.mpgtrace           172:1          -            words=90 diff=0
+gcu3    words build/re/bt2.mpgtrace           172:1          -            words=2880 diff=13 sig=c49f5136
+# glPixelZoom on 6.2's u.hi 8B images (2026-12-05, docs/re/hle-opengl.md "glPixelZoom"): where the
+# GEs put each pixel and row at zooms -2.5 to 2, in GLperf's pix state.
+# pz2, pz3 and pz4 approved again (2026-12-15, Ty) since both raster models end a span before x1
+# (docs/re-raster.md "The span's last column"): the column at x1, a word the GEs had left over past
+# a zoomed row, isn't drawn; pz2 jit 500 -> 494, pz3 208 -> 206 (its alpha=2 gone), pz4 11547 ->
+# 11466.
+pz1     frame build/gltest/live/gt6/gt6.mpgtrace 172:693        -            jit=356 hle=356
+pz2     frame build/gltest/live/gt6/gt6.mpgtrace 172:693        -            jit=494 hle=494
+pz3     frame build/gltest/live/gt5/gt5.mpgtrace 172:66         -            jit=206 hle=206
+pz4     frame build/gltest/live/gt6/gt6.mpgtrace 172:693        -            jit=11466 hle=11466
+# OpenGL glBitmap under texturing (2026-12-05, docs/re/hle-opengl.md "glRasterPos and glBitmap"):
+# the texture coordinate the GEs give its fragments, in GLperf's BitmapTest state (gt6 misc 42)
+bt1     frame build/gltest/live/gt6/gt6.mpgtrace 172:837        -            jit=2560 hle=2560
+# Smooth OpenGL lines (2026-12-05): the GEs' colour planes along a line, in GLperf's prim state
+ln1     frame build/gltest/live/gt6/gt6.mpgtrace 172:132        -            jit=1031 hle=1030 vis=13 <16=1018 alpha=30
+# Wide aliased OpenGL lines (2026-12-05): width 2 at 45 degrees each way and near it, the side the
+# GEs widen them and a tie taken as x-major (E3 along x), in GLperf's prim state with no stipple
+wl1     frame build/gltest/live/gt6/gt6.mpgtrace 172:144        -            jit=640 hle=640
+# Wide and thin OpenGL lines' rows, columns and ties (2026-12-05): wl2 width 3 in the 8 directions
+# (gt6 prim 16's state), wl5 width 1 at exact ties (prim 20's, the stipple off: the GEs' rounding
+# picks the pixel, HLE 24 off), ws1 width 2 stippled (prim 21's): the count along the major axis
+wl2     frame build/gltest/live/gt6/gt6.mpgtrace 172:134        -            jit=1434 hle=1434
+wl5     frame build/gltest/live/gt6/gt6.mpgtrace 172:142        -            jit=713 hle=713 vis=24 alpha=24
+ws1     frame build/gltest/live/gt6/gt6.mpgtrace 172:144        -            jit=973 hle=973
+#
+# glCopyPixels onto itself in a colour-index window (GLperf misc 41, gt6): see sc2.txt
+sc2     frame build/gltest/live/gt6/gt6.mpgtrace 172:835        -            jit=256 hle=256
+#
+# glGet's answers from the GEs' state (2026-12-05): the polygon stipple (u.hi ED), the clip planes
+# (u.hi E2) and the polygon offset's factor and bias (u.hi E7 0x8038, 0x8039), on IRIX 5.3 (bt2) and
+# 6.2 (qt3, gt3); gpo3 pushes and pops them with the enable (0x8037) under glPushAttrib's POLYGON,
+# POLYGON | ENABLE and ENABLE alone. Approved with the count at word 1 alone differing, as gget's:
+# libGLcore doesn't read it, and every value is the GEs'
+gst1    words build/re/bt2.mpgtrace           172:1          -            words=69 diff=2 sig=b08f61dc
+gst2    words build/quake/qt3.mpgtrace        172:1          -            words=69 diff=2 sig=b08f61dc
+gcp1    words build/re/bt2.mpgtrace           172:1          -            words=31 diff=5 sig=3559d08c
+gcp2    words build/quake/qt3.mpgtrace        172:1          -            words=31 diff=5 sig=3559d08c
+gpo1    words build/gltest/live/gt3/gt3.mpgtrace 172:5          -            words=13 diff=4 sig=acebf8e3
+gpo2    words build/re/bt2.mpgtrace           172:1          -            words=19 diff=6 sig=df55ae9b
+gpo3    words build/quake/qt3.mpgtrace        172:1          -            words=34 diff=11 sig=7362f7e3
+#
+# Images through the fragment operations (docs/re-raster.md "Images' fragment operations"):
+# see im1.txt (OpenGL, IRIX 6.2), im2.txt (OpenGL, 5.3) and im3.txt (IRIS GL, 6.2)
+im1     frame build/gltest/live/gt3/gt3.mpgtrace 172:13         -            jit=4552 hle=4552 <16=128 depth=72
+im2     frame build/re/bt2.mpgtrace           172:1          -            jit=4552 hle=4552 <16_1=128 depth=72
+im3     frame build/gltest/live/gt5/gt5.mpgtrace 172:65         -            jit=5312 hle=5312
+#
+# u.hi 5F's texel kinds that no trace has (word 9's low byte, DST_TEXEL_*; docs/re-raster.md
+# "Texturing on", docs/re/hle-opengl.md's u.hi 5F) in ogl's tex3d cell, over a grey ground,
+# blended: tk1 the 16-bit kinds IA_8 of one component, RGB_5, RGBA_4 of bytes and I_12A_4 of two
+# components; tk2 IA_12, RGB_12, RGBA_12, and a 3D RGBA_12 texture (see tk1.txt, tk2.txt).
+tk1     frame build/gltest/live/gt3/gt3.mpgtrace 172:23         -            jit=4096 hle=4096 <16=981 a<16=576
+tk2     frame build/gltest/live/gt3/gt3.mpgtrace 172:23         -            jit=4096 hle=4096 <16=978
+#
+# X's logic function (alu) and plane mask on everything X draws (docs/re/hle-x.md "alu and
+# planemask"): every X primitive under eight GCs in wm1's state, colour index (xl1) and TrueColor
+# (xl2): see xl1.txt
+xl1     frame build/re/wm1.mpgtrace           0C3:37         -            jit=58534 hle=58534
+xl2     frame build/re/wm1.mpgtrace           0C3:37         -            jit=58801 hle=58801
+#
+# Masked clears: colour-index clears under glIndexMask (mc1, OpenGL, an 8-bit window) and writemask
+# (mc2, IRIS GL, a 12-bit window), IRIS GL's clear and czclear under wmpack / RGBwritemask (mc3)
+# (docs/re-raster.md "Masked writes"): see mc1.txt
+mc1     frame build/gltest/live/gt5/gt5.mpgtrace 172:42         -            jit=5120 hle=5120
+mc2     frame build/gltest/live/gt5/gt5.mpgtrace 172:93         -            jit=2783 hle=2783
+mc3     frame build/gltest/live/gt5/gt5.mpgtrace 172:75         -            jit=4380 hle=4380
+#
+# Plane draw modes: IRIS GL's clears, draws (pl1), logic ops (pl2) and czclear (pl3) in PUPDRAW,
+# OVERDRAW and UNDERDRAW, with the depth test on in OVERDRAW (pl3), in igl's overlay cell; X's
+# overlay, underlay and popup visuals (boxes, plane masks, GXxor, C7 {2}, copies, text) and every
+# u.lo E6 mode (xp1) in wm1's state (docs/re-raster.md "Overlay, underlay and popup planes"): see
+# each one's script
+pl1     frame build/gltest/live/gt5/gt5.mpgtrace 1a2:102        -            jit=3316 hle=3316
+pl2     frame build/gltest/live/gt5/gt5.mpgtrace 1a2:102        -            jit=3629 hle=3629 <16=185
+pl3     frame build/gltest/live/gt5/gt5.mpgtrace 1a2:102        -            jit=6058 hle=6058
+xp1     frame build/re/wm1.mpgtrace           0C3:37         -            jit=5124 hle=5124
+#
+# Destination alpha: the alpha planes written, blended, masked and cleared, in OpenGL (da1: every
+# blend factor and equation that reads or writes the destination's alpha, glColorMask's alpha
+# lane, a masked clear) and IRIS GL (da2: wmpack's alpha byte, blendfunction's DA / MDA and
+# MIN_SA_MDA) (docs/re-raster.md "Destination alpha"): see da1.txt, da2.txt
+da1     frame build/gltest/live/gt3/gt3.mpgtrace 172:13         -            jit=4096 hle=4096 <16=905 a<16=774
+da2     frame build/gltest/live/gt6/gt6.mpgtrace 086:7          -            jit=4096 hle=4096 <16=881 a<16=811
+#
+# Sharpen and detail (docs/re-raster.md "Sharpen and detail"): IRIS GL's TX_SHARPEN in igl's texmag
+# cell under libgl's and libGLcore's tables, colour-only and alpha-only, and in perspective under a
+# table of its own (sh1); OpenGL's detail texture in GLperf's detail state, ADD and MODULATE,
+# colour-only and alpha-only, levels -4 to -1, in perspective under a table of its own (dt1): see
+# sh1.txt, dt1.txt
+sh1     frame build/gltest/live/gt6/gt6.mpgtrace 172:80         -            jit=42942 hle=42942 vis=896 <16=7965
+dt1     frame build/gltest/live/gt6/gt6.mpgtrace 172:522        -            jit=44512 hle=44512 vis=71 <16=5321
+#
+# Colour copies into texture memory (u.hi 60, then u.hi FF; docs/re-raster.md "Frame buffer to
+# texture memory"), each texture drawn NEAREST: OpenGL's kinds and counts at multiples of 32
+# (cx1), the 12-bit kinds and I_12A_4 (cx2), odd places and sizes, as IRIS GL's fbsubtexload
+# can ask, over a whole copy (cx3), all in an OpenGL window; and in an IRIS GL window (cx4): see
+# cx1.txt - cx4.txt
+cx1     frame build/gltest/live/gt3/gt3.mpgtrace 172:23         -            jit=4096 hle=4096
+cx2     frame build/gltest/live/gt3/gt3.mpgtrace 172:23         -            jit=4096 hle=4096
+cx3     frame build/gltest/live/gt3/gt3.mpgtrace 172:23         -            jit=4096 hle=4096
+cx4     frame build/gltest/live/gt6/gt6.mpgtrace 086:7          -            jit=4096 hle=4096
+#
+# Copies onto themselves from another buffer (docs/re-raster.md "Copies onto themselves"): IRIX
+# 5.3's, through a read (so1); IRIX 6.2's in-place program between buffers, under colour masks,
+# FRONT_AND_BACK and NONE, at small sizes (so2), as ge.u builds it for blend functions and
+# equations, logic ops and min / max (so3), and where it and GL differ, FRONT_AND_BACK's parts and
+# the scissor (so4): see so1.txt - so4.txt
+so1     frame build/re/bt2.mpgtrace           172:1          -            jit=8192 hle=8192
+so2     frame build/quake/qt3.mpgtrace        172:1          -            jit=8192 hle=8192
+so3     frame build/quake/qt3.mpgtrace        172:1          -            jit=8192 hle=8192 vis=384 <16=256 alpha=384
+so4     frame build/quake/qt3.mpgtrace        172:1          -            jit=8192 hle=8192 vis=1024 vis1=512 alpha=1408 a<16=32
+#
+# Bicubic textures (2026-12-07; docs/re-raster.md "Bicubic textures"): IRIS GL's TX_BICUBIC, its
+# two halves and its table, in igl's texmag cell (bc1): see bc1.txt
+bc1     frame build/gltest/live/gt6/gt6.mpgtrace 172:80         -            jit=41610 hle=41610 vis=2200 <16=3302 alpha=249 a<16=1430
+#
+# X's small circles (2026-12-07; docs/re/hle-x.md, u.lo 53 and 54): every size filled and
+# outlined, under an alu, a plane mask, a scissor and an origin and over the screen's edges, each
+# 54 after its own 53 (xc1); X's own run of one 53 for several 54s, of which venice JIT's raster
+# models drew only the first until they kept the glyph rows, 2026-12-07 (xc2): see xc1.txt and
+# xc2.txt
+xc1     frame build/re/wm1.mpgtrace           0C3:37         -            jit=222209 hle=222209
+xc2     frame build/re/wm1.mpgtrace           0C3:37         -            jit=24000 hle=24000
+#
+# X's transparent stipple (2026-12-07; docs/re/hle-x.md): one C4, then several primitives in a GC of
+# fill style 2, an opaque stipple's between them: see xs1.txt
+xs1     frame build/re/wm1.mpgtrace           0C3:37         -            jit=27000 hle=27000
+#
+# The kernel's cursor load right after one of X's reads (2026-12-07; docs/re-cp.md "A POP that meets
+# a command"): see cr1.txt
+cr1     frame build/re/wm1.mpgtrace           0C3:37         -            jit=8000 hle=8000
+#
+# Texture lookup tables (2026-12-07; docs/re-raster.md "Texture lookup tables"): IRIS GL's tlutdef /
+# tlutbind in every mode and texel kind, then IRIX 6.2's SGI_texture_color_table through u.hi 9D:
+# see lut1.txt and lut2.txt
+lut1    frame build/gltest/live/gt6/gt6.mpgtrace 172:80         -            jit=65025 hle=65025 vis=2 <16=24310 a<16=14253
+lut2    frame build/gltest/live/gt3/gt3.mpgtrace 172:23         -            jit=4096 hle=4096 <16=796 a<16=536
+#
+# IRIS GL's TV_COMPONENT_SELECT (2026-12-07; docs/re-raster.md "Component select"): each selection
+# libgl's gl_dotexturing makes, of an RGBA_4 and an IA_8 texture, nearest and linear, decaled and
+# through lookup tables: see cs1.txt.
+# cs1 approved again (2026-12-15, Ty) since both raster models end a span before x1
+# (docs/re-raster.md "The span's last column"): 3 pixels at x1 of gt6's own zoomed image just before
+# the script (16 wide at 2 x 1.5: 34 words for a span of 32) aren't drawn; jit 64632 -> 64629.
+cs1     frame build/gltest/live/gt6/gt6.mpgtrace 172:80         -            jit=64629 hle=64629 <16=5332 a<16=3648
+#
+# IRIS GL's shadow textures (2026-12-07; docs/re-raster.md "Shadow textures"): GEQUAL and LEQUAL,
+# nearest, bilinear and bicubic (0x7200 = 0x500), clamped and in perspective: see sm1.txt.
+# sm1 approved again (2026-12-15, Ty) since both raster models end a span before x1
+# (docs/re-raster.md "The span's last column"): 11 pixels at x1 of the same image of gt6's aren't
+# drawn; jit 53243 -> 53232, hle 53234 -> 53223.
+sm1     frame build/gltest/live/gt6/gt6.mpgtrace 172:80         -            jit=53232 hle=53223 vis=267 <16=110
+#
+# EXT_histogram and EXT_minmax (2026-12-08; docs/re/hle-opengl.md "EXT_histogram and EXT_minmax"):
+# IRIX 6.2's u.hi 22, 23, 91 and 93 in ogl's histogram cell (gt6: 191:1 is its first read), the
+# eight GEs' blocks folded (hleprobe.py's fold): see hg1.txt to hg6.txt.  Approved 2026-12-08 by Ty.
+hg1     words build/gltest/live/gt6/gt6.mpgtrace 191:1          -            words=1090 diff=0
+hg2     words build/gltest/live/gt6/gt6.mpgtrace 191:1          -            words=1090 diff=0
+hg3     words build/gltest/live/gt6/gt6.mpgtrace 191:1          -            words=322 diff=0
+hg4     words build/gltest/live/gt6/gt6.mpgtrace 191:1          -            words=130 diff=0
+hg5     words build/gltest/live/gt6/gt6.mpgtrace 191:1          -            words=578 diff=0
+hg6     words build/gltest/live/gt6/gt6.mpgtrace 191:1          -            words=66 diff=0
+#
+# IRIS GL's lrectwrite under pixmode and pixeltransfer (2026-12-15; docs/re/hle-irisgl.md "u.hi 8B:
+# lrectwrite" and "u.hi 8A: the float path"), as IRIX 5.3's imgview sends its pictures: every input
+# format, type and size that both pipes draw alike, in an RGB window (iv1) and in a colour-index one
+# (iv2): see iv1.txt and iv2.txt.  iv2's ciflag is the models' own flag (docs/re-tests.md
+# "Checking"), as ix1's: the indexes are equal.  Approved 2026-12-15 by Ty.
+iv1     frame build/perf/load3d.mpgtrace      004:1          -            jit=1606 hle=1606
+iv2     frame build/gltest/live/gt5/gt5.mpgtrace 172:97         -            jit=60 hle=60 ciflag=60
+#
+# IRIS GL's readpixels and readRGB (rp), getscrbox (sb) and the character position (cp), 2026-12-17;
+# docs/re/hle-irisgl.md "u.hi 81 and 82", "u.hi A1", "The character position".  1 is powerflip's
+# state (IRIX 5.3 with patch 918), 2 igl's (IRIX 6.2), 3 a context of its own on the Onyx (IRIX
+# 6.5.22), each with the same commands: see rp1.txt, sb1.txt and cp1.txt.  Every answer is the same
+# in both.  Of 19 mistakes put into the HLE's code one at a time these nine notice 18; the other, a
+# position 512 and not 511 of a pixel's 1024 steps in under subpixel(FALSE), changes no answer.
+# Approved 2026-12-17 by Ty.
+rp1     reads build/re/hle/live/rec8.mpgtrace 086:3          -            words=5145 diff=0
+rp2     reads build/gltest/live/gt6/gt6.mpgtrace 172:80         -            words=5145 diff=0
+rp3     reads build/ip19/run/gr3.trace        1C6@1901064    -            words=5149 diff=0
+sb1     words build/re/hle/live/rec8.mpgtrace 086:3          -            words=340 diff=0
+sb2     words build/gltest/live/gt6/gt6.mpgtrace 172:80         -            words=340 diff=0
+sb3     words build/ip19/run/gr3.trace        1C6@1901064    -            words=344 diff=0
+cp1     words build/re/hle/live/rec8.mpgtrace 086:3          -            words=1360 diff=0
+cp2     words build/gltest/live/gt6/gt6.mpgtrace 172:80         -            words=1360 diff=0
+cp3     words build/ip19/run/gr3.trace        1C6@1901064    -            words=1364 diff=0
+#
+# glReadPixels' types (rt), 2026-12-22; docs/re/hle-opengl.md "glReadPixels".  rt1 is OpenGL's test
+# program ogl on the R10000 Onyx (IRIX 6.5.22), rt2 the same on the Crimson (6.2), rt3 backtrace on the
+# 4D/480 (5.3): every format and type that venice JIT answers with a pixel's value (rt1.txt has the
+# ones left out).  Every answer is the same in both.
+rt1     reads build/ip25/run/og1.trace        187:7          -            words=2679 diff=0
+rt2     reads build/gltest/live/gt3/gt3.mpgtrace 172:13         -            words=1394 diff=0
+rt3     reads build/re/bt2.mpgtrace           172:1          -            words=1004 diff=0
+#
+# IRIS GL's pixel maps (pixelmap, u.hi 94 and 95) and lrectwrite's float path through them, under
+# rectzoom too (2026-12-17; docs/re/hle-irisgl.md "u.hi 94 and 95: pixelmap" and "u.hi 8A: the float
+# path"), in rp1-rp3's three places: see ip1.txt.  Every pixel is the same in both.  Of 17 mistakes
+# put into the HLE's code one at a time each of the three notices all 17.  Approved 2026-12-17 by Ty.
+ip1     image build/re/hle/live/rec8.mpgtrace 086:3          -            jit=836 hle=836
+ip2     image build/gltest/live/gt6/gt6.mpgtrace 172:80         -            jit=836 hle=836
+ip3     image build/ip19/run/gr3.trace        1C6@1901064    -            jit=836 hle=836
+#
+# OpenGL 1.1 on IRIX 6.5.22 (2026-12-23; docs/re/hle-opengl.md): glGet's answers for the state that its GEs
+# keep besides the older releases' (gs1), the logic op and blending that fragments get (lo1), and the
+# polygon offset as polygons, lines and points (po2)
+gs1     words build/ip25/run/og1.trace        187:7          ignore=1E7:268713985 words=3080 diff=0
+lo1     image build/ip25/run/og1.trace        187:7          -            jit=168 hle=168
+po2     frame build/ip25/run/og1.trace        187:7          -            jit=389657 hle=389657 depth=4633
+#
+# The largest viewport (2026-12-24; docs/re/hle-opengl.md "u.lo 91"): glGet(GL_VIEWPORT) after wider and
+# higher ones, 2048 x 2048 on IRIX 5.3 and 2560 x 2048 on 6.5.22
+vpm1    words build/re/bt2.mpgtrace           172:1          ignore=1E7:1 words=37 diff=0
+vpm2    words build/ip25/run/og1.trace        187:7          ignore=1E7:268713985 words=37 diff=0
+#
+# Four faults of 2026-12-24 (docs/re-raster.md): textures with a side over 512, coordinates that the GEs
+# scale down (passthrough 0x1004), a clamped one far off its edge, and a texture loaded right after a copy
+# into another (lt1); X's TrueColor visual 0x20401, which venice JIT drew into the overlay planes (xp2)
+lt1     frame build/gltest/live/gt3/gt3.mpgtrace 172:23         -            jit=4096 hle=4096
+xp2     frame build/re/wm1.mpgtrace           0C3:37         -            jit=1200 hle=1200

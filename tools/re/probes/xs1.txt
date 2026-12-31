@@ -1,0 +1,30 @@
+# xs1: X's transparent stipple (fill style 2) over several primitives after one u.lo C4, as X
+# draws them (docs/re/hle-x.md "How the current GC draws": the rows persist), in wm1's state at
+# its 37th u.lo C3: on a ground of 0x55 over (20, 500)-(470, 560), one C1 / C4 of a pattern whose
+# rows differ (rows 0-15 diagonal, 16-31 half words), then in a GC of fill style 2 (fg 0xf) a
+# rectangle at x = 30, a second at x = 80, u.lo DE's four boxes at x = 130 and 170, the box
+# forms (DB at x = 210, DC's four at x = 250), then an opaque stipple (fill style 3, after its own
+# C4) at x = 300 and 340, and the transparent GC again (C3 alone) at x = 390 and 430.  ge.u sends
+# the rows at C4 alone for a transparent stipple (an opaque one's with every primitive), so venice
+# JIT's raster models drew only the first fill after the C4 until 2026-12-07, when they came to
+# keep the glyph rows past a glyph (docs/re-raster.md "Glyphs").
+c0 20 ffffffff 55 33 3 0 10011 0 0 0 0 0 0 0 0 7fff0000 ff 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 20
+dd 14 1f4 1d6 230
+c1 5 11111111 22222222 44444444 88888888 11111111 22222222 44444444 88888888 11111111 22222222 44444444 88888888 11111111 22222222 44444444 88888888 ffff0000 ffff0000 ffff0000 ffff0000 ffff ffff ffff ffff ffff0000 ffff0000 ffff0000 ffff0000 ffff ffff ffff ffff
+c4 5
+c0 22 ffffffff f 33 3 0 10011 0 0 0 0 2 0 0 0 7fff0000 ff 10 2 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 22
+dd 1e 1fe 46 226
+dd 50 1fe 78 226
+de 82 1fe 9e 210 82 214 9e 226 aa 1fe c6 210 aa 214 c6 226
+db d201fe 140028
+dc fa01fe 100010 10e01fe 100010 fa0212 100014 10e0212 100014
+c4 5
+c0 23 ffffffff f 33 3 0 10011 0 0 0 0 3 0 0 0 7fff0000 ff 10 2 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 23
+dd 12c 1fe 154 226
+dd 154 1fe 17c 226
+c3 22
+dd 186 1fe 1ae 226
+dd 1b0 1fe 1d2 226

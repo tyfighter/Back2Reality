@@ -1,0 +1,99 @@
+# 64-bit kernel addressing (KX = 1; r4k.inc 4, manual table 4-4): xkphys (pa = va[35:0], bits
+# 58:36 must be 0), ckseg3 through an entry with R = 3 and VPN2[39:32] = 0xff (an address in
+# xkseg's form with the same bits is past xkseg's end: an address error), xkseg, xksseg, and the
+# address errors of the holes; then 32-bit
+# mode (KX = 0), where an address is its low 32 bits sign-extended (r4k.inc 4: a value that isn't
+# a sign-extended 32-bit one, and a base + offset that carries into bit 31, wrap as on the
+# R3000).  The handler logs Cause and BadVAddr and resumes at EPC + 4.
+.name addr64
+.status 0x00000080
+.pc 0x80001000
+.init gp=0xffffffff80010000
+.org 0x80000180
+    mfc0    $k0, $13
+    sw      $k0, 0($gp)
+    dmfc0   $k0, $8
+    sd      $k0, 8($gp)
+    daddiu  $gp, $gp, 16
+    dmfc0   $k0, $14
+    daddiu  $k0, $k0, 4
+    dmtc0   $k0, $14
+    eret
+.org 0x80001000
+    dli     $t0, 0x9000000000002000 # xkphys, cache algorithm 2: pa 0x2000
+    ld      $s0, 0($t0)
+    dli     $t0, 0x9800000000002008 # algorithm 3
+    lw      $s1, 0($t0)
+    dli     $t1, 0x9000001000002000 # bit 36 set: an address error
+x1: lw      $s2, 0($t1)
+    # entry 5: R = 3, VPN2 0xffe0000000 (xkseg 0xc00000ffe0000000 = ckseg3 0xffffffffe0000000)
+    li      $t2, 5
+    mtc0    $t2, $0
+    mtc0    $zero, $5
+    dli     $t2, 0xc00000ffe0000000
+    dmtc0   $t2, $10
+    li      $t2, 0x81f              # PFN 0x20, C 3, D, V, G
+    dmtc0   $t2, $2
+    li      $t2, 0x85f
+    dmtc0   $t2, $3
+    tlbwi
+    dli     $t3, 0xc00000ffe0000010 # beyond xkseg (which ends at 0xc00000ff7fffffff): AdEL
+x0: lw      $s3, 0($t3)
+    lui     $t4, 0xe000             # 0xffffffffe0000000: ckseg3 through entry 5
+    lw      $s4, 0x14($t4)          # pa 0x20014
+    # entry 7: xkseg 0xc000000012340000 (R = 3)
+    li      $t2, 7
+    mtc0    $t2, $0
+    dli     $t2, 0xc000000012340000
+    dmtc0   $t2, $10
+    li      $t2, 0x91f              # PFN 0x24
+    dmtc0   $t2, $2
+    li      $t2, 0x95f
+    dmtc0   $t2, $3
+    tlbwi
+    dli     $t3, 0xc000000012340010
+    lw      $s3, 0($t3)             # pa 0x24010
+    # entry 6: xksseg 0x4000000000004000 (R = 1)
+    li      $t2, 6
+    mtc0    $t2, $0
+    dli     $t2, 0x4000000000004000
+    dmtc0   $t2, $10
+    li      $t2, 0x89f              # PFN 0x22
+    dmtc0   $t2, $2
+    li      $t2, 0x8df
+    dmtc0   $t2, $3
+    tlbwi
+    dli     $t5, 0x4000000000004018
+    lw      $s5, 0($t5)             # pa 0x22018
+    dli     $t6, 0x4000010000000000 # past xksseg: an address error
+x2: lw      $s6, 0($t6)
+    dli     $t6, 0xc000010000000000 # past xkseg: an address error
+x3: sw      $s6, 0($t6)
+    dli     $t6, 0x0000010000000000 # past xkuseg: an address error
+x4: lw      $s6, 0($t6)
+    mtc0    $zero, $12              # KX = 0: 32-bit kernel mode
+    dli     $t7, 0x00000000a0002000 # not sign-extended: kseg1 0xffffffffa0002000, pa 0x2000
+x5: lw      $s7, 0($t7)
+    li      $t8, 0x7ffffff8         # + 0x2010 = 0x0000000080002008: kseg0, pa 0x2008
+    lw      $t9, 0x2010($t8)
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.org 0x80002000
+    .dword 0x0123456789abcdef, 0xfedcba9876543210
+.org 0x80020010
+    .word 0x20010020, 0x20014020
+.org 0x80024010
+    .word 0x24010024
+.org 0x80022018
+    .word 0x22018022
+.org 0x80010000
+    .space 96
+.expect s0=0x0123456789abcdef, s1=0xfffffffffedcba98, s2=0, s3=0x24010024, s4=0x20014020
+.expect s5=0x22018022, s6=0, s7=0x01234567, t9=0xfffffffffedcba98
+.expect mem 0x80010000 = 0x10 0 0x90000010 0x00002000
+.expect mem 0x80010010 = 0x10 0 0xc00000ff 0xe0000010
+.expect mem 0x80010020 = 0x10 0 0x40000100 0x00000000
+.expect mem 0x80010030 = 0x14 0 0xc0000100 0x00000000
+.expect mem 0x80010040 = 0x10 0 0x00000100 0x00000000
+.expect mem 0x80010050 = 0 0 0 0
+.expect halt=0

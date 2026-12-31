@@ -1,0 +1,69 @@
+# FPU unimplemented-operation (E) cases (r4k.inc 8; manual 7.4, table 7-1, table 7-2): a
+# denormal operand; a tiny result with FS = 0; with FS = 1 and the U and I enables clear the tiny
+# result is flushed by the rounding mode (RN +0, RP the smallest normal, RM minus it) raising U
+# and I; with the U enable set it is E again; a quiet NaN operand (MIPS: fraction MSB clear) is
+# E, a signalling one V with the default NaN 0x7ff7ffffffffffff; CVT.W of a NaN is E.  An E or
+# an enabled bit traps (FPE): Cause written, destination and Flags not.  FR = 1, so a single
+# result leaves its register's high half alone (f12).  The handler logs Cause, FCR31, EPC and
+# skips the instruction.
+.name fpu_e
+.status 0x24000000
+.pc 0x80001000
+.init gp=0xffffffff80010000
+.init f2=0x00000001, f4=0x3f800000, f6=0x12345678, f8=0x00800000, f10=0x3f000000
+.init f9=0x80800000, f14=0x7ff0000000000001, f16=0x7ff8000000000000, f26=0x3ff0000000000000
+.init f28=0x7fefffffffffffff, f30=0x4000000000000000, f3=0x7fc00000, f12=0x5555555555555555
+.org 0x80000180
+    mfc0    $k0, $13
+    sw      $k0, 0($gp)
+    cfc1    $k0, $31
+    sw      $k0, 4($gp)
+    dmfc0   $k0, $14
+    sd      $k0, 8($gp)
+    daddiu  $gp, $gp, 16
+    dmfc0   $k0, $14
+    daddiu  $k0, $k0, 4
+    dmtc0   $k0, $14
+    eret
+.org 0x80001000
+c1: add.s   $f6, $f2, $f4           # denormal operand: E
+c2: mul.s   $f12, $f8, $f10         # 2^-126 * 0.5: tiny, FS = 0: E
+    lui     $t0, 0x0100             # FS
+    ctc1    $t0, $31
+c3: mul.s   $f12, $f8, $f10         # flushed: RN +0; U, I
+    cfc1    $s0, $31
+    ori     $t0, $t0, 2             # FS, RP
+    ctc1    $t0, $31
+c4: mul.s   $f18, $f8, $f10         # RP, positive: 0x00800000
+    cfc1    $s1, $31
+    lui     $t0, 0x0100
+    ori     $t0, $t0, 3             # FS, RM
+    ctc1    $t0, $31
+c5: mul.s   $f20, $f9, $f10         # RM, negative: 0x80800000
+    cfc1    $s2, $31
+    lui     $t0, 0x0100
+    ori     $t0, $t0, 0x100         # FS, U enabled
+    ctc1    $t0, $31
+c6: mul.s   $f12, $f8, $f10         # tiny with U enabled: E
+    ctc1    $zero, $31
+c7: add.d   $f22, $f14, $f26        # quiet NaN: E
+    ctc1    $zero, $31
+c8: add.d   $f22, $f16, $f26        # signalling NaN: V, default NaN
+    cfc1    $s3, $31
+c9: cvt.w.s $f24, $f3               # NaN to W: E
+    ctc1    $zero, $31
+c10: mul.d  $f24, $f28, $f30        # overflow: O, I; RN: +inf
+    cfc1    $s4, $31
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.org 0x80010000
+    .space 80
+.expect mem 0x80010000 = 0x3c 0x00020000 0xffffffff c1&0xffffffff
+.expect mem 0x80010010 = 0x3c 0x00020000 0xffffffff c2&0xffffffff
+.expect mem 0x80010020 = 0x3c 0x01020100 0xffffffff c6&0xffffffff
+.expect mem 0x80010030 = 0x3c 0x00020000 0xffffffff c7&0xffffffff
+.expect mem 0x80010040 = 0x3c 0x00020040 0xffffffff c9&0xffffffff
+.expect s0=0x0100300c, s1=0x0100300e, s2=0x0100300f, s3=0x00010040, s4=0x00005014
+.expect f6=0x12345678, f12=0x5555555500000000, f18=0x00800000, f20=0x80800000
+.expect f22=0x7ff7ffffffffffff, f24=0x7ff0000000000000, fcr31=0x00005014
+.expect halt=0

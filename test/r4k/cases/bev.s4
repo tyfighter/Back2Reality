@@ -1,0 +1,48 @@
+# Status.BEV = 1 vectors (manual tables 5-11 and 5-12, r4k.inc 5): TLB refill 0xbfc00200, XTLB
+# refill 0xbfc00280 (a miss in 64-bit mode, KX = 1), everything else 0xbfc00380.  Each handler
+# logs a marker, Cause, EPC, BadVAddr and XContext (32 bytes) and resumes at EPC + 4.
+.name bev
+.status 0x00400000
+.pc 0xbfc00400
+.init gp=0xffffffff80010000
+.org 0xbfc00200
+    li      $k0, 0x200
+    b       common
+    nop
+.org 0xbfc00280
+    li      $k0, 0x280
+    b       common
+    nop
+.org 0xbfc00380
+    li      $k0, 0x380
+common:
+    sw      $k0, 0($gp)
+    mfc0    $k0, $13
+    sw      $k0, 4($gp)
+    dmfc0   $k0, $14
+    sd      $k0, 8($gp)
+    dmfc0   $k0, $8
+    sd      $k0, 16($gp)
+    dmfc0   $k0, $20
+    sd      $k0, 24($gp)
+    daddiu  $gp, $gp, 32
+    dmfc0   $k0, $14
+    daddiu  $k0, $k0, 4
+    dmtc0   $k0, $14
+    eret
+.org 0xbfc00400
+    li      $t0, 0x4000
+b1: lw      $t1, 0($t0)             # kuseg, 32-bit kernel mode, no entry: TLB refill
+    li      $t2, 0x00400080         # BEV | KX
+    mtc0    $t2, $12
+    dli     $t3, 0x100004000
+b2: lw      $t4, 0($t3)             # xkuseg in 64-bit kernel mode, no entry: XTLB refill
+b3: syscall
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.org 0x80010000
+    .space 96
+.expect mem 0x80010000 = 0x200 0x08 0xffffffff b1&0xffffffff 0 0x4000 0 0x20
+.expect mem 0x80010020 = 0x280 0x08 0xffffffff b2&0xffffffff 1 0x4000 0 0x800020
+.expect mem 0x80010040 = 0x380 0x20 0xffffffff b3&0xffffffff 1 0x4000 0 0x800020
+.expect halt=0

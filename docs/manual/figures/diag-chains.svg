@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 218" width="756" height="327">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M0 58L62 58L62 154L0 154Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="31" y="95.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Host</text>
+<text x="31" y="104.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">interface</text>
+<text x="31" y="113.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">(MPG or</text>
+<text x="31" y="122.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">FCG)</text>
+<path d="M92 0L504 0L504 62L92 62Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="98" y="10" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Geometry board</text>
+<path d="M100 15L127 15L127 29L100 29Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="113.5" y="24.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">CP2</text>
+<path d="M133.4 15L160.4 15L160.4 29L133.4 29Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="146.9" y="24.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">UXP0</text>
+<path d="M133.4 22L130.4 23.14L130.4 20.86Z" fill="#000000"/>
+<path d="M127 22L130.4 22" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M166.8 15L193.8 15L193.8 29L166.8 29Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="180.3" y="24.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">GEF0</text>
+<path d="M166.8 22L163.8 23.14L163.8 20.86Z" fill="#000000"/>
+<path d="M160.4 22L163.8 22" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M200.2 15L227.2 15L227.2 29L200.2 29Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="213.7" y="24.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">UXP2</text>
+<path d="M200.2 22L197.2 23.14L197.2 20.86Z" fill="#000000"/>
+<path d="M193.8 22L197.2 22" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M233.6 15L260.6 15L260.6 29L233.6 29Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="247.1" y="24.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">GEF2</text>
+<path d="M233.6 22L230.6 23.14L230.6 20.86Z" fill="#000000"/>
+<path d="M227.2 22L230.6 22" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M267 15L294 15L294 29L267 29Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="280.5" y="24.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">UXP4</text>
+<path d="M267 22L264 23.14L264 20.86Z" fill="#000000"/>
+<path d="M260.6 22L264 22" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M300.4 15L327.4 15L327.4 29L300.4 29Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="313.9" y="24.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">GEF4</text>
+<path d="M300.4 22L297.4 23.14L297.4 20.86Z" fill="#000000"/>
+<path d="M294 22L297.4 22" fill="none" stroke="#000000" stroke-width="0.5"/>
+<text x="347.3" y="24" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">. . .</text>
+<path d="M333.8 22L330.8 23.14L330.8 20.86Z" fill="#000000"/>
+<path d="M327.4 22L330.8 22" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M367.2 15L394.2 15L394.2 29L367.2 29Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="380.7" y="24.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">UXP10</text>
+<path d="M367.2 22L364.2 23.14L364.2 20.86Z" fill="#000000"/>
+<path d="M360.8 22L364.2 22" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M400.6 15L427.6 15L427.6 29L400.6 29Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="414.1" y="24.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">GEF10</text>
+<path d="M400.6 22L397.6 23.14L397.6 20.86Z" fill="#000000"/>
+<path d="M394.2 22L397.6 22" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M133.4 41L160.4 41L160.4 55L133.4 55Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="146.9" y="50.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">GEF1</text>
+<path d="M166.8 41L193.8 41L193.8 55L166.8 55Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="180.3" y="50.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">UXP1</text>
+<path d="M160.4 48L163.4 46.86L163.4 49.14Z" fill="#000000"/>
+<path d="M166.8 48L163.4 48" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M200.2 41L227.2 41L227.2 55L200.2 55Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="213.7" y="50.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">GEF3</text>
+<path d="M193.8 48L196.8 46.86L196.8 49.14Z" fill="#000000"/>
+<path d="M200.2 48L196.8 48" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M233.6 41L260.6 41L260.6 55L233.6 55Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="247.1" y="50.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">UXP3</text>
+<path d="M227.2 48L230.2 46.86L230.2 49.14Z" fill="#000000"/>
+<path d="M233.6 48L230.2 48" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M267 41L294 41L294 55L267 55Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="280.5" y="50.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">GEF5</text>
+<path d="M260.6 48L263.6 46.86L263.6 49.14Z" fill="#000000"/>
+<path d="M267 48L263.6 48" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M300.4 41L327.4 41L327.4 55L300.4 55Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="313.9" y="50.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">UXP5</text>
+<path d="M294 48L297 46.86L297 49.14Z" fill="#000000"/>
+<path d="M300.4 48L297 48" fill="none" stroke="#000000" stroke-width="0.5"/>
+<text x="347.3" y="50" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">. . .</text>
+<path d="M327.4 48L330.4 46.86L330.4 49.14Z" fill="#000000"/>
+<path d="M333.8 48L330.4 48" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M367.2 41L394.2 41L394.2 55L367.2 55Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="380.7" y="50.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">GEF11</text>
+<path d="M360.8 48L363.8 46.86L363.8 49.14Z" fill="#000000"/>
+<path d="M367.2 48L363.8 48" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M400.6 41L427.6 41L427.6 55L400.6 55Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="414.1" y="50.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">UXP11</text>
+<path d="M394.2 48L397.2 46.86L397.2 49.14Z" fill="#000000"/>
+<path d="M400.6 48L397.2 48" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M427.6 48L430.6 46.86L430.6 49.14Z" fill="#000000"/>
+<path d="M427.6 22L439.6 22L439.6 48L430.6 48" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M62 76L65.5 74.67L65.5 77.33Z" fill="#000000"/>
+<path d="M133.4 48L84 48L84 76L65.5 76" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M100 22L96.5 23.33L96.5 20.67Z" fill="#000000"/>
+<path d="M62 68L76 68L76 22L96.5 22" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M98 82L504 82L504 144L98 144Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<path d="M95 79L501 79L501 141L95 141Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<path d="M92 76L498 76L498 138L92 138Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="98" y="86" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Raster memory boards 0 through 3, one chain each</text>
+<path d="M100 91L127 91L127 105L100 105Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="113.5" y="100.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">PG</text>
+<path d="M133.4 91L160.4 91L160.4 105L133.4 105Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="146.9" y="100.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">TA</text>
+<path d="M133.4 98L130.4 99.14L130.4 96.86Z" fill="#000000"/>
+<path d="M127 98L130.4 98" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M166.8 91L193.8 91L193.8 105L166.8 105Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="180.3" y="100.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">TD</text>
+<path d="M166.8 98L163.8 99.14L163.8 96.86Z" fill="#000000"/>
+<path d="M160.4 98L163.8 98" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M200.2 91L227.2 91L227.2 105L200.2 105Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="213.7" y="100.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">IB</text>
+<path d="M200.2 98L197.2 99.14L197.2 96.86Z" fill="#000000"/>
+<path d="M193.8 98L197.2 98" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M233.6 91L260.6 91L260.6 105L233.6 105Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="247.1" y="100.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">IMP0</text>
+<path d="M233.6 98L230.6 99.14L230.6 96.86Z" fill="#000000"/>
+<path d="M227.2 98L230.6 98" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M267 91L294 91L294 105L267 105Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="280.5" y="100.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">IMP1</text>
+<path d="M267 98L264 99.14L264 96.86Z" fill="#000000"/>
+<path d="M260.6 98L264 98" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M300.4 91L327.4 91L327.4 105L300.4 105Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="313.9" y="100.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">IMP2</text>
+<path d="M300.4 98L297.4 99.14L297.4 96.86Z" fill="#000000"/>
+<path d="M294 98L297.4 98" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M333.8 91L360.8 91L360.8 105L333.8 105Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="347.3" y="100.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">IMP3</text>
+<path d="M333.8 98L330.8 99.14L330.8 96.86Z" fill="#000000"/>
+<path d="M327.4 98L330.8 98" fill="none" stroke="#000000" stroke-width="0.5"/>
+<text x="371.2" y="110" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >Column A</text>
+<path d="M100 117L160.4 117L160.4 131L100 131Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="130.2" y="126.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">Column E</text>
+<path d="M166.8 117L227.2 117L227.2 131L166.8 131Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="197" y="126.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">Column D</text>
+<path d="M160.4 124L163.4 122.86L163.4 125.14Z" fill="#000000"/>
+<path d="M166.8 124L163.4 124" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M233.6 117L294 117L294 131L233.6 131Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="263.8" y="126.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">Column C</text>
+<path d="M227.2 124L230.2 122.86L230.2 125.14Z" fill="#000000"/>
+<path d="M233.6 124L230.2 124" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M300.4 117L360.8 117L360.8 131L300.4 131Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="330.6" y="126.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">Column B</text>
+<path d="M294 124L297 122.86L297 125.14Z" fill="#000000"/>
+<path d="M300.4 124L297 124" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M360.8 124L363.8 122.86L363.8 125.14Z" fill="#000000"/>
+<path d="M360.8 98L365.8 98L365.8 124L363.8 124" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M62 114L65.5 112.67L65.5 115.33Z" fill="#000000"/>
+<path d="M100 124L84 124L84 114L65.5 114" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M100 98L96.5 99.33L96.5 96.67Z" fill="#000000"/>
+<path d="M62 104L84 104L84 98L96.5 98" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M92 156L504 156L504 218L92 218Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="98" y="166" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Display generator</text>
+<path d="M100 180L127 180L127 194L100 194Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="113.5" y="189.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">DI</text>
+<path d="M133.4 180L160.4 180L160.4 194L133.4 194Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="146.9" y="189.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">VIF</text>
+<path d="M133.4 187L130.4 188.14L130.4 185.86Z" fill="#000000"/>
+<path d="M127 187L130.4 187" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M166.8 180L193.8 180L193.8 194L166.8 194Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="180.3" y="189.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">VOF</text>
+<path d="M166.8 187L163.8 188.14L163.8 185.86Z" fill="#000000"/>
+<path d="M160.4 187L163.8 187" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M200.2 180L227.2 180L227.2 194L200.2 194Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="213.7" y="189.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">XMAP0</text>
+<path d="M200.2 187L197.2 188.14L197.2 185.86Z" fill="#000000"/>
+<path d="M193.8 187L197.2 187" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M233.6 180L260.6 180L260.6 194L233.6 194Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="247.1" y="189.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">XMAP1</text>
+<path d="M233.6 187L230.6 188.14L230.6 185.86Z" fill="#000000"/>
+<path d="M227.2 187L230.6 187" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M267 180L294 180L294 194L267 194Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="280.5" y="189.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">XMAP2</text>
+<path d="M267 187L264 188.14L264 185.86Z" fill="#000000"/>
+<path d="M260.6 187L264 187" fill="none" stroke="#000000" stroke-width="0.5"/>
+<text x="313.9" y="189" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">. . .</text>
+<path d="M300.4 187L297.4 188.14L297.4 185.86Z" fill="#000000"/>
+<path d="M294 187L297.4 187" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M333.8 180L360.8 180L360.8 194L333.8 194Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="347.3" y="189.16" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">XMAP9</text>
+<path d="M333.8 187L330.8 188.14L330.8 185.86Z" fill="#000000"/>
+<path d="M327.4 187L330.8 187" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M100 187L96.5 188.33L96.5 185.67Z" fill="#000000"/>
+<path d="M62 134L76 134L76 187L96.5 187" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M62 144L65.5 142.67L65.5 145.33Z" fill="#000000"/>
+<path d="M360.8 187L370.8 187L370.8 208L68 208L68 144L65.5 144" fill="none" stroke="#000000" stroke-width="0.6"/>
+</svg>

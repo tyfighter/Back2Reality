@@ -1,0 +1,27 @@
+# JAL, JALR (rd = 31 and another rd), JR, J: the link is the jump's address + 8, the delay slot
+# runs before the target (manual A-77 JAL, A-78 JALR, A-79 JR, A-76 J).  J/JAL keep the delay
+# slot's address bits 63:28.
+.name jalr
+.org 0xbfc00000
+    jal     f1                      # ra = R1
+    li      $s0, 1                  # delay slot
+R1: la      $t0, f2
+    jalr    $t0                     # ra = R2
+    li      $s1, 2
+R2: move    $a0, $ra
+    la      $t1, f3
+    jalr    $s2, $t1                # s2 = R3, ra unchanged
+    li      $s3, 3
+R3: j       J1
+    li      $s7, 7
+    li      $s0, 0xbad              # skipped
+J1: lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+f1: jr      $ra
+    li      $s4, 4
+f2: jr      $ra
+    li      $s5, 5
+f3: jr      $s2
+    li      $s6, 6
+.expect s0=1, s1=2, s2=R3, s3=3, s4=4, s5=5, s6=6, s7=7, a0=R2, ra=R2
+.expect halt=0, instret=21

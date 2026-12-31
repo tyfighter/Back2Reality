@@ -1,0 +1,37 @@
+# cmat1: IRIX 6.2's colour matrix (SGI_color_matrix: libGLcore's glMatrixMode(GL_COLOR) is u.lo 8B
+# {4}) in ogl's context (gt3): the matrix mode and the modelview before; then in mode 4 a load, a
+# multiply, two pushes (the second past the stack's two levels), two pops (the second past its
+# bottom), the colour matrix (GL_COLOR_MATRIX_SGI 0x80B1) and its depth (0x80B2) and glGetError
+# after each step; then back in the modelview's mode, the mode, the modelview (untouched by mode
+# 4's loads) and the stacks' depths
+1E7 BA0
+1E7 BA6
+8B 4
+1E7 BA0
+6B 2.0 0 0 0 0 3.0 0 0 0 0 4.0 0 0.5 0.25 0.125 1.0
+1E7 80B1
+1E7 80B2
+8E 0
+1E7 80B2
+1E8 0
+6C 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 1.0 1.0 1.0 1.0
+1E7 80B1
+8E 0
+1E8 0
+1E7 80B2
+8F 0
+1E7 80B1
+1E7 80B2
+1E8 0
+8F 0
+1E8 0
+1E7 80B2
+1E7 80B1
+8B 2
+1E7 BA0
+1E7 BA6
+1E7 BA3
+1E7 BA4
+1E7 BA5
+1E8 0
+172 1

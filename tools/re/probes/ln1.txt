@@ -1,0 +1,30 @@
+# ln1: smooth OpenGL lines in GLperf's prim state (gt6 prim 15, LinesTest under GL_SMOOTH): how
+# the GEs shade a line along its major axis against GL's interpolation: identity matrices, four
+# lines of width 1 from (0, 0.5, 1) to (1, 0.5, 0), window coordinates off the pixel centres:
+# x-major left to right and right to left, y-major up and down; then one from z -0.5 to 0.5
+8B 1
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+58 0
+72 0.0 0.5 1.0
+0A -0.84140625 -0.76015625
+72 1.0 0.5 0.0
+0A -0.057812500000000044 -0.6078125
+72 0.0 0.5 1.0
+0A -0.057812500000000044 -0.4515625
+72 1.0 0.5 0.0
+0A -0.84140625 -0.29140625
+72 0.0 0.5 1.0
+0A 0.1734374999999999 -0.840625
+72 1.0 0.5 0.0
+0A 0.3335937499999999 -0.055468749999999956
+72 0.0 0.5 1.0
+0A 0.4859374999999999 -0.055468749999999956
+72 1.0 0.5 0.0
+0A 0.6460937499999999 -0.840625
+72 0.0 0.5 1.0
+0F -0.7625 0.1742187500000001 -0.5
+72 1.0 0.5 0.0
+0F 0.022656250000000044 0.3343750000000001 0.5
+08 0

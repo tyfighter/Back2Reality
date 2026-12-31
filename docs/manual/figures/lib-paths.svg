@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 236" width="756" height="354">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="0" y="9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">Another system</text>
+<path d="M0 16L84 16L84 42L0 42Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="42" y="31.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">IRIS GL program</text>
+<path d="M0 48L84 48L84 74L0 74Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="42" y="63.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">OpenGL program</text>
+<path d="M0 80L84 80L84 106L0 106Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="42" y="95.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">X client</text>
+<path d="M112 0L112 236" fill="none" stroke="#000000" stroke-width="0.5" stroke-dasharray="3 2"/>
+<text x="120" y="9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">System with the pipe</text>
+<path d="M128 16L188 16L188 42L128 42Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="158" y="31.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">dgld</text>
+<path d="M128 62L188 62L188 120L128 120Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="158" y="89.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">X server</text>
+<text x="158" y="98.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Xsgi</text>
+<path d="M128 128L188 128L188 150L128 150Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="158" y="141.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">X client</text>
+<path d="M212 62L288 62L288 88L212 88Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="250" y="77.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">glx.so</text>
+<path d="M212 94L288 94L288 120L212 120Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="250" y="109.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">re.so</text>
+<path d="M316 16L400 16L400 42L316 42Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="358" y="31.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">libgl.so</text>
+<path d="M316 62L400 62L400 88L316 88Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="358" y="77.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">libGLcore.so</text>
+<path d="M212 128L288 128L288 150L212 150Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="250" y="141.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">IRIS GL program</text>
+<path d="M316 128L400 128L400 150L316 150Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="358" y="141.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">OpenGL program</text>
+<path d="M436 16L504 16L504 216L436 216Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="470" y="109.28" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Command</text>
+<text x="470" y="118.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">FIFO of</text>
+<text x="470" y="128.48" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">the pipe</text>
+<path d="M128 29L123.5 30.71L123.5 27.29Z" fill="#000000"/>
+<path d="M84 29L123.5 29" fill="none" stroke="#000000" stroke-width="0.7"/>
+<text x="98" y="25" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" font-style="italic" text-anchor="middle">DGL</text>
+<path d="M128 74L123.5 75.71L123.5 72.29Z" fill="#000000"/>
+<path d="M84 61L120 61L120 74L123.5 74" fill="none" stroke="#000000" stroke-width="0.7"/>
+<text x="98" y="57" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" font-style="italic" text-anchor="middle">GLX</text>
+<path d="M128 93L123.5 94.71L123.5 91.29Z" fill="#000000"/>
+<path d="M84 93L123.5 93" fill="none" stroke="#000000" stroke-width="0.7"/>
+<text x="98" y="89" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" font-style="italic" text-anchor="middle">X</text>
+<path d="M158 120L159.71 124.5L156.29 124.5Z" fill="#000000"/>
+<path d="M158 128L158 124.5" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M316 29L311.5 30.71L311.5 27.29Z" fill="#000000"/>
+<path d="M188 29L311.5 29" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M212 75L207.5 76.71L207.5 73.29Z" fill="#000000"/>
+<path d="M188 75L207.5 75" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M212 107L207.5 108.71L207.5 105.29Z" fill="#000000"/>
+<path d="M188 107L207.5 107" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M316 75L311.5 76.71L311.5 73.29Z" fill="#000000"/>
+<path d="M288 75L311.5 75" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M316 36L311.5 37.71L311.5 34.29Z" fill="#000000"/>
+<path d="M250 128L250 124L302 124L302 36L311.5 36" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M358 88L359.71 92.5L356.29 92.5Z" fill="#000000"/>
+<path d="M358 128L358 92.5" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M436 29L431.5 30.71L431.5 27.29Z" fill="#000000"/>
+<path d="M400 29L431.5 29" fill="none" stroke="#000000" stroke-width="1.6"/>
+<path d="M436 75L431.5 76.71L431.5 73.29Z" fill="#000000"/>
+<path d="M400 75L431.5 75" fill="none" stroke="#000000" stroke-width="1.6"/>
+<path d="M436 107L431.5 108.71L431.5 105.29Z" fill="#000000"/>
+<path d="M288 107L431.5 107" fill="none" stroke="#000000" stroke-width="1.6"/>
+<path d="M120 162L428 162" fill="none" stroke="#000000" stroke-width="0.5" stroke-dasharray="3 2"/>
+<text x="120" y="174" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">Kernel</text>
+<path d="M212 184L400 184L400 208L212 208Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="306" y="198.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">RRM and RealityEngine driver</text>
+<path d="M400 196L404.5 194.29L404.5 197.71Z" fill="#000000"/>
+<path d="M436 196L431.5 197.71L431.5 194.29Z" fill="#000000"/>
+<path d="M404.5 196L431.5 196" fill="none" stroke="#000000" stroke-width="0.7"/>
+</svg>

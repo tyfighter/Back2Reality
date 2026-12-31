@@ -1,0 +1,32 @@
+# Kernel mode with 32-bit addresses (KX = 0): an address that isn't a sign-extended 32-bit one is used as
+# its low 32 bits, sign-extended (r4k.inc 4), and BadVAddr shows that form, for a misaligned one too.
+# The R10000's kernel addresses are 64 bits wide without KX as well (r10k.inc 4, its test kx_off).
+.name badva32
+.status 0
+.pc 0x80001000
+.init gp=0xffffffff80010000
+.org 0x80000180
+    mfc0    $k0, $13
+    sd      $k0, 0($gp)
+    dmfc0   $k0, $8
+    sd      $k0, 8($gp)
+    daddiu  $gp, $gp, 16
+    dmfc0   $k0, $14
+    daddiu  $k0, $k0, 4
+    dmtc0   $k0, $14
+    eret
+.org 0x80001000
+    dli     $t6, 0x80000000
+    lw      $t0, 0x2000($t6)                # kseg0's 0x80002000
+    lh      $t1, 3($t6)                     # AdEL
+    dli     $t6, 0x9800000080000000         # xkphys with KX, kseg0 here
+    lw      $t2, 0x2004($t6)
+    sw      $t0, 2($t6)                     # AdES
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+    nop
+.org 0x80002000
+    .word   0x11223344, 0x55667788
+.expect t0=0x11223344, t2=0x55667788
+.expect mem 0x80010000 = 0 0x10 0xffffffff 0x80000003 0 0x14 0xffffffff 0x80000002
+.expect gp=0xffffffff80010020

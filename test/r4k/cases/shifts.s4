@@ -1,0 +1,46 @@
+# Every shift: SLL SRL SRA SLLV SRLV SRAV (on the low word, results sign-extended - manual A-136..,
+# r4k.inc 9), DSLL DSRL DSRA, the *32 forms (sa + 32), DSLLV DSRLV DSRAV (rs mod 64), at the edge
+# amounts 0, 31, 32, 36, 63.  Hand-derived from t0 = 0xffffffff87654321, t2 = 0x8123456789abcdef.
+.name shifts
+.org 0xbfc00000
+    lui     $t0, 0x8765
+    ori     $t0, $t0, 0x4321        # 0xffffffff87654321
+    sll     $s0, $t0, 4             # 0x76543210
+    srl     $s1, $t0, 4             # 0x08765432
+    sra     $s2, $t0, 4             # 0xfffffffff8765432
+    sll     $s3, $t0, 0             # 0xffffffff87654321
+    srl     $s4, $t0, 0             # 0xffffffff87654321 (sign-extended low word)
+    sra     $s5, $t0, 31            # all ones
+    srl     $s6, $t0, 31            # 1
+    sll     $s7, $t0, 31            # 0x80000000, sign-extended
+    li      $t1, 0x24               # 36: the variable forms use 36 mod 32 = 4
+    sllv    $a0, $t0, $t1
+    srlv    $a1, $t0, $t1
+    srav    $a2, $t0, $t1
+    dli     $t2, 0x8123456789abcdef
+    dsll    $v0, $t2, 4             # 0x123456789abcdef0
+    dsrl    $v1, $t2, 4             # 0x08123456789abcde
+    dsra    $t3, $t2, 4             # 0xf8123456789abcde
+    dsll32  $t4, $t2, 4             # << 36: 0x9abcdef000000000
+    dsrl32  $t5, $t2, 4             # >> 36: 0x0000000008123456
+    dsra32  $t6, $t2, 4             # >> 36: 0xfffffffff8123456
+    dsll32  $t7, $t2, 31            # << 63: 0x8000000000000000
+    dsrl32  $t8, $t2, 31            # >> 63: 1
+    dsra32  $t9, $t2, 31            # all ones
+    li      $t1, 0x44               # 68 mod 64 = 4
+    dsllv   $a3, $t2, $t1           # 0x123456789abcdef0
+    li      $k0, 60
+    dsrlv   $k1, $t2, $k0           # 0x8
+    dsrav   $gp, $t2, $k0           # 0xfffffffffffffff8
+    dsll    $sp, $t2, 0             # unchanged
+    dli     $fp, 0x187654321        # low word 0x87654321, not sign-extended
+    sra     $ra, $fp, 0             # r4k.inc 9: 0xffffffff87654321
+    lui     $at, 0xbf00
+    sw      $zero, 0($at)
+.expect s0=0x76543210, s1=0x08765432, s2=0xfffffffff8765432, s3=0xffffffff87654321
+.expect s4=0xffffffff87654321, s5=0xffffffffffffffff, s6=1, s7=0xffffffff80000000
+.expect a0=0x76543210, a1=0x08765432, a2=0xfffffffff8765432
+.expect v0=0x123456789abcdef0, v1=0x08123456789abcde, t3=0xf8123456789abcde
+.expect t4=0x9abcdef000000000, t5=0x0000000008123456, t6=0xfffffffff8123456
+.expect t7=0x8000000000000000, t8=1, t9=0xffffffffffffffff, a3=0x123456789abcdef0
+.expect k1=8, gp=0xfffffffffffffff8, sp=0x8123456789abcdef, ra=0xffffffff87654321, halt=0

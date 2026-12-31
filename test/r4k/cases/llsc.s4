@@ -1,0 +1,40 @@
+# LL/SC and LLD/SCD (manual A-95 LL, A-97 LLD, A-125 SC, A-128 SCD; r4k.inc 9: the LL bit is 0
+# after reset, SC/SCD with it clear fail and store nothing, LLAddr isn't compared, only ERET
+# clears the bit; LLAddr = pa[35:4] of the last LL/LLD).
+.name llsc
+.status 0x00400000
+.org 0xbfc00000
+    lui     $s0, 0x8000
+    ori     $s0, $s0, 0x2000        # pa 0x2000
+    li      $t0, 0x11
+    sc      $t0, 0($s0)             # the LL bit is 0: fails, t0 = 0
+    ll      $t1, 0($s0)             # 0xaaaaaaaa sign-extended; LL bit = 1; LLAddr = 0x200
+    li      $t2, 0x22
+    sc      $t2, 0($s0)             # succeeds: t2 = 1
+    li      $t3, 0x33
+    sc      $t3, 4($s0)             # still set (no address compare): t3 = 1
+    lld     $t4, 16($s0)            # pa 0x2010: LLAddr = 0x201
+    li      $t5, -2
+    scd     $t5, 16($s0)            # succeeds: t5 = 1
+    la      $t6, after
+    mtc0    $t6, $14                # EPC
+    eret                            # EXL and ERL clear: pc = EPC, the LL bit cleared
+    li      $t9, 0xbad              # (not executed: ERET has no delay slot)
+after:
+    li      $t7, 0x77
+    sc      $t7, 24($s0)            # fails: t7 = 0
+    li      $t8, 0x88
+    scd     $t8, 32($s0)            # fails: t8 = 0
+    mfc0    $s1, $17                # LLAddr
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.org 0x80002000
+    .word 0xaaaaaaaa, 0xbbbbbbbb, 0xcccccccc, 0xdddddddd
+    .dword 0x0123456789abcdef
+    .word 0x18181818, 0x1c1c1c1c
+    .dword 0x2020202020202020
+.expect t0=0, t1=0xffffffffaaaaaaaa, t2=1, t3=1, t4=0x0123456789abcdef, t5=1, t7=0, t8=0, t9=0
+.expect s1=0x201
+.expect mem 0x80002000 = 0x00000022 0x00000033 0xcccccccc 0xdddddddd 0xffffffff 0xfffffffe
+.expect mem 0x80002018 = 0x18181818 0x1c1c1c1c 0x20202020 0x20202020
+.expect halt=0

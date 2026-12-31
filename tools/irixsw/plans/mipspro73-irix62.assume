@@ -1,0 +1,10 @@
+# What mipspro73-irix62.specs installs, for `--assume @...` (compilers, patches, runcheck, report):
+# the patch query then answers for the system with these in.
+c_fe@1235539210
+c++_fe@1235539210
+ftn77_fe@1235539210
+ftn90_fe@1235539210
+compiler_eoe.sw32.lib@1235539210
+patchSG0003597
+patchSG0003598
+patchSG0002813

@@ -1,0 +1,8251 @@
+{
+"kind": "xserver",
+"source": "re.dis",
+"functions": {
+"venUninstallColormap": {
+"ea": 1603178720,
+"cmds": [],
+"calls": [
+"sub_5F92B9EC"
+]
+},
+"venInstall24DCColormap": {
+"ea": 1603178892,
+"cmds": [],
+"calls": [
+"ErrorF",
+"ioctl",
+"perror"
+]
+},
+"venInstallColormap": {
+"ea": 1603179208,
+"cmds": [
+{
+"tag": 231,
+"words": 6,
+"ea": 1603180228,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 233,
+"words": 1,
+"ea": 1603180448,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"venSeqData32_ip7",
+"venSeqData4_ip7"
+]
+},
+"venStore24DCColors": {
+"ea": 1603180496,
+"cmds": [],
+"calls": [
+"ErrorF",
+"ioctl",
+"perror"
+]
+},
+"venStoreColors": {
+"ea": 1603181056,
+"cmds": [
+{
+"tag": 231,
+"words": 1,
+"ea": 1603181272,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 232,
+"words": 2,
+"ea": 1603181564,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 232,
+"words": 2,
+"ea": 1603181832,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 232,
+"words": 2,
+"ea": 1603182108,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 232,
+"words": 6,
+"ea": 1603182356,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 233,
+"words": 1,
+"ea": 1603182616,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"venSeqData32_ip7",
+"venSeqData4_ip7"
+]
+},
+"venInitializeColormap": {
+"ea": 1603182676,
+"cmds": [],
+"calls": [
+"cfbInitializeColormap",
+"sub_5F90F444",
+"sub_5F92841C"
+]
+},
+"venSetColor": {
+"ea": 1603183608,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"venDrawCID": {
+"ea": 1603183680,
+"cmds": [
+{
+"tag": 230,
+"words": 6,
+"ea": 1603184252,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 230,
+"words": 6,
+"ea": 1603184456,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"ErrorF"
+]
+},
+"sub_5F8EA808": {
+"ea": 1603184648,
+"cmds": [
+{
+"tag": 230,
+"words": 6,
+"ea": 1603184736,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": []
+},
+"sub_5F8EA8C0": {
+"ea": 1603184832,
+"cmds": [
+{
+"tag": 230,
+"words": 6,
+"ea": 1603184904,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": []
+},
+"sub_5F8EA968": {
+"ea": 1603185000,
+"cmds": [
+{
+"tag": 230,
+"words": 6,
+"ea": 1603185120,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 230,
+"words": 6,
+"ea": 1603185252,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 230,
+"words": 6,
+"ea": 1603185372,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": []
+},
+"ven_initUnderlay": {
+"ea": 1603185468,
+"cmds": [
+{
+"tag": 230,
+"words": 6,
+"ea": 1603185532,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603185612,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": []
+},
+"ven_closeUnderlay": {
+"ea": 1603185636,
+"cmds": [
+{
+"tag": 199,
+"words": 2,
+"ea": 1603185700,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": []
+},
+"venValidateVisual": {
+"ea": 1603185724,
+"cmds": [],
+"calls": [
+"sub_5F8EA808",
+"sub_5F8EA8C0",
+"sub_5F8EA968"
+]
+},
+"sub_5F8EB8CC": {
+"ea": 1603188940,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"ven_initCursorCaches": {
+"ea": 1603189008,
+"cmds": [],
+"calls": [
+"Xalloc"
+]
+},
+"sub_5F8EBA88": {
+"ea": 1603189384,
+"cmds": [],
+"calls": [
+"sub_5F8EB9C4"
+]
+},
+"sub_5F8EC2B0": {
+"ea": 1603191472,
+"cmds": [],
+"calls": [
+"ErrorF",
+"ioctl",
+"perror"
+]
+},
+"venDisplayCursor": {
+"ea": 1603191680,
+"cmds": [],
+"calls": [
+"ErrorF",
+"ioctl",
+"perror",
+"sub_5F8EBA88",
+"sub_5F8EBB60",
+"sub_5F8EBC34",
+"sub_5F8EBCFC",
+"sub_5F8EBF84",
+"sub_5F8EC2B0"
+]
+},
+"venRecolorCursor": {
+"ea": 1603192400,
+"cmds": [],
+"calls": [
+"ErrorF",
+"ioctl",
+"perror",
+"sub_5F8EBC34"
+]
+},
+"venRealizeCursor": {
+"ea": 1603192836,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xalloc",
+"Xfree",
+"memset",
+"sub_5F8EBF84"
+]
+},
+"venUnrealizeCursor": {
+"ea": 1603193280,
+"cmds": [],
+"calls": [
+"Xfree",
+"sub_5F8EB9C4"
+]
+},
+"venCursorOn": {
+"ea": 1603193552,
+"cmds": [],
+"calls": [
+"ErrorF",
+"ioctl",
+"perror"
+]
+},
+"venLocatorFilter": {
+"ea": 1603193744,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"venBlankScreen": {
+"ea": 1603193824,
+"cmds": [],
+"calls": [
+"ErrorF",
+"ioctl"
+]
+},
+"sub_5F8ECC88": {
+"ea": 1603193992,
+"cmds": [],
+"calls": [
+"AddResource",
+"ErrorF",
+"FakeClientID",
+"MakeAtom",
+"Xalloc",
+"Xfree",
+"memmove",
+"memset",
+"strlen"
+]
+},
+"venInitRootWindow": {
+"ea": 1603194640,
+"cmds": [],
+"calls": [
+"sub_5F8ECC88"
+]
+},
+"venInitWindowType": {
+"ea": 1603194704,
+"cmds": [],
+"calls": [
+"FindWindowWithOptional"
+]
+},
+"venValidateWindowPriv": {
+"ea": 1603194916,
+"cmds": [],
+"calls": [
+"FindWindowWithOptional"
+]
+},
+"venCreateWindow": {
+"ea": 1603195112,
+"cmds": [],
+"calls": [
+"ErrorF",
+"FindWindowWithOptional",
+"ioctl",
+"loc_5F8EAB48",
+"perror"
+]
+},
+"venDestroyWindow": {
+"ea": 1603195636,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xfree",
+"ioctl",
+"loc_5F8EABF0",
+"perror"
+]
+},
+"sub_5F8ED5C4": {
+"ea": 1603196356,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"sub_5F8F93A4"
+]
+},
+"venCopyWindow": {
+"ea": 1603198892,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"sub_5F8ED5C4"
+]
+},
+"sub_5F8EE5CC": {
+"ea": 1603200460,
+"cmds": [],
+"calls": [
+"ErrorF",
+"ioctl",
+"perror"
+]
+},
+"venValidateSwapbuf": {
+"ea": 1603200728,
+"cmds": [],
+"calls": [
+"ErrorF",
+"FlushClientCaches",
+"ioctl",
+"loc_5F90ACF0"
+]
+},
+"venValidateMode": {
+"ea": 1603201660,
+"cmds": [
+{
+"tag": 234,
+"words": 3,
+"ea": 1603201852,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 234,
+"words": 3,
+"ea": 1603202624,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"FindWindowWithOptional",
+"LookupIDByType",
+"sub_5F8EE5CC"
+]
+},
+"venValidateClip": {
+"ea": 1603202740,
+"cmds": [],
+"calls": [
+"ErrorF",
+"ioctl",
+"loc_5F90ACF0",
+"sub_5F8F93A4"
+]
+},
+"venChangeDIDCmap": {
+"ea": 1603204204,
+"cmds": [
+{
+"tag": 234,
+"words": 3,
+"ea": 1603204372,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": []
+},
+"venProbe": {
+"ea": 1603204448,
+"cmds": [],
+"calls": [
+"ErrorF",
+"ddxFindFirstTypedBoard",
+"ddxGetBoardName",
+"strcmp"
+]
+},
+"sub_5F8EF674": {
+"ea": 1603204724,
+"cmds": [],
+"calls": [
+"ErrorF",
+"getenv",
+"ioctl",
+"irixKernInit"
+]
+},
+"sub_5F8EF838": {
+"ea": 1603205176,
+"cmds": [
+{
+"tag": 448,
+"words": 5,
+"ea": 1603205284,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 234,
+"words": 3,
+"ea": 1603205420,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 234,
+"words": 3,
+"ea": 1603205464,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 234,
+"words": 3,
+"ea": 1603205508,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 234,
+"words": 3,
+"ea": 1603205552,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 234,
+"words": 3,
+"ea": 1603205596,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 234,
+"words": 3,
+"ea": 1603205640,
+"approx": true,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"sub_5F8EE5CC"
+]
+},
+"venInitDIDState": {
+"ea": 1603205708,
+"cmds": [],
+"calls": [
+"ErrorF",
+"atoi",
+"getenv"
+]
+},
+"venInitCIDState": {
+"ea": 1603206388,
+"cmds": [],
+"calls": [
+"ErrorF",
+"atoi",
+"getenv"
+]
+},
+"sub_5F8EFFDC": {
+"ea": 1603207132,
+"cmds": [
+{
+"tag": 231,
+"words": 6,
+"ea": 1603207388,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 233,
+"words": 1,
+"ea": 1603207604,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F90F0F0",
+"venSeqData32_ip7",
+"venSeqData4_ip7"
+]
+},
+"sub_5F8F01D8": {
+"ea": 1603207640,
+"cmds": [],
+"calls": [
+"ErrorF",
+"ioctl"
+]
+},
+"sub_5F8F0334": {
+"ea": 1603207988,
+"cmds": [],
+"calls": [
+"rrmSetReservedDID"
+]
+},
+"venInit": {
+"ea": 1603208424,
+"cmds": [],
+"calls": [
+"AllocateGCPrivate",
+"AllocateGCPrivateIndex",
+"AllocateScreenPrivateIndex",
+"AllocateWindowPrivate",
+"AllocateWindowPrivateIndex",
+"ErrorF",
+"FakeClientID",
+"ReadDisplayRegisterInfo",
+"Xalloc",
+"Xfree",
+"loc_5F8EB91C",
+"loc_5F8F5044",
+"loc_5F914494",
+"memmove",
+"memset",
+"nmbxScreenInit",
+"rrmInit",
+"sub_5F8EB8CC",
+"sub_5F8EF674",
+"sub_5F8EF838",
+"sub_5F8EFFDC",
+"sub_5F8F01D8",
+"sub_5F8F0334",
+"sub_5F8F809C",
+"sub_5F8F8154",
+"sub_5F9284F0",
+"sub_5F92BB3C",
+"sub_5F92BC90",
+"venBlankScreen"
+]
+},
+"venCloseScreen": {
+"ea": 1603212900,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xfree",
+"rrmCloseScreen",
+"sub_5F8EB8CC",
+"sub_5F8F4FCC",
+"sub_5F8F809C",
+"sub_5F9285F4",
+"sub_5F92BB3C",
+"venBlankScreen",
+"venCursorOn"
+]
+},
+"venPaintWindowBackground": {
+"ea": 1603213408,
+"cmds": [
+{
+"tag": 222,
+"words": 16,
+"ea": 1603214240,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603214508,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 222,
+"words": 16,
+"ea": 1603214756,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603215024,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 230,
+"words": 6,
+"ea": 1603215212,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"ErrorF",
+"nmbxTemporarySwitchDestinationOfWindow",
+"sub_5F8F93A4"
+]
+},
+"venPaintWindowBorder": {
+"ea": 1603215324,
+"cmds": [
+{
+"tag": 222,
+"words": 16,
+"ea": 1603215680,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603215948,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 222,
+"words": 16,
+"ea": 1603216208,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603216476,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"ErrorF",
+"nmbxTemporarySwitchDestinationOfWindow",
+"sub_5F8F93A4"
+]
+},
+"venCopyRect": {
+"ea": 1603217072,
+"cmds": [
+{
+"tag": 380,
+"words": 2,
+"ea": 1603217364,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 380,
+"words": 2,
+"ea": 1603217388,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 380,
+"words": 2,
+"ea": 1603217412,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 380,
+"words": 2,
+"ea": 1603217436,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 380,
+"words": 2,
+"ea": 1603217460,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 380,
+"words": 2,
+"ea": 1603217484,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 380,
+"words": 2,
+"ea": 1603217536,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 380,
+"words": 2,
+"ea": 1603217560,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 380,
+"words": 2,
+"ea": 1603217584,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 380,
+"words": 2,
+"ea": 1603217608,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 380,
+"words": 2,
+"ea": 1603217632,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 452,
+"words": 1,
+"ea": 1603217656,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 452,
+"words": 1,
+"ea": 1603217668,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 393,
+"words": 8,
+"ea": 1603217680,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 511,
+"words": 1,
+"ea": 1603217812,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 380,
+"words": 2,
+"ea": 1603217824,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 380,
+"words": 2,
+"ea": 1603217848,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 380,
+"words": 2,
+"ea": 1603217872,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"sub_5F8F93A4"
+]
+},
+"venDrawMonoImage": {
+"ea": 1603217908,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"memmove",
+"sub_5F8F93A4",
+"venSeqData32_ip7",
+"venSeqData3_ip7",
+"venSeqData4_ip7",
+"venSeqData8_ip7"
+]
+},
+"venDrawOpaqueMonoImage": {
+"ea": 1603219032,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"memmove",
+"sub_5F8F93A4",
+"venSeqData32_ip7",
+"venSeqData3_ip7",
+"venSeqData4_ip7",
+"venSeqData8_ip7"
+]
+},
+"venDrawPoints": {
+"ea": 1603220160,
+"cmds": [
+{
+"tag": 206,
+"words": 1,
+"ea": 1603220372,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 205,
+"words": 1,
+"ea": 1603220444,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"sub_5F8F93A4",
+"venSeqData7_ip7"
+]
+},
+"venDrawSolidRects": {
+"ea": 1603220480,
+"cmds": [
+{
+"tag": 222,
+"words": 16,
+"ea": 1603220688,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603220956,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"sub_5F8F93A4"
+]
+},
+"venDrawImage": {
+"ea": 1603221036,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xalloc",
+"Xfree",
+"ioctl",
+"sub_5F8F93A4",
+"venSeqData32_ip7",
+"venSeqData3_ip7",
+"venSeqData4_ip7",
+"venSeqData8_ip7"
+]
+},
+"sub_5F8F4014": {
+"ea": 1603223572,
+"cmds": [],
+"calls": [
+"ErrorF",
+"ioctl",
+"memmove"
+]
+},
+"venReadImage": {
+"ea": 1603223868,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xalloc",
+"Xfree",
+"memmove",
+"sginap",
+"sub_5F8F4014",
+"sub_5F8F93A4"
+]
+},
+"venTileRects": {
+"ea": 1603225608,
+"cmds": [],
+"calls": [
+"sub_5F92D39C"
+]
+},
+"sub_5F8F4FCC": {
+"ea": 1603227596,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"sub_5F8F5268": {
+"ea": 1603228264,
+"cmds": [],
+"calls": [
+"Xalloc"
+]
+},
+"venValidateWindowGC": {
+"ea": 1603229468,
+"cmds": [],
+"calls": [
+"FatalError",
+"Xalloc",
+"Xfree",
+"ffs",
+"loc_5F8F56BC",
+"memmove",
+"sub_5F8F5074",
+"sub_5F8F5268",
+"sub_5F8F8634",
+"sub_5F8F90A8",
+"sub_5F8F95FC",
+"sub_5F90A080",
+"sub_5F90A364",
+"sub_5F90A5E4"
+]
+},
+"venDestroyGC": {
+"ea": 1603231696,
+"cmds": [],
+"calls": [
+"Xfree",
+"loc_5F8F8330",
+"sub_5F8F8404"
+]
+},
+"venCreateGC": {
+"ea": 1603232064,
+"cmds": [],
+"calls": [
+"ErrorF",
+"sub_5F998FBC"
+]
+},
+"venPolyPoint": {
+"ea": 1603233296,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603233536,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603233580,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 206,
+"words": 1,
+"ea": 1603233664,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 205,
+"words": 1,
+"ea": 1603233736,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 205,
+"words": 1,
+"ea": 1603233792,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 207,
+"words": 1,
+"ea": 1603233808,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 205,
+"words": 1,
+"ea": 1603234084,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 208,
+"words": 2,
+"ea": 1603234344,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"sub_5F8F90A8",
+"venSeqData7_ip7",
+"venSeqData8_ip7"
+]
+},
+"venSolidZeroSeg": {
+"ea": 1603234416,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603234576,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603234620,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 210,
+"words": 2,
+"ea": 1603234772,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"sub_5F8F90A8"
+]
+},
+"venSolidFS": {
+"ea": 1603234812,
+"cmds": [],
+"calls": [
+"venFillSpansSolid"
+]
+},
+"venStippledCFS": {
+"ea": 1603234920,
+"cmds": [],
+"calls": [
+"venFillSpansStippledC"
+]
+},
+"venStippled64FS": {
+"ea": 1603235028,
+"cmds": [],
+"calls": [
+"sub_5F904F00"
+]
+},
+"venTiledCAccelFS": {
+"ea": 1603235156,
+"cmds": [],
+"calls": [
+"venFillSpansTiledCAccel"
+]
+},
+"venTiledCFS": {
+"ea": 1603235264,
+"cmds": [],
+"calls": [
+"sub_5F9058D8"
+]
+},
+"venSolidFillRects": {
+"ea": 1603235392,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603235568,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603235612,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 222,
+"words": 16,
+"ea": 1603235684,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603235952,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"sub_5F8F90A8"
+]
+},
+"venStippledCFillRects": {
+"ea": 1603236028,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603236216,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603236264,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 196,
+"words": 1,
+"ea": 1603236492,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 222,
+"words": 16,
+"ea": 1603236564,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603236832,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"loc_5F8F8788",
+"sub_5F8F8634",
+"sub_5F8F90A8",
+"sub_5F8F95FC"
+]
+},
+"venTiledCAccelFillRects": {
+"ea": 1603236908,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603237096,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603237144,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 196,
+"words": 1,
+"ea": 1603237384,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 222,
+"words": 16,
+"ea": 1603237456,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603237724,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"loc_5F8F8788",
+"sub_5F8F8634",
+"sub_5F8F90A8",
+"sub_5F8F95FC"
+]
+},
+"venTiledCFillRects": {
+"ea": 1603237800,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603237992,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603238028,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603238064,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603238108,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603238136,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 222,
+"words": 16,
+"ea": 1603238176,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603238444,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603238524,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603238552,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603238612,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 196,
+"words": 1,
+"ea": 1603238720,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 222,
+"words": 16,
+"ea": 1603238772,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603239040,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"loc_5F8F8788",
+"sub_5F8F8590",
+"sub_5F8F8634",
+"sub_5F8F95FC"
+]
+},
+"venScheduleSwapBuffer": {
+"ea": 1603239232,
+"cmds": [],
+"calls": [
+"ErrorF",
+"loc_5F90F01C",
+"loc_5F910AA4",
+"sub_5F910404"
+]
+},
+"sub_5F8F809C": {
+"ea": 1603240092,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"sub_5F8F8154": {
+"ea": 1603240276,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F8F8404": {
+"ea": 1603240964,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"sub_5F8F8590": {
+"ea": 1603241360,
+"cmds": [],
+"calls": [
+"loc_5F8F8330"
+]
+},
+"sub_5F8F8634": {
+"ea": 1603241524,
+"cmds": [],
+"calls": [
+"sub_5F8F8404"
+]
+},
+"sub_5F8F8838": {
+"ea": 1603242040,
+"cmds": [
+{
+"tag": 192,
+"words": 1,
+"ea": 1603242112,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"venSeqData26_ip7"
+]
+},
+"sub_5F8F88B4": {
+"ea": 1603242164,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"ven_printCachedGC": {
+"ea": 1603243332,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"sub_5F8F90A8": {
+"ea": 1603244200,
+"cmds": [],
+"calls": [
+"sub_5F8F8590",
+"sub_5F8F8838",
+"sub_5F8F88B4"
+]
+},
+"sub_5F8F93A4": {
+"ea": 1603244964,
+"cmds": [],
+"calls": [
+"sub_5F8F88B4",
+"venSeqData26_ip7"
+]
+},
+"sub_5F8F95FC": {
+"ea": 1603245564,
+"cmds": [
+{
+"tag": 193,
+"words": 1,
+"ea": 1603245636,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"venSeqData32_ip7"
+]
+},
+"venStereoFillSpans": {
+"ea": 1603245712,
+"cmds": [],
+"calls": [
+"venValidateWindowGC"
+]
+},
+"venStereoSetSpans": {
+"ea": 1603246812,
+"cmds": [],
+"calls": [
+"venValidateWindowGC"
+]
+},
+"venStereoPutImage": {
+"ea": 1603247952,
+"cmds": [],
+"calls": [
+"venValidateWindowGC"
+]
+},
+"venStereoCopyArea": {
+"ea": 1603248940,
+"cmds": [],
+"calls": [
+"venValidateWindowGC"
+]
+},
+"venStereoCopyPlane": {
+"ea": 1603250240,
+"cmds": [],
+"calls": [
+"venValidateWindowGC"
+]
+},
+"venStereoPolyPoint": {
+"ea": 1603251580,
+"cmds": [],
+"calls": [
+"venValidateWindowGC"
+]
+},
+"venStereoPolyline": {
+"ea": 1603252408,
+"cmds": [],
+"calls": [
+"venValidateWindowGC"
+]
+},
+"venStereoPolySegment": {
+"ea": 1603253236,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"venValidateWindowGC"
+]
+},
+"venStereoPolyRectangle": {
+"ea": 1603254148,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"venValidateWindowGC"
+]
+},
+"venStereoPolyArc": {
+"ea": 1603255300,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"venValidateWindowGC"
+]
+},
+"venStereoFillPolygon": {
+"ea": 1603256576,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"venValidateWindowGC"
+]
+},
+"venStereoPolyFillRect": {
+"ea": 1603257700,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"venValidateWindowGC"
+]
+},
+"venStereoPolyFillArc": {
+"ea": 1603258612,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"venValidateWindowGC"
+]
+},
+"venStereoPolyText8": {
+"ea": 1603259888,
+"cmds": [],
+"calls": [
+"venValidateWindowGC"
+]
+},
+"venStereoPolyText16": {
+"ea": 1603260748,
+"cmds": [],
+"calls": [
+"venValidateWindowGC"
+]
+},
+"venStereoImageText8": {
+"ea": 1603261608,
+"cmds": [],
+"calls": [
+"venValidateWindowGC"
+]
+},
+"venStereoImageText16": {
+"ea": 1603262468,
+"cmds": [],
+"calls": [
+"venValidateWindowGC"
+]
+},
+"venStereoImageGlyphBlt": {
+"ea": 1603263328,
+"cmds": [],
+"calls": [
+"venValidateWindowGC"
+]
+},
+"venStereoPolyGlyphBlt": {
+"ea": 1603264220,
+"cmds": [],
+"calls": [
+"venValidateWindowGC"
+]
+},
+"venStereoPushPixels": {
+"ea": 1603265112,
+"cmds": [],
+"calls": [
+"venValidateWindowGC"
+]
+},
+"venRDReadPixels": {
+"ea": 1603266000,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"venRDConvert": {
+"ea": 1603266072,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"venReadDisplay": {
+"ea": 1603267852,
+"cmds": [],
+"calls": [
+"ErrorF",
+"WriteToClient",
+"ioctl",
+"memmove",
+"memset",
+"sginap",
+"sub_5F8F93A4",
+"sub_5F8FE668"
+]
+},
+"venLineSS": {
+"ea": 1603269600,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603269840,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603269892,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603269944,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603270400,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603270808,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 210,
+"words": 2,
+"ea": 1603271168,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603271264,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 210,
+"words": 2,
+"ea": 1603271324,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603271348,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 205,
+"words": 1,
+"ea": 1603271608,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603271684,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"sub_5F8F90A8"
+]
+},
+"sub_5F8FFFBC": {
+"ea": 1603272636,
+"cmds": [],
+"calls": [
+"sub_5F9D26D4"
+]
+},
+"venZeroPolyArc": {
+"ea": 1603273952,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"loc_5F8F86D8",
+"miPolyArc",
+"sub_5F8F90A8",
+"sub_5F8FFC40",
+"sub_5F8FFFBC",
+"sub_5F92F1AC"
+]
+},
+"venSegmentSS": {
+"ea": 1603276688,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603276920,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603276972,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603277024,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603277484,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603277932,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 210,
+"words": 2,
+"ea": 1603278284,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603278380,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 210,
+"words": 2,
+"ea": 1603278440,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603278464,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603278612,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"sub_5F8F90A8"
+]
+},
+"venImageGlyphBltTE6": {
+"ea": 1603278672,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603279452,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603279504,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603279580,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 450,
+"words": 1,
+"ea": 1603279668,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 225,
+"words": 14,
+"ea": 1603279684,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603280460,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"nfbImageGlyphBlt",
+"sub_5F8F90A8"
+]
+},
+"venImageGlyphBltTE8": {
+"ea": 1603280600,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603281400,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603281452,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603281528,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 450,
+"words": 1,
+"ea": 1603281612,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 225,
+"words": 13,
+"ea": 1603281628,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603282224,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"nfbImageGlyphBlt",
+"sub_5F8F90A8"
+]
+},
+"venImageGlyphBltTE10": {
+"ea": 1603282360,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603283184,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603283236,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603283320,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 450,
+"words": 1,
+"ea": 1603283408,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 225,
+"words": 12,
+"ea": 1603283424,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603283868,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"nfbImageGlyphBlt",
+"sub_5F8F90A8"
+]
+},
+"venImageGlyphBltTE16": {
+"ea": 1603284000,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603284812,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603284864,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603284944,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 450,
+"words": 1,
+"ea": 1603285024,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 225,
+"words": 11,
+"ea": 1603285040,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603285344,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"nfbImageGlyphBlt",
+"sub_5F8F90A8"
+]
+},
+"venImageGlyphBltTE32": {
+"ea": 1603285476,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603286188,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603286232,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603286304,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 450,
+"words": 1,
+"ea": 1603286384,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 225,
+"words": 11,
+"ea": 1603286400,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603286780,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"nfbImageGlyphBlt",
+"sub_5F8F90A8",
+"venSeqData4_ip7"
+]
+},
+"venImageGlyphBlt": {
+"ea": 1603286944,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603287796,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603287860,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 451,
+"words": 1,
+"ea": 1603287964,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 227,
+"words": 4,
+"ea": 1603287980,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 228,
+"words": 11,
+"ea": 1603288152,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603288592,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 454,
+"words": 1,
+"ea": 1603288640,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"QueryGlyphExtents",
+"loc_5F8F86D8",
+"nfbImageGlyphBlt",
+"sub_5F8F90A8",
+"venSeqData4_ip7"
+]
+},
+"venImageGlyphBltCW": {
+"ea": 1603288748,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603289672,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603289736,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 451,
+"words": 1,
+"ea": 1603289800,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 227,
+"words": 4,
+"ea": 1603289816,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 228,
+"words": 11,
+"ea": 1603289988,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603290428,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 454,
+"words": 1,
+"ea": 1603290476,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"nfbImageGlyphBlt",
+"sub_5F8F90A8",
+"venSeqData4_ip7"
+]
+},
+"venFillSpansSolid": {
+"ea": 1603290612,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"loc_5F8F86D8",
+"miFindMaxBand",
+"sub_5F8F90A8",
+"sub_5F9BC214",
+"venSeqData3_ip7",
+"venSeqData4_ip7"
+]
+},
+"venFillSpansStippledC": {
+"ea": 1603291668,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"loc_5F8F86D8",
+"loc_5F8F8788",
+"miFindMaxBand",
+"sub_5F8F8634",
+"sub_5F8F90A8",
+"sub_5F8F95FC",
+"sub_5F9BC214",
+"venSeqData3_ip7",
+"venSeqData4_ip7"
+]
+},
+"sub_5F904F00": {
+"ea": 1603292928,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xalloc",
+"Xfree",
+"loc_5F8F86D8",
+"miFindMaxBand",
+"sub_5F8F90A8",
+"sub_5F9BC214"
+]
+},
+"venFillSpansTiledCAccel": {
+"ea": 1603294168,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"loc_5F8F86D8",
+"loc_5F8F8788",
+"miFindMaxBand",
+"sub_5F8F8634",
+"sub_5F8F90A8",
+"sub_5F8F95FC",
+"sub_5F9BC214",
+"venSeqData3_ip7",
+"venSeqData4_ip7"
+]
+},
+"sub_5F9058D8": {
+"ea": 1603295448,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"loc_5F8F86D8",
+"loc_5F8F8788",
+"miFindMaxBand",
+"sub_5F8F8590",
+"sub_5F8F8634",
+"sub_5F8F95FC",
+"sub_5F9BC214",
+"venSeqData3_ip7",
+"venSeqData4_ip7"
+]
+},
+"venPolyFillRectSolid": {
+"ea": 1603296996,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603297252,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603297296,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 220,
+"words": 1,
+"ea": 1603297372,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 219,
+"words": 2,
+"ea": 1603297440,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603297904,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"sub_5F8F90A8",
+"venSeqData7_ip7"
+]
+},
+"venPolyFillRectStippledC": {
+"ea": 1603298024,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603298288,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603298332,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 196,
+"words": 1,
+"ea": 1603298488,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 196,
+"words": 1,
+"ea": 1603298532,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 220,
+"words": 1,
+"ea": 1603298608,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 219,
+"words": 2,
+"ea": 1603298680,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603299152,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"loc_5F8F8788",
+"sub_5F8F8634",
+"sub_5F8F90A8",
+"sub_5F8F95FC",
+"venSeqData7_ip7"
+]
+},
+"venPolyFillRectTiledCAccel": {
+"ea": 1603299272,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603299540,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603299584,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 196,
+"words": 1,
+"ea": 1603299696,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 196,
+"words": 1,
+"ea": 1603299740,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603299788,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 220,
+"words": 1,
+"ea": 1603299840,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 219,
+"words": 2,
+"ea": 1603299912,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 221,
+"words": 4,
+"ea": 1603300384,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"loc_5F8F8788",
+"sub_5F8F8634",
+"sub_5F8F90A8",
+"sub_5F8F95FC",
+"venSeqData7_ip7"
+]
+},
+"venPolyFillRectTiledC": {
+"ea": 1603300504,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603300760,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603300792,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603300828,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603300852,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 220,
+"words": 1,
+"ea": 1603300900,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 219,
+"words": 2,
+"ea": 1603300968,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603301020,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603301044,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603301116,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 196,
+"words": 1,
+"ea": 1603301212,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 196,
+"words": 1,
+"ea": 1603301240,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 220,
+"words": 1,
+"ea": 1603301300,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 219,
+"words": 2,
+"ea": 1603301368,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"loc_5F8F8788",
+"sub_5F8F8590",
+"sub_5F8F8634",
+"sub_5F8F95FC",
+"venSeqData7_ip7"
+]
+},
+"venPolyFillArc": {
+"ea": 1603301508,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603301868,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603301924,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 83,
+"words": 2,
+"ea": 1603301984,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 84,
+"words": 2,
+"ea": 1603302020,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603302064,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 199,
+"words": 2,
+"ea": 1603302140,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"miPolyFillArc",
+"sub_5F8F90A8"
+]
+},
+"venPolyGlyphBltSolidTE6": {
+"ea": 1603302212,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603302992,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603303044,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603303120,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 450,
+"words": 1,
+"ea": 1603303208,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 226,
+"words": 14,
+"ea": 1603303224,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603304000,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"nfbSolidPolyGlyphBlt",
+"sub_5F8F90A8"
+]
+},
+"venPolyGlyphBltSolidTE8": {
+"ea": 1603304140,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603304940,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603304992,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603305068,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 450,
+"words": 1,
+"ea": 1603305152,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 226,
+"words": 13,
+"ea": 1603305168,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603305764,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"nfbSolidPolyGlyphBlt",
+"sub_5F8F90A8"
+]
+},
+"venPolyGlyphBltSolidTE10": {
+"ea": 1603305900,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603306724,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603306776,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603306860,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 450,
+"words": 1,
+"ea": 1603306948,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 226,
+"words": 12,
+"ea": 1603306964,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603307408,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"nfbSolidPolyGlyphBlt",
+"sub_5F8F90A8"
+]
+},
+"venPolyGlyphBltSolidTE16": {
+"ea": 1603307540,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603308352,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603308404,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603308484,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 450,
+"words": 1,
+"ea": 1603308564,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 226,
+"words": 11,
+"ea": 1603308580,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603308884,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"nfbSolidPolyGlyphBlt",
+"sub_5F8F90A8"
+]
+},
+"venPolyGlyphBltSolidTE32": {
+"ea": 1603309016,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603309728,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603309772,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603309844,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 450,
+"words": 1,
+"ea": 1603309924,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 226,
+"words": 11,
+"ea": 1603309940,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603310320,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"nfbSolidPolyGlyphBlt",
+"sub_5F8F90A8",
+"venSeqData4_ip7"
+]
+},
+"venPolyGlyphBltSolid": {
+"ea": 1603310484,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603311220,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603311264,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603311332,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 451,
+"words": 1,
+"ea": 1603311392,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 228,
+"words": 11,
+"ea": 1603311516,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603311960,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 454,
+"words": 1,
+"ea": 1603312008,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"QueryGlyphExtents",
+"loc_5F8F86D8",
+"nfbSolidPolyGlyphBlt",
+"sub_5F8F90A8",
+"venSeqData4_ip7"
+]
+},
+"venPolyGlyphBltSolidCW": {
+"ea": 1603312124,
+"cmds": [
+{
+"tag": 195,
+"words": 1,
+"ea": 1603312880,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 195,
+"words": 1,
+"ea": 1603312924,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603312988,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 451,
+"words": 1,
+"ea": 1603313052,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 228,
+"words": 11,
+"ea": 1603313176,
+"approx": true,
+"inband": false,
+"const": null
+},
+{
+"tag": 198,
+"words": 4,
+"ea": 1603313616,
+"approx": false,
+"inband": false,
+"const": null
+},
+{
+"tag": 454,
+"words": 1,
+"ea": 1603313664,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"loc_5F8F86D8",
+"nfbSolidPolyGlyphBlt",
+"sub_5F8F90A8",
+"venSeqData4_ip7"
+]
+},
+"sub_5F90A080": {
+"ea": 1603313792,
+"cmds": [],
+"calls": [
+"memmove",
+"memset",
+"sub_5F93010C"
+]
+},
+"sub_5F90A364": {
+"ea": 1603314532,
+"cmds": [],
+"calls": [
+"memmove",
+"sub_5F93010C"
+]
+},
+"sub_5F90A5E4": {
+"ea": 1603315172,
+"cmds": [],
+"calls": [
+"Xalloc",
+"memmove",
+"memset"
+]
+},
+"rrmSetResourceMask": {
+"ea": 1603316964,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"rrmInvalidate": {
+"ea": 1603317124,
+"cmds": [],
+"calls": [
+"ErrorF",
+"FlushClientCaches",
+"ioctl",
+"loc_5F90C784",
+"loc_5F90F714",
+"sub_5F90F620"
+]
+},
+"sub_5F90B070": {
+"ea": 1603317872,
+"cmds": [],
+"calls": [
+"Xalloc",
+"memset"
+]
+},
+"sub_5F90B200": {
+"ea": 1603318272,
+"cmds": [],
+"calls": [
+"sub_5F90B070"
+]
+},
+"rrmBindRNToClip": {
+"ea": 1603318420,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xfree",
+"loc_5F90B148",
+"loc_5F910AA4",
+"sub_5F90B070",
+"sub_5F90B200",
+"sub_5F9108AC",
+"sub_5F919E04"
+]
+},
+"rrmBindMultipleClips": {
+"ea": 1603319172,
+"cmds": [],
+"calls": [
+"Xalloc",
+"memset"
+]
+},
+"rrmUnbindRNFromClip": {
+"ea": 1603319588,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xfree",
+"loc_5F90B1A4",
+"loc_5F90C2A4",
+"loc_5F90D6AC",
+"rrmUnbindRNFromClip",
+"sub_5F90D460",
+"sub_5F90FDE4",
+"sub_5F919E04"
+]
+},
+"rrmOGLBindRNToClip": {
+"ea": 1603320432,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xfree",
+"loc_5F90B148",
+"loc_5F910AA4",
+"sub_5F90B070",
+"sub_5F90B200",
+"sub_5F9108AC",
+"sub_5F919E04"
+]
+},
+"rrmOGLUnbindRNFromClip": {
+"ea": 1603321156,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xfree",
+"loc_5F90B1A4",
+"loc_5F90C2A4",
+"loc_5F90D6AC",
+"sub_5F90D460",
+"sub_5F90FDE4",
+"sub_5F919E04"
+]
+},
+"sub_5F90C024": {
+"ea": 1603321892,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"sub_5F90C124": {
+"ea": 1603322148,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"FreeCID": {
+"ea": 1603322520,
+"cmds": [],
+"calls": [
+"ErrorF",
+"sub_5F90C124"
+]
+},
+"sub_5F90C36C": {
+"ea": 1603322732,
+"cmds": [],
+"calls": [
+"sub_5F90C024"
+]
+},
+"sub_5F90C3F0": {
+"ea": 1603322864,
+"cmds": [],
+"calls": [
+"ErrorF",
+"loc_5F90C2A4",
+"sub_5F90C36C"
+]
+},
+"sub_5F90C4BC": {
+"ea": 1603323068,
+"cmds": [],
+"calls": [
+"sub_5F90C3F0"
+]
+},
+"sub_5F90C850": {
+"ea": 1603323984,
+"cmds": [],
+"calls": [
+"loc_5F90C2A4",
+"sub_5F90C3F0"
+]
+},
+"rrmValidateTree": {
+"ea": 1603324968,
+"cmds": [],
+"calls": [
+"sub_5F90CAD4"
+]
+},
+"rrmUnmapWindow": {
+"ea": 1603325172,
+"cmds": [],
+"calls": [
+"loc_5F90B1A4",
+"loc_5F90C2A4",
+"sub_5F90FDE4"
+]
+},
+"sub_5F90CE48": {
+"ea": 1603325512,
+"cmds": [],
+"calls": [
+"ErrorF",
+"MakeAtom",
+"Xalloc",
+"ddxGetScreenInfo"
+]
+},
+"rrmMapWindow": {
+"ea": 1603325792,
+"cmds": [],
+"calls": [
+"loc_5F90B148",
+"loc_5F910AA4",
+"sub_5F90B200",
+"sub_5F90C4BC",
+"sub_5F90C850",
+"sub_5F90CE48",
+"sub_5F910404",
+"sub_5F9108AC"
+]
+},
+"rrmDestroyWindow": {
+"ea": 1603326532,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xfree",
+"ioctl"
+]
+},
+"sub_5F90D460": {
+"ea": 1603327072,
+"cmds": [],
+"calls": [
+"FindWindowWithOptional",
+"LookupIDByType"
+]
+},
+"sub_5F90D768": {
+"ea": 1603327848,
+"cmds": [],
+"calls": [
+"loc_5F90D6AC",
+"loc_5F910AA4",
+"sub_5F90C4BC",
+"sub_5F90C850",
+"sub_5F910404"
+]
+},
+"rrmWorkProc": {
+"ea": 1603328436,
+"cmds": [],
+"calls": [
+"GetTimeInMillis",
+"sub_5F90D768"
+]
+},
+"sub_5F90DA50": {
+"ea": 1603328592,
+"cmds": [],
+"calls": [
+"GetTimeInMillis",
+"sub_5F90D768"
+]
+},
+"sub_5F90DBD8": {
+"ea": 1603328984,
+"cmds": [],
+"calls": [
+"GetTimeInMillis",
+"RemoveBlockAndWakeupHandlers",
+"sub_5F90D768"
+]
+},
+"sub_5F90DCA0": {
+"ea": 1603329184,
+"cmds": [],
+"calls": [
+"QueueWorkProc",
+"RegisterBlockAndWakeupHandlers"
+]
+},
+"sub_5F90DDE4": {
+"ea": 1603329508,
+"cmds": [],
+"calls": [
+"ErrorF",
+"LookupIDByType"
+]
+},
+"sub_5F90E098": {
+"ea": 1603330200,
+"cmds": [],
+"calls": [
+"ErrorF",
+"loc_5F910AA4",
+"sub_5F90C850",
+"sub_5F90DCA0"
+]
+},
+"sub_5F90E2F0": {
+"ea": 1603330800,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"sub_5F90E3E8": {
+"ea": 1603331048,
+"cmds": [],
+"calls": [
+"ErrorF",
+"loc_5F910AA4",
+"sub_5F90DCA0",
+"sub_5F910404"
+]
+},
+"sub_5F90E630": {
+"ea": 1603331632,
+"cmds": [],
+"calls": [
+"ErrorF",
+"loc_5F910AA4",
+"sub_5F90F620",
+"sub_5F9108AC"
+]
+},
+"sub_5F90E7F0": {
+"ea": 1603332080,
+"cmds": [],
+"calls": [
+"sub_5F90E098",
+"sub_5F90E3E8"
+]
+},
+"sub_5F90E858": {
+"ea": 1603332184,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"sub_5F90EA1C": {
+"ea": 1603332636,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"sub_5F90EBF4": {
+"ea": 1603333108,
+"cmds": [],
+"calls": [
+"nmbxDelayedSwapBufferDone"
+]
+},
+"sub_5F90EC3C": {
+"ea": 1603333180,
+"cmds": [],
+"calls": [
+"nmbxNoticeSwapInitiated"
+]
+},
+"sgiDoubleBufferWindow": {
+"ea": 1603333348,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xfree",
+"loc_5F90B148",
+"loc_5F910AA4",
+"sub_5F90B070",
+"sub_5F90B200",
+"sub_5F910404",
+"sub_5F919E04"
+]
+},
+"sgiMGRSwapBuf": {
+"ea": 1603334160,
+"cmds": [],
+"calls": [
+"ioctl",
+"perror"
+]
+},
+"rrmCreateDefColormap": {
+"ea": 1603334372,
+"cmds": [],
+"calls": [
+"AllocColor",
+"CreateColormap",
+"ErrorF"
+]
+},
+"sub_5F90F444": {
+"ea": 1603335236,
+"cmds": [],
+"calls": [
+"cfbInitializeColormap"
+]
+},
+"sub_5F90F620": {
+"ea": 1603335712,
+"cmds": [],
+"calls": [
+"compareModes"
+]
+},
+"UpdateDIDMode": {
+"ea": 1603335944,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"sub_5F90F800": {
+"ea": 1603336192,
+"cmds": [],
+"calls": [
+"ErrorF",
+"sub_5F90F620"
+]
+},
+"sub_5F90F928": {
+"ea": 1603336488,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"sub_5F90FA8C": {
+"ea": 1603336844,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"sub_5F90FB80": {
+"ea": 1603337088,
+"cmds": [],
+"calls": [
+"ErrorF",
+"sub_5F90FA8C"
+]
+},
+"sub_5F90FDE4": {
+"ea": 1603337700,
+"cmds": [],
+"calls": [
+"ErrorF",
+"sub_5F90F928"
+]
+},
+"sub_5F90FEB0": {
+"ea": 1603337904,
+"cmds": [],
+"calls": [
+"sub_5F90F800"
+]
+},
+"sub_5F90FF88": {
+"ea": 1603338120,
+"cmds": [],
+"calls": [
+"ErrorF",
+"sub_5F90FDE4",
+"sub_5F90FEB0"
+]
+},
+"sub_5F910048": {
+"ea": 1603338312,
+"cmds": [],
+"calls": [
+"compareModes",
+"sub_5F90F620",
+"sub_5F90FF88"
+]
+},
+"sub_5F910404": {
+"ea": 1603339268,
+"cmds": [],
+"calls": [
+"ErrorF",
+"compareModes",
+"sub_5F90D460",
+"sub_5F90FB80",
+"sub_5F90FF88",
+"sub_5F910048"
+]
+},
+"sub_5F9108AC": {
+"ea": 1603340460,
+"cmds": [],
+"calls": [
+"ErrorF",
+"compareModes",
+"sub_5F90D460",
+"sub_5F90FA8C",
+"sub_5F90FF88"
+]
+},
+"FindFreeID": {
+"ea": 1603340952,
+"cmds": [],
+"calls": [
+"sub_5F90FF88"
+]
+},
+"nfbStereoPolySegment": {
+"ea": 1603346656,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"nfbStereoPolyRectangle": {
+"ea": 1603347284,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"nfbStereoPolyArc": {
+"ea": 1603348144,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"nfbStereoFillPolygon": {
+"ea": 1603349124,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"nfbStereoPolyFillRect": {
+"ea": 1603349956,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"nfbStereoPolyFillArc": {
+"ea": 1603350584,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F914888": {
+"ea": 1603356808,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F915424": {
+"ea": 1603359780,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F9158B0": {
+"ea": 1603360944,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F915CC4": {
+"ea": 1603361988,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F9160A4": {
+"ea": 1603362980,
+"cmds": [],
+"calls": [
+"ClippedRegionFromBox"
+]
+},
+"sub_5F916234": {
+"ea": 1603363380,
+"cmds": [],
+"calls": [
+"ClippedRegionFromBox"
+]
+},
+"nfbSetStereoMode": {
+"ea": 1603363760,
+"cmds": [],
+"calls": [
+"AddResource",
+"ConfineCursorToWindow",
+"CreateColormap",
+"CreateWindow",
+"FakeClientID",
+"FreeResource",
+"strcmp",
+"sub_5F9160A4",
+"sub_5F916234",
+"xdevConstrainValuatorByID"
+]
+},
+"nfbSetStereoBuffer": {
+"ea": 1603365920,
+"cmds": [],
+"calls": [
+"loc_5F90C784",
+"sub_5F90C4BC",
+"sub_5F90C850"
+]
+},
+"nfbAbort": {
+"ea": 1603366488,
+"cmds": [],
+"calls": [
+"abort"
+]
+},
+"nfbCopyPlane": {
+"ea": 1603366540,
+"cmds": [],
+"calls": [
+"cfb16CopyPlane",
+"cfb32CopyPlane",
+"cfbCopyPlane",
+"miCopyPlane"
+]
+},
+"sub_5F917928": {
+"ea": 1603369256,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"nfbCopyArea": {
+"ea": 1603372804,
+"cmds": [],
+"calls": [
+"NotClippedByChildren",
+"cfb16CopyArea",
+"cfb32CopyArea",
+"cfbCopyArea",
+"sub_5F9174AC",
+"sub_5F9177D0",
+"sub_5F917928",
+"sub_5F9B6B3C",
+"sub_5F9D52B8"
+]
+},
+"nfbGetImage": {
+"ea": 1603375180,
+"cmds": [],
+"calls": [
+"FatalError",
+"ffs",
+"memset",
+"sub_5F936618",
+"sub_5F95E52C",
+"sub_5F97D2CC",
+"sub_5F99AA58"
+]
+},
+"nfbGetSpans": {
+"ea": 1603377500,
+"cmds": [],
+"calls": [
+"FatalError",
+"sub_5F93696C",
+"sub_5F95E790",
+"sub_5F97D530",
+"sub_5F99ABFC"
+]
+},
+"sub_5F919BBC": {
+"ea": 1603378108,
+"cmds": [],
+"calls": [
+"FindWindowWithOptional"
+]
+},
+"sub_5F919E04": {
+"ea": 1603378692,
+"cmds": [],
+"calls": [
+"ErrorF",
+"sub_5F919BBC"
+]
+},
+"sub_5F91A094": {
+"ea": 1603379348,
+"cmds": [],
+"calls": [
+"sub_5F919E04"
+]
+},
+"nfbCreateWindow": {
+"ea": 1603379756,
+"cmds": [],
+"calls": [
+"FindWindowWithOptional",
+"LookupIDByType",
+"Xalloc"
+]
+},
+"nfbDestroyWindow": {
+"ea": 1603380948,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"nfbRealizeWindow": {
+"ea": 1603381180,
+"cmds": [],
+"calls": [
+"sub_5F919E04",
+"sub_5F92C8B8"
+]
+},
+"nfbChangeWindowAttributes": {
+"ea": 1603381752,
+"cmds": [],
+"calls": [
+"DoChangeSaveUnder",
+"FindWindowWithOptional",
+"LookupIDByType",
+"nfbValidateWindowVisual",
+"sub_5F919E04",
+"sub_5F91BED8"
+]
+},
+"sub_5F91B1BC": {
+"ea": 1603383740,
+"cmds": [],
+"calls": [
+"sub_5F91B1BC"
+]
+},
+"sub_5F91BED8": {
+"ea": 1603387096,
+"cmds": [],
+"calls": [
+"sub_5F91B1BC"
+]
+},
+"sub_5F91C0B8": {
+"ea": 1603387576,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"sub_5F91C3E8": {
+"ea": 1603388392,
+"cmds": [],
+"calls": [
+"ClippedRegionFromBox"
+]
+},
+"sub_5F91C578": {
+"ea": 1603388792,
+"cmds": [],
+"calls": [
+"ClippedRegionFromBox"
+]
+},
+"sub_5F91C6F4": {
+"ea": 1603389172,
+"cmds": [],
+"calls": [
+"DoChangeSaveUnder",
+"ErrorF",
+"WindowsRestructured",
+"Xalloc",
+"Xfree",
+"sub_5F91BED8",
+"sub_5F91C0B8",
+"sub_5F91C220",
+"sub_5F91C3E8",
+"sub_5F91C578",
+"sub_5F91CC9C",
+"sub_5F920A98"
+]
+},
+"sub_5F91CC9C": {
+"ea": 1603390620,
+"cmds": [],
+"calls": [
+"DeliverEvents",
+"GravityTranslate",
+"sub_5F91C3E8",
+"sub_5F91C578"
+]
+},
+"sub_5F91D11C": {
+"ea": 1603391772,
+"cmds": [],
+"calls": [
+"DoChangeSaveUnder",
+"ErrorF",
+"GravityTranslate",
+"TraverseTree",
+"WindowsRestructured",
+"Xalloc",
+"Xfree",
+"nfbUnmapWindow",
+"sub_5F91BED8",
+"sub_5F91C0B8",
+"sub_5F91C220",
+"sub_5F91C3E8",
+"sub_5F91C578",
+"sub_5F91CC9C",
+"sub_5F920A98"
+]
+},
+"sub_5F91E77C": {
+"ea": 1603397500,
+"cmds": [],
+"calls": [
+"DoChangeSaveUnder",
+"WindowsRestructured",
+"sub_5F91BED8",
+"sub_5F91C0B8",
+"sub_5F91C578",
+"sub_5F920A98"
+]
+},
+"sub_5F91EBE4": {
+"ea": 1603398628,
+"cmds": [],
+"calls": [
+"sub_5F91EB00"
+]
+},
+"sub_5F91ECFC": {
+"ea": 1603398908,
+"cmds": [],
+"calls": [
+"sub_5F91EAA4",
+"sub_5F91EBE4"
+]
+},
+"sub_5F91EE24": {
+"ea": 1603399204,
+"cmds": [],
+"calls": [
+"sub_5F91EAA4",
+"sub_5F91EBE4"
+]
+},
+"sub_5F91EF40": {
+"ea": 1603399488,
+"cmds": [],
+"calls": [
+"ErrorF",
+"RealChildHead",
+"sub_5F91EA50",
+"sub_5F91ECFC",
+"sub_5F91EE24"
+]
+},
+"sub_5F91F3D4": {
+"ea": 1603400660,
+"cmds": [],
+"calls": [
+"DoChangeSaveUnder",
+"WindowsRestructured",
+"sub_5F91BED8",
+"sub_5F91C0B8",
+"sub_5F91C220",
+"sub_5F920A98"
+]
+},
+"nfbConfigureWindow": {
+"ea": 1603401260,
+"cmds": [],
+"calls": [
+"CheckCursorConfinement",
+"DeliverEvents",
+"LookupIDByType",
+"MaybeDeliverEventsToClient",
+"sub_5F91C6F4",
+"sub_5F91D11C",
+"sub_5F91E77C",
+"sub_5F91EF40",
+"sub_5F91F3D4"
+]
+},
+"nfbSetShape": {
+"ea": 1603403552,
+"cmds": [],
+"calls": [
+"CheckCursorConfinement",
+"DoChangeSaveUnder",
+"WindowsRestructured",
+"sub_5F91BED8",
+"sub_5F91C0B8",
+"sub_5F91C3E8",
+"sub_5F91C578",
+"sub_5F91CC9C",
+"sub_5F920A98"
+]
+},
+"nfbCirculateWindow": {
+"ea": 1603404652,
+"cmds": [],
+"calls": [
+"DeliverEvents",
+"MaybeDeliverEventsToClient",
+"RealChildHead",
+"sub_5F91EAA4",
+"sub_5F91ECFC",
+"sub_5F91EE24",
+"sub_5F91F3D4"
+]
+},
+"nfbReparentWindow": {
+"ea": 1603405496,
+"cmds": [],
+"calls": [
+"CheckWindowOptionalNeed",
+"DeliverEvents",
+"MakeWindowOptional",
+"RealChildHead",
+"RecalculateDeliverableEvents",
+"TraverseTree",
+"nfbMapWindow",
+"nfbUnmapWindow",
+"sub_5F91C3E8",
+"sub_5F91C578",
+"sub_5F91CC9C"
+]
+},
+"sub_5F9209D4": {
+"ea": 1603406292,
+"cmds": [],
+"calls": [
+"Xalloc"
+]
+},
+"sub_5F920A98": {
+"ea": 1603406488,
+"cmds": [],
+"calls": [
+"sub_5F9209D4"
+]
+},
+"nfbMapWindow": {
+"ea": 1603409900,
+"cmds": [],
+"calls": [
+"DeliverEvents",
+"DoChangeSaveUnder",
+"MaybeDeliverEventsToClient",
+"WindowsRestructured",
+"sub_5F91BED8",
+"sub_5F91C0B8",
+"sub_5F920A98",
+"sub_5F921648"
+]
+},
+"nfbMapSubwindows": {
+"ea": 1603411956,
+"cmds": [],
+"calls": [
+"DeliverEvents",
+"DoChangeSaveUnder",
+"MaybeDeliverEventsToClient",
+"WindowsRestructured",
+"sub_5F91BED8",
+"sub_5F91C0B8",
+"sub_5F920A98",
+"sub_5F921648",
+"sub_5F921C70"
+]
+},
+"sub_5F9223F0": {
+"ea": 1603412976,
+"cmds": [],
+"calls": [
+"DeleteWindowFromAnyEvents"
+]
+},
+"nfbUnmapWindow": {
+"ea": 1603413708,
+"cmds": [],
+"calls": [
+"DeliverEvents",
+"DoChangeSaveUnder",
+"WindowsRestructured",
+"sub_5F91BED8",
+"sub_5F91C0B8",
+"sub_5F9209D4",
+"sub_5F920A98",
+"sub_5F9223F0"
+]
+},
+"nfbUnmapSubwindows": {
+"ea": 1603414932,
+"cmds": [],
+"calls": [
+"DeliverEvents",
+"DoChangeSaveUnder",
+"ErrorF",
+"RealChildHead",
+"WindowsRestructured",
+"Xalloc",
+"Xfree",
+"sub_5F91BED8",
+"sub_5F91C0B8",
+"sub_5F9209D4",
+"sub_5F920A98",
+"sub_5F921C70",
+"sub_5F9223F0"
+]
+},
+"sub_5F923E8C": {
+"ea": 1603419788,
+"cmds": [],
+"calls": [
+"SendVisibilityNotify",
+"loc_5F9DECAC",
+"sub_5F923E8C"
+]
+},
+"nfbLayerValidateTreeSL": {
+"ea": 1603424700,
+"cmds": [],
+"calls": [
+"sub_5F91A094",
+"sub_5F923170",
+"sub_5F923E8C",
+"sub_5F925EFC"
+]
+},
+"sub_5F925EFC": {
+"ea": 1603428092,
+"cmds": [],
+"calls": [
+"SendVisibilityNotify"
+]
+},
+"nfbRealizeCursor": {
+"ea": 1603428880,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xalloc",
+"Xfree",
+"memset"
+]
+},
+"nfbUnrealizeCursor": {
+"ea": 1603429408,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xfree"
+]
+},
+"sub_5F926664": {
+"ea": 1603429988,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"sub_5F926768": {
+"ea": 1603430248,
+"cmds": [],
+"calls": [
+"sub_5F926664"
+]
+},
+"sub_5F9268BC": {
+"ea": 1603430588,
+"cmds": [],
+"calls": [
+"Xfree",
+"sub_5F9266B4"
+]
+},
+"sub_5F926A08": {
+"ea": 1603430920,
+"cmds": [],
+"calls": [
+"sub_5F9268BC"
+]
+},
+"sub_5F926BA8": {
+"ea": 1603431336,
+"cmds": [],
+"calls": [
+"ErrorF",
+"NotClippedByChildren",
+"loc_5F9371C4",
+"loc_5F95EFE4",
+"loc_5F97DC04",
+"sub_5F926664",
+"sub_5F926B28"
+]
+},
+"nfbCreateStereoGC": {
+"ea": 1603433692,
+"cmds": [],
+"calls": [
+"ErrorF",
+"sub_5F998FBC"
+]
+},
+"sub_5F927600": {
+"ea": 1603433984,
+"cmds": [],
+"calls": [
+"pow"
+]
+},
+"sub_5F927678": {
+"ea": 1603434104,
+"cmds": [],
+"calls": [
+"Xalloc",
+"sub_5F927600"
+]
+},
+"nfbDestroyHWColormap": {
+"ea": 1603434964,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"nfbInstallHWColormap": {
+"ea": 1603435036,
+"cmds": [],
+"calls": [
+"WalkTree"
+]
+},
+"nfbTellGainedMap": {
+"ea": 1603435876,
+"cmds": [],
+"calls": [
+"DeliverEvents",
+"FindWindowWithOptional",
+"nfbValidateWindowVisual"
+]
+},
+"nfbUninstallHWColormap": {
+"ea": 1603436284,
+"cmds": [],
+"calls": [
+"LookupIDByType",
+"WalkTree"
+]
+},
+"nfbHWStoreColors": {
+"ea": 1603437228,
+"cmds": [],
+"calls": [
+"nfbSetColorBitmap"
+]
+},
+"sub_5F92837C": {
+"ea": 1603437436,
+"cmds": [],
+"calls": [
+"memset"
+]
+},
+"sub_5F92841C": {
+"ea": 1603437596,
+"cmds": [],
+"calls": [
+"Xalloc",
+"sub_5F92837C"
+]
+},
+"sub_5F9284F0": {
+"ea": 1603437808,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"memmove"
+]
+},
+"sub_5F9285F4": {
+"ea": 1603438068,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"nfbFillSpans": {
+"ea": 1603438160,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"nfbPutImage": {
+"ea": 1603444104,
+"cmds": [],
+"calls": [
+"sub_5F929610"
+]
+},
+"nfbPolyFillRect": {
+"ea": 1603445536,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"nfbSolidZeroSeg": {
+"ea": 1603446656,
+"cmds": [],
+"calls": [
+"sub_5F92ADF4",
+"sub_5F92AE78"
+]
+},
+"nfbInstallColormap": {
+"ea": 1603450988,
+"cmds": [],
+"calls": [
+"WalkTree"
+]
+},
+"sub_5F92B9EC": {
+"ea": 1603451372,
+"cmds": [],
+"calls": [
+"LookupIDByType"
+]
+},
+"sub_5F92BB3C": {
+"ea": 1603451708,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"sub_5F92BC90": {
+"ea": 1603452048,
+"cmds": [],
+"calls": [
+"AllocateGCPrivate",
+"AllocateWindowPrivate",
+"ErrorF",
+"FakeClientID",
+"ShmRegisterFuncs",
+"Xalloc",
+"Xfree",
+"atof",
+"loc_5F99AFBC",
+"loc_5F99BBC0",
+"loc_5F9D6F6C",
+"memset",
+"sub_5F927678",
+"sub_5F93814C",
+"sub_5F95FE70",
+"sub_5F97EA90"
+]
+},
+"sub_5F92C51C": {
+"ea": 1603454236,
+"cmds": [],
+"calls": [
+"FatalError",
+"MakeAtom",
+"Xalloc",
+"Xfree",
+"Xrealloc",
+"nmbxLookupCapability",
+"strlen"
+]
+},
+"sub_5F92C8B8": {
+"ea": 1603455160,
+"cmds": [],
+"calls": [
+"AllocColor",
+"ChangeGC",
+"CreateColormap",
+"ErrorF",
+"FakeClientID",
+"FatalError",
+"FindWindowWithOptional",
+"FreeScratchGC",
+"GetScratchGC",
+"LookupIDByType",
+"MakeAtom",
+"MakeWindowOptional",
+"OsLookupColor",
+"ValidateGC",
+"Xalloc",
+"exit",
+"nfbValidateWindowVisual",
+"nmbxLookupCapability",
+"strcpy",
+"strlen",
+"sub_5F92C51C",
+"sub_5F92C844"
+]
+},
+"nfbLineSD": {
+"ea": 1603459344,
+"cmds": [],
+"calls": [
+"mfbClipLine",
+"miStepDash",
+"sub_5F92D5E0"
+]
+},
+"nfbSolidPolyGlyphBlt": {
+"ea": 1603463904,
+"cmds": [],
+"calls": [
+"QueryGlyphExtents",
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F92F1AC": {
+"ea": 1603465644,
+"cmds": [],
+"calls": [
+"sub_5F9D26D4"
+]
+},
+"nfbImageGlyphBlt": {
+"ea": 1603467424,
+"cmds": [],
+"calls": [
+"QueryGlyphExtents",
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F93010C": {
+"ea": 1603469580,
+"cmds": [],
+"calls": [
+"Xalloc"
+]
+},
+"sub_5F930CB0": {
+"ea": 1603472560,
+"cmds": [],
+"calls": [
+"NotClippedByChildren",
+"sub_5F930CB0"
+]
+},
+"sub_5F9312CC": {
+"ea": 1603474124,
+"cmds": [],
+"calls": [
+"sub_5F930CB0"
+]
+},
+"sub_5F931440": {
+"ea": 1603474496,
+"cmds": [],
+"calls": [
+"sub_5F930CB0"
+]
+},
+"sub_5F9315C4": {
+"ea": 1603474884,
+"cmds": [],
+"calls": [
+"sub_5F930CB0"
+]
+},
+"sub_5F93187C": {
+"ea": 1603475580,
+"cmds": [],
+"calls": [
+"sub_5F930CB0"
+]
+},
+"sub_5F9319E0": {
+"ea": 1603475936,
+"cmds": [],
+"calls": [
+"sub_5F930CB0"
+]
+},
+"sub_5F931B44": {
+"ea": 1603476292,
+"cmds": [],
+"calls": [
+"sub_5F930CB0"
+]
+},
+"sub_5F931C94": {
+"ea": 1603476628,
+"cmds": [],
+"calls": [
+"sub_5F930CB0"
+]
+},
+"sub_5F931DE4": {
+"ea": 1603476964,
+"cmds": [],
+"calls": [
+"sub_5F930CB0"
+]
+},
+"sub_5F931F9C": {
+"ea": 1603477404,
+"cmds": [],
+"calls": [
+"sub_5F930CB0"
+]
+},
+"sub_5F9320EC": {
+"ea": 1603477740,
+"cmds": [],
+"calls": [
+"sub_5F930CB0"
+]
+},
+"sub_5F9323DC": {
+"ea": 1603478492,
+"cmds": [],
+"calls": [
+"sub_5F930CB0"
+]
+},
+"sub_5F932560": {
+"ea": 1603478880,
+"cmds": [],
+"calls": [
+"sub_5F930CB0"
+]
+},
+"nfbSaveAreas": {
+"ea": 1603479392,
+"cmds": [],
+"calls": [
+"sub_5F917928"
+]
+},
+"nfbRestoreAreas": {
+"ea": 1603479488,
+"cmds": [],
+"calls": [
+"sub_5F9177D0"
+]
+},
+"sub_5F932910": {
+"ea": 1603479824,
+"cmds": [],
+"calls": [
+"FreeScratchGC",
+"GetScratchGC",
+"ValidateGC"
+]
+},
+"nfbShmPutImage": {
+"ea": 1603480340,
+"cmds": [],
+"calls": [
+"sub_5F932910"
+]
+},
+"nfbShmCreatePixmap": {
+"ea": 1603480952,
+"cmds": [],
+"calls": [
+"Xalloc"
+]
+},
+"cfbCreatePixmap": {
+"ea": 1603481312,
+"cmds": [],
+"calls": [
+"Xalloc"
+]
+},
+"cfbDestroyPixmap": {
+"ea": 1603481688,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"sub_5F9330C0": {
+"ea": 1603481792,
+"cmds": [],
+"calls": [
+"Xalloc",
+"memmove"
+]
+},
+"sub_5F933364": {
+"ea": 1603482468,
+"cmds": [],
+"calls": [
+"ErrorF",
+"sub_5F99DC98"
+]
+},
+"sub_5F9334C0": {
+"ea": 1603482816,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xalloc",
+"Xfree",
+"memmove",
+"sub_5F99DD88"
+]
+},
+"sub_5F9336A8": {
+"ea": 1603483304,
+"cmds": [],
+"calls": [
+"cfbDestroyPixmap",
+"loc_5F9331E0",
+"memmove",
+"sub_5F9330C0",
+"sub_5F933364",
+"sub_5F9334C0"
+]
+},
+"sub_5F9348CC": {
+"ea": 1603487948,
+"cmds": [],
+"calls": [
+"NotClippedByChildren",
+"Xalloc",
+"Xfree",
+"sub_5F9B6B3C"
+]
+},
+"cfbCopyArea": {
+"ea": 1603490492,
+"cmds": [],
+"calls": [
+"sub_5F9348CC"
+]
+},
+"cfbCopyPlane": {
+"ea": 1603493028,
+"cmds": [],
+"calls": [
+"FreeScratchGC",
+"GetScratchGC",
+"ValidateGC",
+"loc_5F93D8C8",
+"sub_5F9348CC",
+"sub_5F99A37C",
+"sub_5F9B6B3C"
+]
+},
+"cfbPutImage": {
+"ea": 1603494416,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"ValidateGC"
+]
+},
+"sub_5F936618": {
+"ea": 1603495448,
+"cmds": [],
+"calls": [
+"memset",
+"sub_5F935230",
+"sub_5F93DEDC",
+"sub_5F99AA58"
+]
+},
+"sub_5F93696C": {
+"ea": 1603496300,
+"cmds": [],
+"calls": [
+"FatalError",
+"sub_5F99ABFC"
+]
+},
+"sub_5F9370D0": {
+"ea": 1603498192,
+"cmds": [],
+"calls": [
+"Xalloc"
+]
+},
+"sub_5F937174": {
+"ea": 1603498356,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"cfbValidateGC": {
+"ea": 1603498424,
+"cmds": [],
+"calls": [
+"FatalError",
+"NotClippedByChildren",
+"cfbDestroyPixmap",
+"loc_5F9331E0",
+"loc_5F936F9C",
+"loc_5F94C520",
+"sub_5F9330C0",
+"sub_5F9336A8",
+"sub_5F9370D0",
+"sub_5F937174",
+"sub_5F99DEF8"
+]
+},
+"sub_5F93814C": {
+"ea": 1603502412,
+"cmds": [],
+"calls": [
+"AllocateGCPrivate",
+"AllocateWindowPrivate",
+"loc_5F99AFBC"
+]
+},
+"cfbDoBitbltGeneral": {
+"ea": 1603502720,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"cfbDoBitbltCopy": {
+"ea": 1603509664,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"cfbDoBitbltXor": {
+"ea": 1603514368,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"cfbDoBitbltOr": {
+"ea": 1603519456,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"cfb8SetStipple": {
+"ea": 1603524544,
+"cmds": [],
+"calls": [
+"loc_5F94C520"
+]
+},
+"cfb8SetOpaqueStipple": {
+"ea": 1603524796,
+"cmds": [],
+"calls": [
+"loc_5F94C520"
+]
+},
+"sub_5F93DEDC": {
+"ea": 1603526364,
+"cmds": [],
+"calls": [
+"cfbCopyPlane8to1"
+]
+},
+"cfbCopyPlane8to1": {
+"ea": 1603526424,
+"cmds": [],
+"calls": [
+"ffs"
+]
+},
+"cfbSolidSpansCopy": {
+"ea": 1603528880,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfbSetSpans": {
+"ea": 1603530904,
+"cmds": [],
+"calls": [
+"sub_5F93ECBC"
+]
+},
+"cfbPolyPoint": {
+"ea": 1603531888,
+"cmds": [],
+"calls": [
+"ffs"
+]
+},
+"cfb8ClippedLineCopy": {
+"ea": 1603535424,
+"cmds": [],
+"calls": [
+"cfbClipPoint"
+]
+},
+"sub_5F940FB0": {
+"ea": 1603538864,
+"cmds": [],
+"calls": [
+"sub_5F9D26D4"
+]
+},
+"cfbZeroPolyArcSS8Copy": {
+"ea": 1603540664,
+"cmds": [],
+"calls": [
+"miPolyArc",
+"miZeroPolyArc",
+"sub_5F940FB0"
+]
+},
+"cfbFillPoly1RectCopy": {
+"ea": 1603541092,
+"cmds": [],
+"calls": [
+"miFillPolygon"
+]
+},
+"cfbFillBoxTileOdd": {
+"ea": 1603543060,
+"cmds": [],
+"calls": [
+"cfbFillBoxTile32sCopy",
+"cfbFillBoxTileOddCopy"
+]
+},
+"cfbPolyFillRect": {
+"ea": 1603543456,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F9427C4": {
+"ea": 1603545028,
+"cmds": [],
+"calls": [
+"miFillArcSetup"
+]
+},
+"sub_5F942B2C": {
+"ea": 1603545900,
+"cmds": [],
+"calls": [
+"loc_5F9CF030",
+"miFillArcSetup"
+]
+},
+"cfbPolyFillArcSolidCopy": {
+"ea": 1603548500,
+"cmds": [],
+"calls": [
+"miPolyFillArc",
+"sub_5F9427C4",
+"sub_5F942B2C"
+]
+},
+"cfbTEGlyphBlt8": {
+"ea": 1603548996,
+"cmds": [],
+"calls": [
+"cfbImageGlyphBlt8",
+"loc_5F93D8C8"
+]
+},
+"cfbPolyGlyphBlt8": {
+"ea": 1603568372,
+"cmds": [],
+"calls": [
+"sub_5F9488D0"
+]
+},
+"sub_5F9488D0": {
+"ea": 1603569872,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"loc_5F93DA78"
+]
+},
+"cfbPushPixels8": {
+"ea": 1603571828,
+"cmds": [],
+"calls": [
+"mfbPushPixels"
+]
+},
+"cfbImageGlyphBlt8": {
+"ea": 1603575748,
+"cmds": [],
+"calls": [
+"QueryGlyphExtents"
+]
+},
+"cfbLineSS": {
+"ea": 1603576132,
+"cmds": [],
+"calls": [
+"cfbBresS",
+"cfbVertS",
+"loc_5F95CDA0",
+"mfbClipLine"
+]
+},
+"cfbLineSD": {
+"ea": 1603578684,
+"cmds": [],
+"calls": [
+"cfbBresD",
+"loc_5F94C520",
+"mfbClipLine",
+"miStepDash"
+]
+},
+"cfbSegmentSS": {
+"ea": 1603581060,
+"cmds": [],
+"calls": [
+"cfbBresS",
+"cfbVertS",
+"loc_5F95CDA0",
+"mfbClipLine"
+]
+},
+"cfbSegmentSD": {
+"ea": 1603583348,
+"cmds": [],
+"calls": [
+"cfbBresD",
+"loc_5F94C520",
+"mfbClipLine",
+"miStepDash"
+]
+},
+"cfbFillPoly1RectGeneral": {
+"ea": 1603585780,
+"cmds": [],
+"calls": [
+"miFillPolygon"
+]
+},
+"sub_5F94CF04": {
+"ea": 1603587844,
+"cmds": [],
+"calls": [
+"sub_5F9D26D4"
+]
+},
+"cfbZeroPolyArcSS8Xor": {
+"ea": 1603589892,
+"cmds": [],
+"calls": [
+"miPolyArc",
+"miZeroPolyArc",
+"sub_5F94CF04"
+]
+},
+"sub_5F94D8A4": {
+"ea": 1603590308,
+"cmds": [],
+"calls": [
+"sub_5F9D26D4"
+]
+},
+"cfbZeroPolyArcSS8General": {
+"ea": 1603592472,
+"cmds": [],
+"calls": [
+"miPolyArc",
+"miZeroPolyArc",
+"sub_5F94D8A4"
+]
+},
+"cfbPolyGlyphRop8": {
+"ea": 1603592884,
+"cmds": [],
+"calls": [
+"loc_5F93D7CC",
+"sub_5F94E7D0"
+]
+},
+"sub_5F94E7D0": {
+"ea": 1603594192,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"loc_5F93D7CC",
+"loc_5F93DA78"
+]
+},
+"cfbSolidSpansXor": {
+"ea": 1603597960,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfbSolidSpansGeneral": {
+"ea": 1603601768,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfbTile32FSCopy": {
+"ea": 1603603904,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfbTile32FSGeneral": {
+"ea": 1603606736,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfbUnnaturalTileFS": {
+"ea": 1603608068,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfbUnnaturalStippleFS": {
+"ea": 1603608956,
+"cmds": [],
+"calls": [
+"FatalError",
+"Xalloc",
+"Xfree",
+"loc_5F93D7CC",
+"loc_5F93D8C8",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfb8Stipple32FS": {
+"ea": 1603612688,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"loc_5F93D7CC",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfb8OpaqueStipple32FS": {
+"ea": 1603615940,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"loc_5F93D8C8",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"sub_5F954444": {
+"ea": 1603617860,
+"cmds": [],
+"calls": [
+"miFillArcSetup"
+]
+},
+"sub_5F9547F0": {
+"ea": 1603618800,
+"cmds": [],
+"calls": [
+"loc_5F9CF030",
+"miFillArcSetup"
+]
+},
+"cfbPolyFillArcSolidGeneral": {
+"ea": 1603621592,
+"cmds": [],
+"calls": [
+"miPolyFillArc",
+"sub_5F954444",
+"sub_5F9547F0"
+]
+},
+"cfb8ClippedLineXor": {
+"ea": 1603623852,
+"cmds": [],
+"calls": [
+"cfbClipPoint"
+]
+},
+"cfb8ClippedLineGeneral": {
+"ea": 1603626448,
+"cmds": [],
+"calls": [
+"cfbClipPoint"
+]
+},
+"cfb8FillRectOpaqueStippled32": {
+"ea": 1603646052,
+"cmds": [],
+"calls": [
+"loc_5F93D8C8"
+]
+},
+"cfb8FillRectTransparentStippled32": {
+"ea": 1603647764,
+"cmds": [],
+"calls": [
+"loc_5F93D7CC"
+]
+},
+"cfb8FillRectStippledUnnatural": {
+"ea": 1603650764,
+"cmds": [],
+"calls": [
+"loc_5F93D7CC",
+"loc_5F93D8C8"
+]
+},
+"sub_5F95D5F0": {
+"ea": 1603655152,
+"cmds": [],
+"calls": [
+"NotClippedByChildren",
+"Xalloc",
+"Xfree",
+"sub_5F9B6B3C"
+]
+},
+"cfb16CopyArea": {
+"ea": 1603657696,
+"cmds": [],
+"calls": [
+"sub_5F95D5F0"
+]
+},
+"cfb16PutImage": {
+"ea": 1603658020,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"ValidateGC"
+]
+},
+"sub_5F95E52C": {
+"ea": 1603659052,
+"cmds": [],
+"calls": [
+"memset",
+"sub_5F95DF54",
+"sub_5F99AA58",
+"sub_5F9D6C0C"
+]
+},
+"sub_5F95E790": {
+"ea": 1603659664,
+"cmds": [],
+"calls": [
+"FatalError",
+"sub_5F99ABFC"
+]
+},
+"sub_5F95EEF0": {
+"ea": 1603661552,
+"cmds": [],
+"calls": [
+"Xalloc"
+]
+},
+"sub_5F95EF94": {
+"ea": 1603661716,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"cfb16ValidateGC": {
+"ea": 1603661784,
+"cmds": [],
+"calls": [
+"FatalError",
+"NotClippedByChildren",
+"cfbDestroyPixmap",
+"loc_5F95EDD0",
+"loc_5F96DDE0",
+"loc_5F96E440",
+"sub_5F9330C0",
+"sub_5F95EEF0",
+"sub_5F95EF94",
+"sub_5F96E2A8"
+]
+},
+"sub_5F95FE70": {
+"ea": 1603665520,
+"cmds": [],
+"calls": [
+"AllocateGCPrivate",
+"AllocateScreenPrivateIndex",
+"AllocateWindowPrivate",
+"loc_5F99AFBC"
+]
+},
+"cfb16DoBitbltGeneral": {
+"ea": 1603665876,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"cfb16DoBitbltCopy": {
+"ea": 1603672836,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"cfb16DoBitbltXor": {
+"ea": 1603677556,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"cfb16DoBitbltOr": {
+"ea": 1603682676,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"cfb16SolidSpansCopy": {
+"ea": 1603688700,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfb16SetSpans": {
+"ea": 1603690760,
+"cmds": [],
+"calls": [
+"sub_5F965D40"
+]
+},
+"cfb16PolyPoint": {
+"ea": 1603691764,
+"cmds": [],
+"calls": [
+"ffs"
+]
+},
+"cfb16ClippedLineCopy": {
+"ea": 1603695592,
+"cmds": [],
+"calls": [
+"cfb16ClipPoint"
+]
+},
+"sub_5F968294": {
+"ea": 1603699348,
+"cmds": [],
+"calls": [
+"sub_5F9D26D4"
+]
+},
+"cfb16ZeroPolyArcSSCopy": {
+"ea": 1603701376,
+"cmds": [],
+"calls": [
+"miPolyArc",
+"miZeroPolyArc",
+"sub_5F968294"
+]
+},
+"cfb16FillPoly1RectCopy": {
+"ea": 1603701796,
+"cmds": [],
+"calls": [
+"miFillPolygon"
+]
+},
+"cfb16FillBoxTileOdd": {
+"ea": 1603703780,
+"cmds": [],
+"calls": [
+"cfb16FillBoxTile32sCopy",
+"cfb16FillBoxTileOddCopy"
+]
+},
+"cfb16PolyFillRect": {
+"ea": 1603704176,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F969B34": {
+"ea": 1603705652,
+"cmds": [],
+"calls": [
+"miFillArcSetup"
+]
+},
+"sub_5F969EA8": {
+"ea": 1603706536,
+"cmds": [],
+"calls": [
+"loc_5F9CF030",
+"miFillArcSetup"
+]
+},
+"cfb16PolyFillArcSolidCopy": {
+"ea": 1603709148,
+"cmds": [],
+"calls": [
+"miPolyFillArc",
+"sub_5F969B34",
+"sub_5F969EA8"
+]
+},
+"cfb16ImageGlyphBlt8": {
+"ea": 1603709652,
+"cmds": [],
+"calls": [
+"QueryGlyphExtents"
+]
+},
+"cfb16PolyGlyphBlt8": {
+"ea": 1603710004,
+"cmds": [],
+"calls": [
+"sub_5F96B228"
+]
+},
+"sub_5F96B228": {
+"ea": 1603711528,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"loc_5F93DA78"
+]
+},
+"cfb16LineSS": {
+"ea": 1603713508,
+"cmds": [],
+"calls": [
+"cfb16BresS",
+"cfb16VertS",
+"loc_5F97BAC0",
+"mfbClipLine"
+]
+},
+"cfb16LineSD": {
+"ea": 1603716076,
+"cmds": [],
+"calls": [
+"cfb16BresD",
+"loc_5F96E440",
+"mfbClipLine",
+"miStepDash"
+]
+},
+"cfb16SegmentSS": {
+"ea": 1603718452,
+"cmds": [],
+"calls": [
+"cfb16BresS",
+"cfb16VertS",
+"loc_5F97BAC0",
+"mfbClipLine"
+]
+},
+"cfb16SegmentSD": {
+"ea": 1603720748,
+"cmds": [],
+"calls": [
+"cfb16BresD",
+"loc_5F96E440",
+"mfbClipLine",
+"miStepDash"
+]
+},
+"sub_5F96DF64": {
+"ea": 1603723108,
+"cmds": [],
+"calls": [
+"ErrorF",
+"sub_5F99DC98"
+]
+},
+"sub_5F96E0C0": {
+"ea": 1603723456,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xalloc",
+"Xfree",
+"memmove",
+"sub_5F99DD88"
+]
+},
+"sub_5F96E2A8": {
+"ea": 1603723944,
+"cmds": [],
+"calls": [
+"cfbDestroyPixmap",
+"loc_5F96DDE0",
+"memmove",
+"sub_5F9330C0",
+"sub_5F96DF64",
+"sub_5F96E0C0"
+]
+},
+"cfb16FillPoly1RectGeneral": {
+"ea": 1603724788,
+"cmds": [],
+"calls": [
+"miFillPolygon"
+]
+},
+"sub_5F96EE24": {
+"ea": 1603726884,
+"cmds": [],
+"calls": [
+"sub_5F9D26D4"
+]
+},
+"cfb16ZeroPolyArcSSXor": {
+"ea": 1603729196,
+"cmds": [],
+"calls": [
+"miPolyArc",
+"miZeroPolyArc",
+"sub_5F96EE24"
+]
+},
+"sub_5F96F8D4": {
+"ea": 1603729620,
+"cmds": [],
+"calls": [
+"sub_5F9D26D4"
+]
+},
+"cfb16ZeroPolyArcSSGeneral": {
+"ea": 1603732068,
+"cmds": [],
+"calls": [
+"miPolyArc",
+"miZeroPolyArc",
+"sub_5F96F8D4"
+]
+},
+"cfb16SolidSpansXor": {
+"ea": 1603734764,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfb16SolidSpansGeneral": {
+"ea": 1603738568,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfb16Tile32FSCopy": {
+"ea": 1603740768,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfb16Tile32FSGeneral": {
+"ea": 1603743616,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfb16UnnaturalTileFS": {
+"ea": 1603744948,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfb16UnnaturalStippleFS": {
+"ea": 1603745836,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"sub_5F9749B4": {
+"ea": 1603750324,
+"cmds": [],
+"calls": [
+"miFillArcSetup"
+]
+},
+"sub_5F974D68": {
+"ea": 1603751272,
+"cmds": [],
+"calls": [
+"loc_5F9CF030",
+"miFillArcSetup"
+]
+},
+"cfb16PolyFillArcSolidGeneral": {
+"ea": 1603754092,
+"cmds": [],
+"calls": [
+"miPolyFillArc",
+"sub_5F9749B4",
+"sub_5F974D68"
+]
+},
+"cfb16ClippedLineXor": {
+"ea": 1603756540,
+"cmds": [],
+"calls": [
+"cfb16ClipPoint"
+]
+},
+"cfb16ClippedLineGeneral": {
+"ea": 1603759312,
+"cmds": [],
+"calls": [
+"cfb16ClipPoint"
+]
+},
+"sub_5F97C3A0": {
+"ea": 1603781536,
+"cmds": [],
+"calls": [
+"NotClippedByChildren",
+"Xalloc",
+"Xfree",
+"sub_5F9B6B3C"
+]
+},
+"cfb32CopyArea": {
+"ea": 1603784076,
+"cmds": [],
+"calls": [
+"sub_5F97C3A0"
+]
+},
+"cfb32PutImage": {
+"ea": 1603784388,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"ValidateGC"
+]
+},
+"sub_5F97D2CC": {
+"ea": 1603785420,
+"cmds": [],
+"calls": [
+"memset",
+"sub_5F97CD04",
+"sub_5F99AA58",
+"sub_5F9D6C0C"
+]
+},
+"sub_5F97D530": {
+"ea": 1603786032,
+"cmds": [],
+"calls": [
+"FatalError",
+"sub_5F99ABFC"
+]
+},
+"sub_5F97DB10": {
+"ea": 1603787536,
+"cmds": [],
+"calls": [
+"Xalloc"
+]
+},
+"sub_5F97DBB4": {
+"ea": 1603787700,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"cfb32ValidateGC": {
+"ea": 1603787768,
+"cmds": [],
+"calls": [
+"FatalError",
+"NotClippedByChildren",
+"cfbDestroyPixmap",
+"loc_5F97D9F0",
+"loc_5F98C084",
+"loc_5F98C6D4",
+"sub_5F9330C0",
+"sub_5F97DB10",
+"sub_5F97DBB4",
+"sub_5F98C548"
+]
+},
+"sub_5F97EA90": {
+"ea": 1603791504,
+"cmds": [],
+"calls": [
+"AllocateGCPrivate",
+"AllocateScreenPrivateIndex",
+"AllocateWindowPrivate",
+"loc_5F99AFBC"
+]
+},
+"cfb32DoBitbltGeneral": {
+"ea": 1603791860,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"cfb32DoBitbltCopy": {
+"ea": 1603798548,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"cfb32DoBitbltXor": {
+"ea": 1603802996,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"cfb32DoBitbltOr": {
+"ea": 1603807828,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"cfb32SolidSpansCopy": {
+"ea": 1603813476,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfb32SetSpans": {
+"ea": 1603815236,
+"cmds": [],
+"calls": [
+"sub_5F984460"
+]
+},
+"cfb32PolyPoint": {
+"ea": 1603816244,
+"cmds": [],
+"calls": [
+"ffs"
+]
+},
+"cfb32ClippedLineCopy": {
+"ea": 1603820072,
+"cmds": [],
+"calls": [
+"cfb32ClipPoint"
+]
+},
+"sub_5F986894": {
+"ea": 1603823764,
+"cmds": [],
+"calls": [
+"sub_5F9D26D4"
+]
+},
+"cfb32ZeroPolyArcSSCopy": {
+"ea": 1603825792,
+"cmds": [],
+"calls": [
+"miPolyArc",
+"miZeroPolyArc",
+"sub_5F986894"
+]
+},
+"cfb32FillPoly1RectCopy": {
+"ea": 1603826212,
+"cmds": [],
+"calls": [
+"miFillPolygon"
+]
+},
+"cfb32FillBoxTileOdd": {
+"ea": 1603828004,
+"cmds": [],
+"calls": [
+"cfb32FillBoxTile32sCopy"
+]
+},
+"cfb32PolyFillRect": {
+"ea": 1603828248,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F987FD4": {
+"ea": 1603829716,
+"cmds": [],
+"calls": [
+"miFillArcSetup"
+]
+},
+"sub_5F988304": {
+"ea": 1603830532,
+"cmds": [],
+"calls": [
+"loc_5F9CF030",
+"miFillArcSetup"
+]
+},
+"cfb32PolyFillArcSolidCopy": {
+"ea": 1603832628,
+"cmds": [],
+"calls": [
+"miPolyFillArc",
+"sub_5F987FD4",
+"sub_5F988304"
+]
+},
+"cfb32ImageGlyphBlt8": {
+"ea": 1603833124,
+"cmds": [],
+"calls": [
+"QueryGlyphExtents"
+]
+},
+"cfb32PolyGlyphBlt8": {
+"ea": 1603833464,
+"cmds": [],
+"calls": [
+"sub_5F9894A0"
+]
+},
+"sub_5F9894A0": {
+"ea": 1603835040,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"loc_5F93DA78"
+]
+},
+"cfb32LineSS": {
+"ea": 1603837128,
+"cmds": [],
+"calls": [
+"cfb32BresS",
+"cfb32VertS",
+"loc_5F997D78",
+"mfbClipLine"
+]
+},
+"cfb32LineSD": {
+"ea": 1603839680,
+"cmds": [],
+"calls": [
+"cfb32BresD",
+"loc_5F98C6D4",
+"mfbClipLine",
+"miStepDash"
+]
+},
+"cfb32SegmentSS": {
+"ea": 1603842024,
+"cmds": [],
+"calls": [
+"cfb32BresS",
+"cfb32VertS",
+"loc_5F997D78",
+"mfbClipLine"
+]
+},
+"cfb32SegmentSD": {
+"ea": 1603844320,
+"cmds": [],
+"calls": [
+"cfb32BresD",
+"loc_5F98C6D4",
+"mfbClipLine",
+"miStepDash"
+]
+},
+"sub_5F98C208": {
+"ea": 1603846664,
+"cmds": [],
+"calls": [
+"ErrorF",
+"sub_5F99DC98"
+]
+},
+"sub_5F98C360": {
+"ea": 1603847008,
+"cmds": [],
+"calls": [
+"ErrorF",
+"Xalloc",
+"Xfree",
+"memmove",
+"sub_5F99DD88"
+]
+},
+"sub_5F98C548": {
+"ea": 1603847496,
+"cmds": [],
+"calls": [
+"cfbDestroyPixmap",
+"loc_5F98C084",
+"memmove",
+"sub_5F9330C0",
+"sub_5F98C208",
+"sub_5F98C360"
+]
+},
+"cfb32FillPoly1RectGeneral": {
+"ea": 1603848296,
+"cmds": [],
+"calls": [
+"miFillPolygon"
+]
+},
+"sub_5F98CF78": {
+"ea": 1603850104,
+"cmds": [],
+"calls": [
+"sub_5F9D26D4"
+]
+},
+"cfb32ZeroPolyArcSSXor": {
+"ea": 1603852416,
+"cmds": [],
+"calls": [
+"miPolyArc",
+"miZeroPolyArc",
+"sub_5F98CF78"
+]
+},
+"sub_5F98DA28": {
+"ea": 1603852840,
+"cmds": [],
+"calls": [
+"sub_5F9D26D4"
+]
+},
+"cfb32ZeroPolyArcSSGeneral": {
+"ea": 1603855288,
+"cmds": [],
+"calls": [
+"miPolyArc",
+"miZeroPolyArc",
+"sub_5F98DA28"
+]
+},
+"cfb32SolidSpansXor": {
+"ea": 1603857916,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfb32SolidSpansGeneral": {
+"ea": 1603861584,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfb32Tile32FSCopy": {
+"ea": 1603863648,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfb32Tile32FSGeneral": {
+"ea": 1603866252,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfb32UnnaturalTileFS": {
+"ea": 1603867516,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"cfb32UnnaturalStippleFS": {
+"ea": 1603868320,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"sub_5F99264C": {
+"ea": 1603872332,
+"cmds": [],
+"calls": [
+"miFillArcSetup"
+]
+},
+"sub_5F9929C4": {
+"ea": 1603873220,
+"cmds": [],
+"calls": [
+"loc_5F9CF030",
+"miFillArcSetup"
+]
+},
+"cfb32PolyFillArcSolidGeneral": {
+"ea": 1603875492,
+"cmds": [],
+"calls": [
+"miPolyFillArc",
+"sub_5F99264C",
+"sub_5F9929C4"
+]
+},
+"cfb32ClippedLineXor": {
+"ea": 1603877940,
+"cmds": [],
+"calls": [
+"cfb32ClipPoint"
+]
+},
+"cfb32ClippedLineGeneral": {
+"ea": 1603880712,
+"cmds": [],
+"calls": [
+"cfb32ClipPoint"
+]
+},
+"mfbPixmapToRegion": {
+"ea": 1603897004,
+"cmds": [],
+"calls": [
+"Xfree",
+"sub_5F9B8294"
+]
+},
+"sub_5F998FBC": {
+"ea": 1603899324,
+"cmds": [],
+"calls": [
+"sub_5F99A37C"
+]
+},
+"mfbDestroyGC": {
+"ea": 1603899524,
+"cmds": [],
+"calls": [
+"sub_5F9991E8",
+"sub_5F99D9EC"
+]
+},
+"sub_5F999144": {
+"ea": 1603899716,
+"cmds": [],
+"calls": [
+"Xalloc"
+]
+},
+"sub_5F9991E8": {
+"ea": 1603899880,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"mfbValidateGC": {
+"ea": 1603899960,
+"cmds": [],
+"calls": [
+"NotClippedByChildren",
+"sub_5F998DE0",
+"sub_5F999144",
+"sub_5F9991E8",
+"sub_5F99A37C",
+"sub_5F99D9EC",
+"sub_5F99DEF8"
+]
+},
+"mfbDestroyClip": {
+"ea": 1603904852,
+"cmds": [],
+"calls": [
+"sub_5F99D9EC"
+]
+},
+"mfbChangeClip": {
+"ea": 1603905016,
+"cmds": [],
+"calls": [
+"Xfree",
+"mfbDestroyClip"
+]
+},
+"mfbCopyClip": {
+"ea": 1603905344,
+"cmds": [],
+"calls": [
+"mfbChangeClip"
+]
+},
+"sub_5F99AA58": {
+"ea": 1603906136,
+"cmds": [],
+"calls": [
+"memset",
+"sub_5F99B0EC"
+]
+},
+"mfbAllocatePrivates": {
+"ea": 1603907504,
+"cmds": [],
+"calls": [
+"AllocateGCPrivate",
+"AllocateGCPrivateIndex",
+"AllocateWindowPrivate",
+"AllocateWindowPrivateIndex"
+]
+},
+"sub_5F99B0EC": {
+"ea": 1603907820,
+"cmds": [],
+"calls": [
+"mfbDoBitbltCopy",
+"mfbDoBitbltCopyInverted",
+"mfbDoBitbltGeneral",
+"mfbDoBitbltOr",
+"mfbDoBitbltXor"
+]
+},
+"mfbCopyArea": {
+"ea": 1603908056,
+"cmds": [],
+"calls": [
+"NotClippedByChildren",
+"Xalloc",
+"Xfree",
+"sub_5F9B6B3C"
+]
+},
+"mfbRegisterCopyPlaneProc": {
+"ea": 1603910580,
+"cmds": [],
+"calls": [
+"AllocateScreenPrivateIndex"
+]
+},
+"mfbCopyPlane": {
+"ea": 1603910760,
+"cmds": [],
+"calls": [
+"FatalError",
+"sub_5F99A37C"
+]
+},
+"mfbLineSS": {
+"ea": 1603911392,
+"cmds": [],
+"calls": [
+"loc_5F9B59AC",
+"mfbClipLine",
+"sub_5F9B5CF8",
+"sub_5F9B5FDC"
+]
+},
+"mfbLineSD": {
+"ea": 1603914064,
+"cmds": [],
+"calls": [
+"mfbClipLine",
+"miStepDash",
+"sub_5F99A37C",
+"sub_5F9B665C"
+]
+},
+"sub_5F99D9EC": {
+"ea": 1603918316,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"sub_5F99DA48": {
+"ea": 1603918408,
+"cmds": [],
+"calls": [
+"Xalloc",
+"memmove"
+]
+},
+"sub_5F99DC98": {
+"ea": 1603919000,
+"cmds": [],
+"calls": [
+"ErrorF"
+]
+},
+"sub_5F99DD88": {
+"ea": 1603919240,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"memmove"
+]
+},
+"sub_5F99DEF8": {
+"ea": 1603919608,
+"cmds": [],
+"calls": [
+"loc_5F99DB68",
+"memmove",
+"sub_5F99D9EC",
+"sub_5F99DA48",
+"sub_5F99DC98",
+"sub_5F99DD88"
+]
+},
+"mfbSolidPP": {
+"ea": 1603919984,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"sub_5F99B0EC"
+]
+},
+"mfbBlackSolidFS": {
+"ea": 1603921552,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"mfbWhiteSolidFS": {
+"ea": 1603922652,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"mfbInvertSolidFS": {
+"ea": 1603923760,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"mfbWhiteStippleFS": {
+"ea": 1603924912,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"mfbBlackStippleFS": {
+"ea": 1603926184,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"mfbInvertStippleFS": {
+"ea": 1603927452,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"mfbTileFS": {
+"ea": 1603928724,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"mfbUnnaturalTileFS": {
+"ea": 1603930420,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"mfbUnnaturalStippleFS": {
+"ea": 1603935172,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFindMaxBand",
+"sub_5F9BC214"
+]
+},
+"mfbSetSpans": {
+"ea": 1603941104,
+"cmds": [],
+"calls": [
+"sub_5F9A273C"
+]
+},
+"mfbSegmentSS": {
+"ea": 1603942976,
+"cmds": [],
+"calls": [
+"loc_5F9B59AC",
+"mfbClipLine",
+"sub_5F9B5CF8",
+"sub_5F9B5FDC"
+]
+},
+"mfbSegmentSD": {
+"ea": 1603945244,
+"cmds": [],
+"calls": [
+"mfbClipLine",
+"miStepDash",
+"sub_5F99A37C",
+"sub_5F9B665C"
+]
+},
+"sub_5F9A4A90": {
+"ea": 1603947152,
+"cmds": [],
+"calls": [
+"sub_5F9D26D4"
+]
+},
+"mfbZeroPolyArcSS": {
+"ea": 1603950500,
+"cmds": [],
+"calls": [
+"miPolyArc",
+"miZeroPolyArc",
+"sub_5F9A4A90"
+]
+},
+"mfbFillPolyWhite": {
+"ea": 1603950928,
+"cmds": [],
+"calls": [
+"miFillPolygon"
+]
+},
+"mfbPolyFillRect": {
+"ea": 1603952688,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F9A6610": {
+"ea": 1603954192,
+"cmds": [],
+"calls": [
+"miFillArcSetup"
+]
+},
+"sub_5F9A6B58": {
+"ea": 1603955544,
+"cmds": [],
+"calls": [
+"loc_5F9CF030",
+"miFillArcSetup"
+]
+},
+"mfbPolyFillArcSolid": {
+"ea": 1603959576,
+"cmds": [],
+"calls": [
+"miPolyFillArc",
+"sub_5F9A6610",
+"sub_5F9A6B58"
+]
+},
+"mfbTEGlyphBltWhite": {
+"ea": 1603960112,
+"cmds": [],
+"calls": [
+"mfbImageGlyphBltWhite"
+]
+},
+"mfbPolyGlyphBltWhite": {
+"ea": 1603961664,
+"cmds": [],
+"calls": [
+"QueryGlyphExtents",
+"Xalloc",
+"Xfree"
+]
+},
+"mfbFillPolyBlack": {
+"ea": 1603964048,
+"cmds": [],
+"calls": [
+"miFillPolygon"
+]
+},
+"mfbTEGlyphBltBlack": {
+"ea": 1603965792,
+"cmds": [],
+"calls": [
+"mfbImageGlyphBltBlack"
+]
+},
+"mfbPolyGlyphBltBlack": {
+"ea": 1603967376,
+"cmds": [],
+"calls": [
+"QueryGlyphExtents",
+"Xalloc",
+"Xfree"
+]
+},
+"mfbFillPolyInvert": {
+"ea": 1603969792,
+"cmds": [],
+"calls": [
+"miFillPolygon"
+]
+},
+"mfbPolyGlyphBltInvert": {
+"ea": 1603971600,
+"cmds": [],
+"calls": [
+"QueryGlyphExtents",
+"Xalloc",
+"Xfree"
+]
+},
+"mfbImageGlyphBltWhite": {
+"ea": 1603973984,
+"cmds": [],
+"calls": [
+"QueryGlyphExtents",
+"Xalloc",
+"Xfree",
+"mfbPolyFillRect"
+]
+},
+"mfbImageGlyphBltBlack": {
+"ea": 1603976592,
+"cmds": [],
+"calls": [
+"QueryGlyphExtents",
+"Xalloc",
+"Xfree",
+"mfbPolyFillRect"
+]
+},
+"mfbDoBitbltCopy": {
+"ea": 1603990064,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"mfbDoBitbltXor": {
+"ea": 1603994736,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"mfbDoBitbltCopyInverted": {
+"ea": 1603999792,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"mfbDoBitbltOr": {
+"ea": 1604004624,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"mfbDoBitbltGeneral": {
+"ea": 1604009680,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F9B6B3C": {
+"ea": 1604021052,
+"cmds": [],
+"calls": [
+"NotClippedByChildren"
+]
+},
+"miSendGraphicsExpose": {
+"ea": 1604023032,
+"cmds": [],
+"calls": [
+"TryClientEvents"
+]
+},
+"sub_5F9B7610": {
+"ea": 1604023824,
+"cmds": [],
+"calls": [
+"DeliverEvents",
+"nmbxDeliverEvents"
+]
+},
+"miWindowExposures": {
+"ea": 1604024304,
+"cmds": [],
+"calls": [
+"sub_5F9B7610"
+]
+},
+"sub_5F9B7C94": {
+"ea": 1604025492,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"ValidateGC"
+]
+},
+"miRegionCreate": {
+"ea": 1604026336,
+"cmds": [],
+"calls": [
+"Xalloc"
+]
+},
+"miRegionInit": {
+"ea": 1604026596,
+"cmds": [],
+"calls": [
+"Xalloc"
+]
+},
+"miRegionDestroy": {
+"ea": 1604026804,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"miRegionUninit": {
+"ea": 1604026920,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"sub_5F9B8294": {
+"ea": 1604027028,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xrealloc"
+]
+},
+"miRegionCopy": {
+"ea": 1604027332,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"memmove"
+]
+},
+"sub_5F9B8668": {
+"ea": 1604028008,
+"cmds": [],
+"calls": [
+"sub_5F9B8294"
+]
+},
+"sub_5F9B87D4": {
+"ea": 1604028372,
+"cmds": [],
+"calls": [
+"Xfree",
+"Xrealloc",
+"memmove",
+"sub_5F9B8294",
+"sub_5F9B8584",
+"sub_5F9B8668"
+]
+},
+"sub_5F9B91A0": {
+"ea": 1604030880,
+"cmds": [],
+"calls": [
+"sub_5F9B8294"
+]
+},
+"miIntersect": {
+"ea": 1604031280,
+"cmds": [],
+"calls": [
+"Xfree",
+"miRegionCopy",
+"miSetExtents",
+"sub_5F9B87D4"
+]
+},
+"sub_5F9B9658": {
+"ea": 1604032088,
+"cmds": [],
+"calls": [
+"sub_5F9B8294"
+]
+},
+"miUnion": {
+"ea": 1604033328,
+"cmds": [],
+"calls": [
+"miRegionCopy",
+"sub_5F9B87D4"
+]
+},
+"miRegionAppend": {
+"ea": 1604034080,
+"cmds": [],
+"calls": [
+"memmove",
+"sub_5F9B8294"
+]
+},
+"sub_5F9BA22C": {
+"ea": 1604035116,
+"cmds": [],
+"calls": [
+"sub_5F9BA22C"
+]
+},
+"miRegionValidate": {
+"ea": 1604035948,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"Xrealloc",
+"sub_5F9B8294",
+"sub_5F9B8584",
+"sub_5F9B87D4",
+"sub_5F9BA22C"
+]
+},
+"miRectsToRegion": {
+"ea": 1604037952,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miRegionCreate",
+"miRegionValidate",
+"miSetExtents"
+]
+},
+"sub_5F9BAF5C": {
+"ea": 1604038492,
+"cmds": [],
+"calls": [
+"sub_5F9B8294"
+]
+},
+"miSubtract": {
+"ea": 1604039248,
+"cmds": [],
+"calls": [
+"Xfree",
+"miRegionCopy",
+"miSetExtents",
+"sub_5F9B87D4"
+]
+},
+"miInverse": {
+"ea": 1604039664,
+"cmds": [],
+"calls": [
+"Xfree",
+"miSetExtents",
+"sub_5F9B87D4"
+]
+},
+"miTranslateRegion": {
+"ea": 1604040528,
+"cmds": [],
+"calls": [
+"Xfree",
+"miSetExtents"
+]
+},
+"miRegionReset": {
+"ea": 1604041408,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"miRegionEmpty": {
+"ea": 1604041924,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"sub_5F9BBD4C": {
+"ea": 1604042060,
+"cmds": [],
+"calls": [
+"sub_5F9BBD4C"
+]
+},
+"sub_5F9BC214": {
+"ea": 1604043284,
+"cmds": [],
+"calls": [
+"sub_5F9BBD4C"
+]
+},
+"sub_5F9BC900": {
+"ea": 1604045056,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"ValidateGC",
+"Xalloc",
+"Xfree",
+"sub_5F9DF840"
+]
+},
+"sub_5F9BCEBC": {
+"ea": 1604046524,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"ValidateGC",
+"Xalloc",
+"Xfree",
+"sub_5F9DF840"
+]
+},
+"sub_5F9BD388": {
+"ea": 1604047752,
+"cmds": [],
+"calls": [
+"sub_5F9BD108"
+]
+},
+"sub_5F9BD9D8": {
+"ea": 1604049368,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"ValidateGC"
+]
+},
+"sub_5F9BDB6C": {
+"ea": 1604049772,
+"cmds": [],
+"calls": [
+"sub_5F9BC900",
+"sub_5F9BD388",
+"sub_5F9BD9D8",
+"sub_5F9BF160"
+]
+},
+"sub_5F9BE3A8": {
+"ea": 1604051880,
+"cmds": [],
+"calls": [
+"floor"
+]
+},
+"sub_5F9BED18": {
+"ea": 1604054296,
+"cmds": [],
+"calls": [
+"sub_5F9BD108"
+]
+},
+"miRoundJoinClip": {
+"ea": 1604054716,
+"cmds": [],
+"calls": [
+"sub_5F9BED18"
+]
+},
+"miRoundCapClip": {
+"ea": 1604054976,
+"cmds": [],
+"calls": [
+"sub_5F9BD108"
+]
+},
+"sub_5F9BF160": {
+"ea": 1604055392,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"ValidateGC",
+"Xalloc",
+"Xfree",
+"loc_5F9BEEC8",
+"loc_5F9BEFCC",
+"sub_5F9BE23C",
+"sub_5F9BE3A8",
+"sub_5F9DF840"
+]
+},
+"sub_5F9BF72C": {
+"ea": 1604056876,
+"cmds": [],
+"calls": [
+"sub_5F9BC900",
+"sub_5F9BD108"
+]
+},
+"sub_5F9BFE6C": {
+"ea": 1604058732,
+"cmds": [],
+"calls": [
+"hypot",
+"sub_5F9BC900",
+"sub_5F9BCEBC",
+"sub_5F9BD108"
+]
+},
+"sub_5F9C0834": {
+"ea": 1604061236,
+"cmds": [],
+"calls": [
+"miInitSpanGroup"
+]
+},
+"sub_5F9C08F4": {
+"ea": 1604061428,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"ValidateGC",
+"sub_5F9DF9E4",
+"sub_5F9E01E8"
+]
+},
+"miWideLine": {
+"ea": 1604061736,
+"cmds": [],
+"calls": [
+"sub_5F9BD9D8",
+"sub_5F9BDB6C",
+"sub_5F9BF160",
+"sub_5F9BFE6C",
+"sub_5F9C0834",
+"sub_5F9C08F4"
+]
+},
+"sub_5F9C1084": {
+"ea": 1604063364,
+"cmds": [],
+"calls": [
+"hypot",
+"sub_5F9BC900",
+"sub_5F9BD388",
+"sub_5F9BF160"
+]
+},
+"miWideDash": {
+"ea": 1604067428,
+"cmds": [],
+"calls": [
+"miStepDash",
+"miWideLine",
+"miZeroDashLine",
+"sub_5F9BCEBC",
+"sub_5F9BDB6C",
+"sub_5F9BF160",
+"sub_5F9BF72C",
+"sub_5F9C0834",
+"sub_5F9C08F4",
+"sub_5F9C1084"
+]
+},
+"miPolyRectangle": {
+"ea": 1604069636,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F9C2DBC": {
+"ea": 1604070844,
+"cmds": [],
+"calls": [
+"sub_5F9C9C54",
+"sub_5F9CCF50"
+]
+},
+"miFreeArcCache": {
+"ea": 1604071460,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"sub_5F9C33D4": {
+"ea": 1604072404,
+"cmds": [],
+"calls": [
+"acos",
+"cbrt",
+"cos",
+"sqrt"
+]
+},
+"sub_5F9C4340": {
+"ea": 1604076352,
+"cmds": [],
+"calls": [
+"acos",
+"cbrt",
+"cos",
+"sqrt"
+]
+},
+"sub_5F9C4E0C": {
+"ea": 1604079116,
+"cmds": [],
+"calls": [
+"AddResource",
+"CreateNewResourceType",
+"FakeClientID",
+"Xalloc",
+"Xfree",
+"sub_5F9C30BC",
+"sub_5F9C33D4"
+]
+},
+"sub_5F9C5168": {
+"ea": 1604079976,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"sub_5F9C4E0C"
+]
+},
+"miPolyArc": {
+"ea": 1604080968,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"FreeScratchGC",
+"GetScratchGC",
+"ValidateGC",
+"sub_5F9B7C94",
+"sub_5F9C2D84",
+"sub_5F9C2DA0",
+"sub_5F9C2DBC",
+"sub_5F9C5168",
+"sub_5F9C629C",
+"sub_5F9C6C04",
+"sub_5F9C8148",
+"sub_5F9C842C",
+"sub_5F9CC7E4"
+]
+},
+"sub_5F9C60C8": {
+"ea": 1604083912,
+"cmds": [],
+"calls": [
+"sub_5F9C756C"
+]
+},
+"sub_5F9C629C": {
+"ea": 1604084380,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"loc_5F9E0EEC",
+"sqrt",
+"sub_5F9C60C8",
+"sub_5F9C61F8",
+"sub_5F9C756C",
+"sub_5F9C7740"
+]
+},
+"sub_5F9C6C04": {
+"ea": 1604086788,
+"cmds": [],
+"calls": [
+"loc_5F9E0EEC",
+"sub_5F9C6EF8"
+]
+},
+"sub_5F9C6EF8": {
+"ea": 1604087544,
+"cmds": [],
+"calls": [
+"Xfree",
+"loc_5F9E0EEC",
+"sub_5F9C756C",
+"sub_5F9C7740"
+]
+},
+"sub_5F9C7168": {
+"ea": 1604088168,
+"cmds": [],
+"calls": [
+"cos",
+"floor"
+]
+},
+"sub_5F9C72F8": {
+"ea": 1604088568,
+"cmds": [],
+"calls": [
+"floor",
+"sin"
+]
+},
+"sub_5F9C7488": {
+"ea": 1604088968,
+"cmds": [],
+"calls": [
+"asin"
+]
+},
+"sub_5F9C756C": {
+"ea": 1604089196,
+"cmds": [],
+"calls": [
+"atan2"
+]
+},
+"sub_5F9C7740": {
+"ea": 1604089664,
+"cmds": [],
+"calls": [
+"Xrealloc",
+"sub_5F9C7168",
+"sub_5F9C72F8",
+"sub_5F9C7488"
+]
+},
+"sub_5F9C7E5C": {
+"ea": 1604091484,
+"cmds": [],
+"calls": [
+"Xrealloc"
+]
+},
+"sub_5F9C7F2C": {
+"ea": 1604091692,
+"cmds": [],
+"calls": [
+"Xrealloc"
+]
+},
+"sub_5F9C803C": {
+"ea": 1604091964,
+"cmds": [],
+"calls": [
+"Xrealloc"
+]
+},
+"sub_5F9C8148": {
+"ea": 1604092232,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"sub_5F9C824C": {
+"ea": 1604092492,
+"cmds": [],
+"calls": [
+"hypot",
+"sub_5F9C7168",
+"sub_5F9C72F8"
+]
+},
+"sub_5F9C842C": {
+"ea": 1604092972,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"sub_5F9C7168",
+"sub_5F9C72F8",
+"sub_5F9C7E5C",
+"sub_5F9C7F2C",
+"sub_5F9C803C",
+"sub_5F9C8148",
+"sub_5F9C824C",
+"sub_5F9C9AE4"
+]
+},
+"sub_5F9C9AE4": {
+"ea": 1604098788,
+"cmds": [],
+"calls": [
+"sub_5F9C97A0",
+"sub_5F9C9910"
+]
+},
+"sub_5F9C9C54": {
+"ea": 1604099156,
+"cmds": [],
+"calls": [
+"ceil",
+"floor",
+"sub_5F9C7168",
+"sub_5F9C72F8"
+]
+},
+"sub_5F9CA464": {
+"ea": 1604101220,
+"cmds": [],
+"calls": [
+"cbrt",
+"sqrt"
+]
+},
+"sub_5F9CA5C8": {
+"ea": 1604101576,
+"cmds": [],
+"calls": [
+"sqrt"
+]
+},
+"sub_5F9CA650": {
+"ea": 1604101712,
+"cmds": [],
+"calls": [
+"sqrt"
+]
+},
+"sub_5F9CA6E0": {
+"ea": 1604101856,
+"cmds": [],
+"calls": [
+"sqrt"
+]
+},
+"sub_5F9CA768": {
+"ea": 1604101992,
+"cmds": [],
+"calls": [
+"sqrt"
+]
+},
+"sub_5F9CA7F8": {
+"ea": 1604102136,
+"cmds": [],
+"calls": [
+"sqrt"
+]
+},
+"sub_5F9CA934": {
+"ea": 1604102452,
+"cmds": [],
+"calls": [
+"sub_5F9CA464"
+]
+},
+"sub_5F9CAB30": {
+"ea": 1604102960,
+"cmds": [],
+"calls": [
+"cos",
+"floor",
+"sin",
+"sub_5F9CA5C8",
+"sub_5F9CA650",
+"sub_5F9CA6E0",
+"sub_5F9CA768",
+"sub_5F9CA7F8",
+"sub_5F9CA8CC"
+]
+},
+"sub_5F9CB488": {
+"ea": 1604105352,
+"cmds": [],
+"calls": [
+"cbrt"
+]
+},
+"sub_5F9CB580": {
+"ea": 1604105600,
+"cmds": [],
+"calls": [
+"sqrt",
+"sub_5F9CB488"
+]
+},
+"sub_5F9CB928": {
+"ea": 1604106536,
+"cmds": [],
+"calls": [
+"sub_5F9CB580",
+"sub_5F9CCC1C"
+]
+},
+"sub_5F9CBEA0": {
+"ea": 1604107936,
+"cmds": [],
+"calls": [
+"sub_5F9CB928"
+]
+},
+"sub_5F9CC0E4": {
+"ea": 1604108516,
+"cmds": [],
+"calls": [
+"sub_5F9C4340",
+"sub_5F9CB928",
+"sub_5F9CCC1C"
+]
+},
+"realAllocSpan": {
+"ea": 1604109972,
+"cmds": [],
+"calls": [
+"Xalloc"
+]
+},
+"sub_5F9CC758": {
+"ea": 1604110168,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"sub_5F9CC7E4": {
+"ea": 1604110308,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"sub_5F9CC758"
+]
+},
+"sub_5F9CC9C0": {
+"ea": 1604110784,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"memmove",
+"memset"
+]
+},
+"sub_5F9CCC1C": {
+"ea": 1604111388,
+"cmds": [],
+"calls": [
+"loc_5F9CC6A0",
+"sub_5F9C2D84",
+"sub_5F9C2DA0",
+"sub_5F9CC9C0"
+]
+},
+"sub_5F9CCF50": {
+"ea": 1604112208,
+"cmds": [],
+"calls": [
+"Xfree",
+"sub_5F9C2D84",
+"sub_5F9C2DA0",
+"sub_5F9C4E0C",
+"sub_5F9CA934",
+"sub_5F9CCEAC",
+"sub_5F9CDAAC"
+]
+},
+"sub_5F9CDAAC": {
+"ea": 1604115116,
+"cmds": [],
+"calls": [
+"floor",
+"sqrt",
+"sub_5F9C4340",
+"sub_5F9CAB30",
+"sub_5F9CB928",
+"sub_5F9CBEA0",
+"sub_5F9CC0E4",
+"sub_5F9CCC1C"
+]
+},
+"miFillPolygon": {
+"ea": 1604116996,
+"cmds": [],
+"calls": [
+"sub_5F9E19DC",
+"sub_5F9E21AC"
+]
+},
+"miEllipseAngleToSlope": {
+"ea": 1604119240,
+"cmds": [],
+"calls": [
+"cos",
+"floor",
+"sin"
+]
+},
+"sub_5F9CEE6C": {
+"ea": 1604120172,
+"cmds": [],
+"calls": [
+"loc_5F9CEAD4",
+"sub_5F9CE8AC"
+]
+},
+"miFillArcSliceSetup": {
+"ea": 1604120612,
+"cmds": [],
+"calls": [
+"ceil",
+"cos",
+"floor",
+"sin",
+"sub_5F9CE8AC",
+"sub_5F9CEE6C"
+]
+},
+"sub_5F9CFA50": {
+"ea": 1604123216,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miFillArcSetup"
+]
+},
+"sub_5F9CFD68": {
+"ea": 1604124008,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"sub_5F9CE6D4"
+]
+},
+"sub_5F9D009C": {
+"ea": 1604124828,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"loc_5F9CF030",
+"miFillArcSetup"
+]
+},
+"sub_5F9D069C": {
+"ea": 1604126364,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"loc_5F9CF030",
+"sub_5F9CE6D4"
+]
+},
+"miPolyFillArc": {
+"ea": 1604128084,
+"cmds": [],
+"calls": [
+"sub_5F9CFA50",
+"sub_5F9CFD68",
+"sub_5F9D009C",
+"sub_5F9D069C"
+]
+},
+"miPolyText8": {
+"ea": 1604128472,
+"cmds": [],
+"calls": [
+"GetGlyphs"
+]
+},
+"miPolyText16": {
+"ea": 1604128808,
+"cmds": [],
+"calls": [
+"GetGlyphs"
+]
+},
+"miImageText8": {
+"ea": 1604129168,
+"cmds": [],
+"calls": [
+"GetGlyphs"
+]
+},
+"miImageText16": {
+"ea": 1604129332,
+"cmds": [],
+"calls": [
+"GetGlyphs"
+]
+},
+"miPolyGlyphBlt": {
+"ea": 1604129528,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"FreeScratchGC",
+"GetScratchGC",
+"ValidateGC",
+"Xalloc",
+"Xfree"
+]
+},
+"miImageGlyphBlt": {
+"ea": 1604130712,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"QueryGlyphExtents",
+"ValidateGC"
+]
+},
+"miPushPixels": {
+"ea": 1604131192,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"miZeroLine": {
+"ea": 1604132216,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"Xrealloc"
+]
+},
+"miZeroDashLine": {
+"ea": 1604134516,
+"cmds": [],
+"calls": [
+"miWideDash"
+]
+},
+"sub_5F9D26D4": {
+"ea": 1604134612,
+"cmds": [],
+"calls": [
+"cos",
+"sin"
+]
+},
+"sub_5F9D3A40": {
+"ea": 1604139584,
+"cmds": [],
+"calls": [
+"sub_5F9D26D4"
+]
+},
+"sub_5F9D412C": {
+"ea": 1604141356,
+"cmds": [],
+"calls": [
+"sub_5F9D26D4"
+]
+},
+"miZeroPolyArc": {
+"ea": 1604144076,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"ValidateGC",
+"Xalloc",
+"Xfree",
+"miPolyArc",
+"miStepDash",
+"sub_5F9D3A40",
+"sub_5F9D412C"
+]
+},
+"sub_5F9D52B8": {
+"ea": 1604145848,
+"cmds": [],
+"calls": [
+"NotClippedByChildren",
+"Xalloc",
+"Xfree",
+"sub_5F9B6B3C"
+]
+},
+"sub_5F9D5E80": {
+"ea": 1604148864,
+"cmds": [],
+"calls": [
+"Xalloc",
+"memset"
+]
+},
+"sub_5F9D6148": {
+"ea": 1604149576,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"FreeScratchGC",
+"GetScratchGC",
+"ValidateGC",
+"Xalloc",
+"Xfree",
+"sub_5F9B7C94"
+]
+},
+"miCopyPlane": {
+"ea": 1604151324,
+"cmds": [],
+"calls": [
+"NotClippedByChildren",
+"Xfree",
+"ffs",
+"sub_5F9B6B3C",
+"sub_5F9D5E80",
+"sub_5F9D6148"
+]
+},
+"sub_5F9D6C0C": {
+"ea": 1604152332,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"FreeScratchGC",
+"GetScratchGC",
+"ValidateGC",
+"ffs",
+"sub_5F9D5E80"
+]
+},
+"miInitializeBackingStore": {
+"ea": 1604153184,
+"cmds": [],
+"calls": [
+"AllocateGCPrivate",
+"AllocateGCPrivateIndex",
+"AllocateScreenPrivateIndex",
+"Xalloc"
+]
+},
+"sub_5F9D7124": {
+"ea": 1604153636,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"sub_5F9D71D0": {
+"ea": 1604153808,
+"cmds": [],
+"calls": [
+"ChangeGC",
+"FreeScratchGC",
+"GetScratchGC",
+"ValidateGC",
+"sub_5F9DC294"
+]
+},
+"sub_5F9D7954": {
+"ea": 1604155732,
+"cmds": [],
+"calls": [
+"FreeScratchGC",
+"GetScratchGC",
+"ValidateGC",
+"sub_5F9DE6CC"
+]
+},
+"miBSChangeWindowAttributes": {
+"ea": 1604157188,
+"cmds": [],
+"calls": [
+"sub_5F9DC674",
+"sub_5F9DC954"
+]
+},
+"sub_5F9D80D0": {
+"ea": 1604157648,
+"cmds": [],
+"calls": [
+"sub_5F9DC954"
+]
+},
+"sub_5F9D8170": {
+"ea": 1604157808,
+"cmds": [],
+"calls": [
+"sub_5F9D853C"
+]
+},
+"sub_5F9D853C": {
+"ea": 1604158780,
+"cmds": [],
+"calls": [
+"Xalloc"
+]
+},
+"sub_5F9D85EC": {
+"ea": 1604158956,
+"cmds": [],
+"calls": [
+"FreeGC",
+"Xfree"
+]
+},
+"sub_5F9D869C": {
+"ea": 1604159132,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"memmove"
+]
+},
+"sub_5F9D8A08": {
+"ea": 1604160008,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"memmove"
+]
+},
+"sub_5F9D8EF4": {
+"ea": 1604161268,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"sub_5F9DC1DC"
+]
+},
+"sub_5F9D9BB0": {
+"ea": 1604164528,
+"cmds": [],
+"calls": [
+"sub_5F9D8EF4"
+]
+},
+"sub_5F9D9F40": {
+"ea": 1604165440,
+"cmds": [],
+"calls": [
+"sub_5F9D8EF4"
+]
+},
+"sub_5F9DA2EC": {
+"ea": 1604166380,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"memmove"
+]
+},
+"sub_5F9DA524": {
+"ea": 1604166948,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"memmove"
+]
+},
+"sub_5F9DA75C": {
+"ea": 1604167516,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F9DA930": {
+"ea": 1604167984,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F9DAB10": {
+"ea": 1604168464,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F9DAD14": {
+"ea": 1604168980,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"memmove"
+]
+},
+"sub_5F9DAF88": {
+"ea": 1604169608,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F9DB168": {
+"ea": 1604170088,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F9DBBAC": {
+"ea": 1604172716,
+"cmds": [],
+"calls": [
+"FatalError"
+]
+},
+"sub_5F9DBBE4": {
+"ea": 1604172772,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"FreeScratchGC",
+"GetScratchGC",
+"ValidateGC",
+"Xalloc",
+"Xfree",
+"sub_5F9DE4F8",
+"sub_5F9DE5E8",
+"sub_5F9DE6CC"
+]
+},
+"sub_5F9DC1DC": {
+"ea": 1604174300,
+"cmds": [],
+"calls": [
+"sub_5F9DBBE4"
+]
+},
+"sub_5F9DC294": {
+"ea": 1604174484,
+"cmds": [],
+"calls": [
+"DoChangeGC",
+"ValidateGC",
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F9DC674": {
+"ea": 1604175476,
+"cmds": [],
+"calls": [
+"Xalloc",
+"sub_5F9B7610",
+"sub_5F9DE4F8",
+"sub_5F9DE5E8"
+]
+},
+"sub_5F9DC954": {
+"ea": 1604176212,
+"cmds": [],
+"calls": [
+"Xfree",
+"sub_5F9DE4F8"
+]
+},
+"sub_5F9DC9E0": {
+"ea": 1604176352,
+"cmds": [],
+"calls": [
+"FreeScratchGC",
+"GetScratchGC",
+"ValidateGC"
+]
+},
+"sub_5F9DCC60": {
+"ea": 1604176992,
+"cmds": [],
+"calls": [
+"sub_5F9DC9E0",
+"sub_5F9DE4F8",
+"sub_5F9DE6CC"
+]
+},
+"sub_5F9DCF20": {
+"ea": 1604177696,
+"cmds": [],
+"calls": [
+"sub_5F9DC9E0",
+"sub_5F9DE4F8",
+"sub_5F9DE5E8"
+]
+},
+"sub_5F9DD414": {
+"ea": 1604178964,
+"cmds": [],
+"calls": [
+"sub_5F9DBBE4",
+"sub_5F9DC1DC",
+"sub_5F9DC9E0",
+"sub_5F9DE6CC"
+]
+},
+"sub_5F9DD930": {
+"ea": 1604180272,
+"cmds": [],
+"calls": [
+"sub_5F9D853C"
+]
+},
+"sub_5F9DD9F4": {
+"ea": 1604180468,
+"cmds": [],
+"calls": [
+"CopyGC",
+"CreateGC",
+"DoChangeGC",
+"ErrorF",
+"NotClippedByChildren",
+"ValidateGC",
+"sub_5F9D85EC",
+"sub_5F9DE6CC"
+]
+},
+"sub_5F9DE24C": {
+"ea": 1604182604,
+"cmds": [],
+"calls": [
+"FreeGC",
+"Xfree"
+]
+},
+"sub_5F9DE5E8": {
+"ea": 1604183528,
+"cmds": [],
+"calls": [
+"sub_5F9DE6CC"
+]
+},
+"sub_5F9DE6CC": {
+"ea": 1604183756,
+"cmds": [],
+"calls": [
+"sub_5F9B7610",
+"sub_5F9DBBE4"
+]
+},
+"sub_5F9DE984": {
+"ea": 1604184452,
+"cmds": [],
+"calls": [
+"CopyGC",
+"FreeScratchGC",
+"GetScratchGC",
+"sub_5F9DC294"
+]
+},
+"miPolyFillRect": {
+"ea": 1604186096,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree"
+]
+},
+"sub_5F9DF46C": {
+"ea": 1604187244,
+"cmds": [],
+"calls": [
+"Xrealloc",
+"memmove"
+]
+},
+"sub_5F9DF840": {
+"ea": 1604188224,
+"cmds": [],
+"calls": [
+"Xfree",
+"Xrealloc",
+"sub_5F9DF46C"
+]
+},
+"sub_5F9DF9E4": {
+"ea": 1604188644,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"sub_5F9DFA28": {
+"ea": 1604188712,
+"cmds": [],
+"calls": [
+"sub_5F9DFA28"
+]
+},
+"sub_5F9E0148": {
+"ea": 1604190536,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+},
+"sub_5F9E01E8": {
+"ea": 1604190696,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"Xrealloc",
+"memcpy",
+"sub_5F9DFA28",
+"sub_5F9DFEE4",
+"sub_5F9E0148"
+]
+},
+"miFillSppPoly": {
+"ea": 1604194016,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"sub_5F9E184C"
+]
+},
+"sub_5F9E19DC": {
+"ea": 1604196828,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"sub_5F9E2130"
+]
+},
+"sub_5F9E21AC": {
+"ea": 1604198828,
+"cmds": [],
+"calls": [
+"Xalloc",
+"Xfree",
+"miInsertionSort",
+"micomputeWAET",
+"miloadAET",
+"sub_5F9E2B5C",
+"sub_5F9E3038"
+]
+},
+"sub_5F9E29BC": {
+"ea": 1604200892,
+"cmds": [],
+"calls": [
+"Xalloc"
+]
+},
+"sub_5F9E2B5C": {
+"ea": 1604201308,
+"cmds": [],
+"calls": [
+"sub_5F9E29BC",
+"sub_5F9E3038"
+]
+},
+"sub_5F9E3038": {
+"ea": 1604202552,
+"cmds": [],
+"calls": [
+"Xfree"
+]
+}
+}
+}

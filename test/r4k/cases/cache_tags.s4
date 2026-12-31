@@ -1,0 +1,63 @@
+# CACHE Index Store Tag / Index Load Tag on the three caches (r4k.inc 7; manual A-43, figures 4-18
+# and 4-19).  Config here: IC = DC = 1 (8 KiB), IB = 0 (16-byte I lines), DB = 1 (32-byte D
+# lines), SC = 0 (a secondary: 1 MiB in the test machine), SB = 1 (32-byte lines).  The index is
+# (va mod size) / line.  A primary tag keeps TagLo & 0xffffffc0 and reads back with P (bit 0) the
+# even parity of bits 31:6; a secondary tag keeps bits 31:7 and its ECC (6:0) is computed (r4k.inc
+# 7, figure 16-4).  Load Tag sets TagHi and ECC to 0.
+# The other operations only translate.
+.name cache_tags
+.config 0x00408253
+.status 0x00400000
+.org 0xbfc00000
+    lui     $s0, 0x8000
+    li      $t0, 0x800000c0         # PTag bit 31, PState 3
+    mtc0    $t0, $28
+    cache   INDEX_STORE_TAG_D, 0x20($s0)    # D line 1 (32-byte lines)
+    mtc0    $zero, $28
+    li      $t6, 0x5a
+    mtc0    $t6, $26                # ECC
+    mtc0    $t6, $29                # TagHi
+    cache   INDEX_LOAD_TAG_D, 0x2030($s0)   # 0x2030 mod 8 KiB = 0x30: line 1
+    mfc0    $s1, $28                # 0x800000c1: three ones in 31:6, P = 1
+    mfc0    $s2, $29                # 0
+    mfc0    $v0, $26                # 0
+    li      $t1, 0x12345678
+    mtc0    $t1, $28
+    cache   INDEX_STORE_TAG_D, 0x40($s0)    # line 2: 0x12345640
+    cache   INDEX_LOAD_TAG_D, 0x40($s0)
+    mfc0    $s3, $28                # 0x12345640 (ten ones: P = 0)
+    cache   INDEX_LOAD_TAG_D, 0x60($s0)     # line 3: never stored
+    mfc0    $s4, $28                # 0
+    li      $t2, 0xabcdef7f
+    mtc0    $t2, $28
+    cache   INDEX_STORE_TAG_I, 0x100($s0)   # I line 16 (16-byte lines): 0xabcdef40
+    mtc0    $zero, $28
+    cache   INDEX_LOAD_TAG_I, 0x108($s0)    # the same line
+    mfc0    $s5, $28                # 0xabcdef40 sign-extended (18 ones: P = 0)
+    cache   INDEX_LOAD_TAG_I, 0x110($s0)    # line 17
+    mfc0    $s6, $28                # 0
+    li      $t3, -1
+    mtc0    $t3, $28
+    lui     $t4, 0x8004
+    ori     $t4, $t4, 0x60
+    cache   INDEX_STORE_TAG_SD, 0($t4)      # S line 0x40060 / 32
+    mtc0    $zero, $28
+    lui     $t5, 0x8014
+    ori     $t5, $t5, 0x60
+    cache   INDEX_LOAD_TAG_SD, 0($t5)       # 0x140060 mod 1 MiB: the same line
+    mfc0    $s7, $28                # all ones but the computed ECC 0x19 (sign-extended)
+    dmfc0   $a0, $28                # 0x00000000ffffff99
+    cache   HIT_INVALIDATE_D, 0x20($s0)
+    cache   HIT_WB_INVALIDATE_D, 0x20($s0)
+    cache   INDEX_WB_INVALIDATE_D, 0x20($s0)
+    cache   FILL_I, 0x100($s0)
+    cache   INDEX_LOAD_TAG_D, 0x20($s0)
+    mfc0    $a1, $28                # still 0x800000c1
+    cache   INDEX_LOAD_TAG_I, 0x100($s0)
+    mfc0    $a2, $28                # still 0xabcdef40
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.expect s1=0xffffffff800000c1, s2=0, v0=0, s3=0x12345640, s4=0, s5=0xffffffffabcdef40, s6=0
+.expect s7=0xffffffffffffff99, a0=0xffffff99, a1=0xffffffff800000c1, a2=0xffffffffabcdef40
+.expect cp0.29=0, cp0.26=0
+.expect halt=0

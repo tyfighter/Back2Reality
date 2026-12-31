@@ -1,0 +1,268 @@
+# Posted stores (r4k.inc 12, 2026-12-19): the test machine's log (r4k.inc 13) is such a window, with a
+# buffer of 13 words.  In a block (r4ktest -J) the stores of words and doublewords go into the buffer,
+# partial ones and the interpreter's to the bus, behind them; and the log must have every word in the order
+# in which the program stored it.  The program works the log's sum out for itself and gives it to the
+# machine, which ends the test if its own is another.
+#   The window through kseg1, xkphys and the TLB, in kernel and in user mode; stores in delay slots; enough
+# in a row to fill the buffer, from an even and from an odd number of words; flushes (offset 0x1fe0) by a
+# word and by a doubleword; the window's last words, and the word just behind it; and in between stores that
+# bring an exception (Mod; AdES: a misaligned address in the window, by stores that never went there and by
+# one that goes there every other round), whose handler must find nothing waiting: its first store says so.
+.name posted
+.status 0x20000080                  # CU1, KX
+.pc 0x80001000
+.org 0x80000180
+    lui     $k0, 0xbf00
+    sw      $zero, 0x104($k0)       # nothing waits
+    mfc0    $k0, $13
+    andi    $k1, $k0, 0x7c
+    daddiu  $k1, $k1, -0x20
+    beqz    $k1, back               # the syscall behind the stores
+    dmfc0   $k1, $14
+    daddiu  $k1, $k1, 4
+    dmtc0   $k1, $14
+    daddiu  $s7, $s7, 1
+    eret
+back:
+    lui     $k1, 0x2000
+    ori     $k1, $k1, 0x80
+    mtc0    $k1, $12
+    jr      $ra
+    nop
+.org 0x80001000
+    li      $v0, 0x1e000            # pages of 64 KiB
+    mtc0    $v0, $5
+    mtc0    $zero, $0               # entry 0: the window, and what is behind it
+    li      $v0, 0x00400000
+    mtc0    $v0, $10
+    li      $v0, 0x7c0417           # PFN 0x1f010, C 2, D, V, G
+    mtc0    $v0, $2
+    li      $v0, 0x7c0817           # PFN 0x1f020
+    mtc0    $v0, $3
+    tlbwi
+    li      $v0, 1                  # entry 1: the window without D, and RAM
+    mtc0    $v0, $0
+    li      $v0, 0x00420000
+    mtc0    $v0, $10
+    li      $v0, 0x7c0413           # V, G
+    mtc0    $v0, $2
+    li      $v0, 0x81f              # 0x00430000: pa 0x20000
+    mtc0    $v0, $3
+    tlbwi
+    li      $t2, 0x01234567         # the words' steps, and the doublewords'
+    dli     $t3, 0x0123456789abcdef
+    li      $a2, 0x00420000
+    li      $a3, 0x00438000
+    la      $a0, 0xffffffffbf010000
+    jal     stores
+    li      $t4, 9
+    jal     sums
+    li      $t4, 9
+    dli     $a0, 0x900000001f010000
+    jal     stores
+    li      $t4, 50
+    jal     sums
+    li      $t4, 50
+    li      $a0, 0x00400000
+    jal     stores
+    li      $t4, 30
+    jal     sums
+    li      $t4, 30
+    li      $t4, 20                 # the same blocks in user mode
+    li      $v0, 0x00434000
+    dmtc0   $v0, $14
+    li      $v0, 0x200000b2         # user, UX, EXL
+    mtc0    $v0, $12
+    la      $ra, 1f
+    eret
+1:  jal     sums
+    li      $t4, 20
+    lui     $v0, 0xbf00
+    sw      $zero, 0($v0)
+# The sum of t4 rounds of stores from the values s0 and s1 on, as the log has it: given to the machine
+sums:
+    move    $s5, $ra
+    move    $t6, $s0
+    move    $t7, $s1
+1:  addu    $t6, $t6, $t2
+    daddu   $t7, $t7, $t3
+    li      $t8, 0xf0420            # sw
+    jal     note
+    move    $t9, $t6
+    li      $t8, 0xf0004            # swc1
+    jal     note
+    move    $t9, $t6
+    li      $t8, 0xf0008            # sd
+    jal     note2
+    move    $t9, $t7
+    li      $t8, 0xf0010            # sdc1
+    jal     note2
+    move    $t9, $t7
+    li      $t8, 0x40020            # sb to 0x21
+    andi    $t9, $t6, 0xff
+    jal     note
+    sll     $t9, $t9, 16
+    li      $t8, 0x30020            # sh to 0x22
+    jal     note
+    andi    $t9, $t6, 0xffff
+    li      $t8, 0xf0018            # sw
+    jal     note
+    move    $t9, $t6
+    andi    $t5, $t4, 1
+    bnez    $t5, 6f
+    nop
+    li      $t8, 0xf0028            # sw, misaligned in every other round
+    jal     note
+    move    $t9, $t6
+6:  li      $t8, 0x70030            # swl to 0x31
+    jal     note
+    srl     $t9, $t6, 8
+    li      $t8, 0xe0034            # swr to 0x36
+    jal     note
+    sll     $t9, $t6, 8
+    li      $t8, 0x10040            # sdl to 0x43
+    jal     note
+    dsrl32  $t9, $t7, 24
+    li      $t8, 0xf0044
+    jal     note
+    dsrl    $t9, $t7, 24
+    li      $t8, 0xf0048            # sdr to 0x4c
+    jal     note
+    dsrl    $t9, $t7, 8
+    li      $t8, 0x8004c
+    jal     note
+    sll     $t9, $t7, 24
+    li      $t8, 0xf0058            # sd
+    jal     note2
+    move    $t9, $t7
+    li      $t8, 0xf0050            # sw in a slot
+    jal     note
+    move    $t9, $t6
+    li      $t8, 0xf0060            # sd in a slot
+    jal     note2
+    move    $t9, $t7
+    andi    $t5, $t4, 1
+    beqz    $t5, 2f
+    nop
+    li      $t8, 0xf0024            # sw in every other round
+    jal     note
+    move    $t9, $t6
+2:  li      $t5, 0xf0100            # sixteen words in a row
+3:  move    $t8, $t5
+    jal     note2
+    move    $t9, $t7
+    addiu   $t5, $t5, 8
+    li      $v0, 0xf0140
+    bne     $t5, $v0, 3b
+    nop
+    li      $t8, 0xf0054            # sw in a slot
+    jal     note
+    move    $t9, $t6
+    andi    $t5, $t4, 3
+    bnez    $t5, 4f
+    nop
+    li      $t8, 0xf1fec            # a flush
+    jal     note
+    move    $t9, $t6
+4:  andi    $t5, $t4, 7
+    bnez    $t5, 5f
+    nop
+    li      $t8, 0xf3fe8            # a doubleword's
+    jal     note2
+    move    $t9, $t7
+5:  li      $t8, 0xffff8            # the window's end
+    jal     note2
+    move    $t9, $t7
+    li      $t8, 0xffffc
+    jal     note
+    move    $t9, $t6
+    addiu   $t4, $t4, -1
+    bnez    $t4, 1b
+    nop
+    lui     $v0, 0xbf00
+    sw      $s6, 0x100($v0)
+    jr      $s5
+    move    $s6, $zero
+# a doubleword t9 and a word t9 at t8 (be << 16 | offset) into the sum s6
+note2:
+    dsrl32  $v1, $t9, 0
+    dsll    $v0, $s6, 5
+    daddu   $s6, $s6, $v0
+    daddu   $s6, $s6, $t8
+    daddu   $s6, $s6, $v1
+    daddiu  $t8, $t8, 4
+note:
+    dsll    $v0, $s6, 5
+    daddu   $s6, $s6, $v0
+    daddu   $s6, $s6, $t8
+    jr      $ra
+    daddu   $s6, $s6, $t9
+# t4 rounds of stores into the window at a0, from the values t0 and t1 on (s0, s1: for sums); a2: the
+# window without D; a3: RAM.  Back to $ra by the syscall, from either mode
+.org 0x80024000
+stores:
+    move    $s0, $t0
+    move    $s1, $t1
+    lui     $a1, 1
+    daddu   $a1, $a1, $a0           # the window's end
+1:  addu    $t0, $t0, $t2
+    daddu   $t1, $t1, $t3
+    mtc1    $t0, $f0
+    dmtc1   $t1, $f2
+    sw      $t0, 0x420($a0)
+    swc1    $f0, 4($a0)
+    sd      $t1, 8($a0)
+    sdc1    $f2, 0x10($a0)
+    sw      $t0, 0($a3)             # (RAM)
+    sb      $t0, 0x21($a0)
+    sh      $t0, 0x22($a0)
+    sw      $t0, 0x18($a0)
+    andi    $t5, $t4, 1
+    daddu   $t5, $t5, $a0
+    sw      $t0, 0x28($t5)          # AdES in every other round
+    sh      $t0, 0x23($a0)          # AdES
+    sw      $t0, 0x25($a0)
+    sd      $t1, 0x29($a0)
+    swc1    $f0, 0x35($a0)
+    sdc1    $f2, 0x39($a0)
+    swl     $t0, 0x31($a0)
+    swr     $t0, 0x36($a0)
+    sdl     $t1, 0x43($a0)
+    sdr     $t1, 0x4c($a0)
+    sd      $t1, 0x58($a0)
+    sw      $t0, 0($a2)             # Mod
+    beq     $zero, $zero, 2f
+    sw      $t0, 0x50($a0)
+    nop
+2:  bne     $t2, $zero, 3f
+    sd      $t1, 0x60($a0)
+    nop
+3:  andi    $t5, $t4, 1
+    beqz    $t5, 4f
+    nop
+    sw      $t0, 0x24($a0)
+4:  sd      $t1, 0x100($a0)
+    sdc1    $f2, 0x108($a0)
+    sd      $t1, 0x110($a0)
+    sdc1    $f2, 0x118($a0)
+    sd      $t1, 0x120($a0)
+    sdc1    $f2, 0x128($a0)
+    sd      $t1, 0x130($a0)
+    sdc1    $f2, 0x138($a0)
+    andi    $t5, $t4, 3
+    bnez    $t5, 5f
+    sw      $t0, 0x54($a0)
+    sw      $t0, 0x1fec($a0)
+5:  andi    $t5, $t4, 7
+    bnez    $t5, 6f
+    nop
+    sd      $t1, 0x3fe8($a0)
+6:  sd      $t1, -8($a1)
+    sw      $t0, -4($a1)
+    sw      $t0, 0($a1)             # (behind the window: nothing)
+    sdc1    $f2, 8($a1)
+    addiu   $t4, $t4, -1
+    bnez    $t4, 1b
+    nop
+    syscall
+.expect halt=0, s7=709

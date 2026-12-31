@@ -1,0 +1,109 @@
+# The kernel's address spaces (um 316-327, table 16-2) and the refill vectors (um 333-334, table 17-2):
+# for each Status and address of a table, a load.  With no TLB entry a mapped address takes a TLB
+# refill (Cause 0x08) at 0x000 or, when the space that the address is in is 64 bits wide (UX, SX or
+# KX), 0x080; an address that isn't one takes AdEL (0x10) at 0x180; an xkphys address works: the log
+# gets -1 and the byte.
+.name spaces_kernel
+.cpu r10000
+.status SR_KX
+.pc 0x80001000
+.ram 0x200000
+.init gp=0xffffffff80010000, s0=0xffffffff80002000
+# Every exception appends its vector and Cause to the log at gp and goes on behind the instruction;
+# a SYSCALL ends the test.
+.org 0x80000000
+    li      $k0, 0x000
+    b       log
+    nop
+.org 0x80000080
+    li      $k0, 0x080
+    b       log
+    nop
+.org 0x80000180
+    li      $k0, 0x180
+log:
+    sw      $k0, 0($gp)
+    mfc0    $k0, $13
+    sw      $k0, 4($gp)
+    daddiu  $gp, $gp, 8
+    andi    $k0, $k0, 0x7c
+    xori    $k0, $k0, 0x20
+    beqz    $k0, end
+    dmfc0   $k0, $14
+    daddiu  $k0, $k0, 4
+    dmtc0   $k0, $14
+    eret
+end:
+    lui     $k0, 0xbf00
+    sw      $zero, 0($k0)
+    nop
+.org 0x80001000
+loop:
+    ld      $t0, 0($s0)
+    ld      $t1, 8($s0)
+    beqz    $t0, done
+    daddiu  $s0, $s0, 16
+    mtc0    $t0, $12
+    move    $v0, $gp
+    lbu     $t2, 0($t1)
+    bne     $v0, $gp, loop
+    li      $t3, -1
+    sw      $t3, 0($gp)
+    sw      $t2, 4($gp)
+    b       loop
+    daddiu  $gp, $gp, 8
+done:
+    syscall
+.org 0x80100000
+    .word   0x5a000000
+.org 0x80002000
+    # KX alone
+    .dword  0x80, 0x0000000000001000        # user's low 2 GiB: mapped, UX = 0
+    .dword  0x80, 0x0000000080000000        # above it: needs UX
+    .dword  0x80, 0x4000000000000000        # xksseg: needs SX
+    .dword  0x80, 0xc000000000000000        # xkseg
+    .dword  0x80, 0xc0000ffeffffffff        # ... its last byte
+    .dword  0x80, 0xc0000fff00000000        # ... behind it
+    .dword  0x80, 0xffffffff7fffffff        # before ckseg0
+    .dword  0x80, 0xffffffffc0000000        # cksseg
+    .dword  0x80, 0xffffffffe0000000        # ckseg3
+    .dword  0x80, 0xa800000000100000        # xkphys, cached
+    .dword  0x80, 0xa800010000100000        # ... pa bit 40
+    .dword  0x80, 0xaa00000000100000        # ... bit 57, which means something only when uncached
+    .dword  0x80, 0x9600000000100000        # xkphys, uncached, attribute 3
+    .dword  0x80, 0x9000010000100000        # ... pa bit 40
+    .dword  0x80, 0xbe00000000100000        # xkphys, uncached accelerated, attribute 3
+    # KX and UX
+    .dword  0xa0, 0x0000000000001000
+    .dword  0xa0, 0x0000000080000000        # xkuseg
+    .dword  0xa0, 0x00000fffffffffff
+    .dword  0xa0, 0x0000100000000000        # beyond 2^44
+    # KX and SX
+    .dword  0xc0, 0x4000000000000000        # xksseg
+    .dword  0xc0, 0x40000fffffffffff
+    .dword  0xc0, 0x4000100000000000
+    # UX alone: 32-bit kernel mode
+    .dword  0x20, 0x0000000000001000        # the user's space is 64 bits wide all the same
+    .dword  0x20, 0xffffffffc0000000        # the kernel's isn't
+    .dword  0x20, 0xffffffff80100000
+    # UX and SX: they open their spaces to the kernel, xkphys and xkseg need KX (um 23)
+    .dword  0x60, 0x0000000080000000
+    .dword  0x60, 0x4000000000000000
+    .dword  0x60, 0xa800000000100000
+    .dword  0x60, 0xc000000000000000
+    # none of the three (FR alone): the 32-bit spaces, and an address keeps its high half
+    .dword  0x04000000, 0x0000000000001000
+    .dword  0x04000000, 0xffffffffe0000000
+    .dword  0x04000000, 0x0000000080100000
+    .dword  0x04000000, 0x4000000000000000
+    .dword  0x04000000, 0x9600000000100000
+    .dword  0x04000000, 0xc000000000000000
+    .dword  0, 0
+.expect mem 0x80010000 = 0x000 0x08 0x180 0x10 0x180 0x10 0x080 0x08 0x080 0x08 0x180 0x10
+.expect mem 0x80010030 = 0x180 0x10 0x080 0x08 0x080 0x08 0xffffffff 0x5a 0x180 0x10 0x180 0x10
+.expect mem 0x80010060 = 0xffffffff 0x5a 0x180 0x10 0xffffffff 0x5a
+.expect mem 0x80010078 = 0x080 0x08 0x080 0x08 0x080 0x08 0x180 0x10
+.expect mem 0x80010098 = 0x080 0x08 0x080 0x08 0x180 0x10
+.expect mem 0x800100b0 = 0x080 0x08 0x000 0x08 0xffffffff 0x5a
+.expect mem 0x800100c8 = 0x080 0x08 0x080 0x08 0x180 0x10 0x180 0x10
+.expect mem 0x800100e8 = 0x000 0x08 0x000 0x08 0x180 0x10 0x180 0x10 0x180 0x10 0x180 0x10 0x180 0x20

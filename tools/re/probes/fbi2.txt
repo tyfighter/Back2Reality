@@ -1,0 +1,12 @@
+# fbi2: IRIS GL feedback in chess's window (hle9): where x and y are measured from
+8B 1
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+148 1
+01 0
+0F -1.0 -1.0 0.0
+0F 0.0 0.0 0.0
+0F 0.999 0.999 0.0
+08 0
+148 0

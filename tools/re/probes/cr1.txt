@@ -1,0 +1,30 @@
+# cr1: the kernel's cursor load right after one of X's reads, with no command between them, as live
+# run vl2 sent them (2026-12-07, IRIX 6.2 at 640x480_60: X's u.hi 87 {6, 0x14, 0x90, 0x1A, 0x13, 5}
+# and u.hi FF {0xDEADBEEF}, then u.lo ED {0xF0}, p.hi FC's 100 words and u.lo EE {0x1E}, the words
+# here), in wm1's state at its 37th u.lo C3 (IRIX 5.3's cp.u and ge.u) after re.so's ReadDisplay
+# start (rd1.txt's).  The GEs feed the CP u.hi 83, the read's copy loop, which sets PBEND to its
+# row end and goes there after each row; until 2026-12-07 both CP models kept that PBEND over the
+# dispatch of u.lo ED, whose loop ends only at the next command, and when u.lo EE met its POP it
+# jumped there and waited for readback for ever: venice JIT drew nothing more (docs/re-cp.md "A POP
+# that meets a command", rule 3).  Then re.so's end and a fill of 0x55 over (100, 400)-(300, 440),
+# which shows the pipe went on.
+c3 0
+17c b 0
+17c c 2
+17c 6 0
+17c 0 0
+17c 5 20
+17c 1 0
+1c4 1
+c7 6 ffff
+c7 6 0
+187 6 14 90 1a 13 5
+1ff deadbeef
+ed f0
+3fc 1 1 2 3 4 5 6 7 8 9 a b c d e f 10 11 12 13 14 15 16 17 18 19 1a 1b 1c 1d 1e 1f 708c020 0 0 0 708c020 0 0 0 f10e010 0 0 0 182730c8 0 0 0 215e08f4 0
+000 0 0 235c8874 0 0 0 41be04fa 0 0 0 41be06f9 0 0 0 41be07f8 800000 0 0 40bf06f9 0 0 0 40bf04fa 0 0 0 205f08f4 0 0 0 205f08f4 0 0 0 182730c8 0 0 0 f10e010 0 0 0 708c020 0 0 0 708c020 0 0 0
+ee 1e
+c7 6 fffe
+c0 20 ffffffff 55 33 3 0 10011 0 0 0 0 0 0 0 0 7fff0000 ff 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 20
+dd 64 190 12c 1b8

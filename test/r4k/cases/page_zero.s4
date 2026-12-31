@@ -1,0 +1,98 @@
+# Page 0 while its slot of the data translation cache is empty (r4k.inc 11, R4K_DTLB_NONE; 2026-12-19):
+# a block's probe holds the bits that misalign its address (r4kjit.asm PROBE), so with ASID 0 in kernel
+# mode the probe for a misaligned address in page 0 is 1 ... 7, and an empty slot's key must be none of
+# them (until then it was 1).  Loops of loads and stores there: not mapped - a refill for each aligned
+# one, an address error for each misaligned one - then mapped (entry 0), then unmapped again by a TLBWI.
+# And page 0x800, whose slot is page 0's.  The handlers count: refills in s6, the others in s7.
+.name page_zero
+.status 0
+.pc 0x80001000
+.org 0x80000000
+    dmfc0   $k1, $14                # the refill: past the instruction
+    daddiu  $k1, $k1, 4
+    dmtc0   $k1, $14
+    daddiu  $s6, $s6, 1
+    eret
+.org 0x80000180
+    mfc0    $k0, $13
+    dmfc0   $k1, $14
+    daddiu  $k1, $k1, 4
+    dmtc0   $k1, $14
+    daddiu  $s7, $s7, 1
+    daddu   $s5, $s5, $k0           # (the Causes: 0x10 a load's, 0x14 a store's)
+    eret
+.org 0x80001000
+    li      $t0, 0x80000000         # every entry out of kuseg's way (erl_page0)
+    mtc0    $t0, $10
+    mtc0    $zero, $2
+    mtc0    $zero, $3
+    mtc0    $zero, $5
+    li      $t1, 47
+1:  mtc0    $t1, $0
+    tlbwi
+    bnez    $t1, 1b
+    addiu   $t1, $t1, -1
+    mtc0    $zero, $10              # ASID 0
+    jal     body                    # not mapped: 5 rounds
+    li      $t9, 5
+    move    $s0, $s6                # 5 * 13
+    move    $s1, $s7                # 5 * 12
+    mtc0    $zero, $0               # mapped: entry 0, page 0 to pa 0x20000
+    li      $t0, 0x81e              # D, V
+    mtc0    $t0, $2
+    li      $t0, 0x85e
+    mtc0    $t0, $3
+    tlbwi
+    jal     body
+    li      $t9, 5
+    move    $s2, $s6                # (as it was: page 0x800's only)
+    move    $s3, $s7
+    mtc0    $zero, $2               # unmapped again
+    mtc0    $zero, $3
+    li      $t0, 0x80000000
+    mtc0    $t0, $10
+    tlbwi
+    mtc0    $zero, $10
+    jal     body
+    li      $t9, 5
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.org 0x80024000
+body:
+1:  lw      $t0, 0($zero)
+    lw      $t1, 1($zero)           # misaligned
+    lh      $t1, 1($zero)           # misaligned
+    ld      $t2, 1($zero)           # misaligned
+    ld      $t2, 8($zero)
+    lhu     $t3, 3($zero)           # misaligned
+    ld      $t2, 7($zero)           # misaligned
+    lb      $t4, 1($zero)
+    lw      $t5, 3($zero)           # misaligned
+    sw      $t9, 16($zero)
+    sw      $t9, 1($zero)           # misaligned
+    sh      $t9, 1($zero)           # misaligned
+    sd      $t9, 1($zero)           # misaligned
+    sb      $t9, 21($zero)
+    sd      $t9, 24($zero)
+    sd      $t9, 5($zero)           # misaligned
+    addu    $s4, $s4, $t0
+    li      $a0, 0x00800000         # the same slot
+    lw      $t6, 0($a0)             # (a refill every time)
+    lw      $t7, 1($a0)             # misaligned: AdEL
+    li      $a1, 0x8
+    lw      $t0, 0($a1)             # through a register (TR)
+    lw      $t1, 4($a1)
+    sw      $t9, 0x20($a1)
+    lhu     $t2, 8($a1)
+    lw      $t3, -7($a1)            # misaligned
+    lbu     $t4, -7($a1)
+    lw      $t5, 0x10($a1)
+    addiu   $t9, $t9, -1
+    bnez    $t9, 1b
+    addu    $s4, $s4, $t1
+    jr      $ra
+    nop
+.org 0x80020000
+    .word 0x00020000, 0x00020004, 0x00020008, 0x0002000c
+    .space 48
+.expect halt=0, s0=65, s1=60, s2=70, s3=120, s6=135, s7=180, s5=0xc30, s4=0x1e0073

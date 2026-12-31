@@ -1,0 +1,11 @@
+# tgget2: glGetTexGen of every coordinate and pname, and two bad ones, in bt2's context
+7E 2000 2502 0
+7E 2002 2500 0
+7E 2002 2501 0
+7E 2002 2502 0
+7E 2003 2500 0
+7E 2003 2501 0
+7E 2003 2502 0
+7E 2004 2500 0
+7E 2000 2503 0
+172 1

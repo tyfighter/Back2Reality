@@ -1,0 +1,126 @@
+# IRIX 6.5.22 for the Onyx with an R10000 board (IP25, RealityEngine2): the system, the applications and
+# the demos, from the miniroot (docs/ip25.md "IRIX 6.5.22").  Installed so on 2026-12-22; the patches are
+# onyx-ip25-irix6522-patches.inst.  The IP19's plan (onyx-irix6522.inst) with one subsystem changed:
+# mozilla.sw.mips4 in place of mozilla.sw.mips3, the only one of the 459 that depends on the CPU board.
+# A selections file of inst's ("SELECTIONS FILE" in inst(1M)): inst -F FILE, or Inst> admin load FILE.
+# inst must be told, or find, CPUBOARD=IP25 CPUARCH=R10000 MODE=64bit GFXBOARD=VENICE SUBGR=IP25: it
+# chooses each file's kernel, library and graphics form by them.  The CDs, as onyx-mnt.sh mounts them:
+#   /d/22o1    partition 7 of irix-6.5.22-overlay-1.iso  (97 subsystems)
+#   /d/22o2    partition 7 of irix-6.5.22-overlay-2.iso  (76 subsystems)
+#   /d/22o3    partition 7 of irix-6.5.22-overlay-3.iso  (63 subsystems)
+#   /d/22apps  partition 7 of irix-6.5.22-applications-11-03.iso  (197 subsystems)
+#   /d/65f1    partition 7 of IRIX 6.5 - Foundations 1.img  (102 subsystems)
+#   /d/65f2    partition 7 of IRIX 6.5 - Foundations 2.img  (33 subsystems)
+#   /d/65nfs   partition 7 of ONC3-NFS Version 3.img  (7 subsystems)
+#   /d/demos   partition 7 of 812-1066-002 General and Platform Demos 6.5.12 (1 of 2)  (39 subsystems)
+from /d/22o1/dist
+from /d/22o2/dist
+from /d/22o3/dist
+from /d/22apps/dist
+from /d/65f1/dist
+from /d/65f2/dist
+from /d/65nfs/dist/dist6.5
+from /d/demos/install
+k *
+i 4Dwm.man.4Dwm 4Dwm.man.relnotes 4Dwm.sw.4Dwm
+i Teleffect.help.Teleffect Teleffect.man.Teleffect Teleffect.sw.Teleffect
+i ViewKit_eoe.man.relnotes ViewKit_eoe.sw.base ViewKit_eoe.sw64.base
+i Welcome.doc.Welcome Welcome.doc.international Welcome.sw.Welcome
+i accessx.books.AccessX_Help accessx.man.man accessx.man.relnotes accessx.sw.base
+i acrobat.man.man acrobat.man.relnotes acrobat.plugins.search acrobat.sw.reader
+i appletalk.man.client appletalk.man.fileserver appletalk.man.relnotes appletalk.man.spooler appletalk.man.xinet appletalk.sw.kfs_core
+i appletalk.sw.xinet_base appletalk.sw.xinet_core appletalk.sw.xinet_opi
+i arraysvcs.man.base arraysvcs.man.relnotes arraysvcs.sw.aview arraysvcs.sw.base arraysvcs.sw.dso arraysvcs.sw64.dso
+i c++_eoe.man.relnotes c++_eoe.sw.lib c++_eoe.sw64.lib
+i cms_eoe.man.cms cms_eoe.man.relnotes cms_eoe.sw.cms cms_eoe.sw.profiles
+i compiler_eoe.man.dso compiler_eoe.man.relnotes compiler_eoe.man.unix compiler_eoe.sw.cpp compiler_eoe.sw.lboot compiler_eoe.sw.lib
+i compiler_eoe.sw.unix compiler_eoe.sw64.lib compiler_eoe.sw64.unix
+i cosmoplayer.lang.en cosmoplayer.man.cosmoplayer cosmoplayer.sw.cosmoplayer cosmoplayer.sw32.cosmoplayer
+i demos.man.demos demos.man.relnotes demos.sw.3da demos.sw.Brushing demos.sw.MIDIblob demos.sw.SoundTrackDemo demos.sw.SynthToolsDemo demos.sw.VisFly
+i demos.sw.amesh demos.sw.atlantis demos.sw.base demos.sw.blast demos.sw.boink demos.sw.bz demos.sw.bzflag demos.sw.cycles demos.sw.data
+i demos.sw.desktopDemo demos.sw.distort demos.sw.doom demos.sw.flight demos.sw.i3dm demos.sw.ideas demos.sw.impression demos.sw.ipaint demos.sw.mandel
+i demos.sw.mediarecorder demos.sw.mekton demos.sw.mirrors demos.sw.moviemaker demos.sw.mview demos.sw.pointblank demos.sw.powerflip demos.sw.seahaven
+i demos.sw.snoop demos.sw.solidview demos.sw.tex_cube demos.sw.vroom demos.sw.xmahjongg
+i desktop_base.man.base desktop_base.man.relnotes desktop_base.sw.FileTypingRules desktop_base.sw.dso desktop_base.sw.dso6_2 desktop_base.sw.ftrdso6_2
+i desktop_base.sw.utilities desktop_base.sw64.ftrdso6_2
+i desktop_eoe.books.ConfTestErrors desktop_eoe.books.ConfTestHelp desktop_eoe.books.Desktop_UG desktop_eoe.books.ErrorMessageHelp
+i desktop_eoe.books.Hints_Shortcuts desktop_eoe.books.PerSysAdmin desktop_eoe.books.QuickAnswers_Help desktop_eoe.books.WebJumperHelp
+i desktop_eoe.data.jumpsites desktop_eoe.man.eoe desktop_eoe.man.relnotes desktop_eoe.sw.Confidence desktop_eoe.sw.Desks desktop_eoe.sw.control_panels
+i desktop_eoe.sw.envm desktop_eoe.sw.share desktop_eoe.sw.toolchest
+i desktop_tools.man.relnotes desktop_tools.man.tools desktop_tools.sw.tools
+i dmedia_eoe.books.FXbuilder_Help dmedia_eoe.books.MediaTls_UG dmedia_eoe.books.SynthEditor_UG dmedia_eoe.data.movies dmedia_eoe.data.music
+i dmedia_eoe.data.soundscheme dmedia_eoe.data.synth dmedia_eoe.man.pages dmedia_eoe.man.relnotes dmedia_eoe.sw.audio dmedia_eoe.sw.base
+i dmedia_eoe.sw.lib dmedia_eoe.sw.plugins dmedia_eoe.sw.synth dmedia_eoe.sw.tools dmedia_eoe.sw64.lib
+i dps_eoe.books.showps_help dps_eoe.man.relnotes dps_eoe.sw.dps dps_eoe.sw.dpsfonts
+i eoe.books.help eoe.books.sgi_admin eoe.man.base eoe.man.gifts_perl eoe.man.gltools eoe.man.relnotes eoe.sw.base eoe.sw.cdrom eoe.sw.cpr eoe.sw.dlpi
+i eoe.sw.efs eoe.sw.gfx eoe.sw.gifts_perl eoe.sw.gifts_perl_lib eoe.sw.gltools eoe.sw.miser eoe.sw.perf eoe.sw.rcs eoe.sw.rm_media eoe.sw.sccs
+i eoe.sw.spell eoe.sw.termbase eoe.sw.terminfo eoe.sw.udf eoe.sw.usrshare eoe.sw64.gfx eoe.sw64.lib
+i flash5.man.relnotes flash5.sw.plugin
+i ftn_eoe.man.relnotes ftn_eoe.sw.lib ftn_eoe.sw.libblas ftn_eoe.sw64.lib ftn_eoe.sw64.libblas
+i gateway.man.man gateway.man.relnotes gateway.sw.eoe
+i ifl_eoe.man.ifl ifl_eoe.man.relnotes ifl_eoe.sw.c++
+i il_eoe.man.il il_eoe.man.relnotes il_eoe.sw.c++ il_eoe.sw.il2_5 il_eoe.sw.vk
+i imgtools.books.tools imgtools.man.relnotes imgtools.man.tools imgtools.sw.gifts imgtools.sw.imgworks imgtools.sw.tools
+i infosearch.books.help infosearch.index.books infosearch.index.man infosearch.index.relnotes infosearch.man.eoe infosearch.man.relnotes
+i infosearch.sw.base infosearch.sw.eoe infosearch.sw.server
+i insight.books.ViewerHelp insight.man.man insight.man.relnotes insight.sw.client insight.sw.sgihelp
+i insight_base.man.man insight_base.man.relnotes insight_base.sw.eoe
+i insight_gloss.books.global insight_gloss.man.relnotes
+i inventor_eoe.data.sample inventor_eoe.demo.progs inventor_eoe.man.pages inventor_eoe.man.relnotes inventor_eoe.sw.2_0 inventor_eoe.sw.inventor
+i io4prom.sw.prom
+i java2_eoe.man.base java2_eoe.man.relnotes java2_eoe.man.webdocs java2_eoe.sw.base java2_eoe.sw32.binaries
+i java2_plugin.man.man java2_plugin.man.relnotes java2_plugin.sw.base java2_plugin.sw32.binaries java2_plugin.sw32.mozilla_irix
+i java2_plugin.sw32.netscape
+i java3d.man.man java3d.man.relnotes java3d.sw.base java3d.sw32.binaries
+i java_eoe.man.base java_eoe.man.relnotes java_eoe.man.webdocs java_eoe.sw.base java_eoe.sw.binaries java_eoe.sw.native java_eoe.sw.opt
+i java_eoe.sw32.binaries java_eoe.sw32.native
+i java_plugin.man.man java_plugin.man.relnotes java_plugin.sw.base java_plugin.sw.binaries java_plugin.sw.plugin java_plugin.sw.swing102
+i java_plugin.sw32.binaries java_plugin.sw32.plugin
+i javascript_eoe.sw.eoe javascript_eoe.sw32.eoe
+i kerberos.man.manpages kerberos.man.relnotes kerberos.sw.client kerberos.sw.lib32
+i license_eoe.books.FLEXlm_EUM license_eoe.man.flexlm_utils license_eoe.man.license_eoe license_eoe.man.relnotes license_eoe.sw.flexlm_utils
+i license_eoe.sw.license_eoe
+i macromedia.sw.base macromedia.sw.share
+i media_warehouse.man.manpages media_warehouse.man.relnotes media_warehouse.sw.rapidapp media_warehouse.sw.viewers media_warehouse.sw.viewers_audio
+i media_warehouse.sw.viewers_html media_warehouse.sw.viewers_image media_warehouse.sw.viewers_inventor media_warehouse.sw.viewers_movie
+i motif_books.books.IM_PG motif_books.books.Motif_PG motif_books.books.Motif_RM motif_books.books.Motif_SG
+i motif_eoe.man.eoe motif_eoe.man.relnotes motif_eoe.sw.eoe motif_eoe.sw64.eoe
+i mozilla.man.relnotes mozilla.plugin.Inventor mozilla.plugin.Movie mozilla.sw.common mozilla.sw.configs mozilla.sw.mips4
+i mpi.hdr.lib mpi.man.base mpi.sw.mpirun mpi.sw32.lib mpi.sw64.lib
+i mpt.relnotes.base
+i nedit.man.nedit nedit.man.relnotes nedit.sw.nedit
+i netscape.man.man netscape.man.relnotes netscape.plugin.Banner netscape.plugin.IFL netscape.plugin.Inventor netscape.plugin.Movie netscape.sw.client
+i netscape.sw.configs netscape.sw.session_directory
+i nfs.books.NIS_AG nfs.books.ONC3NFS_AG nfs.man.nfs nfs.man.relnotes nfs.sw.autofs nfs.sw.nfs nfs.sw.nis
+i ntp.man.manpages ntp.man.relnotes ntp.sw.ntp
+i openldap.man.manpages openldap.man.relnotes openldap.sw.base openldap.sw.lib32
+i openssh.man.manpages openssh.man.relnotes openssh.sw.client openssh.sw.common
+i openssl.man.manpages openssl.man.relnotes openssl.sw.base openssl.sw.lib32
+i outbox.books.OutboxHelp outbox.man.outbox outbox.man.relnotes outbox.sw.outbox
+i pcp_eoe.man.relnotes pcp_eoe.sw.eoe
+i performer_demo.data.data performer_demo.data.town performer_demo.man.demo performer_demo.sw.demo
+i performer_eoe.man.relnotes performer_eoe.sw.2_0 performer_eoe.sw.2_1 performer_eoe.sw.2_2 performer_eoe.sw.2_4 performer_eoe.sw.2_5
+i performer_eoe.sw.performer
+i print.man.desktop print.man.relnotes print.man.spooler print.sw.desktop print.sw.spooler
+i roboinst.man.man roboinst.man.relnotes roboinst.sw.client
+i scsl.hdr.lib scsl.man.lib scsl.man.relnotes scsl.sw32.lib scsl.sw64.lib
+i sgi_apache.books.OnlineManual sgi_apache.man.man sgi_apache.man.relnotes sgi_apache.sw.mod_ssl sgi_apache.sw.server
+i sgimeeting.books.SGImeeting_UG sgimeeting.man.relnotes sgimeeting.man.sgimeeting sgimeeting.sw.sgimeeting sgimeeting.sw.sgitools
+i sgitcl_eoe.help.objectserver sgitcl_eoe.help.rstat sgitcl_eoe.help.sautil sgitcl_eoe.help.snmp sgitcl_eoe.help.tcl sgitcl_eoe.help.tk
+i sgitcl_eoe.man.relnotes sgitcl_eoe.man.sybase sgitcl_eoe.man.tcl sgitcl_eoe.man.tk sgitcl_eoe.man.tm sgitcl_eoe.sw.base sgitcl_eoe.sw.expect
+i sgitcl_eoe.sw.itcl sgitcl_eoe.sw.objectserver sgitcl_eoe.sw.rstat sgitcl_eoe.sw.sautil sgitcl_eoe.sw.snmp sgitcl_eoe.sw.sybase sgitcl_eoe.sw.tk
+i sgitcl_eoe.sw.tm
+i sgsearch.man.eoe sgsearch.man.relnotes sgsearch.sw.base
+i shader_eoe.man.isl shader_eoe.man.relnotes shader_eoe.sw.libraries
+i showcase.man.relnotes showcase.man.showcase showcase.sw.data showcase.sw.fonts showcase.sw.models showcase.sw.showcase
+i sitemgr.books.SiteMgr_UG sitemgr.man.manpages sitemgr.man.relnotes sitemgr.sw.base sitemgr.sw.client
+i sma.hdr.lib sma.man.base sma.sw32.lib sma.sw64.lib
+i sysadmdesktop.man.base sysadmdesktop.man.relnotes sysadmdesktop.sw.base sysadmdesktop.sw.data sysadmdesktop.sw.sysadm
+i sysmon.books.ErrorHelp sysmon.man.relnotes sysmon.man.sysmon sysmon.sw.notifier sysmon.sw.viewer
+i tooltalk_eoe.books.ToolTalk_AG tooltalk_eoe.man.links tooltalk_eoe.man.manpages tooltalk_eoe.man.relnotes tooltalk_eoe.sw.links
+i tooltalk_eoe.sw.runtime tooltalk_eoe.sw32.links tooltalk_eoe.sw32.runtime tooltalk_eoe.sw64.links tooltalk_eoe.sw64.runtime
+i websetup.man.man websetup.man.relnotes websetup.sw.config websetup.sw.eoe websetup.sw.images
+i websupport_eoe.man.relnotes websupport_eoe.sw.lib websupport_eoe.sw32.lib websupport_eoe.sw64.lib
+i webviewer.books.WebCP_Help webviewer.man.relnotes webviewer.sw.browser webviewer.sw.controlpanel webviewer.sw.eoe
+i x_eoe.man.Server x_eoe.man.Xapps x_eoe.man.eoe x_eoe.man.plugin x_eoe.man.relnotes x_eoe.man.xfwp x_eoe.src.rx_examples x_eoe.sw.Server
+i x_eoe.sw.Xapps x_eoe.sw.Xfonts x_eoe.sw.Xoptfonts x_eoe.sw.eoe x_eoe.sw.plugin x_eoe.sw.xdps x_eoe.sw64.eoe

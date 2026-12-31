@@ -1,0 +1,44 @@
+# 64-bit arithmetic and sign extension.  Expectations worked out by hand from the manual
+# (appendix A: ADDIU A-29 sign-extends its 32-bit sum, DADDIU A-53 doesn't; SLT/SLTU compare all
+# 64 bits; ANDI/ORI/XORI zero-extend) and r4k.inc 9 (32-bit operations on a register that isn't
+# a sign-extended 32-bit value use its low word and sign-extend the result).
+.name alu64
+.org 0xbfc00000
+    lui     $t0, 0x7fff
+    ori     $t0, $t0, 0xffff        # 0x000000007fffffff
+    addiu   $t1, $t0, 1             # 32-bit sum 0x80000000, sign-extended
+    daddiu  $t2, $t0, 1             # 64-bit sum 0x0000000080000000
+    addu    $t3, $t0, $t0           # 0xfffffffe, sign-extended
+    daddu   $t4, $t0, $t0           # 0x00000000fffffffe
+    lui     $t5, 0x8000             # 0xffffffff80000000
+    dsubu   $t6, $zero, $t5         # 0x0000000080000000
+    subu    $t7, $zero, $t5         # low word 0x80000000, sign-extended
+    li      $s0, 0x123456789        # (6 instructions) not a sign-extended 32-bit value
+    addiu   $s1, $s0, 0             # low word 0x23456789
+    addu    $s2, $s0, $zero
+    sll     $s3, $s0, 0
+    add     $fp, $s0, $s0           # 0x23456789 * 2 = 0x468acf12: no 32-bit overflow
+    slt     $a0, $t5, $zero         # negative < 0
+    sltu    $a1, $t5, $zero         # unsigned: no
+    sltiu   $a2, $t2, -1            # immediate 0xffffffffffffffff, unsigned compare
+    slti    $a3, $t6, 0             # 0x80000000 is positive in 64 bits
+    nor     $v0, $zero, $zero
+    andi    $v1, $v0, 0x8001        # immediate zero-extended
+    xori    $t8, $t5, 0xffff
+    ori     $t9, $zero, 0x8000
+    lui     $s4, 0x8000
+    ori     $s4, $s4, 1
+    daddiu  $s5, $zero, -1
+    lui     $s6, 0x7fff
+    daddu   $s7, $v0, $v0
+    dsub    $gp, $t6, $t2           # 0 (no overflow)
+    dadd    $sp, $t4, $t4           # 0x1fffffffc
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)           # halt
+.expect t0=0x7fffffff, t1=0xffffffff80000000, t2=0x80000000, t3=0xfffffffffffffffe
+.expect t4=0xfffffffe, t5=0xffffffff80000000, t6=0x80000000, t7=0xffffffff80000000
+.expect s0=0x123456789, s1=0x23456789, s2=0x23456789, s3=0x23456789, fp=0x468acf12
+.expect a0=1, a1=0, a2=1, a3=0, v0=0xffffffffffffffff, v1=0x8001
+.expect t8=0xffffffff8000ffff, t9=0x8000, s4=0xffffffff80000001, s5=0xffffffffffffffff
+.expect s6=0x7fff0000, s7=0xfffffffffffffffe, gp=0, sp=0x1fffffffc, k1=0xffffffffbf000000
+.expect halt=0, instret=36

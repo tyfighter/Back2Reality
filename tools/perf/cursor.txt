@@ -1,0 +1,85 @@
+# tools/perf/cursor.txt: ideas.txt (ideas alone, the same boot, login, stamps and steady window, so
+# report.py and pace.py read it the same way), then the cursor moved around the screen for about 40
+# s with ideas still running ("cursor" to "cursor_end"): IRIX's cursor at the host's refresh rate,
+# sys/irixcur.asm, whose line at the end of the log counts the kernel's cursor loads at the retrace,
+# how many its formula gave, and the moves it showed between them.  Run it with tools/perf/run.sh
+# (2026-11-13).
+stamp start
+expect login:
+sleep 2
+sendline root
+expect TERM
+sendline
+expect #
+sendline exec sh
+expect #
+sendline cd /.desktop-IRIS; [ -f 4Dwmsession.pre_ab ] || cp 4Dwmsession 4Dwmsession.pre_ab; cd /; echo z''q8
+expect zq8
+sendline awk '/^application /{s=1} /^application "xterm/{s=0} /^application "ToolChest/{s=0} /^application "Background/{s=0} s==0{print} /^}/{s=0}' /.desktop-IRIS/4Dwmsession.pre_ab > /tmp/4dws; echo z''q9
+expect zq9
+sendline [ -s /tmp/4dws ] && cp /tmp/4dws /.desktop-IRIS/4Dwmsession; grep -c application /.desktop-IRIS/4Dwmsession; echo z''q0
+expect zq0
+sendline until [ `ps -ef | grep -c "[c]login"` -gt 0 ]; do sleep 2; done; sleep 10; echo z''q1
+expect zq1
+stamp clogin
+mouse 385 265
+mouse 385 265 L
+mouse 385 265
+mouse 385 265 L
+mouse 385 265
+sendline until [ `ps -ef | grep -c "[t]oolchest"` -gt 0 ]; do sleep 2; done; sleep 15; echo z''q2
+expect zq2
+stamp ready
+sendline echo 'ideas*geometry: 640x512+20+40' > /tmp/ideas.xd; cd /usr/demos/bin; DISPLAY=:0 XENVIRONMENT=/tmp/ideas.xd ./ideas > /tmp/ideas.log 2>&1 & sleep 5; echo z''q3
+expect zq3
+stamp demos
+sendline sleep 60; echo z''q6
+expect zq6
+stamp steady
+sendline sleep 120; ps -ef | egrep "[i]deas" | cut -c1-100; echo z''r1
+expect zr1
+stamp steady_end
+stamp cursor
+mouse 700 300
+sleep 2
+mouse 1200 300
+sleep 2
+mouse 1200 900
+sleep 2
+mouse 700 900
+sleep 2
+mouse 700 300
+sleep 2
+mouse 1200 900
+sleep 2
+mouse 700 900
+sleep 2
+mouse 1200 300
+sleep 2
+mouse 700 300
+sleep 2
+mouse 1200 300
+sleep 2
+mouse 1200 900
+sleep 2
+mouse 700 900
+sleep 2
+mouse 700 300
+sleep 2
+mouse 1200 900
+sleep 2
+mouse 700 900
+sleep 2
+mouse 1200 300
+sleep 2
+mouse 700 300
+sleep 2
+mouse 1000 600
+sleep 2
+stamp cursor_end
+sendline killall ideas; sleep 3; echo z''q7
+expect zq7
+stamp killed
+sendline sync; /etc/init 0
+expect Loading Monitor
+stop 30

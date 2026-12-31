@@ -1,0 +1,113 @@
+# TLB refill vs invalid vs modified (manual chapter 4, figure 4-20; r4k.inc 4, 5), ASIDs and the
+# G bit (an entry is global only if both EntryLo0.G and EntryLo1.G are set: TLBWI A-171).
+# 32-bit kernel mode, BEV = 0: a miss goes to the refill vector 0x80000000, invalid and modified
+# to 0x80000180.  Both log a marker, Cause, EPC, BadVAddr, EntryHi, Context (40 bytes) and resume
+# at EPC + 4.
+#   entry 1: va 0x00400000 ASID 5: even page pa 0x10000 (D, V), odd page pa 0x11000 (V, not D)
+#   entry 2: va 0x00402000 ASID 5: even page invalid, odd page pa 0x13000 (D, V)
+#   entry 3: va 0x00700000 ASID 9, G in both halves: global; pa 0x15000 / 0x16000
+#   entry 4: va 0x00800000 ASID 9, G only in EntryLo0: not global
+.name tlb_refill
+.status 0
+.pc 0x80001000
+.init gp=0xffffffff80010000
+.org 0x80000000
+    li      $k0, 0
+    b       common
+    nop
+.org 0x80000180
+    li      $k0, 0x180
+common:
+    sw      $k0, 0($gp)
+    mfc0    $k0, $13
+    sw      $k0, 4($gp)
+    dmfc0   $k0, $14
+    sd      $k0, 8($gp)
+    dmfc0   $k0, $8
+    sd      $k0, 16($gp)
+    dmfc0   $k0, $10
+    sd      $k0, 24($gp)
+    dmfc0   $k0, $4
+    sd      $k0, 32($gp)
+    daddiu  $gp, $gp, 40
+    dmfc0   $k0, $14
+    daddiu  $k0, $k0, 4
+    dmtc0   $k0, $14
+    eret
+.org 0x80001000
+    mtc0    $zero, $5               # PageMask: 4 KiB
+    li      $t0, 1
+    mtc0    $t0, $0
+    li      $t0, 0x00400005
+    mtc0    $t0, $10
+    li      $t0, 0x41e              # PFN 0x10, C 3, D, V
+    mtc0    $t0, $2
+    li      $t0, 0x45a              # PFN 0x11, C 3, V
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 2
+    mtc0    $t0, $0
+    li      $t0, 0x00402005
+    mtc0    $t0, $10
+    li      $t0, 0x49c              # PFN 0x12, C 3, D, not V
+    mtc0    $t0, $2
+    li      $t0, 0x4de              # PFN 0x13, C 3, D, V
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 3
+    mtc0    $t0, $0
+    li      $t0, 0x00700009
+    mtc0    $t0, $10
+    li      $t0, 0x55f              # PFN 0x15, C 3, D, V, G
+    mtc0    $t0, $2
+    li      $t0, 0x59f              # PFN 0x16, C 3, D, V, G
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 4
+    mtc0    $t0, $0
+    li      $t0, 0x00800009
+    mtc0    $t0, $10
+    li      $t0, 0x5df              # PFN 0x17, G
+    mtc0    $t0, $2
+    li      $t0, 0x61e              # PFN 0x18, no G
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 5
+    mtc0    $t0, $10                # ASID 5
+    lui     $s0, 0x0040
+a1: lw      $t1, 0x10($s0)          # entry 1, even: pa 0x10010
+a2: sw      $t1, 0x1020($s0)        # entry 1, odd, D = 0: Mod
+a3: lw      $t2, 0x2000($s0)        # entry 2, even, V = 0: TLBL (invalid)
+a4: lw      $t3, 0x3008($s0)        # entry 2, odd: pa 0x13008
+    lui     $s1, 0x0050
+a5: lw      $t4, 0($s1)             # no entry: TLBL refill
+    lui     $s2, 0x0060
+a6: sw      $t4, 0($s2)             # no entry: TLBS refill
+    li      $t0, 6
+    mtc0    $t0, $10                # ASID 6
+a7: lw      $t5, 0x10($s0)          # entry 1 has ASID 5 and isn't global: refill
+    lui     $s3, 0x0070
+a8: lw      $t6, 4($s3)             # entry 3 is global: pa 0x15004
+    lui     $s4, 0x0080
+a9: lw      $t7, 0($s4)             # entry 4 isn't global: refill
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.org 0x80010000
+    .space 240
+.org 0x80010010
+    .word 0x10101010
+.org 0x80011020
+    .word 0x11111111
+.org 0x80013008
+    .word 0x13131313
+.org 0x80015004
+    .word 0x15151515
+.expect t1=0x10101010, t2=0, t3=0x13131313, t4=0, t5=0, t6=0x15151515, t7=0
+.expect mem 0x80011020 = 0x11111111
+.expect mem 0x80010000 = 0x180 0x04 0xffffffff a2&0xffffffff 0 0x00401020 0 0x00400005 0 0x2000
+.expect mem 0x80010028 = 0x180 0x08 0xffffffff a3&0xffffffff 0 0x00402000 0 0x00402005 0 0x2010
+.expect mem 0x80010050 = 0x000 0x08 0xffffffff a5&0xffffffff 0 0x00500000 0 0x00500005 0 0x2800
+.expect mem 0x80010078 = 0x000 0x0c 0xffffffff a6&0xffffffff 0 0x00600000 0 0x00600005 0 0x3000
+.expect mem 0x800100a0 = 0x000 0x08 0xffffffff a7&0xffffffff 0 0x00400010 0 0x00400006 0 0x2000
+.expect mem 0x800100c8 = 0x000 0x08 0xffffffff a9&0xffffffff 0 0x00800000 0 0x00800006 0 0x4000
+.expect halt=0

@@ -1,0 +1,6 @@
+# Sources are LF in the repository and in checkouts (NASM, Python and the tools all write LF).
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.bin binary
+*.pdf binary
+*.ico binary

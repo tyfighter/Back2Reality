@@ -1,0 +1,58 @@
+# t3d: 3D textures (GL_EXT_texture3D: u.hi 5F with word 8 the depth, u.lo 6D binding type 0x200 |
+# the 2D type, 0x1005 bits 11:8 log2 D, u.lo 2C glTexCoord3f; docs/re-raster.md "3D textures") in
+# ogl's tex3d cell (gt3's state at that test's glFinish: the cell 64 x 64, its own 8 x 8 x 8 texture
+# at 0x100000, texturing off), white, a quarter each (gaps of 1 pixel between them):
+# lower left, a 32 x 8 x 2 RGBA_8 texture (two 16-column strips, slices 2 a row pair) magnified
+# under NEAREST (0x300B = 0x61: minification LINEAR), r across y; lower right, the same minified
+# (3 texels a pixel: LINEAR), r wrapping from -0.5 to 1.5 across x; upper left, magnified under
+# LINEAR (u.lo D7 {3, 0x65, 0}) with r clamped (u.lo D7 {4, 0x45, 0x7FFFE}: libGLcore's GL_CLAMP of
+# r, the bind's word 0 bit 6 and 0x100A = 0x80000 - D), r from -0.5 to 1.5 across y; upper right, a
+# 16 x 4 x 8 I_12A_4 texture (16-bit texels, slices 8 a row pair; libGLcore's type 0x204 and 0x1003
+# 0x33) under LINEAR, its quad in perspective (w 1 below, 2 above: u.lo 14)
+72 1.0 1.0 1.0
+15F 0 0 100000 0 0 3 20 8 2 21407 0 0 1f 7 3f800000 3f800000 3f800000 3f800000 0 0 0 0 0 4 4 2 1 0 3000ffff 8080808 8080808 1111 1111 1111 1111 200 f 1f 0 41000ff c1000ff 141000ff 1c1000ff 241000ff 2c1000ff 341000ff 3c1000ff 441000ff 4c1000ff 541000ff 5c1000ff 641000ff 6c1000ff 741000ff 7c1000ff 841000ff 8c1000ff 941000ff 9c1000ff a41000ff ac1000ff b41000ff bc1000ff c41000ff cc1000ff d41000ff dc1000ff e41000ff ec1000ff f41000ff fc1000ff 43000ff c3000ff 143000ff 1c3000ff 243000ff 2c3000ff 343000ff 3c3000ff 443000ff 4c3000ff 543000ff 5c3000ff 643000ff 6c3000ff 743000ff 7c3000ff 843000ff 8c3000ff 943000ff 9c3000ff a43000ff ac3000ff b43000ff bc3000ff c43000ff cc3000ff d43000ff dc3000ff e43000ff ec3000ff f43000ff fc3000ff 45000ff c5000ff 145000ff 1c5000ff 245000ff 2c5000ff 345000ff 3c5000ff 445000ff 4c5000ff 545000ff 5c5000ff 645000ff 6c5000ff 745000ff 7c5000ff 845000ff 8c5000ff 945000ff 9c5000ff a45000ff ac5000ff b45000ff bc5000ff c45000ff cc5000ff d45000ff dc5000ff e45000ff ec5000ff f45000ff fc5000ff 47000ff c7000ff 147000ff 1c7000ff 247000ff 2c7000ff 347000ff 3c7000ff 447000ff 4c7000ff 547000ff 5c7000ff 647000ff 6c7000ff 747000ff 7c7000ff 847000ff 8c7000ff 947000ff 9c7000ff a47000ff ac7000ff b47000ff bc7000ff c47000ff cc7000ff d47000ff dc7000ff e47000ff ec7000ff f47000ff fc7000ff 49000ff c9000ff 149000ff 1c9000ff 249000ff 2c9000ff 349000ff 3c9000ff 449000ff 4c9000ff 549000ff 5c9000ff 649000ff 6c9000ff 749000ff 7c9000ff 849000ff 8c9000ff 949000ff 9c9000ff a49000ff ac9000ff b49000ff bc9000ff c49000ff cc9000ff d49000ff dc9000ff e49000ff ec9000ff f49000ff fc9000ff 4b000ff cb000ff 14b000ff 1cb000ff 24b000ff 2cb000ff 34b000ff 3cb000ff 44b000ff 4cb000ff 54b000ff 5cb000ff 64b000ff 6cb000ff 74b000ff 7cb000ff 84b000ff 8cb000ff 94b000ff 9cb000ff a4b000ff acb000ff b4b000ff bcb000ff c4b000ff ccb000ff d4b000ff dcb000ff e4b000ff ecb000ff f4b000ff fcb000ff 4d000ff cd000ff 14d000ff 1cd000ff 24d000ff 2cd000ff 34d000ff 3cd000ff 44d000ff 4cd000ff 54d000ff 5cd000ff 64d000ff 6cd000ff 74d000ff 7cd000ff 84d000ff 8cd000ff 94d000ff 9cd000ff a4d000ff acd000ff b4d000ff bcd000ff c4d000ff ccd000ff d4d000ff dcd000ff e4d000ff ecd000ff f4d000ff fcd000ff 4f000ff cf000ff 14f000ff 1cf000ff 24f000ff 2cf000ff 34f000ff 3cf000ff 44f000ff 4cf000ff 54f000ff 5cf000ff 64f000ff 6cf000ff 74f000ff 7cf000ff 84f000ff 8cf000ff 94f000ff 9cf000ff a4f000ff acf000ff b4f000ff bcf000ff c4f000ff ccf000ff d4f000ff dcf000ff e4f000ff ecf000ff f4f000ff fcf000ff 410ffff c10ffff 1410ffff 1c10ffff 2410ffff 2c10ffff 3410ffff 3c10ffff 4410ffff 4c10ffff 5410ffff 5c10ffff 6410ffff 6c10ffff 7410ffff 7c10ffff 8410ffff 8c10ffff 9410ffff 9c10ffff a410ffff ac10ffff b410ffff bc10ffff c410ffff cc10ffff d410ffff dc10ffff e410ffff ec10ffff f410ffff fc10ffff 430ffff c30ffff 1430ffff 1c30ffff 2430ffff 2c30ffff 3430ffff 3c30ffff 4430ffff 4c30ffff 5430ffff 5c30ffff 6430ffff 6c30ffff 7430ffff 7c30ffff 8430ffff 8c30ffff 9430ffff 9c30ffff a430ffff ac30ffff b430ffff bc30ffff c430ffff cc30ffff d430ffff dc30ffff e430ffff ec30ffff f430ffff fc30ffff 450ffff c50ffff 1450ffff 1c50ffff 2450ffff 2c50ffff 3450ffff 3c50ffff 4450ffff 4c50ffff 5450ffff 5c50ffff 6450ffff 6c50ffff 7450ffff 7c50ffff 8450ffff 8c50ffff 9450ffff 9c50ffff a450ffff ac50ffff b450ffff bc50ffff c450ffff cc50ffff d450ffff dc50ffff e450ffff ec50ffff f450ffff fc50ffff 470ffff c70ffff 1470ffff 1c70ffff 2470ffff 2c70ffff 3470ffff 3c70ffff 4470ffff 4c70ffff 5470ffff 5c70ffff 6470ffff 6c70ffff 7470ffff 7c70ffff 8470ffff 8c70ffff 9470ffff 9c70ffff a470ffff ac70ffff b470ffff bc70ffff c470ffff cc70ffff d470ffff dc70ffff e470ffff ec70ffff f470ffff fc70ffff 490ffff c90ffff 1490ffff 1c90ffff 2490ffff 2c90ffff 3490ffff 3c90ffff 4490ffff 4c90ffff 5490ffff 5c90ffff 6490ffff 6c90ffff 7490ffff 7c90ffff 8490ffff 8c90ffff 9490ffff 9c90ffff a490ffff ac90ffff b490ffff bc90ffff c490ffff cc90ffff d490ffff dc90ffff e490ffff ec90ffff f490ffff fc90ffff 4b0ffff cb0ffff 14b0ffff 1cb0ffff 24b0ffff 2cb0ffff 34b0ffff 3cb0ffff 44b0ffff 4cb0ffff 54b0ffff 5cb0ffff 64b0ffff 6cb0ffff 74b0ffff 7cb0ffff 84b0ffff 8cb0ffff 94b0ffff 9cb0ffff a4b0ffff acb0ffff b4b0ffff bcb0ffff c4b0ffff ccb0ffff d4b0ffff dcb0ffff e4b0ffff ecb0ffff f4b0ffff fcb0ffff 4d0ffff cd0ffff 14d0ffff 1cd0ffff 24d0ffff 2cd0ffff 34d0ffff 3cd0ffff 44d0ffff 4cd0ffff 54d0ffff 5cd0ffff 64d0ffff 6cd0ffff 74d0ffff 7cd0ffff 84d0ffff 8cd0ffff 94d0ffff 9cd0ffff a4d0ffff acd0ffff b4d0ffff bcd0ffff c4d0ffff ccd0ffff d4d0ffff dcd0ffff e4d0ffff ecd0ffff f4d0ffff fcd0ffff 4f0ffff cf0ffff 14f0ffff 1cf0ffff 24f0ffff 2cf0ffff 34f0ffff 3cf0ffff 44f0ffff 4cf0ffff 54f0ffff 5cf0ffff 64f0ffff 6cf0ffff 74f0ffff 7cf0ffff 84f0ffff 8cf0ffff 94f0ffff 9cf0ffff a4f0ffff acf0ffff b4f0ffff bcf0ffff c4f0ffff ccf0ffff d4f0ffff dcf0ffff e4f0ffff ecf0ffff f4f0ffff fcf0ffff
+06D 5 209 3F800000 3F800000 23 135 0 0 0 0 0 61 100000 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 8 0
+5E 0
+2C 0.013 0.021 0.05
+0A -0.97 -0.97
+2C 0.763 0.021 0.05
+0A -0.03 -0.97
+2C 0.763 0.981 0.95
+0A -0.03 -0.03
+2C 0.013 0.981 0.95
+0A -0.97 -0.03
+8 0
+5E 0
+2C 0.013 0.021 -0.5
+0A 0.03 -0.97
+2C 3.013 0.021 1.5
+0A 0.97 -0.97
+2C 3.013 2.021 1.5
+0A 0.97 -0.03
+2C 0.013 2.021 -0.5
+0A 0.03 -0.03
+8 0
+0D7 3 65 0
+0D7 4 45 7FFFE
+5E 0
+2C 0.013 0.021 -0.5
+0A -0.97 0.03
+2C 0.763 0.021 -0.5
+0A -0.03 0.03
+2C 0.763 0.981 1.5
+0A -0.03 0.97
+2C 0.013 0.981 1.5
+0A -0.97 0.97
+8 0
+15F 0 0 100000 0 0 3 10 4 8 21402 0 0 f 3 3f800000 3f800000 3f800000 3f800000 0 0 0 0 0 1 1 2 1 0 ffff 8 8 1111 0 0 0 80 1f f 0 7162534 43526170 7f8e9dac bbcad9e8 39485766 758493a2 b1c0cfde edfc0b1a 6b7a8998 a7b6c5d4 e3f20110 1f2e3d4c 9dacbbca d9e8f706 15243342 51606f7e 24334251 606f7e8d 9cabbac9 d8e7f605 56657483 92a1b0bf ceddecfb a192837 8897a6b5 c4d3e2f1 f1e2d 3c4b5a69 bac9d8e7 f6051423 3241505f 6e7d8c9b 41505f6e 7d8c9baa b9c8d7e6 f5041322 738291a0 afbecddc ebfa0918 27364554 a5b4c3d2 e1f0ff0e 1d2c3b4a 59687786 d7e6f504 13223140 4f5e6d7c 8b9aa9b8 5e6d7c8b 9aa9b8c7 d6e5f403 1221303f 909faebd ccdbeaf9 8172635 44536271 c2d1e0ef fe0d1c2b 3a495867 768594a3 f4031221 303f4e5d 6c7b8a99 a8b7c6d5 7b8a99a8 b7c6d5e4 f3021120 2f3e4d5c adbccbda e9f80716 25344352 61707f8e dfeefd0c 1b2a3948 57667584 93a2b1c0 11202f3e 4d5c6b7a 8998a7b6 c5d4e3f2 98a7b6c5 d4e3f201 101f2e3d 4c5b6a79 cad9e8f7 6152433 4251606f 7e8d9cab fc0b1a29 38475665 748392a1 b0bfcedd 2e3d4c5b 6a798897 a6b5c4d3 e2f1000f b5c4d3e2 f1000f1e 2d3c4b5a 69788796 e7f60514 23324150 5f6e7d8c 9baab9c8 19283746 55647382 91a0afbe cddcebfa 4b5a6978 8796a5b4 c3d2e1f0 ff0e1d2c d2e1f0ff e1d2c3b 4a596877 8695a4b3 4132231 404f5e6d 7c8b9aa9 b8c7d6e5 36455463 7281909f aebdccdb eaf90817 68778695 a4b3c2d1 e0effe0d 1c2b3a49
+06D 5 204 3F800000 3F800000 33 324 0 0 0 0 0 65 100000 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 8 1
+5E 0
+2C 0.013 0.021 0.04
+14 0.03 0.03 0.0 1.0
+2C 1.013 0.021 0.52
+14 0.97 0.03 0.0 1.0
+2C 1.013 1.021 0.96
+14 1.94 1.94 0.0 2.0
+2C 0.013 1.021 0.48
+14 0.06 1.94 0.0 2.0
+8 0

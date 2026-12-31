@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 172" width="499.5" height="258">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M8 0L60 0L60 20L8 20Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="34" y="12.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">GE 0</text>
+<path d="M8 20L60 20L60 34L8 34Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="34" y="29.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">GEF</text>
+<path d="M34 55.5L32.29 51L35.71 51Z" fill="#000000"/>
+<path d="M34 34L34 51" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M74 0L126 0L126 20L74 20Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="100" y="12.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">GE 1</text>
+<path d="M74 20L126 20L126 34L74 34Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="100" y="29.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">GEF</text>
+<path d="M100 55.5L98.29 51L101.71 51Z" fill="#000000"/>
+<path d="M100 34L100 51" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M140 0L192 0L192 20L140 20Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="166" y="12.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">GE 2</text>
+<path d="M140 20L192 20L192 34L140 34Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="166" y="29.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">GEF</text>
+<path d="M166 55.5L164.29 51L167.71 51Z" fill="#000000"/>
+<path d="M166 34L166 51" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="232" y="18" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle">. . .</text>
+<path d="M272 0L324 0L324 20L272 20Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="298" y="12.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">GE 11</text>
+<path d="M272 20L324 20L324 34L272 34Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="298" y="29.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">GEF</text>
+<path d="M298 55.5L296.29 51L299.71 51Z" fill="#000000"/>
+<path d="M298 34L298 51" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M0 55.5L333 55.5L333 68.5L0 68.5Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="166.5" y="65" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Triangle Bus</text>
+<path d="M2 96L79 96L79 158L2 158Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<path d="M40.5 96L38.79 91.5L42.21 91.5Z" fill="#000000"/>
+<path d="M40.5 68.5L40.5 91.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="40.5" y="108" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">RM 0</text>
+<path d="M7 114L19.6 114L19.6 136L7 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="13.3" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<path d="M20.6 114L33.2 114L33.2 136L20.6 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="26.9" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<path d="M34.2 114L46.8 114L46.8 136L34.2 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="40.5" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<path d="M47.8 114L60.4 114L60.4 136L47.8 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="54.1" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<path d="M61.4 114L74 114L74 136L61.4 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="67.7" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<text x="40.5" y="149" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">80 Image Engines</text>
+<path d="M86 96L163 96L163 158L86 158Z" fill="#ededed" stroke="#000000" stroke-width="0.6" stroke-dasharray="2 2"/>
+<path d="M124.5 96L122.79 91.5L126.21 91.5Z" fill="#000000"/>
+<path d="M124.5 68.5L124.5 91.5" fill="none" stroke="#000000" stroke-width="0.6" stroke-dasharray="2 2"/>
+<text x="124.5" y="108" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">RM 1</text>
+<path d="M91 114L103.6 114L103.6 136L91 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="97.3" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<path d="M104.6 114L117.2 114L117.2 136L104.6 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="110.9" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<path d="M118.2 114L130.8 114L130.8 136L118.2 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="124.5" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<path d="M131.8 114L144.4 114L144.4 136L131.8 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="138.1" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<path d="M145.4 114L158 114L158 136L145.4 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="151.7" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<text x="124.5" y="149" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">80 Image Engines</text>
+<path d="M170 96L247 96L247 158L170 158Z" fill="#ededed" stroke="#000000" stroke-width="0.6" stroke-dasharray="2 2"/>
+<path d="M208.5 96L206.79 91.5L210.21 91.5Z" fill="#000000"/>
+<path d="M208.5 68.5L208.5 91.5" fill="none" stroke="#000000" stroke-width="0.6" stroke-dasharray="2 2"/>
+<text x="208.5" y="108" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">RM 2</text>
+<path d="M175 114L187.6 114L187.6 136L175 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="181.3" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<path d="M188.6 114L201.2 114L201.2 136L188.6 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="194.9" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<path d="M202.2 114L214.8 114L214.8 136L202.2 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="208.5" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<path d="M215.8 114L228.4 114L228.4 136L215.8 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="222.1" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<path d="M229.4 114L242 114L242 136L229.4 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="235.7" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<text x="208.5" y="149" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">80 Image Engines</text>
+<path d="M254 96L331 96L331 158L254 158Z" fill="#ededed" stroke="#000000" stroke-width="0.6" stroke-dasharray="2 2"/>
+<path d="M292.5 96L290.79 91.5L294.21 91.5Z" fill="#000000"/>
+<path d="M292.5 68.5L292.5 91.5" fill="none" stroke="#000000" stroke-width="0.6" stroke-dasharray="2 2"/>
+<text x="292.5" y="108" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">RM 3</text>
+<path d="M259 114L271.6 114L271.6 136L259 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="265.3" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<path d="M272.6 114L285.2 114L285.2 136L272.6 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="278.9" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<path d="M286.2 114L298.8 114L298.8 136L286.2 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="292.5" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<path d="M299.8 114L312.4 114L312.4 136L299.8 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="306.1" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<path d="M313.4 114L326 114L326 136L313.4 136Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="319.7" y="126.98" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="middle">FG</text>
+<text x="292.5" y="149" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">80 Image Engines</text>
+<text x="333" y="170" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="end">RM 1, or RM 1 through RM 3, are optional</text>
+</svg>

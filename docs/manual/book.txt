@@ -1,0 +1,51 @@
+# The manual's parts and chapters, in order; read by tools/manual/mkmanual.py.
+
+title RealityEngine Theory of Operations Manual
+subtitle RealityEngine, RealityEngine² and VTX Graphics, IRIX 4.0.5 through 6.5.22
+subject How the hardware, microcode and system software of RealityEngine graphics work together
+author The Back2Reality project
+number B2R-RE-010
+pdf RealityEngine-Theory-of-Operations.pdf
+
+front
+00-about.md
+
+chapters
+part Overview
+01-overview.md
+02-boards.md
+part The Front End
+03-mpg.md
+04-fcg.md
+05-cp.md
+06-ge.md
+07-gef.md
+part The Raster Subsystem
+08-tbus.md
+09-fragments.md
+10-image.md
+part Display
+11-dg2.md
+12-video.md
+part Microcode
+13-microcode.md
+14-commands.md
+15-contexts.md
+part System Software
+16-driver.md
+17-libraries.md
+18-diagnostics.md
+
+appendixes
+a-registers.md
+b-cpmicrocode.md
+c-gecommands.md
+d-tbusregisters.md
+e-formats.md
+f-fifocommands.md
+g-files.md
+h-messages.md
+i-sources.md
+
+back
+glossary.md

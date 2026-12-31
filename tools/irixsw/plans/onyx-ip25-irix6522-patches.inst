@@ -1,0 +1,55 @@
+# The patches for onyx-ip25-irix6522.inst's system (Onyx, R10000, IRIX 6.5.22), from the collection: the
+# same 23, with the same subsystems, as the IP19's (onyx-irix6522-patches.inst).  inst's rules give the
+# same set for both boards, and the collection has none for the IP25 alone.  Left out, as there: 5785,
+# which takes Adobe Display PostScript and Acrobat away (docs/ip25.md "IRIX 6.5.22").
+# A selections file of inst's, loaded in the same inst after the system's `go`.  The patches are unpacked
+# (tar xf of each tardist) in /root/plan/stage2-patches, which onyx-mnt.sh links to /d/stage2-patches.
+#   patchSG0005385@1279999905  Patch SG0005385: CPR fails to restart OpenMP jobs
+#   patchSG0005474@1279999912  Patch SG0005474: Fixes for IRIX command and library vulnerabilities
+#   patchSG0005525@1279999907  Patch SG0005525: ftpd updates for 6.5.22-6.5.23
+#   patchSG0005533@1279999920  Patch SG0005533: Security patch for OpenSSL 0.9.7b
+#   patchSG0005601@1279999902  Patch SG0005601: rpc.mountd updates
+#   patchSG0005609@1289999904  Patch SG0005609: IRIX 6.5.22 and 6.5.23 CPR fix for librestart library
+#   patchSG0005630@1289999905  Patch SG0005630: 6.5.22 XFS #3
+#   patchSG0005667@1289999903  Patch SG0005667: Digital Media Tools on UltimateVision
+#   patchSG0005678@1289999905  Patch SG0005678: UDF DVDRAM write issue
+#   patchSG0005734@1319999907  Patch SG0005734: update libpng, libz, libtiff, and jfif in ifl_eoe
+#   patchSG0005738@1289999903  Patch SG0005738: Networking Updates for 6.5.22
+#   patchSG0005739@1289999905  Patch SG0005739: NFS fixes for 6.5.22m
+#   patchSG0005743@1289999902  Patch SG0005743: exportfs updates for 6.5.22
+#   patchSG0005806@1289999922  Patch SG0005806: PAM interoperability with Sun NIS master using passwd.adjunct maps
+#   patchSG0005807@1289999906  Patch SG0005807: Xlock authentication failures when PAM is in use
+#   patchSG0005856@1279999905  Patch SG0005856: MPEG audio and rate converter fixes for 6.5.21 through 6.5.23
+#   patchSG0005922@1279999918  Patch SG0005922: Pthreads library fixes for IRIX 6.5.21 through 6.5.22
+#   patchSG0007005@1239999900  Patch SG0007005: 7.4.4m C++ Runtime Environment for IRIX 6.5.x
+#   patchSG0007009@1239999900  Patch SG0007009: 7.4.4m Base compiler runtime environment and rqsall for IRIX 6.5.x
+#   patchSG0007060@1289999902  Patch SG0007060: Kernel rollup for 6.5.22m
+#   patchSG0007061@1289999909  Patch SG0007061: rtmon identifies signal sender
+#   patchSG0007162@1289999903  Patch SG0007162: Xsgi: xterm program hanging when it receives ^E
+#   patchSG0007204@1289999905  Patch SG0007204: TimeZone processing change and 2007 zonefiles update
+from /d/stage2-patches
+k *
+i patchSG0005385.eoe_sw.cpr patchSG0005385.eoe_sw64.lib
+i patchSG0005474.desktop_base_sw.dso patchSG0005474.desktop_base_sw.dso6_2 patchSG0005474.desktop_base_sw.ftrdso6_2
+i patchSG0005474.desktop_base_sw64.ftrdso6_2 patchSG0005474.eoe_sw.base patchSG0005474.eoe_sw.gifts_perl_lib patchSG0005474.insight_sw.sgihelp
+i patchSG0005525.eoe_sw.base
+i patchSG0005533.openssl_man.manpages patchSG0005533.openssl_man.relnotes patchSG0005533.openssl_sw.base patchSG0005533.openssl_sw.lib32
+i patchSG0005601.nfs_sw.nfs
+i patchSG0005609.eoe_sw.cpr patchSG0005609.eoe_sw64.lib
+i patchSG0005630.eoe_sw.base
+i patchSG0005667.dmedia_eoe_man.pages patchSG0005667.dmedia_eoe_sw.base patchSG0005667.dmedia_eoe_sw.lib
+i patchSG0005678.eoe_sw.udf
+i patchSG0005734.ifl_eoe_man.relnotes patchSG0005734.ifl_eoe_sw.c++
+i patchSG0005738.eoe_sw.base
+i patchSG0005739.eoe_sw.base patchSG0005739.nfs_sw.autofs patchSG0005739.nfs_sw.nfs
+i patchSG0005743.eoe_sw.base patchSG0005743.nfs_man.nfs patchSG0005743.nfs_sw.nfs
+i patchSG0005806.eoe_sw.base patchSG0005806.eoe_sw64.lib
+i patchSG0005807.x_eoe_sw.eoe
+i patchSG0005856.dmedia_eoe_sw.lib patchSG0005856.dmedia_eoe_sw64.lib
+i patchSG0005922.eoe_sw.base patchSG0005922.eoe_sw64.lib
+i patchSG0007005.c++_eoe_sw.lib patchSG0007005.c++_eoe_sw64.lib
+i patchSG0007009.compiler_eoe_sw.lib patchSG0007009.compiler_eoe_sw.unix patchSG0007009.compiler_eoe_sw64.lib patchSG0007009.compiler_eoe_sw64.unix
+i patchSG0007060.eoe_sw.base
+i patchSG0007061.eoe_sw.perf
+i patchSG0007162.x_eoe_sw.eoe
+i patchSG0007204.eoe_sw.base patchSG0007204.eoe_sw64.lib

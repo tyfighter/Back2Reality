@@ -1,0 +1,10 @@
+#!/bin/sh
+# runq [sw|gl] [quake arguments...]: SGIQuake 1.11 on IRIX 6.2 (the Crimson), its o32 builds
+# (the n32 ones need n32 libraries 6.2 doesn't install), without sound (the audio library it
+# needs came with 6.3: lib/libaudio.so is a stand-in, alstub.c).  Quake finds id1/pak0.pak and
+# id1/pak1.pak from the directory it starts in.
+cd /usr/games/quake || exit 1
+LD_LIBRARY_PATH=/usr/games/quake/lib; export LD_LIBRARY_PATH
+v=${1:-sw}
+[ $# -gt 0 ] && shift
+exec ./quake.$v.o32 -nosound "$@"

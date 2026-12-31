@@ -1,0 +1,289 @@
+# sb3: IRIS GL's getscrbox (u.hi A1 {1.0}) after screen masks (u.hi 2F {left, bottom, right, top})
+# of every kind, in a program's context of its own on the Onyx's microcode (IRIX 6.5.22: gr3,
+# where only the X server drew) (docs/re/hle-irisgl.md "u.hi A1"). sb1's commands.
+# A context of its own in bank 1 as IRIX starts one (p.hi 14, 13, 16 and its pages), its window,
+# and what IRIX 6.2's libgl sends at winopen, RGBmode and gconfig (gt6's, from record 11309102)
+314 1
+313 1
+316 12345678
+30D 0 40500000 1330
+30E 0 40600000 4000
+30C 0 40400000 1000
+314 1
+31D C0001 250015 1f4017c 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+316 0a000001
+19D 10 0
+19D 12 0
+19D f 0
+19D 10 0
+19D 12 0
+19D 13 0
+19D 14 0
+19D 15 0
+19D 16 0
+19D 17 0
+19D 18 0
+19D 19 0
+19D 1a 0
+19D 1b 0
+19D 1c 0
+19D 1d 0
+19D 1f 0
+19D 20 0
+19D 21 0
+19D 22 0
+19D 23 0
+19D 24 0
+19D 25 0
+19D 26 0
+19D 27 0
+10B deadbeef
+104 0
+17C b 0
+17C d 0
+17C c 2
+17C e 2
+17C 5 20
+17C 6 0
+146 0 7
+095 3
+083 1
+096 0 0 0 3f800000
+141 1 0
+143 3
+0B7 0
+137 0
+150 457ff000
+084 ff
+14E 0
+084 ff
+14B 2 0 2
+14F a1c4287
+144 0 0 2 3f800000 0 0 0
+141 1 0
+13E 20 0 0 0 0
+1A2 1 10 1 0 0 0 0 0
+023 0
+082 fff
+178 0 ffff
+178 0 ffff
+179 1
+13D 1
+0A9 3f800000
+179 1
+17B ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff
+17A 0
+12E 3f800000 0 449fe000 0 447fc000 0 0
+12F 0 0 4ff 3ff
+06B 3acccccd 0 0 0 0 3b000000 0 0 0 0 bf800000 0 bf7fcccd bf7fc000 0 3f800000
+151 0
+138 0 0
+12E 3f800000 0 449fe000 0 447fc000 4eff7ff0 ca7fdffe
+152 ceffffe0 4eff0000 b0e07046 0 0 406f8fd6 0 0
+082 fff
+16B deadbeef
+144 0 0 2 3f800000 0 0 0
+141 1 0
+13E 20 0 0 0 0
+1A2 1 10 1 0 0 0 0 0
+137 0
+150 457ff000
+023 0
+082 fff
+12E 3f800000 0 43ff8000 0 43bf8000 4eff7ff0 ca7fdffe
+12F 0 0 1ff 17f
+06B 3b800000 0 0 0 0 3baaaaab 0 0 0 0 bf800000 0 bf7f8000 bf7f5555 0 3f800000
+137 1
+150 437f0000
+084 ff
+14E 18
+14F 101c440d
+144 0 0 2 3f800000 0 0 0
+141 1 0
+13E 20 8 0 0 0
+1A2 1 10 1 0 0 0 0 0
+022 0
+100 ffffffff
+08B 2
+022 ffffffff
+095 3
+# a window of 500 x 380 at (37, 21): all of it; a box in it; one pixel; past its right and top,
+# its left and bottom, all round
+314 1
+31D C0001 250015 1f4017c 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+316 0a000001
+8B 1
+6B 0.004 0 0 0 0 0.005263157894736842 0 0 0 0 1.0 0 -0.998 -0.9973684210526316 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+12E 1.0 0.0 499.0 0.0 379.0 4EFF7FF0 CA7FDFFE
+12F 0 0 1f3 17b
+1A1 1.0
+12F a 14 12c fa
+1A1 1.0
+12F 5 6 5 6
+1A1 1.0
+12F 64 6e 1388 1388
+1A1 1.0
+12F ffffffce ffffffc4 64 6e
+1A1 1.0
+12F ffffffce ffffffc4 1388 1388
+1A1 1.0
+# beside it on each side; inside out in x, in y, in both, by one pixel; about the screen's corner
+12F 208 a 26c 14
+1A1 1.0
+12F ffffff9c a ffffffce 14
+1A1 1.0
+12F a 190 14 1f4
+1A1 1.0
+12F a ffffff9c 14 ffffffce
+1A1 1.0
+12F 12c 14 a fa
+1A1 1.0
+12F a fa 12c 14
+1A1 1.0
+12F 12c fa a 14
+1A1 1.0
+12F b 14 a fa
+1A1 1.0
+12F 0 0 29 1f
+1A1 1.0
+12F 0 0 28 1e
+1A1 1.0
+12F ffffffdb ffffffeb 4da 3ea
+1A1 1.0
+# a window of 1280 x 1024 at (0, 0): all of it; a box in it; one pixel; past its right and top,
+# its left and bottom, all round
+314 1
+31D C0001 0 5000400 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+316 0a000001
+8B 1
+6B 0.0015625 0 0 0 0 0.001953125 0 0 0 0 1.0 0 -0.99921875 -0.9990234375 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+12E 1.0 0.0 1279.0 0.0 1023.0 4EFF7FF0 CA7FDFFE
+12F 0 0 4ff 3ff
+1A1 1.0
+12F a 14 12c fa
+1A1 1.0
+12F 5 6 5 6
+1A1 1.0
+12F 64 6e 1388 1388
+1A1 1.0
+12F ffffffce ffffffc4 64 6e
+1A1 1.0
+12F ffffffce ffffffc4 1388 1388
+1A1 1.0
+# beside it on each side; inside out in x, in y, in both, by one pixel; about the screen's corner
+12F 514 a 578 14
+1A1 1.0
+12F ffffff9c a ffffffce 14
+1A1 1.0
+12F a 414 14 478
+1A1 1.0
+12F a ffffff9c 14 ffffffce
+1A1 1.0
+12F 12c 14 a fa
+1A1 1.0
+12F a fa 12c 14
+1A1 1.0
+12F 12c fa a 14
+1A1 1.0
+12F b 14 a fa
+1A1 1.0
+12F 0 0 29 1f
+1A1 1.0
+12F 0 0 28 1e
+1A1 1.0
+12F 0 0 4ff 3ff
+1A1 1.0
+# a window of 500 x 380 at (-41, -31): all of it; a box in it; one pixel; past its right and top,
+# its left and bottom, all round
+314 1
+31D C0001 ffd7ffe1 1f4017c 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+316 0a000001
+8B 1
+6B 0.004 0 0 0 0 0.005263157894736842 0 0 0 0 1.0 0 -0.998 -0.9973684210526316 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+12E 1.0 0.0 499.0 0.0 379.0 4EFF7FF0 CA7FDFFE
+12F 0 0 1f3 17b
+1A1 1.0
+12F a 14 12c fa
+1A1 1.0
+12F 5 6 5 6
+1A1 1.0
+12F 64 6e 1388 1388
+1A1 1.0
+12F ffffffce ffffffc4 64 6e
+1A1 1.0
+12F ffffffce ffffffc4 1388 1388
+1A1 1.0
+# beside it on each side; inside out in x, in y, in both, by one pixel; about the screen's corner
+12F 208 a 26c 14
+1A1 1.0
+12F ffffff9c a ffffffce 14
+1A1 1.0
+12F a 190 14 1f4
+1A1 1.0
+12F a ffffff9c 14 ffffffce
+1A1 1.0
+12F 12c 14 a fa
+1A1 1.0
+12F a fa 12c 14
+1A1 1.0
+12F 12c fa a 14
+1A1 1.0
+12F b 14 a fa
+1A1 1.0
+12F 0 0 29 1f
+1A1 1.0
+12F 0 0 28 1e
+1A1 1.0
+12F 29 1f 528 41e
+1A1 1.0
+# a window of 501 x 381 at (1001, 901): all of it; a box in it; one pixel; past its right and top,
+# its left and bottom, all round
+314 1
+31D C0001 3e90385 1f5017d 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+316 0a000001
+8B 1
+6B 0.003992015968063872 0 0 0 0 0.005249343832020997 0 0 0 0 1.0 0 -0.998003992015968 -0.9973753280839895 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+12E 1.0 0.0 500.0 0.0 380.0 4EFF7FF0 CA7FDFFE
+12F 0 0 1f4 17c
+1A1 1.0
+12F a 14 12c fa
+1A1 1.0
+12F 5 6 5 6
+1A1 1.0
+12F 64 6e 1388 1388
+1A1 1.0
+12F ffffffce ffffffc4 64 6e
+1A1 1.0
+12F ffffffce ffffffc4 1388 1388
+1A1 1.0
+# beside it on each side; inside out in x, in y, in both, by one pixel; about the screen's corner
+12F 209 a 26d 14
+1A1 1.0
+12F ffffff9c a ffffffce 14
+1A1 1.0
+12F a 191 14 1f5
+1A1 1.0
+12F a ffffff9c 14 ffffffce
+1A1 1.0
+12F 12c 14 a fa
+1A1 1.0
+12F a fa 12c 14
+1A1 1.0
+12F 12c fa a 14
+1A1 1.0
+12F b 14 a fa
+1A1 1.0
+12F 0 0 29 1f
+1A1 1.0
+12F 0 0 28 1e
+1A1 1.0
+12F fffffc17 fffffc7b 116 7a
+1A1 1.0

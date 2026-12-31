@@ -1,0 +1,39 @@
+# ERET (manual A-75, r4k.inc 5): with ERL set it returns to ErrorEPC and clears ERL (EXL stays);
+# else to EPC, clearing EXL.  It has no delay slot and clears the LL bit.
+.name eret
+.org 0xbfc00000
+    lui     $s5, 0x8000
+    ori     $s5, $s5, 0x2000
+    ll      $t0, 0($s5)             # LL bit = 1
+    la      $t1, L1
+    mtc0    $t1, $30                # ErrorEPC
+    la      $t2, Lbad
+    mtc0    $t2, $14                # EPC
+    eret                            # reset left ERL | BEV: to ErrorEPC, ERL = 0
+    ori     $s0, $s0, 1             # (no delay slot)
+Lbad: ori   $s0, $s0, 2
+    lui     $k1, 0xbf00
+    li      $t9, 0xbad
+    sw      $t9, 0($k1)
+L1: mfc0    $s1, $12                # BEV
+    li      $t3, 0x55
+    sc      $t3, 0($s5)             # the LL bit was cleared: fails
+    li      $t4, 0x00400006         # BEV | ERL | EXL
+    mtc0    $t4, $12
+    la      $t5, L2
+    mtc0    $t5, $30
+    la      $t6, L3
+    mtc0    $t6, $14
+    eret                            # ERL first: to ErrorEPC, ERL = 0, EXL stays 1
+    ori     $s0, $s0, 4
+L2: mfc0    $s2, $12                # BEV | EXL
+    eret                            # now EXL: to EPC, EXL = 0
+    ori     $s0, $s0, 8
+L3: mfc0    $s3, $12                # BEV
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.org 0x80002000
+    .word 0x12345678
+.expect s0=0, s1=0x00400000, s2=0x00400002, s3=0x00400000, t0=0x12345678, t3=0
+.expect mem 0x80002000 = 0x12345678
+.expect halt=0, instret=28

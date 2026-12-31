@@ -1,0 +1,189 @@
+# xc1: X's small circles (u.lo 53 {d, filled}, u.lo 54 {x, y}: docs/re/hle-x.md "u.lo 53 (2 words)
+# and u.lo 54 (2 words): small circles") in wm1's state at its 37th u.lo C3 (IRIX 5.3's ge.u, the
+# 4D/480's X server), each 54 after its own 53, so venice JIT draws every one: a ground of 0x55 over
+# (20, 300)-(1250, 480); filled circles d = 1-32 in 0xF on a row at y = 310, x = 30 + 37 (d - 1), and
+# outlines d = 1-31 at y = 350 (ge.u's 63 bitmaps: X's fill rule and mi's zero-width circle); then at
+# y = 395 GXxor circles over each other (filled 32 and outline 31, two filled 20s 5 apart), GXcopy
+# under the plane mask 0x3c (pmask1 0x7f3c0000), a filled 32 through u.lo C6's scissor (300, 395)-
+# (331, 421) and one wholly outside it, an outline drawn at (10, 5) from u.lo C7 {5}'s origin
+# (400, 390); and circles over the screen's edges (x 1265, y 1010, x -10, y -10); X's C7 {1, 0} after
+# each run of circles, as re.so's venPolyFillArc sends it.
+c0 20 ffffffff 55 33 3 0 10011 0 0 0 0 0 0 0 0 7fff0000 ff 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 20
+dd 14 12c 4e2 1e0
+# filled d = 1-32 (y 310), outlines d = 1-31 (y 350): copy, fg 0xf
+c0 21 ffffffff f 33 3 0 10011 0 0 0 0 0 0 0 0 7fff0000 ff 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 21
+53 1 1
+54 1e 136
+53 2 1
+54 43 136
+53 3 1
+54 68 136
+53 4 1
+54 8d 136
+53 5 1
+54 b2 136
+53 6 1
+54 d7 136
+53 7 1
+54 fc 136
+53 8 1
+54 121 136
+53 9 1
+54 146 136
+53 a 1
+54 16b 136
+53 b 1
+54 190 136
+53 c 1
+54 1b5 136
+53 d 1
+54 1da 136
+53 e 1
+54 1ff 136
+53 f 1
+54 224 136
+53 10 1
+54 249 136
+53 11 1
+54 26e 136
+53 12 1
+54 293 136
+53 13 1
+54 2b8 136
+53 14 1
+54 2dd 136
+53 15 1
+54 302 136
+53 16 1
+54 327 136
+53 17 1
+54 34c 136
+53 18 1
+54 371 136
+53 19 1
+54 396 136
+53 1a 1
+54 3bb 136
+53 1b 1
+54 3e0 136
+53 1c 1
+54 405 136
+53 1d 1
+54 42a 136
+53 1e 1
+54 44f 136
+53 1f 1
+54 474 136
+53 20 1
+54 499 136
+53 1 0
+54 1e 15e
+53 2 0
+54 43 15e
+53 3 0
+54 68 15e
+53 4 0
+54 8d 15e
+53 5 0
+54 b2 15e
+53 6 0
+54 d7 15e
+53 7 0
+54 fc 15e
+53 8 0
+54 121 15e
+53 9 0
+54 146 15e
+53 a 0
+54 16b 15e
+53 b 0
+54 190 15e
+53 c 0
+54 1b5 15e
+53 d 0
+54 1da 15e
+53 e 0
+54 1ff 15e
+53 f 0
+54 224 15e
+53 10 0
+54 249 15e
+53 11 0
+54 26e 15e
+53 12 0
+54 293 15e
+53 13 0
+54 2b8 15e
+53 14 0
+54 2dd 15e
+53 15 0
+54 302 15e
+53 16 0
+54 327 15e
+53 17 0
+54 34c 15e
+53 18 0
+54 371 15e
+53 19 0
+54 396 15e
+53 1a 0
+54 3bb 15e
+53 1b 0
+54 3e0 15e
+53 1c 0
+54 405 15e
+53 1d 0
+54 42a 15e
+53 1e 0
+54 44f 15e
+53 1f 0
+54 474 15e
+c7 1 0
+# GXxor (alu 6, fg 0xf): a filled 32 and an outline 31 over it, two filled 20s 5 apart
+c0 22 ffffffff f 33 6 0 10011 0 0 0 0 0 0 0 0 7fff0000 ff 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 22
+53 20 1
+54 1e 18b
+53 1f 0
+54 22 18f
+53 14 1
+54 50 190
+53 14 1
+54 55 192
+c7 1 0
+# GXcopy under the plane mask 0x3c (fg 0xff)
+c0 23 3c ff 33 3 0 10011 0 0 0 0 0 0 0 0 7f3c0000 ff 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 23
+53 19 1
+54 c8 18b
+53 19 0
+54 eb 18b
+c7 1 0
+# through u.lo C6 (300, 395)-(331, 421): a filled 32 at (290, 390), cut on all four sides, and
+# an outline 20 at (340, 395), wholly outside; then the restore form
+c0 21 ffffffff f 33 3 0 10011 0 0 0 0 0 0 0 0 7fff0000 ff 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 21
+c6 12c 18b 14b 1a5
+53 20 1
+54 122 186
+53 14 0
+54 154 18b
+c6 ffffff 0 0 0
+# from the origin u.lo C7 {5, 400 << 16 | 390}: an outline 24 at (10, 5), so (410, 395)
+c7 5 1900186
+53 18 0
+54 a 5
+c7 5 0
+# over the screen's edges: filled 32 at (1265, 600), outline 31 at (700, 1010), filled 30 at
+# (-10, 600), outline 29 at (760, -10)
+53 20 1
+54 4f1 258
+53 1f 0
+54 2bc 3f2
+53 1e 1
+54 fffffff6 258
+53 1d 0
+54 2f8 fffffff6
+c7 1 0

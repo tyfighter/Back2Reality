@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 178" width="499.5" height="267">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M1.5 16L24.12 16L24.12 162L1.5 162Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="12.81" y="11" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">1</text>
+<text x="12.81" y="80" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">MC3</text>
+<path d="M27.12 16L49.73 16L49.73 162L27.12 162Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="38.42" y="11" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">2</text>
+<text x="38.42" y="80" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">CPU</text>
+<path d="M52.73 16L75.35 16L75.35 162L52.73 162Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="64.04" y="11" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">3</text>
+<text x="64.04" y="80" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">IO4</text>
+<path d="M78.35 16L100.96 16L100.96 162L78.35 162Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="89.65" y="11" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">4</text>
+<text x="89.65" y="80" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">VCAM</text>
+<path d="M103.96 16L126.58 16L126.58 162L103.96 162Z" fill="#ffffff" stroke="#000000" stroke-width="0.6" stroke-dasharray="3 2"/>
+<text x="115.27" y="11" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">5</text>
+<text x="115.27" y="80" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">VME</text>
+<path d="M129.58 16L152.19 16L152.19 162L129.58 162Z" fill="#ffffff" stroke="#000000" stroke-width="0.6" stroke-dasharray="3 2"/>
+<text x="140.88" y="11" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">6</text>
+<text x="140.88" y="80" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">VME</text>
+<path d="M155.19 16L177.81 16L177.81 162L155.19 162Z" fill="#ffffff" stroke="#000000" stroke-width="0.6" stroke-dasharray="3 2"/>
+<text x="166.5" y="11" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">7</text>
+<text x="166.5" y="80" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">VME</text>
+<path d="M180.81 16L203.42 16L203.42 162L180.81 162Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="192.12" y="11" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">8</text>
+<text x="192.12" y="80" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">GE10</text>
+<path d="M206.42 16L229.04 16L229.04 162L206.42 162Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="217.73" y="11" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">9</text>
+<text x="217.73" y="80" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">DG2</text>
+<path d="M232.04 16L254.65 16L254.65 162L232.04 162Z" fill="#ededed" stroke="#000000" stroke-width="0.6" stroke-dasharray="3 2"/>
+<text x="243.35" y="11" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">10</text>
+<text x="243.35" y="80" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">RM</text>
+<text x="243.35" y="90" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">2</text>
+<text x="243.35" y="100" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">or</text>
+<text x="243.35" y="110" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">3</text>
+<path d="M257.65 16L280.27 16L280.27 162L257.65 162Z" fill="#ededed" stroke="#000000" stroke-width="0.6" stroke-dasharray="3 2"/>
+<text x="268.96" y="11" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">11</text>
+<text x="268.96" y="80" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">RM</text>
+<text x="268.96" y="90" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">1</text>
+<path d="M283.27 16L305.88 16L305.88 162L283.27 162Z" fill="#ededed" stroke="#000000" stroke-width="0.6" stroke-dasharray="3 2"/>
+<text x="294.58" y="11" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">12</text>
+<text x="294.58" y="80" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">RM</text>
+<text x="294.58" y="90" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">2</text>
+<text x="294.58" y="100" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">or</text>
+<text x="294.58" y="110" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">3</text>
+<path d="M308.88 16L331.5 16L331.5 162L308.88 162Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="320.19" y="11" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">13</text>
+<text x="320.19" y="80" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">RM</text>
+<text x="320.19" y="90" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">0</text>
+<text x="166.5" y="175" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">MC3: memory.  Dashed: optional boards.  Shaded: graphics boards</text>
+</svg>

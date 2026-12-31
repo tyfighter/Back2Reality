@@ -1,0 +1,52 @@
+# a24: a 24-bit accumulation buffer in IRIX 6.2's OpenGL (u.lo BD's word 8 = 24: ge.u's own routine,
+# 6.2's sub_FFE7CA20, docs/re-raster.md "The 24-bit buffer") in ogl's accum cell (gt3's state at
+# that test's glFinish: the cell x 256-319, y 128-191): glClearAccum(-0.5, 0.25, 0.999),
+# glClear(GL_ACCUM_BUFFER_BIT), a smooth quad over the cell, then a quarter each under glScissor:
+#   lower left:  LOAD 0.5, MULT 2.5, ADD -0.125, RETURN 1.0
+#   lower right: LOAD -0.5, MULT -1.0 (a negate), ADD 0.25, RETURN 1.5
+#   upper left:  ACCUM 1.0 (over the clear's value), MULT 0.6, RETURN 1.0
+#   upper right: LOAD 1.0, MULT 0.0 (a clear to 0), ACCUM 0.8, MULT 1.0 (nothing), MULT -2.5,
+#                MULT -0.25, ADD 0.2, RETURN 1.0
+BD 1 1 10 0 0 0 8 20 18 1 1 0 0 0 8 20 18 1
+88 200 -0.5 0.25 0.999 0.0
+87 200
+5B 0
+72 1.0 0.0 0.0
+F -1.0 -1.0 0
+72 0.0 1.0 0.0
+F 1.0 -1.0 0
+72 1.0 1.0 1.0
+F 1.0 1.0 0
+8 0
+5B 0
+72 1.0 0.0 0.0
+F -1.0 -1.0 0
+72 1.0 1.0 1.0
+F 1.0 1.0 0
+72 0.0 0.0 1.0
+F -1.0 1.0 0
+8 0
+C8 100 80 20 20
+86 101 0.5
+86 103 2.5
+86 104 -0.125
+86 102 1.0
+C8 120 80 20 20
+86 101 -0.5
+86 103 -1.0
+86 104 0.25
+86 102 1.5
+C8 100 A0 20 20
+86 100 1.0
+86 103 0.6
+86 102 1.0
+C8 120 A0 20 20
+86 101 1.0
+86 103 0.0
+86 100 0.8
+86 103 1.0
+86 103 -2.5
+86 103 -0.25
+86 104 0.2
+86 102 1.0
+C8 100 80 40 40

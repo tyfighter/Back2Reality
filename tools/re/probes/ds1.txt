@@ -1,0 +1,31 @@
+# ds1: glDrawPixels(GL_STENCIL_INDEX) (u.hi 8B after u.hi 7C 0x0B 8: IRIX 6.2's libGLcore sends
+# word 5 0 and word 7 0x0F00FFFF for it) under glStencilMask, in ogl's drawstencil cell (gt3's
+# state at that test's glFinish: the cell's stencil the test's 32 x 32 pattern of 0-3, the stencil
+# test off): 8 x 8 unsigned bytes of 0xFF at (-0.5, -0.5) under glStencilMask(5), then 8 x 8
+# unsigned shorts 0x100 + 7 i at (0.25, -0.5) under glStencilMask(0xFF) (GL: the index's low 8
+# bits), then a white quad where the stencil & 7 = 7 (glStencilFunc(EQUAL, 7, 7)).  GL's result:
+# the first image's pixels (p & 2) | 5 over the pattern p
+84 5
+17C B 8
+17C D 0
+17C C 2
+1F6 0
+F3 -0.5 -0.5
+18B 8 8 0 0 1 0 0 F00FFFF 8 8 3331 0 10 7 7 0 FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF
+84 FF
+17C B 8
+17C D 0
+17C C 6
+1F6 0
+F3 0.25 -0.5
+18B 8 8 0 0 1 0 0 F00FFFF 10 10 13330 0 20 7 7 0 1000107 10E0115 11C0123 12A0131 138013F 146014D 154015B 1620169 1700177 17E0185 18C0193 19A01A1 1A801AF 1B601BD 1C401CB 1D201D9 1E001E7 1EE01F5 1FC0203 20A0211 218021F 226022D 234023B 2420249 2500257 25E0265 26C0273 27A0281 288028F 296029D 2A402AB 2B202B9
+98 B90
+A5 202 7 7
+72 1.0 1.0 1.0
+5E 202
+F -1.0 -1.0 0
+F 1.0 -1.0 0
+F 1.0 1.0 0
+F -1.0 1.0 0
+8 202
+99 B90

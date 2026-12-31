@@ -1,0 +1,122 @@
+// present.comp - the display stage: frame buffer (12-bit colour) -> the gamma table -> RGBA8.
+// The colour buffer shown is the one the BUFFER bit (0x08) of the IMP's entry for the pixel's
+// window ID (the plane words' word 0 bits 7:3, the sixth band's B) selects (venice.h
+// V_DG_IE_DID_BUFFER): buffer 1 at x + FB_W, the next band, when set (raster.comp).
+// A pixel whose A has bit 0 (raster.asm), or whose display ID has the IMP's CIMODE bit (0x01, venice.h
+// V_DG_IE_DID_CIMODE: the DG2's own rule; mandel's writepixels rows have only this), holds a colour
+// index in R: it goes through the DG2 colormap of the display ID in its window-ID planes first
+// (10-bit R/G/B, as tools/re/repipe/raster.c).
+//
+// Over and under it (2026-12-06; INFERRED from X's ReadDisplay compositor, re.so sub_5F8FE668, as
+// raster.c png): the popup planes where they're not 0, through the popup display ID (XMAP 0x28);
+// else the overlay, where the IMP's entry for the pixel's overlay display ID (0x20 + the ID, the
+// plane words' word 0 bits 2:0) has ENABLE (4) and the bank it shows isn't 0 (bank 0, word 3's high
+// byte, with BUFFER (1) set; bank 1 with it clear), through that XMAP overlay display ID (0x20 +
+// the ID: a colormap base and length, as a display ID); else the colour buffer, and where that is
+// 0 (an index 0, under the display ID's length, or RGB 0 in its top 8 bits) the underlay, when the
+// IMP's CONFIG_LO (0x28) has GUNDERLAY (8), the pixel's underlay enable (word 2 bit 0) is set and
+// its opaque-normal bit for the buffer shown (word 0 bit 13, 12 for buffer 1) clear, through the
+// XMAP's underlay display ID (0x29).
+//
+// The gamma table is the RGB DAC's primary RAM as the guest loaded it (raster.asm gfx_vc), shown
+// as it is: entry v is the DAC entry v >> 2 (the colour's top 10 bits), a word 0x00BBGGRR, and
+// each channel takes its own byte, as tools/re/repipe/raster.c does.  The displayed image is top
+// row first; the frame buffer is bottom row first.  What is shown is the
+// video format's active area, W x H (the push constants: vof.asm g_vof_w, g_vof_h): display row r
+// is the frame buffer's row H - 1 - r, columns 0 .. W - 1 (INFERRED 2026-12-07: X's rows are
+// raster rows H - 1 - Y with H u.hi C0's height, the screen's, gfx/hlex.asm; at 1280 x 1024 the
+// row 1023 - r that every frame shown so far had).
+//
+// The cursor goes on top (raster.asm gfx_vc keeps the cursor chips' state): a 64x64 glyph of
+// 2-bit pixels, 0 transparent, 1-3 the DAC's cursor colours (0x00BBGGRR, shown as they are: the
+// DAC's overlay colours bypass its gamma table, Bt461/462 datasheet Tables 2 and 3; that the
+// cursor drives those inputs is INFERRED from its colours being overlay colours 1-3).  Its top-left corner is at the chips' (x - fx, y - fy), 12 bits, 0xE00-0xFFF
+// negative (s12), fx and
+// fy the video format's cursor_fudge_x and _y (330 and 0 at 1280x1024_60): measured there with
+// X's root cursor (the cursor font's X_cursor, hot spot 7, 7) at seven pointer positions, each
+// exact; for any format INFERRED (2026-12-07) from the kernel's formula, which gives the chips
+// the pointer less the hot spot plus cfudgex and cfudgey (sys/irixcur.asm), the format's
+// cursor_fudge_x and _y (copied from its file info by IRIX 6.2's sub_8018368C).
+#version 450
+#extension GL_GOOGLE_include_directive : require
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(binding = 0, rgba16ui) uniform readonly uimage2D fb;
+layout(binding = 2, rgba8) uniform writeonly image2D disp;
+// The display tables (gamma, colormap, display IDs, cursor, PDID, IMP: gfx/layout.py), one copy per
+// frame slot (vk.asm disp_update): the slot's own, taken when its present was recorded, so a
+// present still in flight shows the buffers as they were then, not the guest's later swaps
+layout(std430, binding = 3) readonly buffer Lut { uint w[]; };
+layout(push_constant) uniform PC { uint slot, wh, fudge; } pc;   // slot, W | H << 16, fx | fy << 16
+#include "layout.glsl"
+#define T(i) w[pc.slot * DISPLAY_WORDS + (i)]
+#define lut(i) T(i)
+#define cmap(i) T(CMAP_BASE + (i))
+#define did(i) T(DID_BASE + (i))
+#define curctl(i) T(CUR_CTL + (i))
+#define curcol(i) T(CUR_COL + (i))
+#define curram(i) T(CUR_RAM + (i))
+#define pdid T(XMAP_PDID)
+#define imp(i) T(IMP_DID + (i))
+#define odid(i) T(XMAP_ODID + (i))
+#define udid T(XMAP_UDID)
+
+// a cursor chip's 12-bit position: 0xE00-0xFFF are -512 .. -1 (GUESS: the pointer's bounds keep the
+// rest from coming up: at most 64 + 45 pixels left of the screen or above it, the hot spot and the
+// least cursor_fudge_x of SGI's formats, and 2560 + 410 right of its left edge; until 2026-12-09 the
+// high half, 0x800 on, which 1920x1080_60's right edge reaches: 1919 + 385)
+int s12(uint v) { return int((v + 512u) & 0xfffu) - 512; }
+
+// the cursor's colour index at display pixel p (0: none)
+uint cursor(ivec2 p)
+{
+    if (curctl(0) == 0u) return 0u;
+    ivec2 f = ivec2(int(pc.fudge << 16) >> 16, int(pc.fudge) >> 16);   // the format's offsets
+    ivec2 g = p - ivec2(s12(curctl(1)), s12(curctl(2))) + f;
+    if (any(lessThan(g, ivec2(0))) || any(greaterThan(g, ivec2(63)))) return 0u;
+    uint i = uint(g.y * 8 + (g.x >> 3));                 // the byte, then the bit (MSB first)
+    uint b = 7u - uint(g.x & 7);
+    uint hi = (curram(i >> 2) >> ((i & 3u) * 8u + b)) & 1u;
+    uint lo = (curram(128u + (i >> 2)) >> ((i & 3u) * 8u + b)) & 1u;
+    return hi * 2u + lo;
+}
+
+// an index through a display ID's colormap (its base and length, as many bits of the index as the
+// length: X 8, GL 12; none: as X's, GUESS) -> 12-bit RGB
+uvec4 mapped(uint dd, uint ix)
+{
+    uint len = dd & 15u;
+    uint c = cmap((((dd >> 4) & 0x7fffu) + (ix & (len != 0u ? (1u << len) - 1u : 0xffu))) & 0x7fffu);
+    return uvec4((c >> 20) & 0x3ffu, (c >> 10) & 0x3ffu, c & 0x3ffu, 0u) * 4u;
+}
+
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    int aw = int(pc.wh & 0xffffu), ah = int(pc.wh >> 16);   // the active area
+    if (p.x >= aw || p.y >= ah) return;             // (past it: the last workgroups)
+    ivec2 q = ivec2(p.x, ah - 1 - p.y);
+    uvec4 pl = imageLoad(fb, q + ivec2(BAND_PW * FB_W, 0));   // the plane words (raster.comp)
+    uint id = (pl.b >> 3) & 31u;                    // the pixel's display ID (its window ID)
+    bool b1 = (imp(id) & 8u) != 0u;
+    uvec4 v = imageLoad(fb, q + ivec2(b1 ? BAND_C1 * FB_W : 0, 0));   // the colour buffer shown
+    uint pop = pl.b >> 14, od = pl.b & 7u, ie = imp(32u + od);
+    uint ov = (ie & 1u) != 0u ? pl.r >> 8 : pl.r & 0xffu;   // (the overlay's bank shown)
+    bool ci = ((v.a | imp(id)) & 1u) != 0u;
+    if (pop != 0u) v = mapped(pdid & ~15u, pop);    // the popup planes: over everything
+    else if ((ie & 4u) != 0u && ov != 0u) v = mapped(odid(od), ov);   // the overlay
+    else {
+        bool under = false;                         // the underlay, where the colour is 0
+        if ((imp(40u) & 8u) != 0u && (pl.g & 1u) != 0u && ((pl.b >> (b1 ? 12u : 13u)) & 1u) == 0u) {
+            uint len = did(id) & 15u;
+            under = ci ? (v.r & (len != 0u ? (1u << len) - 1u : 0xffu)) == 0u : ((v.r | v.g | v.b) >> 4) == 0u;
+        }
+        if (under) v = mapped(udid, pl.g >> 8);
+        else if (ci) v = mapped(did(id), v.r);      // a colour index: its display ID's colormap
+    }
+    v = min(v, uvec4(4095u));
+    uvec3 rgb = uvec3(lut(v.r) & 0xffu, (lut(v.g) >> 8) & 0xffu, (lut(v.b) >> 16) & 0xffu);
+    uint cc = cursor(p);
+    if (cc != 0u) rgb = uvec3(curcol(cc) & 0xffu, (curcol(cc) >> 8) & 0xffu, (curcol(cc) >> 16) & 0xffu);
+    imageStore(disp, p, vec4(vec3(rgb), 255.0) / 255.0);
+}

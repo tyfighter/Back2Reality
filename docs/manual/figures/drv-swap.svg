@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 176" width="756" height="264">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="0" y="29" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">Program</text>
+<path d="M52 26L500 26" fill="none" stroke="#999999" stroke-width="0.3"/>
+<text x="0" y="65" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">Kernel</text>
+<path d="M52 62L500 62" fill="none" stroke="#999999" stroke-width="0.3"/>
+<text x="0" y="101" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">Pipe</text>
+<path d="M52 98L500 98" fill="none" stroke="#999999" stroke-width="0.3"/>
+<text x="0" y="137" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">Display</text>
+<path d="M52 134L500 134" fill="none" stroke="#999999" stroke-width="0.3"/>
+<path d="M150 8L150 156" fill="none" stroke="#000000" stroke-width="0.6" stroke-dasharray="3 2"/>
+<text x="150" y="168" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="middle">Retrace</text>
+<path d="M300 8L300 156" fill="none" stroke="#000000" stroke-width="0.6" stroke-dasharray="3 2"/>
+<text x="300" y="168" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="middle">Retrace</text>
+<path d="M450 8L450 156" fill="none" stroke="#000000" stroke-width="0.6" stroke-dasharray="3 2"/>
+<text x="450" y="168" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="middle">Retrace</text>
+<path d="M56 17L112 17L112 35L56 35Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="84" y="28.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">draws n</text>
+<path d="M112 17L142 17L142 35L112 35Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="127" y="28.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">swap</text>
+<path d="M142 17L202 17L202 35L142 35Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="172" y="28.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">computes</text>
+<path d="M202 17L300 17L300 35L202 35Z" fill="none" stroke="#000000" stroke-width="0.6" stroke-dasharray="2 2"/>
+<text x="251" y="28.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">waits (fault)</text>
+<path d="M306 17L386 17L386 35L306 35Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="346" y="28.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">draws n + 1</text>
+<path d="M118 53L146 53L146 71L118 71Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="132" y="64.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">ioctl</text>
+<path d="M302 53L340 53L340 71L302 71Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="321" y="64.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">wakes</text>
+<path d="M70 89L202 89L202 107L70 107Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="136" y="100.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">draws n</text>
+<path d="M202 89L260 89L260 107L202 107Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="231" y="100.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">swap entry</text>
+<path d="M312 89L412 89L412 107L312 107Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="362" y="100.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">draws n + 1</text>
+<path d="M52 125L300 125L300 143L52 143Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="176" y="136.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">image n − 1</text>
+<path d="M300 125L500 125L500 143L300 143Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="400" y="136.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">image n</text>
+<path d="M132 53L130.29 48.5L133.71 48.5Z" fill="#000000"/>
+<path d="M132 35L132 48.5" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M206 89L201.21 89.47L202.11 86.17Z" fill="#000000"/>
+<path d="M140 71L201.66 87.82" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M298 125L293.21 125.47L294.11 122.17Z" fill="#000000"/>
+<path d="M232 107L293.66 123.82" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M312 35L313.71 39.5L310.29 39.5Z" fill="#000000"/>
+<path d="M312 53L312 39.5" fill="none" stroke="#000000" stroke-width="0.7"/>
+</svg>

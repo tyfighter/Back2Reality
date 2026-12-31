@@ -1,0 +1,79 @@
+# FCR31.FS = 1: a tiny result is 0 of its sign in every rounding mode, whatever is enabled, and no
+# exception is flagged (um 309).  (The R4000 raises U and I, needs both disabled, and gives the smallest
+# normal in RP and RM.)  A denormal operand still is an unimplemented operation (r4k.inc 8).
+.name flush
+.cpu r10000
+.status SR_CU1 | SR_FR | SR_KX
+.pc 0x80001000
+.init gp=0xffffffff80010000
+.init f0=0x0010000000000000, f1=0x3fe0000000000000, f2=0x8010000000000000     # 2^-1022, 1/2, -2^-1022
+.init f3=0x00800000, f4=0x3f000000, f5=0xb7a0000000000000                     # 2^-126, 1/2; -2^-133
+.init f6=0x4008000000000000, f7=0x0000000000000001, f30=5                     # 3, a denormal
+# Every exception appends its vector and Cause to the log at gp and goes on behind the instruction;
+# a SYSCALL ends the test.
+.org 0x80000000
+    li      $k0, 0x000
+    b       log
+    nop
+.org 0x80000080
+    li      $k0, 0x080
+    b       log
+    nop
+.org 0x80000180
+    li      $k0, 0x180
+log:
+    sw      $k0, 0($gp)
+    mfc0    $k0, $13
+    sw      $k0, 4($gp)
+    daddiu  $gp, $gp, 8
+    andi    $k0, $k0, 0x7c
+    xori    $k0, $k0, 0x20
+    beqz    $k0, end
+    dmfc0   $k0, $14
+    daddiu  $k0, $k0, 4
+    dmtc0   $k0, $14
+    eret
+end:
+    lui     $k0, 0xbf00
+    sw      $zero, 0($k0)
+    nop
+.org 0x80001000
+    lui     $t0, 0x0100            # FS
+    ori     $t0, $t0, 0x0180       # U and I enabled, RN
+    ctc1    $t0, $31
+    mul.d   $f10, $f0, $f1         # +0
+    mul.s   $f11, $f3, $f4         # +0
+    cfc1    $s0, $31               # nothing raised
+    ori     $t1, $t0, 1            # RZ
+    ctc1    $t1, $31
+    mul.d   $f12, $f2, $f1         # -0
+    cfc1    $s1, $31
+    ori     $t1, $t0, 2            # RP
+    ctc1    $t1, $31
+    mul.d   $f13, $f0, $f1         # +0
+    cfc1    $s2, $31
+    ori     $t1, $t0, 3            # RM
+    ctc1    $t1, $31
+    mul.d   $f14, $f2, $f1         # -0
+    cvt.s.d $f15, $f5              # -0
+    cfc1    $s3, $31
+    ctc1    $t0, $31
+    madd.d  $f16, $f6, $f0, $f1    # (2^-1022 * 1/2 = 0) + 3
+    nmadd.d $f17, $f2, $f0, $f1    # -(0 + -2^-1022)
+    msub.d  $f18, $f0, $f0, $f1    # 0 - 2^-1022
+    cfc1    $s4, $31
+    lui     $t1, 0x0100            # FS alone
+    ctc1    $t1, $31
+    div.d   $f19, $f1, $f6         # 1/6 is inexact: I as ever
+    cfc1    $s5, $31
+    andi    $s5, $s5, 0xefff      # (Cause.I: the page JIT's operations don't write it)
+    ctc1    $t1, $31
+    add.d   $f30, $f7, $f6         # a denormal operand: E
+    cfc1    $s6, $31
+    syscall
+.expect f10=0, f11=0, f12=0x8000000000000000, f13=0, f14=0x8000000000000000, f15=0x80000000
+.expect f16=0x4008000000000000, f17=0x0010000000000000, f18=0x8010000000000000
+.expect f19=0x3fc5555555555555, f30=5
+.expect s0=0x01000180, s1=0x01000181, s2=0x01000182, s3=0x01000183, s4=0x01000180
+.expect s5=0x00000004, s6=0x01020000
+.expect mem 0x80010000 = 0x180 0x3c 0x180 0x20

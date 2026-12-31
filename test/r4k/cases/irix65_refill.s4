@@ -1,0 +1,117 @@
+# IRIX 6.5's TLB refill handler (6.5.22's MP prolog and utlbmiss, read from a running Onyx's RAM;
+# sys/irixr4k.asm irix65_refill): the same 23 words at both refill vectors, 16 KiB pages (PageMask
+# 0x6000), the page table in xkseg (PTEBase 0: va's PTE pair at 0xc000000000000000 + (va >> 15) *
+# 16), mapped by wired entry 0 to pa 0x30000 / 0x34000.  A PTE's low word is EntryLo << 3; its
+# high word and the three bits below are the kernel's.  KX = 1, ASID 5.
+#   kernel mode: a load from 0x00400008, an XTLB refill (vector 0x080): pa 0x40008; the odd page,
+#   0x00404010, from the same entry: pa 0x44010
+#   user mode (UX = 0): the fetch at 0x00410000 and a load from 0x00418008, TLB refills (vector
+#   0x000): the code at pa 0x50000, the data at pa 0x58008; the SYSCALL's handler probes the three
+#   entries (s0-s2: where each TLBWR put its entry, Random at its cycle) and halts
+# r4ktest -I does the refills natively: the same results, Random (the cycles) included.
+.name irix65_refill
+.status 0x00000080
+.pc 0x80001000
+.org 0x80000000
+    .word 0x10000002                # b      1f
+    .word 0x403aa000                # dmfc0  k0, XContext
+    .word 0x03600008                # jr     k1
+    .word 0x001ad1bb                # 1: dsra k0, k0, 6
+    .word 0x001ad138                # dsll   k0, k0, 4
+    .word 0x241b0003                # li     k1, 3
+    .word 0x001bdfbc                # dsll32 k1, k1, 30
+    .word 0x035bd025                # or     k0, k0, k1
+    .word 0xdf5b0000                # ld     k1, 0(k0)
+    .word 0xdf5a0008                # ld     k0, 8(k0)
+    .word 0x42000008                # tlbp
+    .word 0x001bd8c2                # srl    k1, k1, 3
+    .word 0x409b1000                # mtc0   k1, EntryLo0
+    .word 0x001ad0c2                # srl    k0, k0, 3
+    .word 0x401b0000                # mfc0   k1, Index
+    .word 0x409a1800                # mtc0   k0, EntryLo1
+    .word 0x07610005                # bgez   k1, 2f
+    .word 0x00000000                # nop
+    .word 0x42000006                # tlbwr
+    .word 0x00000000                # nop
+    .word 0x00000000                # nop
+    .word 0x00000000                # nop
+    .word 0x42000018                # 2: eret
+.org 0x80000080
+    .word 0x10000002, 0x403aa000, 0x03600008, 0x001ad1bb, 0x001ad138, 0x241b0003, 0x001bdfbc
+    .word 0x035bd025, 0xdf5b0000, 0xdf5a0008, 0x42000008, 0x001bd8c2, 0x409b1000, 0x001ad0c2
+    .word 0x401b0000, 0x409a1800, 0x07610005, 0x00000000, 0x42000006, 0x00000000, 0x00000000
+    .word 0x00000000, 0x42000018
+.org 0x80000180
+    mfc0    $at, $13
+    andi    $at, $at, 0x7c
+    addiu   $v0, $zero, 0x20        # ExcCode 8: Syscall
+    bne     $at, $v0, bad
+    nop
+    li      $v0, 0x00400005
+    dmtc0   $v0, $10
+    tlbp
+    mfc0    $s0, $0
+    li      $v0, 0x00410005
+    dmtc0   $v0, $10
+    tlbp
+    mfc0    $s1, $0
+    li      $v0, 0x00418005
+    dmtc0   $v0, $10
+    tlbp
+    mfc0    $s2, $0
+    lui     $at, 0xbf00
+    sw      $zero, 0($at)
+bad:
+    lui     $at, 0xbf00
+    addiu   $v0, $zero, 0xbad
+    sw      $v0, 0($at)
+.org 0x80001000
+    li      $t0, 0x6000
+    mtc0    $t0, $5                 # PageMask: 16 KiB pages
+    mtc0    $zero, $0               # entry 0: xkseg's first 32 KiB, the page table
+    dli     $t0, 0xc000000000000000
+    dmtc0   $t0, $10
+    li      $t0, 0xc1f              # PFN 0x30, C 3, D, V, G
+    mtc0    $t0, $2
+    li      $t0, 0xd1f              # PFN 0x34
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 1
+    mtc0    $t0, $6                 # Wired = 1: TLBWR leaves entry 0 alone
+    dmtc0   $zero, $20              # XContext: PTEBase 0
+    li      $t0, 5
+    dmtc0   $t0, $10                # ASID 5
+    li      $t2, 0x00400008
+    ld      $t1, 0($t2)             # XTLB refill: pa 0x40008
+    li      $t2, 0x00404010
+    ld      $t3, 0($t2)             # the odd page: pa 0x44010
+    li      $t0, 0x00410000
+    dmtc0   $t0, $14                # EPC: the user code
+    li      $t0, 0x92               # KX, KSU = user, EXL
+    mtc0    $t0, $12
+    eret
+.org 0x00410000, 0x50000
+    li      $t6, 0x00418000         # (fetch: TLB refill)
+    lw      $t5, 8($t6)             # TLB refill: pa 0x58008
+u1: syscall
+.org 0x80030800                     # the PTE pairs: va 0x00400000 (PFN 0x40 / 0x44), 0x00410000
+    .dword 0x12345678000080f3       # (0x50 / 0x54), 0x00418000 (0x58 / 0x5c); C 3, D, V
+    .dword 0x00000000000088f6
+    .dword 0x00000000000000000
+    .dword 0x00000000000000000
+    .dword 0x000000000000a0f0
+    .dword 0x0000000f0000a8f0
+    .dword 0x000000000000b0f0
+    .dword 0x000000000000b8f5
+.org 0x80040008
+    .dword 0x40008cafe40008f0
+.org 0x80044010
+    .dword 0x44010beef0044010
+.org 0x80058008
+    .word 0x5a5a1234
+.expect t1=0x40008cafe40008f0, t3=0x44010beef0044010, t5=0x5a5a1234
+.expect k0=0x171e, k1=0xffffffff80000000
+.expect cp0.2=0x161e, cp0.3=0x171e, cp0.5=0x6000, cp0.6=1, cp0.10=0x418005
+.expect cp0.4=0x20c0, cp0.20=0x20c0, cp0.8=0x418008, cp0.12=0x92, cp0.13=0x20, cp0.14=u1
+.expect s0=0x18, s1=0x28, s2=0xf, cp0.0=0xf, cp0.1=0x21, cp0.9=0x7d
+.expect halt=0

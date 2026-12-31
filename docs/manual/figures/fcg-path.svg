@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 214" width="499.5" height="321">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M6 14L80 14L80 72L6 72Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="11" y="25" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">CPU board</text>
+<path d="M14 32L38 32L38 64L14 64Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="26" y="50.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">CPU</text>
+<path d="M46 32L72 32L72 64L46 64Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="59" y="46.32" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">CC</text>
+<text x="59" y="54.72" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">chip</text>
+<path d="M46 48L42.5 49.33L42.5 46.67Z" fill="#000000"/>
+<path d="M38 48L42.5 48" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M59 64L60.33 67.5L57.67 67.5Z" fill="#000000"/>
+<path d="M59 84L57.67 80.5L60.33 80.5Z" fill="#000000"/>
+<path d="M59 67.5L59 80.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M88 14L162 14L162 72L88 72Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="93" y="25" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">CPU board</text>
+<path d="M96 32L120 32L120 64L96 64Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="108" y="50.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">CPU</text>
+<path d="M128 32L154 32L154 64L128 64Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="141" y="46.32" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">CC</text>
+<text x="141" y="54.72" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">chip</text>
+<path d="M128 48L124.5 49.33L124.5 46.67Z" fill="#000000"/>
+<path d="M120 48L124.5 48" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M141 64L142.33 67.5L139.67 67.5Z" fill="#000000"/>
+<path d="M141 84L139.67 80.5L142.33 80.5Z" fill="#000000"/>
+<path d="M141 67.5L141 80.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="174" y="46" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="bold">...</text>
+<path d="M214 32L270 32L270 72L214 72Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="242" y="50.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Memory</text>
+<text x="242" y="59.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">board</text>
+<path d="M242 72L243.33 75.5L240.67 75.5Z" fill="#000000"/>
+<path d="M242 84L240.67 80.5L243.33 80.5Z" fill="#000000"/>
+<path d="M242 75.5L242 80.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M2 85L330 85L330 95L2 95Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="166" y="93" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Ebus</text>
+<path d="M6 108L110 108L110 192L6 192Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="11" y="120" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">IO4 board</text>
+<path d="M34 95L35.33 98.5L32.67 98.5Z" fill="#000000"/>
+<path d="M34 128L32.67 124.5L35.33 124.5Z" fill="#000000"/>
+<path d="M34 98.5L34 124.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M14 128L54 128L54 156L14 156Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="34" y="140.32" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Map RAM,</text>
+<text x="34" y="148.72" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">IA, ID</text>
+<path d="M66 128L102 128L102 156L66 156Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="84" y="144.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">F chip</text>
+<path d="M54 142L57.5 140.67L57.5 143.33Z" fill="#000000"/>
+<path d="M66 142L62.5 143.33L62.5 140.67Z" fill="#000000"/>
+<path d="M57.5 142L62.5 142" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M66 164L102 164L102 184L66 184Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="84" y="176.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">F chip</text>
+<path d="M66 174L62.5 175.33L62.5 172.67Z" fill="#000000"/>
+<path d="M54 152L60 152L60 174L62.5 174" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="106" y="180" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold"></text>
+<path d="M102 174L105.5 172.67L105.5 175.33Z" fill="#000000"/>
+<path d="M122 174L118.5 175.33L118.5 172.67Z" fill="#000000"/>
+<path d="M105.5 174L118.5 174" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="125" y="176.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >VME or second pipe</text>
+<path d="M102 142L107.4 136L107.4 139L170.6 139L170.6 136L176 142L170.6 148L170.6 145L107.4 145L107.4 148Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="140" y="133" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">FCI cable</text>
+<path d="M176 108L330 108L330 192L176 192Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="181" y="120" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">GE10 board</text>
+<path d="M184 128L224 128L224 156L184 156Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="204" y="144.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">FCG</text>
+<path d="M244 128L322 128L322 156L244 156Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="283" y="140.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Command</text>
+<text x="283" y="149.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Processor</text>
+<path d="M244 142L240.5 143.33L240.5 140.67Z" fill="#000000"/>
+<path d="M224 142L240.5 142" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M244 166L322 166L322 184L244 184Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="283" y="177.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">12 Geometry Engines</text>
+<path d="M283 166L281.67 162.5L284.33 162.5Z" fill="#000000"/>
+<path d="M283 156L283 162.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M204 156L205.33 159.5L202.67 159.5Z" fill="#000000"/>
+<path d="M244 175L204 175L204 159.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="168" y="208" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="middle">Drawn for an R4400 system. In R10000 systems the processor itself gathers the stores.</text>
+</svg>

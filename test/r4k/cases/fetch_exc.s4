@@ -1,0 +1,44 @@
+# Fetch exceptions (r4k.inc 3, 5, 9): a bus error on a fetch (IBE, BadVAddr unchanged), a jump to
+# an address that isn't word aligned (AdEL when the target is fetched, EPC = BadVAddr = the
+# target), a fetch TLB miss (TLBL refill at 0x80000000).  None is in a delay slot: the jump's
+# slot ran first.  A fetch exception costs no cycle and its instruction never runs (instret).
+# Each handler logs Cause, a marker, EPC and BadVAddr and resumes at ra (the jump's link).
+.name fetch_exc
+.status 0
+.pc 0x80001000
+.init gp=0xffffffff80010000
+.org 0x80000000
+    li      $k1, 0
+    b       common
+    nop
+.org 0x80000180
+    li      $k1, 0x180
+common:
+    mfc0    $k0, $13
+    sw      $k0, 0($gp)
+    sw      $k1, 4($gp)
+    dmfc0   $k0, $14
+    sd      $k0, 8($gp)
+    dmfc0   $k0, $8
+    sd      $k0, 16($gp)
+    daddiu  $gp, $gp, 24
+    dmtc0   $ra, $14
+    eret
+.org 0x80001000
+    lui     $t0, 0xbe00             # kseg1 pa 0x1e000000: nothing there
+    jalr    $t0
+    nop
+r1: la      $t1, r2 + 2             # not word aligned
+    jalr    $t1
+    nop
+r2: li      $t2, 0x4000             # kuseg, no TLB entry
+    jalr    $t2
+    nop
+r3: lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.org 0x80010000
+    .space 72
+.expect mem 0x80010000 = 0x18 0x180 0xffffffff 0xbe000000 0 0
+.expect mem 0x80010018 = 0x10 0x180 0xffffffff (r2+2)&0xffffffff 0xffffffff (r2+2)&0xffffffff
+.expect mem 0x80010030 = 0x08 0 0 0x4000 0 0x4000
+.expect ra=r3, halt=0, instret=47

@@ -1,0 +1,83 @@
+# CP0 registers (um 240-283): MTC0 writes all 64 bits of a 64-bit register (um 286), what isn't a field
+# reads 0, DMFC0 of a 32-bit register zero-extends, MFC0 sign-extends.  LL leaves LLAddr alone (um 257).
+.name cp0_masks
+.cpu r10000
+.status SR_KX
+.pc 0x80001000
+.init t0=0xffffffffffffffff, s0=0xffffffff80020000, t9=0x123456789abcdef0
+.org 0x80001000
+    mtc0    $t0, $2                 # EntryLo0
+    dmfc0   $t1, $2
+    sd      $t1, 0x00($s0)
+    dmtc0   $t0, $3                 # EntryLo1
+    dmfc0   $t1, $3
+    sd      $t1, 0x08($s0)
+    mtc0    $t0, $4                 # Context
+    dmfc0   $t1, $4
+    sd      $t1, 0x10($s0)
+    mtc0    $t0, $5                 # PageMask
+    dmfc0   $t1, $5
+    sd      $t1, 0x18($s0)
+    mtc0    $t0, $6                 # Wired
+    dmfc0   $t1, $6
+    sd      $t1, 0x20($s0)
+    mtc0    $t0, $10                # EntryHi
+    dmfc0   $t1, $10
+    sd      $t1, 0x28($s0)
+    mtc0    $t9, $14                # EPC
+    dmfc0   $t1, $14
+    sd      $t1, 0x30($s0)
+    mtc0    $t0, $16                # Config: only K0
+    dmfc0   $t1, $16
+    sd      $t1, 0x38($s0)
+    mtc0    $t0, $17                # LLAddr
+    ll      $t1, 0($s0)
+    dmfc0   $t1, $17
+    sd      $t1, 0x40($s0)
+    mtc0    $t0, $18                # WatchLo (cleared again)
+    dmfc0   $t1, $18
+    mtc0    $zero, $18
+    sd      $t1, 0x48($s0)
+    mtc0    $t0, $19                # WatchHi
+    dmfc0   $t1, $19
+    mtc0    $zero, $19
+    sd      $t1, 0x50($s0)
+    mtc0    $t0, $20                # XContext
+    dmfc0   $t1, $20
+    sd      $t1, 0x58($s0)
+    dmtc0   $t0, $21                # FrameMask
+    dmfc0   $t1, $21
+    sd      $t1, 0x60($s0)
+    mtc0    $t0, $26                # ECC
+    dmfc0   $t1, $26
+    sd      $t1, 0x68($s0)
+    mtc0    $t0, $28                # TagLo: MFC0 sign-extends, DMFC0 doesn't
+    mfc0    $t1, $28
+    sd      $t1, 0x70($s0)
+    dmfc0   $t1, $28
+    sd      $t1, 0x78($s0)
+    mtc0    $t9, $30                # ErrorEPC
+    dmfc0   $t1, $30
+    sd      $t1, 0x80($s0)
+    mtc0    $t0, $25, 0             # performance control 0
+    mtc0    $t9, $25, 1             # counter 0
+    mtc0    $zero, $25, 2           # control 1
+    mtc0    $t0, $25, 3             # counter 1
+    mfc0    $t1, $25, 0
+    sd      $t1, 0x88($s0)
+    mfc0    $t1, $25, 1
+    sd      $t1, 0x90($s0)
+    mfc0    $t1, $25, 2
+    sd      $t1, 0x98($s0)
+    dmfc0   $t1, $25, 3
+    sd      $t1, 0xa0($s0)
+    mfc0    $t1, $15                # PRId
+    sd      $t1, 0xa8($s0)
+    lui     $k0, 0xbf00
+    sw      $zero, 0($k0)
+    nop
+.expect mem 0x80020000 = 0xc0000003 0xffffffff 0xc0000003 0xffffffff 0xffffffff 0xff800000
+.expect mem 0x80020018 = 0 0x01ffe000 0 0x3f 0xc0000fff 0xffffe0ff 0x12345678 0x9abcdef0
+.expect mem 0x80020038 = 0 0x6c12a887 0 0xffffffff 0 0xfffffffb 0 0xff 0xffffffe0 0x00000000
+.expect mem 0x80020060 = 0 0xffff 0 0x3ff 0xffffffff 0xffffffff 0 0xffffffff 0x12345678 0x9abcdef0
+.expect mem 0x80020088 = 0 0x1ff 0xffffffff 0x9abcdef0 0 0 0 0xffffffff 0 0x0925

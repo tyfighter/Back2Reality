@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 66" width="499.5" height="99">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="0" y="25" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Display ID entry</text>
+<path d="M76 14L278.89 14L278.89 31L76 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="177.45" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Offset in the color map</text>
+<text x="77.5" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">18</text>
+<text x="277.39" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">4</text>
+<path d="M278.89 14L333 14L333 31L278.89 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="305.95" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Length</text>
+<text x="280.39" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">3</text>
+<text x="331.5" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">0</text>
+<text x="0" y="58" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Color map word</text>
+<path d="M76 47L92.06 47L92.06 64L76 64Z" fill="#e0e0e0" stroke="#000000" stroke-width="0.6"/>
+<text x="77.5" y="44" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">31</text>
+<text x="90.56" y="44" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">30</text>
+<path d="M92.06 47L172.38 47L172.38 64L92.06 64Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="132.22" y="58.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Red</text>
+<text x="93.56" y="44" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">29</text>
+<text x="170.88" y="44" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">20</text>
+<path d="M172.38 47L252.69 47L252.69 64L172.38 64Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="212.53" y="58.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Green</text>
+<text x="173.88" y="44" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">19</text>
+<text x="251.19" y="44" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">10</text>
+<path d="M252.69 47L333 47L333 64L252.69 64Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="292.84" y="58.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Blue</text>
+<text x="254.19" y="44" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">9</text>
+<text x="331.5" y="44" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">0</text>
+</svg>

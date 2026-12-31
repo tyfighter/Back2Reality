@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 92" width="756" height="138">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="0" y="9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">Bank 0 of texture memory</text>
+<path d="M0 16L74 16L74 44L0 44Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="37" y="28.32" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Context 5</text>
+<text x="37" y="36.72" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">texture 12</text>
+<path d="M74 16L148 16L148 44L74 44Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="111" y="28.32" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Context 5</text>
+<text x="111" y="36.72" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">texture 14</text>
+<path d="M148 16L194 16L194 44L148 44Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="171" y="32.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Free</text>
+<path d="M194 16L304 16L304 44L194 44Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="249" y="28.32" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Context 2</text>
+<text x="249" y="36.72" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">texture 3</text>
+<path d="M304 16L364 16L364 44L304 44Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="334" y="28.32" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Context 5</text>
+<text x="334" y="36.72" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">texture 15</text>
+<path d="M364 16L444 16L444 44L364 44Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="404" y="32.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Evicted</text>
+<path d="M444 16L504 16L504 44L444 44Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="474" y="32.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Free</text>
+<text x="504" y="9" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="end">Places in the order of their addresses</text>
+<text x="0" y="78" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >List of context 5:</text>
+<path d="M74 66L134 66L134 84L74 84Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="104" y="77.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">texture 12</text>
+<path d="M140 66L200 66L200 84L140 84Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="170" y="77.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">texture 14</text>
+<path d="M206 66L266 66L266 84L206 84Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="236" y="77.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">texture 15</text>
+<path d="M42 44L46.81 43.89L45.67 47.12Z" fill="#000000"/>
+<path d="M104 66L46.24 45.5" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M116 44L120.81 44.11L119.52 47.28Z" fill="#000000"/>
+<path d="M170 66L120.17 45.7" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M334 44L329.98 46.65L329.23 43.32Z" fill="#000000"/>
+<path d="M236 66L329.61 44.99" fill="none" stroke="#000000" stroke-width="0.5"/>
+</svg>

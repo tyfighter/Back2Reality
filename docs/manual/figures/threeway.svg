@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 176" width="499.5" height="264">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="0" y="12" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">Memory or secondary cache</text>
+<text x="0" y="53" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >Address bit 4 = 0</text>
+<path d="M92 40L136 40L136 60L92 60Z" fill="#e0e0e0" stroke="#000000" stroke-width="0.6"/>
+<text x="114" y="52.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle"></text>
+<path d="M136 40L180 40L180 60L136 60Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="158" y="52.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Word 1</text>
+<path d="M180 40L224 40L224 60L180 60Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="202" y="52.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Word 2</text>
+<path d="M224 40L268 40L268 60L224 60Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="246" y="52.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Word 3</text>
+<text x="0" y="87" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >Address bit 4 = 1</text>
+<path d="M92 74L136 74L136 94L92 94Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="114" y="86.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Word 4</text>
+<path d="M136 74L180 74L180 94L136 94Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="158" y="86.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Word 5</text>
+<path d="M180 74L224 74L224 94L180 94Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="202" y="86.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Word 6</text>
+<path d="M224 74L268 74L268 94L224 94Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="246" y="86.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Word 7</text>
+<path d="M158 39L156.29 34.5L159.71 34.5Z" fill="#000000"/>
+<path d="M158 22L158 34.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="162" y="27" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Start: word count, command</text>
+<path d="M246 95L247.71 99.5L244.29 99.5Z" fill="#000000"/>
+<path d="M246 112L246 99.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="242" y="109" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="end">End</text>
+<path d="M296 136L294.29 131.5L297.71 131.5Z" fill="#000000"/>
+<path d="M268 50L296 50L296 131.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M288 136L286.29 131.5L289.71 131.5Z" fill="#000000"/>
+<path d="M268 84L288 84L288 131.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="302" y="74" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">MP Bus</text>
+<text x="0" y="151" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">Upper FIFO</text>
+<path d="M61 138L95 138L95 158L61 158Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="78" y="150.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Word 1</text>
+<path d="M95 138L129 138L129 158L95 158Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="112" y="150.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Word 2</text>
+<path d="M129 138L163 138L163 158L129 158Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="146" y="150.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Word 3</text>
+<path d="M163 138L197 138L197 158L163 158Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="180" y="150.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Word 4</text>
+<path d="M197 138L231 138L231 158L197 158Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="214" y="150.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Word 5</text>
+<path d="M231 138L265 138L265 158L231 158Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="248" y="150.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Word 6</text>
+<path d="M265 138L299 138L299 158L265 158Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="282" y="150.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Word 7</text>
+<path d="M30 168L34.5 166.29L34.5 169.71Z" fill="#000000"/>
+<path d="M61 168L34.5 168" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="66" y="170.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >To the Command Processor</text>
+</svg>

@@ -1,0 +1,90 @@
+# The 78 patches for the IRIS Crimson's IRIX 6.2 with MIPSpro 7.3 (tools/irixsw/plans/mipspro73-irix62.specs),
+# from the collection (2026-11-15).  For `irixsw.py fetch --out DIR @this`.  Made with:
+#   irixsw.py patches --versions build/ip17/inv62_73/tmp/inv/versions_n.txt --hinv .../hinv.txt --hw MODE=32bit
+#       --exclude 'VINO|PC Card|EPLEX|Indigo/Indigo2/Indy|PCI Audio|scanner' --out FILE
+# (those six are drivers for hardware a Crimson hasn't got, with no hardware rule of their own).
+# The file check leaves out patchSG0001653 (MIPSpro 7.1's f77 patch: its 7.1 mfef77 replaced
+# ftn77_fe 7.3's and n32 f77 broke).  Installed and checked on a copy of the master 2026-11-15:
+# the patched kernel boots, xdm's login and the desktop come up, C / C++ / f77 (o32, n32) / f90 / -O3 work.
+# Installed on the master (imgs/irix62_ip17.img) the same day the same way: identical result.
+# In inst: keep *; install patchSG*; answer every 'does not have base subsystem' conflict with
+# 'Do not install' (in batches: inst renumbers what's left); go; quit; reboot (the kernel rollup
+# rebuilds /unix during the shutdown).
+patchSG0001038@2002520200
+patchSG0001239@2002530000
+patchSG0001254@1239999909
+patchSG0001257@1239999902
+patchSG0001272@1239999902
+patchSG0001330@1239999903
+patchSG0001397@1239999902
+patchSG0001404@1239999915
+patchSG0001443@1239999904
+patchSG0001528@1239999904
+patchSG0001530@1239999904
+patchSG0001535@1239999905
+patchSG0001537@1239999904
+patchSG0001545@1239999927
+patchSG0001552@1239999904
+patchSG0001570@1239999910
+patchSG0001645@1259999907
+patchSG0001669@1239999903
+patchSG0001722@1239999902
+patchSG0001807@1239999905
+patchSG0001828@1239999902
+patchSG0001834@1239999904
+patchSG0001865@1269999913
+patchSG0001872@1239999905
+patchSG0001985@1239999907
+patchSG0002000@1239999904
+patchSG0002005@1259999902
+patchSG0002051@1239999904
+patchSG0002088@1239999904
+patchSG0002090@1029999905
+patchSG0002113@1239999906
+patchSG0002156@1239999904
+patchSG0002177@1239999908
+patchSG0002255@1239999907
+patchSG0002272@1239999905
+patchSG0002356@1239999903
+patchSG0002360@1239999900
+patchSG0002373@1239999905
+patchSG0002386@1239999906
+patchSG0002437@1239999903
+patchSG0002794@1239999904
+patchSG0002833@1239999909
+patchSG0002849@1239999914
+patchSG0002882@1239999908
+patchSG0002902@1239999904
+patchSG0002965@1239999915
+patchSG0002967@1029999900
+patchSG0002979@1259999920
+patchSG0002987@1239999903
+patchSG0002994@1239999908
+patchSG0003070@1279999900
+patchSG0003078@1239999903
+patchSG0003143@1239999904
+patchSG0003150@1239999904
+patchSG0003190@1239999905
+patchSG0003192@1239999905
+patchSG0003234@1239999907
+patchSG0003334@1239999902
+patchSG0003360@1239999918
+patchSG0003511@1279999900
+patchSG0003570@1239999914
+patchSG0003614@1239999913
+patchSG0003704@1239999903
+patchSG0003709@1239999900
+patchSG0003740@1239999900
+patchSG0003742@1239999900
+patchSG0003743@1239999900
+patchSG0003771@1239999904
+patchSG0003881@1239999917
+patchSG0003886@1239999905
+patchSG0003910@1239999917
+patchSG0003911@1239999900
+patchSG0004050@1239999926
+patchSG0004141@1239999900
+patchSG0004146@1239999900
+patchSG0004147@1239999906
+patchSG0004330@1239999900
+patchSG0005401@1279999900

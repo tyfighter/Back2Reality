@@ -1,0 +1,10 @@
+# tgget: glTexGen's state, then glGetTexGen of it (u.lo 7E {coord, pname, 0}), in bt2's context
+AC 2000 2500 9217.0
+AB 2000 2501 2.0 0.0 0.0 1.0
+AB 2001 2502 0.0 3.0 0.0 0.5
+7E 2000 2500 0
+7E 2000 2501 0
+7E 2001 2502 0
+7E 2001 2500 0
+7E 2001 2501 0
+172 1

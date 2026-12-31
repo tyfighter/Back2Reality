@@ -1,0 +1,18 @@
+# gcp2: in GLQuake's context (IRIX 6.2's ge.u): glClipPlane, then glGetClipPlane (u.lo 93 {CLIP_PLANE0 + i, a, b, c, d}; u.hi E2 {i}, the
+# answer 4 floats from word 2, which libGLcore makes doubles): planes 0 and 1 under the
+# context's modelview, plane 2 under it translated by (1, 2, 3) and scaled by (2, 1, 0.5) (GL's
+# eye-space answer (0.5, 0, 0, 0), the plane as given (1, 0, 0, 0.5)), plane 5 never defined
+1E2 0
+93 3000 1.0 0.0 0.0 0.5
+93 3001 0.25 -0.5 2.0 -1.0
+8B 2
+8E 0
+8C 1.0 2.0 3.0
+8D 2.0 1.0 0.5
+93 3002 1.0 0.0 0.0 0.5
+8F 0
+1E2 0
+1E2 1
+1E2 2
+1E2 5
+172 1

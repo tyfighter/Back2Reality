@@ -1,0 +1,38 @@
+# gpo3: IRIX 6.2's polygon offset under glPushAttrib / glPopAttrib (u.lo 9F, A0; libGLcore's pop
+# doesn't send u.hi 2B again) in GLQuake's state, the GEs' stack in a window as pa1q puts it: the
+# factor and bias (glGet 0x8038, 0x8039) and POLYGON_OFFSET_EXT (0x8037) after a POLYGON_BIT push
+# and pop, a POLYGON | ENABLE one, and an ENABLE one alone
+309 0
+309 1
+309 2
+309 3
+309 4
+309 5
+309 6
+309 7
+309 8
+309 9
+320 0 3 a
+12B 1.5 2.5 0
+98 8037
+1E7 8038
+1E7 8039
+1E7 8037
+9F 8
+12B 5.0 7.0 0
+1E7 8038
+1E7 8039
+A0 0
+1E7 8038
+1E7 8039
+9F 2008
+99 8037
+1E7 8037
+A0 0
+1E7 8037
+9F 2000
+12B 3.0 4.0 0
+A0 0
+1E7 8038
+1E7 8039
+172 1

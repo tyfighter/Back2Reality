@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 196" width="499.5" height="294">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M44 2L244 2L244 16L44 16Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="144" y="11.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">HLIST FIFO</text>
+<text x="40" y="8" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="end">0000</text>
+<text x="250" y="11.6" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >256 words</text>
+<path d="M44 16L244 16L244 30L44 30Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="144" y="25.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Permanent entry</text>
+<text x="40" y="22" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="end">0100</text>
+<text x="250" y="25.6" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >1 word</text>
+<path d="M44 30L244 30L244 44L44 44Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="144" y="39.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">VLIST FIFO</text>
+<text x="40" y="36" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="end">0101</text>
+<text x="250" y="39.6" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >255 words</text>
+<path d="M44 44L244 44L244 62L44 62Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="144" y="55.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Cursor position, color and mode</text>
+<text x="40" y="50" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="end">0200</text>
+<text x="250" y="55.6" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >62 words</text>
+<path d="M44 62L244 62L244 96L44 96Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="144" y="81.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">32 cursor glyphs</text>
+<text x="40" y="68" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="end">023E</text>
+<text x="250" y="81.6" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >32 × 560 words</text>
+<path d="M44 96L244 96L244 110L44 110Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="144" y="105.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Empty cursor glyph</text>
+<text x="40" y="102" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="end">483E</text>
+<text x="250" y="105.6" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >630 words</text>
+<path d="M44 110L244 110L244 128L44 128Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="144" y="121.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Display registers</text>
+<text x="40" y="116" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="end">4AB4</text>
+<text x="250" y="121.6" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >42 × 9 words</text>
+<path d="M44 128L244 128L244 146L44 146Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="144" y="139.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Gamma tables, screen control</text>
+<text x="40" y="134" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="end">4C2E</text>
+<text x="250" y="139.6" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >1,438 words</text>
+<path d="M44 146L244 146L244 160L44 160Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="144" y="155.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Position of the composite output</text>
+<text x="40" y="152" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="end">51CC</text>
+<text x="250" y="155.6" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >13 words</text>
+<path d="M44 160L244 160L244 178L44 178Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="144" y="171.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Permanent routines, display screens</text>
+<text x="40" y="166" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="end">51D9</text>
+<text x="250" y="171.6" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >127 words</text>
+<path d="M44 178L244 178L244 196L44 196Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="144" y="189.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Free</text>
+<text x="40" y="184" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="end">5258</text>
+<text x="250" y="189.6" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" ></text>
+</svg>

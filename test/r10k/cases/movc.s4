@@ -1,0 +1,30 @@
+# MOVZ, MOVN, MOVF, MOVT, PREF (isa A-107 to A-112, A-117; um 25): the test and the copy are of all 64
+# bits; PREF raises nothing, whatever its address.
+.name movc
+.cpu r10000
+.status SR_CU1 | SR_KX
+.pc 0x80001000
+.init s1=7, s3=7, s5=7, s7=7
+.org 0x80001000
+    dli     $t0, 0x100000000        # not 0, but its low word is
+    dli     $t1, 0x123456789abcdef0
+    movz    $s0, $t1, $zero         # moves
+    movz    $s1, $t1, $t0           # doesn't
+    movn    $s2, $t1, $t0           # moves
+    movn    $s3, $t1, $zero         # doesn't
+    lui     $t2, 0x0200             # FCR31 bit 25: condition 1
+    ctc1    $t2, $31
+    movt    $s4, $t1, 1             # moves
+    movt    $s5, $t1, 0             # doesn't
+    movf    $s6, $t1, 0             # moves
+    movf    $s7, $t1, 1             # doesn't
+    movz    $zero, $t1, $zero       # r0 stays 0
+    pref    0, 1($zero)             # not aligned, and no TLB entry
+    pref    1, 0($t1)               # no address at all
+    pref    6, 0x100($t0)
+    or      $v0, $zero, $zero
+    lui     $k0, 0xbf00
+    sw      $zero, 0($k0)
+    nop
+.expect s0=0x123456789abcdef0, s1=7, s2=0x123456789abcdef0, s3=7
+.expect s4=0x123456789abcdef0, s5=7, s6=0x123456789abcdef0, s7=7, v0=0, fcr31=0x02000000

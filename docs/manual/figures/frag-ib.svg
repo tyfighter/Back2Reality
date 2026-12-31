@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 134" width="499.5" height="201">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M48 52L122 52L122 86L48 86Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="85" y="67.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Texture</text>
+<text x="85" y="76.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">environment</text>
+<path d="M152 52L202 52L202 86L152 86Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="177" y="71.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Fog</text>
+<path d="M232 52L282 52L282 86L232 86Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="257" y="67.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Alpha</text>
+<text x="257" y="76.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">test</text>
+<path d="M48 69L43.5 70.71L43.5 67.29Z" fill="#000000"/>
+<path d="M0 69L43.5 69" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="0" y="65" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >Color, alpha</text>
+<path d="M152 69L147.5 70.71L147.5 67.29Z" fill="#000000"/>
+<path d="M122 69L147.5 69" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M232 69L227.5 70.71L227.5 67.29Z" fill="#000000"/>
+<path d="M202 69L227.5 69" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M333 69L328.5 70.71L328.5 67.29Z" fill="#000000"/>
+<path d="M282 69L328.5 69" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="288" y="65" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >Fragment</text>
+<path d="M70 52L68.29 47.5L71.71 47.5Z" fill="#000000"/>
+<path d="M70 24L70 47.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="70" y="20" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Texel</text>
+<path d="M102 52L100.29 47.5L103.71 47.5Z" fill="#000000"/>
+<path d="M102 24L102 47.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="94" y="20" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold">Environment color</text>
+<path d="M150 104L204 104L204 128L150 128Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="177" y="114.44" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Fog table</text>
+<text x="177" y="122.24" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">512 × 8</text>
+<path d="M177 86L178.71 90.5L175.29 90.5Z" fill="#000000"/>
+<path d="M177 104L177 90.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M150 116L145.5 117.71L145.5 114.29Z" fill="#000000"/>
+<path d="M98 116L145.5 116" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="94" y="118.5" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="end">Depth</text>
+<path d="M190 52L188.29 47.5L191.71 47.5Z" fill="#000000"/>
+<path d="M190 32L190 47.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="194" y="38" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold">Fog color</text>
+<path d="M257 86L258.71 90.5L255.29 90.5Z" fill="#000000"/>
+<path d="M257 104L257 90.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="257" y="113" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Reference, function</text>
+</svg>

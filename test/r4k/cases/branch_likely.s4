@@ -1,0 +1,54 @@
+# The branch-likely forms (manual A-21 BEQL ... A-35 BNEL, A-17 BGEZALL, A-24 BLTZALL): taken, the
+# delay slot runs; not taken, it is nullified (skipped).  BLTZALL/BGEZALL link whether or not
+# they branch.  An ordinary branch not taken runs its slot.  BC0F/BC0T test CpCond0 = 0
+# (r4k.inc 9).  s0 collects a bit for every instruction that ran; instret counts what completed
+# (a nullified slot doesn't).
+.name branch_likely
+.org 0xbfc00000
+    li      $t0, 1
+    li      $t1, -1
+    beql    $t0, $t0, L1            # taken
+    ori     $s0, $s0, 0x1           #   slot runs
+    ori     $s0, $s0, 0x2           #   skipped
+L1: bnel    $t0, $t0, L2            # not taken
+    ori     $s0, $s0, 0x4           #   nullified
+    ori     $s0, $s0, 0x8           #   runs
+L2: blezl   $t1, L3                 # -1 <= 0: taken
+    ori     $s0, $s0, 0x10
+    ori     $s0, $s0, 0x20
+L3: bgtzl   $t1, L4                 # not taken
+    ori     $s0, $s0, 0x40
+    ori     $s0, $s0, 0x80
+L4: bltzl   $t1, L5                 # taken
+    ori     $s0, $s0, 0x100
+    ori     $s0, $s0, 0x200
+L5: bgezl   $t1, L6                 # not taken
+    ori     $s0, $s0, 0x400
+    ori     $s0, $s0, 0x800
+L6: bltzall $t0, L7                 # 1 < 0: not taken, but ra = L6 + 8
+    ori     $s0, $s0, 0x1000        #   nullified
+    ori     $s0, $s0, 0x2000
+    move    $s1, $ra
+L7: bgezall $t0, L8                 # taken, ra = L7 + 8
+    ori     $s0, $s0, 0x4000
+    ori     $s0, $s0, 0x8000
+L8: move    $s2, $ra
+    beq     $t0, $t1, L9            # ordinary, not taken: the slot runs (s3 from here on)
+    ori     $s3, $s3, 0x1
+    ori     $s3, $s3, 0x2
+L9: bc0tl   L10                     # CpCond0 = 0: not taken, nullified
+    ori     $s3, $s3, 0x4
+    ori     $s3, $s3, 0x8
+L10: bc0fl  L11                     # taken
+    ori     $s3, $s3, 0x10
+    ori     $s3, $s3, 0x20
+L11: bc0f   L12                     # taken (ordinary): the slot runs
+    ori     $s3, $s3, 0x40
+    ori     $s3, $s3, 0x80
+L12: bc0t   L13                     # not taken (ordinary): the slot runs, then on
+    ori     $s3, $s3, 0x100
+    ori     $s3, $s3, 0x200
+L13: lui    $k1, 0xbf00
+    sw      $zero, 0($k1)
+.expect s0=0x6999, s3=0x35b, s1=L6+8, s2=L7+8
+.expect halt=0, instret=34

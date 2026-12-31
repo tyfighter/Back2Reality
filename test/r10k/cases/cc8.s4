@@ -1,0 +1,50 @@
+# The eight conditions of FCR31 (um 309; isa B-26): cc 0 is bit 23, cc n bit 24 + n.  C.cond writes its
+# own and leaves the others; BC1x cc reads it, the likely forms too; CTC1 writes all eight, and bits
+# 22:18 don't exist.
+.name cc8
+.cpu r10000
+.status SR_CU1 | SR_FR | SR_KX
+.pc 0x80001000
+.init f2=0x3ff0000000000000, f4=0x4000000000000000
+.org 0x80001000
+    c.lt.d  0, $f2, $f4            # true: bit 23
+    cfc1    $s0, $31
+    c.lt.d  1, $f2, $f4
+    c.lt.d  2, $f2, $f4
+    c.lt.d  3, $f2, $f4
+    c.lt.d  4, $f2, $f4
+    c.lt.d  5, $f2, $f4
+    c.lt.d  6, $f2, $f4
+    c.lt.d  7, $f2, $f4
+    cfc1    $s1, $31               # all eight: 0xfe800000
+    c.lt.d  3, $f4, $f2            # false: bit 27 goes
+    c.lt.d  0, $f4, $f2            # and bit 23
+    cfc1    $s2, $31               # 0xf6000000
+    li      $v0, 0
+    bc1t    7, 1f
+    ori     $v0, $v0, 0x01
+    ori     $v0, $v0, 0x100       # skipped
+1:  bc1t    3, 1f
+    ori     $v0, $v0, 0x02
+    ori     $v0, $v0, 0x04        # not taken: runs
+1:  bc1f    3, 1f
+    ori     $v0, $v0, 0x08
+    ori     $v0, $v0, 0x200       # skipped
+1:  bc1fl   5, 1f
+    ori     $v0, $v0, 0x400       # not taken: the slot is skipped
+    ori     $v0, $v0, 0x10
+1:  bc1tl   5, 1f
+    ori     $v0, $v0, 0x20        # taken: runs
+    ori     $v0, $v0, 0x800       # skipped
+1:  bc1f    1f                    # cc 0
+    ori     $v0, $v0, 0x40
+    ori     $v0, $v0, 0x1000      # skipped
+1:  lui     $t0, 0xfffc
+    ori     $t0, $t0, 0x0003
+    ctc1    $t0, $31
+    cfc1    $s3, $31               # 0xff800003
+    lui     $k0, 0xbf00
+    sw      $zero, 0($k0)
+    nop
+.expect s0=0x00800000, s1=0xfffffffffe800000, s2=0xfffffffff6000000, v0=0x7f
+.expect s3=0xffffffffff800003

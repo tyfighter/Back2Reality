@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 104" width="756" height="156">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M24 24L42 72L60 24Z" fill="#d1d1d1"/>
+<path d="M6 72L24 24L42 72Z" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M24 24L42 72L60 24Z" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M42 72L60 24L78 72Z" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M60 24L78 72L96 24Z" fill="none" stroke="#000000" stroke-width="0.7"/>
+<text x="6" y="83" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">0</text>
+<text x="24" y="19" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">1</text>
+<text x="42" y="83" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">2</text>
+<text x="60" y="19" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">3</text>
+<text x="78" y="83" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">4</text>
+<text x="96" y="19" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">5</text>
+<path d="M62.6 24C62.6 25.44 61.44 26.6 60 26.6C58.56 26.6 57.4 25.44 57.4 24C57.4 22.56 58.56 21.4 60 21.4C61.44 21.4 62.6 22.56 62.6 24Z" fill="#000000" stroke="#000000" stroke-width="0.6"/>
+<text x="50" y="101" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Triangle mesh</text>
+<path d="M170 74L172 22L200 22L200 74Z" fill="#d1d1d1"/>
+<path d="M140 72L144 24L172 22L170 74Z" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M170 74L172 22L200 22L200 74Z" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M200 74L200 22L228 24L230 72Z" fill="none" stroke="#000000" stroke-width="0.7"/>
+<text x="140" y="83" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">0</text>
+<text x="144" y="19" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">1</text>
+<text x="170" y="85" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">2</text>
+<text x="172" y="17" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">3</text>
+<text x="200" y="85" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">4</text>
+<text x="200" y="17" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">5</text>
+<text x="230" y="83" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">6</text>
+<text x="228" y="19" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">7</text>
+<path d="M202.6 22C202.6 23.44 201.44 24.6 200 24.6C198.56 24.6 197.4 23.44 197.4 22C197.4 20.56 198.56 19.4 200 19.4C201.44 19.4 202.6 20.56 202.6 22Z" fill="#000000" stroke="#000000" stroke-width="0.6"/>
+<text x="184" y="101" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Quadrilateral strip</text>
+<path d="M318 74L286 30L318 20Z" fill="#d1d1d1"/>
+<path d="M318 74L270 60L286 30Z" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M318 74L286 30L318 20Z" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M318 74L318 20L350 30Z" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M318 74L350 30L366 60Z" fill="none" stroke="#000000" stroke-width="0.7"/>
+<text x="318" y="85" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">0</text>
+<text x="268" y="71" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">1</text>
+<text x="280" y="27" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">2</text>
+<text x="318" y="15" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">3</text>
+<text x="356" y="27" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">4</text>
+<text x="368" y="71" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">5</text>
+<path d="M320.6 20C320.6 21.44 319.44 22.6 318 22.6C316.56 22.6 315.4 21.44 315.4 20C315.4 18.56 316.56 17.4 318 17.4C319.44 17.4 320.6 18.56 320.6 20Z" fill="#000000" stroke="#000000" stroke-width="0.6"/>
+<text x="318" y="101" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Triangle fan</text>
+<path d="M434 76L406 46L438 18L482 28L486 64Z" fill="#d1d1d1"/>
+<path d="M434 76L406 46L438 18Z" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M434 76L438 18L482 28Z" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M434 76L482 28L486 64Z" fill="none" stroke="#000000" stroke-width="0.7"/>
+<text x="425" y="82" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">0</text>
+<text x="401" y="48" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">1</text>
+<text x="438" y="13" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">2</text>
+<text x="488" y="27" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">3</text>
+<text x="494" y="67" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">4</text>
+<path d="M436.6 76C436.6 77.44 435.44 78.6 434 78.6C432.56 78.6 431.4 77.44 431.4 76C431.4 74.56 432.56 73.4 434 73.4C435.44 73.4 436.6 74.56 436.6 76Z" fill="#000000" stroke="#000000" stroke-width="0.6"/>
+<path d="M488.6 64C488.6 65.44 487.44 66.6 486 66.6C484.56 66.6 483.4 65.44 483.4 64C483.4 62.56 484.56 61.4 486 61.4C487.44 61.4 488.6 62.56 488.6 64Z" fill="#000000" stroke="#000000" stroke-width="0.6"/>
+<text x="452" y="101" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Polygon</text>
+<text x="439" y="88" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">OpenGL</text>
+<text x="500" y="76" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="end">IRIS GL</text>
+</svg>

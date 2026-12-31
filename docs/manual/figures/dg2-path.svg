@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 226" width="499.5" height="339">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="0" y="7" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >Pixel in the frame buffer</text>
+<path d="M0 12L40 12L40 29L0 29Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="20" y="22.84" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Popup</text>
+<path d="M40 12L80 12L80 29L40 29Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="60" y="22.84" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Overlay</text>
+<path d="M80 12L120 12L120 29L80 29Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="100" y="22.84" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Color 0</text>
+<path d="M120 12L160 12L160 29L120 29Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="140" y="22.84" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Color 1</text>
+<path d="M160 12L200 12L200 29L160 29Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="180" y="22.84" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Underlay</text>
+<path d="M200 12L240 12L240 29L200 29Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="220" y="22.84" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Display ID</text>
+<path d="M20 46L18.67 42.5L21.33 42.5Z" fill="#000000"/>
+<path d="M20 29L20 42.5" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M60 46L58.67 42.5L61.33 42.5Z" fill="#000000"/>
+<path d="M60 29L60 42.5" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M100 46L98.67 42.5L101.33 42.5Z" fill="#000000"/>
+<path d="M100 29L100 42.5" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M140 46L138.67 42.5L141.33 42.5Z" fill="#000000"/>
+<path d="M140 29L140 42.5" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M180 46L178.67 42.5L181.33 42.5Z" fill="#000000"/>
+<path d="M180 29L180 42.5" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M290 48L288.67 44.5L291.33 44.5Z" fill="#000000"/>
+<path d="M220 29L220 37L290 37L290 44.5" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M0 46L200 46L200 73L0 73Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="100" y="62.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Image Engine: selects a plane, dithers colors†</text>
+<path d="M247 48L333 48L333 71L247 71Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="290" y="62.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Display register</text>
+<path d="M200 59.5L204.5 57.79L204.5 61.21Z" fill="#000000"/>
+<path d="M247 59.5L204.5 59.5" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M95.5 73L95.5 95.9L91 95.9L100 104L109 95.9L104.5 95.9L104.5 73Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="114" y="90" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >26, 32 or 42 bits</text>
+<path d="M0 104L200 104L200 131L0 131Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="100" y="120.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">XMAP: replaces an index by a color</text>
+<path d="M247 96L333 96L333 115L247 115Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="290" y="108.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Display ID entry</text>
+<path d="M247 121L333 121L333 140L247 140Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="290" y="133.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Color map</text>
+<path d="M200 113L204.5 111.29L204.5 114.71Z" fill="#000000"/>
+<path d="M247 105.5L224 105.5L224 113L204.5 113" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M200 123L204.5 121.29L204.5 124.71Z" fill="#000000"/>
+<path d="M247 130.5L224 130.5L224 123L204.5 123" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M100 158L98.29 153.5L101.71 153.5Z" fill="#000000"/>
+<path d="M100 131L100 153.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="108" y="148" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >10 bits for each component</text>
+<path d="M0 158L200 158L200 185L0 185Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="100" y="174.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">DAC: corrects for gamma, adds the cursor</text>
+<path d="M247 150L333 150L333 169L247 169Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="290" y="162.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Gamma table</text>
+<path d="M247 175L333 175L333 194L247 194Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="290" y="187.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Cursor chips</text>
+<path d="M200 167L204.5 165.29L204.5 168.71Z" fill="#000000"/>
+<path d="M247 159.5L224 159.5L224 167L204.5 167" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M200 177L204.5 175.29L204.5 178.71Z" fill="#000000"/>
+<path d="M247 184.5L224 184.5L224 177L204.5 177" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M100 208L98.29 203.5L101.71 203.5Z" fill="#000000"/>
+<path d="M100 185L100 203.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="100" y="218" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Monitor</text>
+</svg>

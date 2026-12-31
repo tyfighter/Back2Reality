@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 262" width="499.5" height="393">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="60" y="6" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Small pixel</text>
+<text x="60" y="15" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7"  text-anchor="middle">one sample</text>
+<path d="M18 20L102 20L102 35L18 35Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.5"/>
+<text x="60" y="29.84" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Window planes</text>
+<text x="15" y="25.2" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="end">0</text>
+<path d="M18 35L102 35L102 46.25L18 46.25Z" fill="#ffffff" stroke="#000000" stroke-width="0.5"/>
+<text x="60" y="42.97" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Color buffer 0</text>
+<text x="15" y="40.2" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="end">4</text>
+<path d="M18 46.25L102 46.25L102 57.5L18 57.5Z" fill="#ffffff" stroke="#000000" stroke-width="0.5"/>
+<text x="60" y="54.22" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Color buffer 1</text>
+<text x="15" y="51.45" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="end">7</text>
+<path d="M18 57.5L102 57.5L102 65L18 65Z" fill="#ededed" stroke="#000000" stroke-width="0.5"/>
+<text x="60" y="63.59" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Depth</text>
+<text x="15" y="62.7" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="end">10</text>
+<path d="M18 65L102 65L102 68.75L18 68.75Z" fill="#b2b2b2" stroke="#000000" stroke-width="0.5"/>
+<text x="60" y="69.22" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle"></text>
+<text x="15" y="70.2" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="end">12</text>
+<path d="M18 68.75L102 68.75L102 80L18 80Z" fill="none" stroke="#000000" stroke-width="0.5"/>
+<text x="60" y="76.72" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle"></text>
+<text x="60" y="76.38" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6" font-style="italic" text-anchor="middle">Unused</text>
+<path d="M18 20L102 20L102 80L18 80Z" fill="none" stroke="#000000" stroke-width="1"/>
+<text x="172" y="6" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Medium pixel</text>
+<text x="172" y="15" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7"  text-anchor="middle">4 samples</text>
+<path d="M130 20L214 20L214 35L130 35Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.5"/>
+<text x="172" y="29.84" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Window planes</text>
+<text x="127" y="25.2" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="end">0</text>
+<path d="M130 35L214 35L214 46.25L130 46.25Z" fill="#ffffff" stroke="#000000" stroke-width="0.5"/>
+<text x="172" y="42.97" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Color buffer 0</text>
+<text x="127" y="40.2" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="end">4</text>
+<path d="M130 46.25L214 46.25L214 57.5L130 57.5Z" fill="#ffffff" stroke="#000000" stroke-width="0.5"/>
+<text x="172" y="54.22" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Color buffer 1</text>
+<text x="127" y="51.45" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="end">7</text>
+<path d="M130 57.5L214 57.5L214 102.5L130 102.5Z" fill="#ffffff" stroke="#000000" stroke-width="0.5"/>
+<text x="172" y="78.44" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Colors of</text>
+<text x="172" y="86.24" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">4 samples</text>
+<text x="127" y="62.7" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="end">10</text>
+<path d="M130 102.5L214 102.5L214 132.5L130 132.5Z" fill="#ededed" stroke="#000000" stroke-width="0.5"/>
+<text x="172" y="115.94" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Depths of</text>
+<text x="172" y="123.74" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">4 samples</text>
+<text x="127" y="107.7" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="end">22</text>
+<path d="M130 132.5L214 132.5L214 140L130 140Z" fill="none" stroke="#000000" stroke-width="0.5"/>
+<text x="172" y="138.59" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle"></text>
+<text x="172" y="138.25" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6" font-style="italic" text-anchor="middle">Unused</text>
+<path d="M130 20L214 20L214 140L130 140Z" fill="none" stroke="#000000" stroke-width="1"/>
+<text x="284" y="6" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Large pixel</text>
+<text x="284" y="15" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7"  text-anchor="middle">8 samples</text>
+<path d="M242 20L326 20L326 35L242 35Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.5"/>
+<text x="284" y="29.84" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Window planes</text>
+<text x="239" y="25.2" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="end">0</text>
+<path d="M242 35L326 35L326 46.25L242 46.25Z" fill="#ffffff" stroke="#000000" stroke-width="0.5"/>
+<text x="284" y="42.97" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Color buffer 0</text>
+<text x="239" y="40.2" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="end">4</text>
+<path d="M242 46.25L326 46.25L326 57.5L242 57.5Z" fill="#ffffff" stroke="#000000" stroke-width="0.5"/>
+<text x="284" y="54.22" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Color buffer 1</text>
+<text x="239" y="51.45" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="end">7</text>
+<path d="M242 57.5L326 57.5L326 147.5L242 147.5Z" fill="#ffffff" stroke="#000000" stroke-width="0.5"/>
+<text x="284" y="100.94" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Colors of</text>
+<text x="284" y="108.74" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">8 samples</text>
+<text x="239" y="62.7" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="end">10</text>
+<path d="M242 147.5L326 147.5L326 207.5L242 207.5Z" fill="#ededed" stroke="#000000" stroke-width="0.5"/>
+<text x="284" y="175.94" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Depths of</text>
+<text x="284" y="183.74" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">8 samples</text>
+<text x="239" y="152.7" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" text-anchor="end">34</text>
+<path d="M242 207.5L326 207.5L326 260L242 260Z" fill="none" stroke="#000000" stroke-width="0.5"/>
+<text x="284" y="236.09" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle"></text>
+<text x="284" y="235.75" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6" font-style="italic" text-anchor="middle">Unused</text>
+<path d="M242 20L326 20L326 260L242 260Z" fill="none" stroke="#000000" stroke-width="1"/>
+<path d="M102 66.88L108 66.88" fill="none" stroke="#000000" stroke-width="0.4"/>
+<text x="18" y="91" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >Word 12: stencil</text>
+<text x="18" y="110" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" font-style="italic">Each word has 16 bits.</text>
+</svg>

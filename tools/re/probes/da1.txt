@@ -1,0 +1,154 @@
+# da1: destination alpha in OpenGL (docs/re-raster.md "Destination alpha"): the alpha planes
+# written, blended and shown through the blend factors, in ogl's copypixels cell (gt3's state at
+# that test's glFinish, 172:13: IRIX 6.2, an RGBA window, the cell's scissor (256, 64, 64, 64) on,
+# no fragment operation).  The ground glClearColor(0.6, 0.3, 0.1, 0.75), glClear(COLOR); then a
+# 4 x 4 grid of 14-pixel squares, bottom row first, left to right, each setting the alpha one way,
+# and in rows 1-3 a white square over its right half under (DST_ALPHA, ZERO) or
+# (ONE_MINUS_DST_ALPHA, ZERO) showing the alpha as grey:
+#   row 0: (DST_ALPHA, ONE_MINUS_DST_ALPHA) blue over the ground; the same over (1, 1, 0, 0.25)
+#          drawn plain; an alpha ramp 0 to 1 under glColorMask(0, 0, 0, 1), shown whole by white
+#          under (DST_ALPHA, ZERO); green under glColorMask(1, 1, 1, 0), then red under
+#          (ONE_MINUS_DST_ALPHA, DST_ALPHA)
+#   row 1: (SRC_ALPHA, ONE_MINUS_SRC_ALPHA) of alpha 0.5 (A 0.625); (SRC_ALPHA_SATURATE, ONE) of
+#          0.5 twice (A 1; the second adds no colour); (ONE, ONE) of 0.5 (A saturates); (ZERO,
+#          ONE_MINUS_SRC_ALPHA) of 0.6 (A 0.3)
+#   row 2: (CONSTANT_ALPHA, ONE_MINUS_CONSTANT_ALPHA) of 0.2 under glBlendColorEXT's alpha 0.4;
+#          MIN_EXT of 0.3; glBlendEquationEXT(LOGIC_OP) XOR of 0.5; FUNC_REVERSE_SUBTRACT_EXT of
+#          0.25 (A 0.5)
+#   row 3: glClear of alpha 0.1 under glColorMask(0, 0, 0, 1) and a scissor of the square; a smooth
+#          quad of alphas 0, 0.33, 1, 0.66 under (SRC_ALPHA, ONE_MINUS_SRC_ALPHA); (DST_COLOR, ZERO)
+#          of 0.8 (A 0.6); (ONE_MINUS_DST_COLOR, ONE) of 0.5 (A 0.875)
+88 4000 0.6 0.3 0.1 0.75
+87 4000
+98 BE2
+# row 0
+A2 304 305
+73 0.0 0.0 1.0 1.0
+F9 -0.97 -0.97 -0.53 -0.53
+A2 1 0
+73 1.0 1.0 0.0 0.25
+F9 -0.47 -0.97 -0.03 -0.53
+A2 304 305
+73 0.0 0.0 1.0 1.0
+F9 -0.47 -0.97 -0.03 -0.53
+A2 1 0
+A4 0 0 0 1
+5E 0
+73 1.0 0.0 0.0 0.0
+0A 0.03 -0.97
+73 1.0 0.0 0.0 1.0
+0A 0.47 -0.97
+73 1.0 0.0 0.0 1.0
+0A 0.47 -0.53
+73 1.0 0.0 0.0 0.0
+0A 0.03 -0.53
+08 0
+A4 1 1 1 1
+A2 304 0
+73 1.0 1.0 1.0 1.0
+F9 0.03 -0.97 0.47 -0.53
+A4 1 1 1 0
+A2 1 0
+73 0.0 1.0 0.0 0.1
+F9 0.53 -0.97 0.97 -0.53
+A4 1 1 1 1
+A2 305 304
+73 1.0 0.0 0.0 1.0
+F9 0.53 -0.97 0.97 -0.53
+# row 1
+A2 302 303
+73 1.0 0.0 1.0 0.5
+F9 -0.97 -0.47 -0.53 -0.03
+A2 304 0
+73 1.0 1.0 1.0 1.0
+F9 -0.75 -0.47 -0.53 -0.03
+A2 308 1
+73 0.0 1.0 1.0 0.5
+F9 -0.47 -0.47 -0.03 -0.03
+F9 -0.47 -0.47 -0.03 -0.03
+A2 304 0
+73 1.0 1.0 1.0 1.0
+F9 -0.25 -0.47 -0.03 -0.03
+A2 1 1
+73 0.2 0.2 0.2 0.5
+F9 0.03 -0.47 0.47 -0.03
+A2 305 0
+73 1.0 1.0 1.0 1.0
+F9 0.25 -0.47 0.47 -0.03
+A2 0 303
+73 0.5 0.5 0.5 0.6
+F9 0.53 -0.47 0.97 -0.03
+A2 304 0
+73 1.0 1.0 1.0 1.0
+F9 0.75 -0.47 0.97 -0.03
+# row 2
+96 0.0 0.0 0.0 0.4
+A2 8003 8004
+73 1.0 1.0 1.0 0.2
+F9 -0.97 0.03 -0.53 0.47
+A2 304 0
+73 1.0 1.0 1.0 1.0
+F9 -0.75 0.03 -0.53 0.47
+A3 8007
+A2 1 1
+73 0.5 0.5 0.5 0.3
+F9 -0.47 0.03 -0.03 0.47
+A3 8006
+A2 304 0
+73 1.0 1.0 1.0 1.0
+F9 -0.25 0.03 -0.03 0.47
+A3 BF1
+A1 1506
+73 0.0 0.0 0.0 0.5
+F9 0.03 0.03 0.47 0.47
+A3 8006
+A1 1503
+A2 304 0
+73 1.0 1.0 1.0 1.0
+F9 0.25 0.03 0.47 0.47
+A3 800B
+A2 1 1
+73 0.1 0.1 0.1 0.25
+F9 0.53 0.03 0.97 0.47
+A3 8006
+A2 304 0
+73 1.0 1.0 1.0 1.0
+F9 0.75 0.03 0.97 0.47
+# row 3
+A4 0 0 0 1
+C8 101 71 E E
+88 4000 0.0 0.0 0.0 0.1
+87 4000
+C8 100 40 40 40
+A4 1 1 1 1
+A2 304 0
+73 1.0 1.0 1.0 1.0
+F9 -0.75 0.53 -0.53 0.97
+A2 302 303
+5E 0
+73 0.0 1.0 0.0 0.0
+0A -0.47 0.53
+73 0.0 1.0 0.0 0.33
+0A -0.03 0.53
+73 0.0 1.0 0.0 1.0
+0A -0.03 0.97
+73 0.0 1.0 0.0 0.66
+0A -0.47 0.97
+08 0
+A2 304 0
+73 1.0 1.0 1.0 1.0
+F9 -0.25 0.53 -0.03 0.97
+A2 306 0
+73 1.0 0.5 0.25 0.8
+F9 0.03 0.53 0.47 0.97
+A2 304 0
+73 1.0 1.0 1.0 1.0
+F9 0.25 0.53 0.47 0.97
+A2 307 1
+73 0.25 0.5 1.0 0.5
+F9 0.53 0.53 0.97 0.97
+A2 304 0
+73 1.0 1.0 1.0 1.0
+F9 0.75 0.53 0.97 0.97
+A2 1 0
+99 BE2

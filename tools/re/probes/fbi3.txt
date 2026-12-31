@@ -1,0 +1,11 @@
+# fbi3: IRIS GL clear and acbuf in feedback and select modes (rec8's context), a render-mode clear last
+148 1
+85 3 0 0
+86 0 0.0
+148 0
+149 2
+85 3 0 0
+86 0 0.0
+149 0
+85 3 0 0
+86 0 0.0

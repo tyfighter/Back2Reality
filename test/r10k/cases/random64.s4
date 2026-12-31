@@ -1,0 +1,29 @@
+# 64 TLB entries (um 243, 329): Random runs from 63 down to Wired, one step an instruction here, and starts
+# at 63 again after a write to Wired; Index reaches 63.
+.name random64
+.cpu r10000
+.status SR_KX
+.pc 0x80001000
+.org 0x80001000
+    li      $t0, 60
+    mtc0    $t0, $6
+    mfc0    $s0, $1                 # 63
+    mfc0    $s1, $1                 # 62
+    mfc0    $s2, $1                 # 61
+    mfc0    $s3, $1                 # 60
+    mfc0    $s4, $1                 # 63
+    li      $t0, 63
+    mtc0    $t0, $0
+    dli     $t0, 0xc000000000400000
+    dmtc0   $t0, $10
+    li      $t0, 0x83f              # PFN 0x20, C 7, D, V, G
+    mtc0    $t0, $2
+    mtc0    $t0, $3
+    tlbwi
+    mtc0    $zero, $0
+    tlbp
+    mfc0    $s5, $0                 # 63
+    lui     $k0, 0xbf00
+    sw      $zero, 0($k0)
+    nop
+.expect s0=63, s1=62, s2=61, s3=60, s4=63, s5=63

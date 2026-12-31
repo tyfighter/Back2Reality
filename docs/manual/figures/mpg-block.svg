@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 262" width="499.5" height="393">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M62 12L244 12L244 256L62 256Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="68" y="24" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">MPG</text>
+<path d="M14 22L14 196L26 196L26 22Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="20" y="15" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">MP Bus</text>
+<path d="M14 212L14 250L26 250L26 212Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="20" y="260" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Sync Bus</text>
+<path d="M76 34L148 34L148 62L76 62Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="112" y="46.08" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Slave interface,</text>
+<text x="112" y="55.68" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">registers</text>
+<path d="M76 78L148 78L148 102L76 102Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="112" y="92.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Input DMA</text>
+<path d="M76 118L148 118L148 142L76 142Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="112" y="132.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Output DMA</text>
+<path d="M76 158L148 158L148 182L76 182Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="112" y="172.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Ubus</text>
+<path d="M76 216L148 216L148 240L76 240Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="112" y="230.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Interrupts</text>
+<path d="M172 34L232 34L232 62L172 62Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="202" y="50.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Upper FIFO</text>
+<path d="M172 118L232 118L232 142L172 142Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="202" y="132.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Packer</text>
+<path d="M172 188L232 188L232 212L172 212Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="202" y="198.08" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">VC bus</text>
+<text x="202" y="207.68" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">interface</text>
+<path d="M266 34L332 34L332 62L266 62Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="299" y="46.08" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Command</text>
+<text x="299" y="55.68" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Processor</text>
+<path d="M266 110L332 110L332 150L266 150Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="299" y="123.28" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">GEF</text>
+<text x="299" y="132.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">(Geometry</text>
+<text x="299" y="142.48" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Engines)</text>
+<path d="M266 156L332 156L332 184L266 184Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="299" y="168.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">EEPROM, scan</text>
+<text x="299" y="177.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">chains</text>
+<path d="M266 188L332 188L332 212L266 212Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="299" y="202.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">DG2 board</text>
+<path d="M26 48L30.5 46.29L30.5 49.71Z" fill="#000000"/>
+<path d="M76 48L71.5 49.71L71.5 46.29Z" fill="#000000"/>
+<path d="M30.5 48L71.5 48" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M172 48L167.5 49.71L167.5 46.29Z" fill="#000000"/>
+<path d="M148 48L167.5 48" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M266 48L261.5 49.71L261.5 46.29Z" fill="#000000"/>
+<path d="M232 48L261.5 48" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M76 90L71.5 91.71L71.5 88.29Z" fill="#000000"/>
+<path d="M26 90L71.5 90" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M202 62L203.71 66.5L200.29 66.5Z" fill="#000000"/>
+<path d="M148 90L202 90L202 66.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M26 130L30.5 128.29L30.5 131.71Z" fill="#000000"/>
+<path d="M30.5 130L76 130" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M148 130L152.5 128.29L152.5 131.71Z" fill="#000000"/>
+<path d="M152.5 130L172 130" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M232 130L236.5 128.29L236.5 131.71Z" fill="#000000"/>
+<path d="M236.5 130L266 130" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M148 170L152.5 168.29L152.5 171.71Z" fill="#000000"/>
+<path d="M266 170L261.5 171.71L261.5 168.29Z" fill="#000000"/>
+<path d="M152.5 170L261.5 170" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M250 138L266 138" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M232 194L236.5 192.29L236.5 195.71Z" fill="#000000"/>
+<path d="M250 138L250 194L236.5 194" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M232 204L236.5 202.29L236.5 205.71Z" fill="#000000"/>
+<path d="M266 204L261.5 205.71L261.5 202.29Z" fill="#000000"/>
+<path d="M236.5 204L261.5 204" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M148 232L152.5 230.29L152.5 233.71Z" fill="#000000"/>
+<path d="M299 212L299 232L152.5 232" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="184" y="229" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold">Vertical retrace</text>
+<path d="M26 228L30.5 226.29L30.5 229.71Z" fill="#000000"/>
+<path d="M30.5 228L76 228" fill="none" stroke="#000000" stroke-width="0.6"/>
+</svg>

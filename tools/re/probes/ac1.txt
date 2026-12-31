@@ -1,0 +1,6 @@
+# ac1: IRIX 6.2's accumulation buffer, its size from u.lo BD's word 8 (gt3's 12: 6.2's libGLcore
+# sends no u.hi 4E), in ogl's accum cell (gt3's state at that test's glFinish): glClearAccum(0.25,
+# 0.5, 0.75, 0), glClear(GL_ACCUM_BUFFER_BIT), glAccum(GL_RETURN, 1.0)
+88 200 0.25 0.5 0.75 0.0
+87 200
+86 102 1.0

@@ -1,0 +1,88 @@
+# da2: destination alpha in IRIS GL (docs/re-raster.md "Destination alpha"; IRIS GL's alpha byte
+# x 4095 / 255, rounded: docs/re/hle-irisgl.md) in igl's acbuf cell (gt6's state before the cell's
+# AC_CLEAR, 086:7: IRIX 6.2, a single-buffered RGB window, the cell (320 .. 383, 192 .. 255)), a
+# quarter each under scrmask (u.hi 2F), over cpack(0x40808080) cleared (alpha 0x40), each setting
+# the alpha one way, then a white polygon over the quarter's right half under blendfunction(DA,
+# ZERO) or (MDA, ZERO) (u.hi 41) showing it as grey:
+#   lower left:  wmpack(0xFF000000) (u.hi 00: the alpha byte alone), cpack(0xC0FFFFFF), clear
+#   lower right: blendfunction(SA, MSA), cpack(0x8000FF00) (A = a a + A (1 - a))
+#   upper left:  blendfunction(MIN_SA_MDA, ONE), cpack(0x80FF00FF) twice (polysmooth's front to back)
+#   upper right: plain, a smooth polygon of alpha bytes 0x00, 0x55, 0xFF, 0xAA at its corners
+22 40808080
+85 3 0 0
+12F 140 C0 15F DF
+100 FF000000
+22 C0FFFFFF
+85 3 0 0
+100 FFFFFFFF
+141 6 0
+04 0
+22 FFFFFFFF
+0F -0.5 -1.0 0
+0F 0.0 -1.0 0
+0F 0.0 0.0 0
+0F -0.5 0.0 0
+08 0
+12F 160 C0 17F DF
+141 4 5
+04 0
+22 8000FF00
+0F 0.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 0.0 0
+0F 0.0 0.0 0
+08 0
+141 6 0
+04 0
+22 FFFFFFFF
+0F 0.5 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 0.0 0
+0F 0.5 0.0 0
+08 0
+12F 140 E0 15F FF
+141 8 1
+04 0
+22 80FF00FF
+0F -1.0 0.0 0
+0F 0.0 0.0 0
+0F 0.0 1.0 0
+0F -1.0 1.0 0
+08 0
+04 0
+22 80FF00FF
+0F -1.0 0.0 0
+0F 0.0 0.0 0
+0F 0.0 1.0 0
+0F -1.0 1.0 0
+08 0
+141 7 0
+04 0
+22 FFFFFFFF
+0F -0.5 0.0 0
+0F 0.0 0.0 0
+0F 0.0 1.0 0
+0F -0.5 1.0 0
+08 0
+12F 160 E0 17F FF
+141 1 0
+04 0
+22 000000FF
+0F 0.0 0.0 0
+22 5500FF00
+0F 1.0 0.0 0
+22 FFFF0000
+0F 1.0 1.0 0
+22 AAFFFFFF
+0F 0.0 1.0 0
+08 0
+141 6 0
+04 0
+22 FFFFFFFF
+0F 0.5 0.0 0
+0F 1.0 0.0 0
+0F 1.0 1.0 0
+0F 0.5 1.0 0
+08 0
+141 1 0
+12F 140 C0 17F FF

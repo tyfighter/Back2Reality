@@ -1,0 +1,26 @@
+# Without a secondary cache (Config.SC = 1) Index Load / Store Tag on SI and SD do nothing
+# (r4k.inc 7): TagLo, TagHi and ECC keep their values.  The primaries still work.
+.name cache_nosc
+.config 0x00428243
+.status 0x00400000
+.org 0xbfc00000
+    lui     $s0, 0x8000
+    li      $t0, 0x1234
+    mtc0    $t0, $28
+    cache   INDEX_STORE_TAG_SD, 0x40($s0)
+    li      $t1, 0x5678
+    mtc0    $t1, $28
+    li      $t2, 0x77
+    mtc0    $t2, $29
+    mtc0    $t2, $26
+    cache   INDEX_LOAD_TAG_SD, 0x40($s0)
+    mfc0    $s1, $28                # 0x5678
+    mfc0    $s2, $29                # 0x77
+    mfc0    $s3, $26                # 0x77
+    cache   INDEX_LOAD_TAG_D, 0x40($s0)
+    mfc0    $s4, $28                # 0 (an empty primary tag)
+    mfc0    $s5, $29                # 0
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.expect s1=0x5678, s2=0x77, s3=0x77, s4=0, s5=0
+.expect halt=0

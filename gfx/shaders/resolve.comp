@@ -1,0 +1,61 @@
+// resolve.comp - the end of a multisampled pass of venice HLE's GL draws (vk.asm gl_end): what the pass's
+// fragments leave for later, one workgroup per 16 x 16 tile they drew in, one invocation per pixel.
+//
+// gl.frag's fragments in such a pass are ordered a sample at a time, two triangles' that share a pixel
+// but no sample in no order, so none of them can write what a pixel's samples share.  This does it,
+// for each pixel with a sample they drew (ms.glsl MS_NEW, cleared here):
+//   - a tagged pixel (the plane band's A bit 0 clear: gfx.inc "Multisampling") has its other samples
+//     take its draw bank's colour, and is untagged;
+//   - the samples' average, truncated, goes into the draw bank's buffer (both with [DR_BUF] 2).
+// gl.frag's other pipelines do both at each fragment, raster.comp at a pixel's last.
+//
+// pc.n: the samples a pixel, N | RGB 8/8/8 << 8 | the records' [DR_BUF] << 16; pc.base: the store's width
+// in pixels.  The tiles are the bins buffer's list and flags, as bin.comp makes them for raster.comp
+// (gl.frag tile_mark).
+#version 450
+#extension GL_GOOGLE_include_directive : require
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(binding = 0, rgba16ui) uniform uimage2D fb;
+layout(std430, binding = 5) buffer Bins { uint b[]; };
+layout(std430, binding = 6) buffer Samp { uvec4 sm[]; };     // (raster.comp's)
+layout(push_constant) uniform PC { uint n; uint base; uint tex; } pc;
+
+#include "bins.glsl"
+#include "ms.glsl"
+
+void main()
+{
+    uint t = b[BINS_LIST + gl_WorkGroupID.x], eb = pc.n >> 16, n = min(pc.n & 31u, SP_MSS);
+    bool m8 = (pc.n & 0x100u) != 0u;
+    if (gl_LocalInvocationIndex == 0u) b[BINS_FLAGS + t] = 0u;
+    ivec2 p = ivec2(int(t) % TILES_X, int(t) / TILES_X) * int(TILE) + ivec2(gl_LocalInvocationID.xy);
+    uint at = (uint(p.y) * pc.base + uint(p.x)) * SP_MSS;
+    if (n == 0u || uint(p.x) >= pc.base || at + SP_MSS > uint(sm.length())) return;
+    uint any_ = 0u;
+    for (uint s = 0u; s < n; s++) any_ |= sm[at + s].x;
+    if ((any_ & MS_NEW) == 0u) return;
+    ivec2 pq = p + ivec2(BAND_PW * W, 0), p1 = p + ivec2(BAND_C1 * W, 0);
+    uvec4 pw = imageLoad(fb, pq), sum = uvec4(0u);
+    bool tag = (pw.a & 1u) == 0u;
+    uvec2 g = uvec2(0u);
+    if (tag) {
+        g = ms_pack(imageLoad(fb, eb == 1u ? p1 : p));
+        pw.a |= 1u;
+        imageStore(fb, pq, pw);
+    }
+    for (uint s = 0u; s < n; s++) {
+        uvec2 v = sm[at + s].xy;
+        if ((v.x & MS_NEW) != 0u) {
+            v.x &= ~MS_NEW;
+            sm[at + s].x = v.x;
+        } else if (tag) {
+            v = g;
+            sm[at + s].xy = v;
+        }
+        sum += ms_term(ms_col(uvec4(v, 0u, 0u)), m8);
+    }
+    uvec4 r = ms_resolve(sum, n, m8);
+    if (eb != 1u) imageStore(fb, p, r);
+    if (eb != 0u) imageStore(fb, p1, r);
+}

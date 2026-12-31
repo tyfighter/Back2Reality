@@ -1,0 +1,13 @@
+# gcu2: glGet's current values (u.hi EE) in colour-index mode, bt2's context switched as
+# venice_indexMode(12) switches it (u.hi 37 {0}, u.hi 50 {4095.0}): glIndexf(17.5), then a
+# glColor4f the GEs ignore, then glRasterPos and glIndexf(3): the index in the colour's red, the
+# raster index 18 (the nearest, a half up), the raster colour as it was
+137 0
+150 4095.0
+71 17.5
+1EE BABEFEED
+73 0.25 0.5 0.75 0.125
+1EE BABEFEED
+F5 0.0 0.0 0.0
+71 3.0
+1EE BABEFEED

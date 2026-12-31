@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 190" width="499.5" height="285">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M30 14L30 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 176L192 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M39 14L39 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 167L192 167" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M48 14L48 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 158L192 158" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M57 14L57 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 149L192 149" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M66 14L66 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 140L192 140" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M75 14L75 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 131L192 131" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M84 14L84 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 122L192 122" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M93 14L93 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 113L192 113" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M102 14L102 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 104L192 104" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M111 14L111 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 95L192 95" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M120 14L120 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 86L192 86" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M129 14L129 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 77L192 77" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M138 14L138 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 68L192 68" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M147 14L147 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 59L192 59" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M156 14L156 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 50L192 50" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M165 14L165 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 41L192 41" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M174 14L174 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 32L192 32" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M183 14L183 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 23L192 23" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M192 14L192 176" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M30 14L192 14" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M66 149.15L84 144.77L84 90.86L66 119.74Z" fill="#cccccc"/>
+<path d="M75 108.3L76.71 112.8L73.29 112.8Z" fill="#000000"/>
+<path d="M75 144.96L75 112.8" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M156 127.25L174 122.88L174 116.08L156 86.46Z" fill="#cccccc"/>
+<path d="M165 104.27L166.71 108.77L163.29 108.77Z" fill="#000000"/>
+<path d="M165 123.06L165 108.77" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M44.4 154.4L121.8 30.2L177.6 122Z" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M118.4 148.9L114.37 151.53L113.64 148.19Z" fill="#000000"/>
+<path d="M70.4 159.4L114 149.86" fill="none" stroke="#000000" stroke-width="0.9"/>
+<path d="M39 149L48 149L48 158L39 158Z" fill="#000000" stroke="#000000" stroke-width="0.6"/>
+<text x="96" y="172" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">E1, the long edge</text>
+<text x="62.4" y="84" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">E2</text>
+<text x="163.6" y="66" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">E3</text>
+<path d="M43.5 158.9L41.59 162.12L39.93 160.04Z" fill="#000000"/>
+<path d="M12 184L40.76 161.08" fill="none" stroke="#000000" stroke-width="0.5"/>
+<text x="0" y="189" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >First pixel</text>
+<text x="210" y="24" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Inside the triangle:</text>
+<text x="210" y="40" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">E1</text>
+<text x="226" y="40" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >has the sign of its slope dE/dy</text>
+<text x="210" y="53" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">E2</text>
+<text x="226" y="53" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >has the opposite sign</text>
+<text x="210" y="66" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">E3</text>
+<text x="226" y="66" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >has the opposite sign</text>
+<path d="M210 86L226 86L226 95L210 95Z" fill="#cccccc" stroke="#000000" stroke-width="0.4"/>
+<text x="232" y="93" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >Columns of one Fragment</text>
+<text x="232" y="102" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >Generator, ten columns apart</text>
+</svg>

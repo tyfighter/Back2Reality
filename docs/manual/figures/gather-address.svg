@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 94" width="499.5" height="141">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M0 14L166.5 14L166.5 31L0 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="83.25" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">0x1830</text>
+<text x="1.5" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">31</text>
+<text x="165" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">16</text>
+<path d="M166.5 14L176.91 14L176.91 31L166.5 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="171.7" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">V</text>
+<text x="171.7" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">15</text>
+<path d="M176.91 14L187.31 14L187.31 31L176.91 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="182.11" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">P</text>
+<text x="182.11" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">14</text>
+<path d="M187.31 14L280.97 14L280.97 31L187.31 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="234.14" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Command 8:0</text>
+<text x="188.81" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">13</text>
+<text x="279.47" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">5</text>
+<path d="M280.97 14L333 14L333 31L280.97 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="306.98" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Offset</text>
+<text x="282.47" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">4</text>
+<text x="331.5" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">0</text>
+<text x="0" y="48" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">V</text>
+<text x="34" y="48" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >0 = fixed length (length from the command mapper), 1 = variable length</text>
+<text x="0" y="61" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">P</text>
+<text x="34" y="61" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >Bit 9 of the command: 0 = user commands, 1 = privileged commands</text>
+<text x="0" y="74" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Offset</text>
+<text x="34" y="74" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >0xC for a word, 0 for a doubleword</text>
+</svg>

@@ -1,0 +1,57 @@
+# SWL/SWR at every byte offset, SDL/SDR at every offset (big-endian, manual A-131 SDL, A-134 SDR,
+# A-146 SWL, A-149 SWR), SB/SH lanes, and an unaligned word store (swl + swr).  Each store hits
+# its own 8-byte slot of 0xee bytes at 0x80002000.  The register is 0x0102030405060708: SWL and
+# SWR store from its low word 05 06 07 08.  Hand-derived: SWL k writes memory bytes k..3 with the
+# register word's bytes from the most significant; SWR k writes bytes 0..k with its low k+1 bytes.
+.name swlr
+.status 0x00400000
+.org 0xbfc00000
+    lui     $s0, 0x8000
+    ori     $s0, $s0, 0x2000
+    dli     $s2, 0x0102030405060708
+    swl     $s2, 0($s0)
+    swl     $s2, 9($s0)
+    swl     $s2, 18($s0)
+    swl     $s2, 27($s0)
+    swr     $s2, 32($s0)
+    swr     $s2, 41($s0)
+    swr     $s2, 50($s0)
+    swr     $s2, 59($s0)
+    sdl     $s2, 64($s0)
+    sdl     $s2, 73($s0)
+    sdl     $s2, 82($s0)
+    sdl     $s2, 91($s0)
+    sdl     $s2, 100($s0)
+    sdl     $s2, 109($s0)
+    sdl     $s2, 118($s0)
+    sdl     $s2, 127($s0)
+    sdr     $s2, 128($s0)
+    sdr     $s2, 137($s0)
+    sdr     $s2, 146($s0)
+    sdr     $s2, 155($s0)
+    sdr     $s2, 164($s0)
+    sdr     $s2, 173($s0)
+    sdr     $s2, 182($s0)
+    sdr     $s2, 191($s0)
+    sb      $s2, 193($s0)           # byte 08 at offset 1 of slot 24
+    sh      $s2, 206($s0)           # 07 08 at offsets 6, 7 of slot 25
+    swl     $s2, 209($s0)           # an unaligned word at slot 26 + 1: swl at A, swr at A + 3
+    swr     $s2, 212($s0)
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.org 0x80002000
+    .dword 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee
+    .dword 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee
+    .dword 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee
+    .dword 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee
+    .dword 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee
+    .dword 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee
+    .dword 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee, 0xeeeeeeeeeeeeeeee
+.expect mem 0x80002000 = 0x05060708 0xeeeeeeee  0xee050607 0xeeeeeeee  0xeeee0506 0xeeeeeeee  0xeeeeee05 0xeeeeeeee
+.expect mem 0x80002020 = 0x08eeeeee 0xeeeeeeee  0x0708eeee 0xeeeeeeee  0x060708ee 0xeeeeeeee  0x05060708 0xeeeeeeee
+.expect mem 0x80002040 = 0x01020304 0x05060708  0xee010203 0x04050607  0xeeee0102 0x03040506  0xeeeeee01 0x02030405
+.expect mem 0x80002060 = 0xeeeeeeee 0x01020304  0xeeeeeeee 0xee010203  0xeeeeeeee 0xeeee0102  0xeeeeeeee 0xeeeeee01
+.expect mem 0x80002080 = 0x08eeeeee 0xeeeeeeee  0x0708eeee 0xeeeeeeee  0x060708ee 0xeeeeeeee  0x05060708 0xeeeeeeee
+.expect mem 0x800020a0 = 0x04050607 0x08eeeeee  0x03040506 0x0708eeee  0x02030405 0x060708ee  0x01020304 0x05060708
+.expect mem 0x800020c0 = 0xee08eeee 0xeeeeeeee  0xeeeeeeee 0xeeee0708  0xee050607 0x08eeeeee
+.expect halt=0

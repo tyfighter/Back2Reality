@@ -1,0 +1,41 @@
+# tools/quake/gl.txt (tools/quake/qrun.sh TAG gl.txt): as sw.txt (the install, root's desktop), then
+# the OpenGL build in a 640 x 480 window (-nofullscreen) for 45 s.
+stamp start
+fail PANIC
+expect Option?
+sendline 1
+expect login:
+sleep 2
+sendline root
+expect TERM
+sendline
+expect #
+sendline exec sh
+expect #
+sendline mkdir -p /usr/games; cd /usr/games; tar xf /dev/rdsk/dks0d2s6; echo z''q1
+expect zq1
+sendline cd /usr/games/quake; chmod +x quake.* runq test_wingman_warrior; mkdir -p lib; echo z''q2
+expect zq2
+sendline cc -32 -shared -o lib/libaudio.so alstub.c; ls -l lib id1; echo z''q3
+expect zq3
+sendline until [ `ps -ef | grep -c "[c]login"` -gt 0 ]; do sleep 2; done; sleep 15; echo z''q4
+expect zq4
+stamp clogin
+mouse 386 262
+mouse 386 262 L
+mouse 386 262
+mouse 386 262 L
+mouse 386 262
+sendline until [ `ps -ef | grep -c "[t]oolchest"` -gt 0 ]; do sleep 2; done; sleep 20; echo z''q5
+expect zq5
+stamp desktop
+shot 1
+sendline DISPLAY=:0 ./runq gl -nofullscreen > /tmp/qgl.log 2>&1 & sleep 45; echo z''q6
+expect zq6
+stamp quake
+shot 2
+sendline cat /tmp/qgl.log; echo z''q7
+expect zq7
+sendline sleep 20; echo z''q8
+expect zq8
+shot 3

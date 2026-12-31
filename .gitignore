@@ -1,0 +1,14 @@
+# build output, scratch runs, emulator copies
+build/
+# disk and CD images (multi-GB; IRIX media)
+imgs/
+# SGI PROM images (firmware dumps, kept out of the repository)
+roms/
+# runtime state
+nvram.bin
+nvram_ip19.bin
+nvram_ip25.bin
+# editor / tool state
+.vs/
+*.user
+__pycache__/

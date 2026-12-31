@@ -1,0 +1,34 @@
+# xp2: X's drawing in its two TrueColor visuals, 0x81 and 0x20401 (docs/re/hle-x.md, the GC words'
+# table; docs/re-raster.md "The plane state"), in wm1's state at its 37th u.lo C3 (IRIX 5.3's ge.u,
+# the 4D/480's X server), as xp1 has the overlay, underlay and popup visuals: 20 x 10 boxes 30 pixels
+# apart from x = 110.  All of it is colour: until 2026-12-24 venice JIT put 0x20401's into the overlay
+# planes (VisFly's panels on the Onyx).  Row 0 (y 110): each visual's box, every plane.  Row 1
+# (y 130): the same, then the right half under a planemask of one component.  Row 2 (y 150): the
+# right half in GXxor.  (0x40101, DirectColor, isn't here: docs/re/hle-x.md, "How the current GC
+# draws".)
+c0 21 ffffffff c06020 0 3 0 81 0 0 0 0 0 0 0 fffff ffff0000 0 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 21
+dd 6e 6e 82 78
+c3 21
+dd 6e 82 82 8c
+c0 22 ff 505050 0 3 0 81 0 0 0 0 0 0 0 f00 ffff0000 0 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 22
+dd 78 82 82 8c
+c3 21
+dd 6e 96 82 a0
+c0 23 ffffffff f33cc 0 6 0 81 0 0 0 0 0 0 0 fffff ffff0000 0 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 23
+dd 78 96 82 a0
+c0 24 ffffffff 20a0e0 0 3 0 20401 0 0 0 0 0 0 0 fffff ffff0000 0 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 24
+dd 8c 6e a0 78
+c3 24
+dd 8c 82 a0 8c
+c0 25 ff00 505050 0 3 0 20401 0 0 0 0 0 0 0 fff f00f0000 0 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 25
+dd 96 82 a0 8c
+c3 24
+dd 8c 96 a0 a0
+c0 26 ffffffff f33cc 0 6 0 20401 0 0 0 0 0 0 0 fffff ffff0000 0 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 26
+dd 96 96 a0 a0

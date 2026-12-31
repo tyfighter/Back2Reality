@@ -1,0 +1,97 @@
+// edgerun.comp - the first pass of a batch with Edge records (vk.asm vk_draw): each Edge record's
+// rows, the first run of rows with pixels (raster.c prim / glyph), into the record's box in the draw
+// list, for bin.comp and raster.comp (none: a box with no rows).  One workgroup per entry of the
+// batch (the others return at once); its 256 invocations test ROWS rows each (8 at 1024 high), and
+// two minimums over the workgroup give the run.
+//
+// raster.c's loops, in these terms, dy = 0 .. 2H - 1, row = ys + fy dy (a glyph: fy = 1):
+//   - a primitive: a row on the screen with pixels is good; a row past the screen in the scan
+//     direction ends the loop; a row off the screen the other way is skipped before the run and
+//     ends it after.
+//   - a glyph: a row at or above the top ends the loop; a row without pixels ends it after the run,
+//     and before the run when dy >= 33.
+// So the run starts at d0, the first good row, unless the loop ends first; it ends at the row
+// before d1, the first row after d0 that isn't good (or the loop's end).
+// (Not in bin.comp, one invocation per record: a tall primitive makes its whole batch wait, ideas3
+// 0.8 s slower.)
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+#extension GL_EXT_control_flow_attributes : require
+layout(local_size_x = 256) in;
+
+layout(std430, binding = 1) buffer Draw { uint d[]; };
+layout(push_constant) uniform PC { uint n; uint base; uint tex; } pc;
+
+#include "bins.glsl"
+#include "edge.glsl"
+
+const uint ROWS = uint(2 * H + 255) / 256u;         // an invocation's rows, of the 2 H there can be: at
+                                                    // most 16 (FB_XH), a bit each of good
+
+// floor and ceiling of p / q, q != 0 (GLSL's / truncates)
+int64_t fdiv(int64_t p, int64_t q) { int64_t t = p / q; return (p % q != 0 && (p < 0) != (q < 0)) ? t - 1 : t; }
+int64_t cdiv(int64_t p, int64_t q) { return -fdiv(-p, q); }
+
+// An Edge entry's row dy (raster.c span, exactly: its doubles' ceil / floor of -a / b are these
+// divisions' for any a, b the registers hold): true when dx = 0 .. n has pixels inside both bands
+bool edge_row(uint e1, int64_t n, int64_t dy)
+{
+    int64_t lo = 0, hi = n;
+    for (uint band = 0u; band < 2u; band++) {
+        uint i0 = 2u * band, i1 = i0 + 1u;
+        int64_t a0 = edge_a(e1, i0, dy), b0 = edge_b(e1, i0), a1 = edge_a(e1, i1, dy), b1 = edge_b(e1, i1);
+        if (b0 == 0 || b1 == 0) {                       // no x dependence: one >= 0, the other not
+            if ((a0 >= 0) == (a1 >= 0)) return false;
+            continue;
+        }
+        if (b0 > 0) {                                   // E >= 0 from dx = ceil(-a / b) on
+            int64_t A = cdiv(-a0, b0), B = cdiv(-a1, b1);
+            lo = max(lo, min(A, B)); hi = min(hi, max(A, B) - 1);
+        } else {                                        // E >= 0 up to dx = floor(-a / b)
+            int64_t A = fdiv(-a0, b0), B = fdiv(-a1, b1);
+            lo = max(lo, min(A, B) + 1); hi = min(hi, max(A, B));
+        }
+    }
+    return lo <= hi;
+}
+
+shared int s_first, s_end;
+
+void main()
+{
+    uint e = gl_WorkGroupID.x, t = gl_LocalInvocationIndex;
+    uint o = pc.base + e * DRAW_WORDS;
+    if (d[o] != DRAW_EDGE) return;                      // (uniform: the whole workgroup returns)
+    uint e1 = o + DRAW_WORDS;
+    bool glyph = (d[o + EDGE_FLAGS] & 2u) != 0u;
+    int ys = int(d[o + EDGE_YS]), fy = glyph ? 1 : int(d[o + EDGE_FY]);
+    int64_t n = int64_t(int(d[o + EDGE_N]));
+    // the loop's end: the first dy past the screen in the scan direction (a glyph's: at the top)
+    int stop = fy > 0 ? max(H - ys, 0) : max(ys + 1, 0);
+    stop = min(stop, 2 * H);
+    if (t == 0u) { s_first = 2 * H; s_end = 2 * H; }
+    barrier();
+    uint good = 0u;
+    for (uint k = 0u; k < ROWS; k++) {
+        int dy = int(t + 256u * k), row = ys + fy * dy;
+        if (dy < stop && (glyph || (row >= 0 && row < H)) && edge_row(e1, n, int64_t(dy))) {
+            good |= 1u << k;
+            atomicMin(s_first, dy);
+        }
+    }
+    barrier();
+    int d0 = s_first;
+    if (d0 >= stop || (glyph && d0 > 33)) d0 = 2 * H;   // (a glyph's run starts by dy = 33)
+    for (uint k = 0u; k < ROWS; k++) {
+        int dy = int(t + 256u * k);
+        if (dy > d0 && (good & 1u << k) == 0u) atomicMin(s_end, dy);
+    }
+    barrier();
+    if (t == 0u) {
+        int ya = ys + fy * d0, yb = ys + fy * (min(s_end, stop) - 1);
+        bool run = d0 < 2 * H;
+        d[o + DR_Y0] = uint(run ? max(int(d[o + DR_Y0]), min(ya, yb)) : 1);
+        d[o + DR_Y1] = uint(run ? min(int(d[o + DR_Y1]), max(ya, yb)) : 0);
+    }
+}

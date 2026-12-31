@@ -1,0 +1,42 @@
+# tools/perf/trace3d.txt: the run that records the offline benchmark's trace (b2r -g, which
+# runs the pipe on the CPU side's thread): load3d.txt's boot, login and three programs,
+# 40 s of them, then the run stops without a shutdown (the trace needs none; the disks
+# are run.sh's copies).  Stamps "demos" when the programs are started, "steady" at the end.
+# Run it with tools/perf/run.sh and -g (2026-11-09).
+stamp start
+expect login:
+sleep 2
+sendline root
+expect TERM
+sendline
+expect #
+sendline exec sh
+expect #
+sendline cd /.desktop-IRIS; [ -f 4Dwmsession.pre_ab ] || cp 4Dwmsession 4Dwmsession.pre_ab; cd /; echo z''q8
+expect zq8
+sendline awk '/^application /{s=1} /^application "xterm/{s=0} /^application "ToolChest/{s=0} /^application "Background/{s=0} s==0{print} /^}/{s=0}' /.desktop-IRIS/4Dwmsession.pre_ab > /tmp/4dws; echo z''q9
+expect zq9
+sendline [ -s /tmp/4dws ] && cp /tmp/4dws /.desktop-IRIS/4Dwmsession; grep -c application /.desktop-IRIS/4Dwmsession; echo z''q0
+expect zq0
+sendline until [ `ps -ef | grep -c "[c]login"` -gt 0 ]; do sleep 2; done; sleep 10; echo z''q1
+expect zq1
+stamp clogin
+mouse 385 265
+mouse 385 265 L
+mouse 385 265
+mouse 385 265 L
+mouse 385 265
+sendline until [ `ps -ef | grep -c "[t]oolchest"` -gt 0 ]; do sleep 2; done; sleep 15; echo z''q2
+expect zq2
+stamp ready
+sendline echo 'ideas*geometry: 640x512+20+40' > /tmp/ideas.xd; cd /usr/demos/bin; DISPLAY=:0 XENVIRONMENT=/tmp/ideas.xd ./ideas > /tmp/ideas.log 2>&1 & sleep 5; echo z''q3
+expect zq3
+sendline DISPLAY=:0 /usr/demos/bin/atlantis > /tmp/atlantis.log 2>&1 & sleep 5; echo z''q4
+expect zq4
+sendline cd /usr/demos/data/solidview; DISPLAY=:0 /usr/demos/bin/solidview -verbose -stats -edges -animation -iso engine.fea > /tmp/sv.log 2>&1 & sleep 5; echo z''q5
+expect zq5
+stamp demos
+sendline sleep 40; grep Frame /tmp/sv.log | tail -1; echo z''q6
+expect zq6
+stamp steady
+stop 60

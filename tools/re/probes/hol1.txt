@@ -1,0 +1,72 @@
+# hol1: polymode HOLLOW's surfaces in igl's polymode cell (gt5, IRIX 6.2's ge.u; docs/re/hle-irisgl.md
+# "polymode"): czclear, then a HOLLOW pentagon (a fan: each triangle's boundary edges), a HOLLOW
+# tmesh of 4 (every edge), a HOLLOW quad strip of 6 (each quad's boundary), and a pentagon under
+# LINE_FAST after HOLLOW (drawn as HOLLOW), each triangle in the GEs' three stencil passes
+85 4 FF000000 7F800000
+13C 4
+8E DEADBEEF
+8C -0.5 -0.5 0.0
+8D 0.45 0.45 1.0
+04 0
+22 FF0000FF
+0F 0.0 -0.9 0.0
+22 FF00FF00
+0F 0.9 -0.2 0.0
+22 FFFF0000
+0F 0.5 0.9 0.0
+22 FFFFFFFF
+0F -0.5 0.9 0.0
+22 FF00FFFF
+0F -0.9 -0.2 0.0
+08 0
+8F DEADBEEF
+8E DEADBEEF
+8C 0.5 -0.5 0.0
+8D 0.45 0.45 1.0
+05 0
+22 FF0000FF
+0F -0.9 -0.9 0.0
+22 FF00FF00
+0F 0.9 -0.9 0.0
+22 FFFF0000
+0F -0.9 0.9 0.0
+22 FFFFFFFF
+0F 0.9 0.9 0.0
+08 0
+8F DEADBEEF
+8E DEADBEEF
+8C -0.5 0.5 0.0
+8D 0.45 0.45 1.0
+06 0
+22 FF0000FF
+0F -0.9 -0.9 0.0
+22 FF00FF00
+0F -0.9 0.9 0.0
+22 FFFF0000
+0F 0.0 -0.7 0.0
+22 FFFFFFFF
+0F 0.0 0.7 0.0
+22 FF00FFFF
+0F 0.9 -0.9 0.0
+22 FFFF00FF
+0F 0.9 0.9 0.0
+08 0
+8F DEADBEEF
+13C 5
+8E DEADBEEF
+8C 0.5 0.5 0.0
+8D 0.45 0.45 1.0
+04 0
+22 FF0000FF
+0F 0.0 -0.9 0.0
+22 FF00FF00
+0F 0.9 -0.2 0.0
+22 FFFF0000
+0F 0.5 0.9 0.0
+22 FFFFFFFF
+0F -0.5 0.9 0.0
+22 FF00FFFF
+0F -0.9 -0.2 0.0
+08 0
+8F DEADBEEF
+13C 1

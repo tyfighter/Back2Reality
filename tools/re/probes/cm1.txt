@@ -1,0 +1,27 @@
+# cm1: glClear under glColorMask (u.lo A4, then u.lo 87) in ogl's clear_mask cell, gt3's state at
+# that test's glFinish (172:2: the cell (1.0, 0.4, 0.0), x 64-127, y 0-63), a quarter each under
+# glScissor (u.lo C8: x, y, w, h)
+# lower left: G alone, to 0.9
+C8 40 0 20 20
+A4 0 1 0 0
+88 4000 0.0 0.9 0.0 1.0
+87 4000
+# lower right: R and B, to 0.25 and 0.5
+C8 60 0 20 20
+A4 1 0 1 0
+88 4000 0.25 1.0 0.5 1.0
+87 4000
+# upper left: no channel (nothing)
+C8 40 20 20 20
+A4 0 0 0 0
+88 4000 0.5 0.5 0.5 0.5
+87 4000
+# upper right: R, G and B to (0.1, 0.2, 0.3), with the stencil (COLOR | STENCIL: a masked colour
+# fill and a stencil fill)
+C8 60 20 20 20
+A4 1 1 1 0
+88 4000 0.1 0.2 0.3 1.0
+8A 5
+87 4400
+A4 1 1 1 1
+C8 40 0 40 40

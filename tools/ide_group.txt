@@ -1,0 +1,13 @@
+# Boot the IRIX 5.3 Diagnostics CD's ide.IP5 and run one test group.
+# The group is typed from GROUP below; drive.py replaces @GROUP@ with --set GROUP=... (see drive.py)
+expect Option?
+sendline 5
+expect >>
+sendline boot -f dksc(0,4,8)sash.IP7
+expect sash:
+sendline boot -f dksc(0,4,7)/stand/ide.IP5
+expect DIAGS:
+sendline f w 0
+expect DIAGS:
+sendline x @GROUP@
+expect DIAGS:

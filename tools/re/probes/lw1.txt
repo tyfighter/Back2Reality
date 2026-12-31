@@ -1,0 +1,48 @@
+# lw1: X's images, text and circles, each drawn at its last word (gfx/hle.asm cmd_table's W_CNT;
+# regress.py's "last words"), in wm1's state at its 37th u.lo C3 (IRIX 5.3's X server): what the
+# toolchest's Help icon was on a quiet desktop, a command that nothing follows.  A "mark" line is a
+# write of the VC bus, which is no FIFO command, so it ends none; by one with a name the command
+# before it has drawn, and by one without, after a u.lo C6 (the scissor off), nothing more has.  A
+# name that ends in "+" is the one before it again with the words of a u.lo DD (a box) after its
+# last, which are dropped: it draws as much.
+c0 21 ffffffff f 33 3 0 10011 0 0 0 0 0 0 0 0 7fff0000 ff 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 21
+mark
+# a 1-bit image, 8 x 2
+e0 100 200 8 2 0 1 2 1 0 ff000000 81000000
+mark u.lo E0
+c6 ffffff 0 0 0
+mark
+# terminal-font text: ImageText's two 8 x 4 cells, then PolyText's
+e1 100 210 8 4 1 2 4 0 3 ff000000 81810000 ff0000 18180000
+mark u.lo E1
+c6 ffffff 0 0 0
+mark
+e2 100 220 8 4 1 2 4 0 3 ff000000 81810000 ff0000 18180000
+mark u.lo E2
+c6 ffffff 0 0 0
+mark
+# a glyph, 8 x 4, two rows a word
+e4 100 230 8 4 1 2 1 ff0081 8100ff
+mark u.lo E4
+c6 ffffff 0 0 0
+mark
+e4 100 230 8 4 1 2 1 ff0081 8100ff dd 10 10 20 20
+mark u.lo E4+
+c6 ffffff 0 0 0
+mark
+# a filled circle, 8 across
+53 8 1
+54 100 240
+mark u.lo 54
+c6 ffffff 0 0 0
+mark
+# PutImage, 8 x 2 pixels of 8 bits
+18b 8 2 100 250 4 0 0 f000000 8 8 3331 0 4 1 7 0 1010101 2020202 3030303 4040404
+mark u.hi 8B
+c6 ffffff 0 0 0
+mark
+18b 8 2 100 250 4 0 0 f000000 8 8 3331 0 4 1 7 0 1010101 2020202 3030303 4040404 dd 10 10 20 20
+mark u.hi 8B+
+c6 ffffff 0 0 0
+mark

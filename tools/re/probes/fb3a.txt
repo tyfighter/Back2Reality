@@ -1,0 +1,7 @@
+# fb3a: OpenGL glClear in feedback and select modes only (bt2)
+E5 1C01
+87 4000
+E5 1C00
+E5 1C02
+87 4000
+E5 1C00

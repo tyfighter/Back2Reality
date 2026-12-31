@@ -1,0 +1,9 @@
+# spec_auto.drive - a tools/drive.py script for tools/spec95/specrun.sh: nothing is typed.  The SPEC
+# system disk boots by itself (PROM bootmode c), its /etc/rc2.d/S99specauto finds the autorun file
+# on the transfer disk at SCSI 0,2 and runs tools/spec95/runall.sh; tools/specwatch.py stamps the
+# markers.  The run ends at the last marker; a guest that powers off before it (the PROM's menu: a
+# filesystem that didn't mount, a panic) ends it at once.
+fail System Maintenance Menu
+expect SPECALL
+stamp done
+stop

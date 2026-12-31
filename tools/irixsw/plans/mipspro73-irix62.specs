@@ -1,0 +1,18 @@
+# MIPSpro 7.3 for IRIX 6.2: the newest compilers that run on IRIX 6.2 (the IRIS Crimson's).
+# For `irixsw.py fetch --out DIR @tools/irixsw/plans/mipspro73-irix62.specs`, on a system that has
+# DF 1.2's c_dev / c++_dev / ftn77_dev / ftn90_dev / compiler_dev 7.3 (1235539210) already.
+# Installed and checked 2026-11-14 on a copy of imgs/irix62_ip17.img: C, C++ and Fortran 77 in
+# o32 and n32, Fortran 90, -O3; docs/irix-software.md "Results".
+#
+# The front ends, "7.3 on irix 6.2" (MIPSpro C 7.3 812-0707-003, C++ 7.3 812-0400-009 and the
+# All-Compiler CD May 1999 812-0925-001):
+c_fe@1235539210
+c++_fe@1235539210
+ftn77_fe@1235539210
+ftn90_fe@1235539210
+# The n32 runtime they run on (in inst: install compiler_eoe.sw32.lib only - the rest is in):
+compiler_eoe@1235539210
+# The 7.3 runtimes for 6.2 (on DF 1.2; patches 3911, 3743 and 3742 are later revisions of these):
+patchSG0003597
+patchSG0003598
+patchSG0002813

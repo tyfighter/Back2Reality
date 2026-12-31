@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 132" width="499.5" height="198">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M6 18L158 18L158 130L6 130Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="82" y="11" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Bank 0</text>
+<path d="M16 44L94 44L94 122L16 122Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="55" y="86" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Level 0</text>
+<path d="M108 102.5L127.5 102.5L127.5 122L108 122Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="117.75" y="98.5" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">2</text>
+<path d="M141.5 117.12L146.38 117.12L146.38 122L141.5 122Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="143.94" y="113.12" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">4</text>
+<path d="M176 18L328 18L328 130L176 130Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="252" y="11" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Bank 1</text>
+<path d="M186 83L225 83L225 122L186 122Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="205.5" y="105.5" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Level 1</text>
+<path d="M239 112.25L248.75 112.25L248.75 122L239 122Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="243.88" y="108.25" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">3</text>
+<path d="M262.75 118L266.75 118L266.75 122L262.75 122Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="264.75" y="114" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">5</text>
+</svg>

@@ -1,0 +1,175 @@
+# rd1: X's ReadDisplay (re.so's venReadDisplay, 0x5F83F5BC: docs/re/hle-x.md "ReadDisplay") in
+# wm1's state at its 37th u.lo C3 (IRIX 5.3's ge.u, the 4D/480's X server).  First the pixels it
+# reads: window IDs (u.lo E6 mode 1) of each layout and colours in both buffers (TrueColor fills;
+# buffer 1 after C7 {7, 0x1000}): row 700 from x 464 DID 10 (GAMMA in wm1's IMP) and row 701 DID 11
+# (8BIT), each pixel's colours in two halves; the top row from x 0 DID 12; row 512 in four
+# quarters, DIDs 10, 11, 12 and 1 (CIMODE); the bottom row and row 300 as wm1 has them.  Then
+# re.so's start (C3 {0}, its u.hi 7C block with PM_SIZE 32, C4 {1}, C7 {6, 0xFFFF}), rows read as
+# re.so reads them, each five times (C7 {6, w} for w = 0, 2, 4, 6 and 8, u.hi 87 {n, 1, x, 1023 -
+# row, 0, n - 1}, u.hi FF {0xDEADBEEF}), and its end (C7 {6, 0xFFFE}): row 700 from x 464, 6 pixels
+# (load3d's read's place); the row below it (the read-back kept); the top row from x 0, 32 pixels;
+# the bottom row from x 1250, 40 pixels, 10 of them right of the screen; row 512 whole (1280
+# pixels); row 300 from x 100, 8 pixels, a fill between its words 4 and 6 (the read-back fetched
+# again), then its words 1 and 10, which re.so never reads (0).  Checked by tools/re/regress.py
+# ("rd1 reads": venice HLE's answers on getest's made-up frame buffer, hlereads.py; venice JIT's
+# host reads against the model's, gfxview -S and rerast --snaps)
+# window IDs: E6 {1, did, x1, y1, x2, y2}, inclusive, X coordinates
+e6 1 a 1d0 2bc 1d5 2bc
+e6 1 b 1d0 2bd 1d5 2bd
+e6 1 c 0 0 1f 0
+e6 1 a 0 200 13f 200
+e6 1 b 140 200 27f 200
+e6 1 c 280 200 3bf 200
+e6 1 1 3c0 200 4ff 200
+# buffer 0: DD {x1, y1, x2, y2}, x2 and y2 exclusive
+c0 20 ffffffff 123456 0 3 0 81 0 0 0 0 0 0 0 fffff ffff0000 0 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 20
+dd 1d0 2bc 1d3 2be
+c0 21 ffffffff a5c3e1 0 3 0 81 0 0 0 0 0 0 0 fffff ffff0000 0 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 21
+dd 1d3 2bc 1d6 2be
+c0 22 ffffffff 8899aa 0 3 0 81 0 0 0 0 0 0 0 fffff ffff0000 0 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 22
+dd 0 0 10 1
+c0 23 ffffffff f1e2d 0 3 0 81 0 0 0 0 0 0 0 fffff ffff0000 0 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 23
+dd 10 0 20 1
+c0 24 ffffffff 6b8e23 0 3 0 81 0 0 0 0 0 0 0 fffff ffff0000 0 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 24
+dd 0 200 500 201
+# buffer 1
+c0 25 ffffffff 3c5a78 0 3 0 81 0 0 0 0 0 0 0 fffff ffff0000 0 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 25
+c7 7 1000
+dd 1d0 2bc 1d3 2be
+c7 7 0
+c0 26 ffffffff f0e1d2 0 3 0 81 0 0 0 0 0 0 0 fffff ffff0000 0 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 26
+c7 7 1000
+dd 1d3 2bc 1d6 2be
+c7 7 0
+c0 27 ffffffff 445566 0 3 0 81 0 0 0 0 0 0 0 fffff ffff0000 0 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 27
+c7 7 1000
+dd 0 0 20 1
+c7 7 0
+c0 28 ffffffff dc143c 0 3 0 81 0 0 0 0 0 0 0 fffff ffff0000 0 10 0 0 44a02000 44802000 0 3ff 7f9000 0 1f
+c3 28
+c7 7 1000
+dd 0 200 280 201
+c7 7 0
+# re.so's ReadDisplay
+c3 0
+17c b 0
+17c c 2
+17c 6 0
+17c 0 0
+17c 5 20
+17c 1 0
+1c4 1
+c7 6 ffff
+# row 700, x 464, 6 pixels
+c7 6 0
+187 6 1 1d0 143 0 5
+1ff deadbeef
+c7 6 2
+187 6 1 1d0 143 0 5
+1ff deadbeef
+c7 6 4
+187 6 1 1d0 143 0 5
+1ff deadbeef
+c7 6 6
+187 6 1 1d0 143 0 5
+1ff deadbeef
+c7 6 8
+187 6 1 1d0 143 0 5
+1ff deadbeef
+# row 701: the read-back kept
+c7 6 0
+187 6 1 1d0 142 0 5
+1ff deadbeef
+c7 6 2
+187 6 1 1d0 142 0 5
+1ff deadbeef
+c7 6 4
+187 6 1 1d0 142 0 5
+1ff deadbeef
+c7 6 6
+187 6 1 1d0 142 0 5
+1ff deadbeef
+c7 6 8
+187 6 1 1d0 142 0 5
+1ff deadbeef
+# the top row, x 0, 32 pixels
+c7 6 0
+187 20 1 0 3ff 0 1f
+1ff deadbeef
+c7 6 2
+187 20 1 0 3ff 0 1f
+1ff deadbeef
+c7 6 4
+187 20 1 0 3ff 0 1f
+1ff deadbeef
+c7 6 6
+187 20 1 0 3ff 0 1f
+1ff deadbeef
+c7 6 8
+187 20 1 0 3ff 0 1f
+1ff deadbeef
+# the bottom row, x 1250, 40 pixels (10 right of the screen)
+c7 6 0
+187 28 1 4e2 0 0 27
+1ff deadbeef
+c7 6 2
+187 28 1 4e2 0 0 27
+1ff deadbeef
+c7 6 4
+187 28 1 4e2 0 0 27
+1ff deadbeef
+c7 6 6
+187 28 1 4e2 0 0 27
+1ff deadbeef
+c7 6 8
+187 28 1 4e2 0 0 27
+1ff deadbeef
+# row 512, whole
+c7 6 0
+187 500 1 0 1ff 0 4ff
+1ff deadbeef
+c7 6 2
+187 500 1 0 1ff 0 4ff
+1ff deadbeef
+c7 6 4
+187 500 1 0 1ff 0 4ff
+1ff deadbeef
+c7 6 6
+187 500 1 0 1ff 0 4ff
+1ff deadbeef
+c7 6 8
+187 500 1 0 1ff 0 4ff
+1ff deadbeef
+# row 300, x 100, 8 pixels, a fill between words 4 and 6
+c7 6 0
+187 8 1 64 2d3 0 7
+1ff deadbeef
+c7 6 2
+187 8 1 64 2d3 0 7
+1ff deadbeef
+c7 6 4
+187 8 1 64 2d3 0 7
+1ff deadbeef
+dd 10 10 20 20
+# then words 6 and 8, and 1 and 10 (re.so's never: 0)
+c7 6 6
+187 8 1 64 2d3 0 7
+1ff deadbeef
+c7 6 8
+187 8 1 64 2d3 0 7
+1ff deadbeef
+c7 6 1
+187 8 1 64 2d3 0 7
+1ff deadbeef
+c7 6 a
+187 8 1 64 2d3 0 7
+1ff deadbeef
+c7 6 fffe

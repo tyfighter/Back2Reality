@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 148" width="499.5" height="222">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="0" y="20" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Program</text>
+<path d="M72 18L333 18" fill="none" stroke="#999999" stroke-width="0.35"/>
+<text x="0" y="50" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Kernel</text>
+<path d="M72 48L333 48" fill="none" stroke="#999999" stroke-width="0.35"/>
+<text x="0" y="76" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Geometry</text>
+<text x="0" y="85" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">Engine</text>
+<path d="M72 78L333 78" fill="none" stroke="#999999" stroke-width="0.35"/>
+<text x="0" y="108" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">VC bus</text>
+<text x="0" y="117" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">controller</text>
+<path d="M72 110L333 110" fill="none" stroke="#999999" stroke-width="0.35"/>
+<path d="M232 4L232 132" fill="none" stroke="#000000" stroke-width="0.6" stroke-dasharray="3 2"/>
+<text x="232" y="142" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Vertical retrace</text>
+<path d="M78 9L124 9L124 26L78 26Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="101" y="19.84" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">swapbuffers</text>
+<path d="M132 39L130.67 35.5L133.33 35.5Z" fill="#000000"/>
+<path d="M124 17L132 17L132 35.5" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M116 39L168 39L168 56L116 56Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="142" y="49.84" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Swap ioctl</text>
+<path d="M175 69L173.67 65.5L176.33 65.5Z" fill="#000000"/>
+<path d="M168 47L175 47L175 65.5" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M156 69L214 69L214 88L156 88Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="185" y="77.06" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">Patches routine,</text>
+<text x="185" y="84.26" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">queues call</text>
+<path d="M222 101L220.67 97.5L223.33 97.5Z" fill="#000000"/>
+<path d="M214 78L222 78L222 97.5" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M232 101L284 101L284 120L232 120Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="258" y="109.06" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">Runs VLIST:</text>
+<text x="258" y="116.26" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">new buffer</text>
+<path d="M292 56L293.33 59.5L290.67 59.5Z" fill="#000000"/>
+<path d="M284 110L292 110L292 59.5" fill="none" stroke="#000000" stroke-width="0.5"/>
+<text x="296" y="86" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >Interrupt</text>
+<path d="M266 39L326 39L326 56L266 56Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="296" y="49.84" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Compares ID</text>
+<path d="M296 26L297.33 29.5L294.67 29.5Z" fill="#000000"/>
+<path d="M296 39L296 29.5" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M272 9L326 9L326 26L272 26Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="299" y="19.84" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">Continues</text>
+</svg>

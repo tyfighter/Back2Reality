@@ -1,0 +1,55 @@
+# tools/perf/load3d.txt: one fixed 3D load for comparing emulator configurations live. Run it
+# with tools/perf/run.sh. Written 2026-11-09 as build/perf_review/perf_ab.txt
+# and moved here unchanged in Phase 0, so runs of either copy compare.
+# A 4D/480 (8 CPUs, 256 MiB, 1 RM) up through IRIX's own xdm login (td_480.txt's steps), the saved
+# session cut down to xterm, ToolChest and Background so every run restores the same things, then
+# from the serial console three GL programs at once on :0: ideas, atlantis and SolidView's engine
+# model (-stats prints its frame count every 100 frames).
+# Stamps: "steady" 60 s after SolidView starts, "steady_end" 120 s later (guest sleeps: with the
+# window the guest's clock is the host's), "killed" when the three are gone.  SolidView's last
+# "Frame" line is printed at both, so frames / 120 s is its rate; the emulator's exit statistics
+# give all three programs' swaps.
+# Markers are zq<n>, typed as z''q<n> so that the command's echo can't match.
+stamp start
+expect login:
+sleep 2
+sendline root
+expect TERM
+sendline
+expect #
+sendline exec sh
+expect #
+sendline cd /.desktop-IRIS; [ -f 4Dwmsession.pre_ab ] || cp 4Dwmsession 4Dwmsession.pre_ab; cd /; echo z''q8
+expect zq8
+sendline awk '/^application /{s=1} /^application "xterm/{s=0} /^application "ToolChest/{s=0} /^application "Background/{s=0} s==0{print} /^}/{s=0}' /.desktop-IRIS/4Dwmsession.pre_ab > /tmp/4dws; echo z''q9
+expect zq9
+sendline [ -s /tmp/4dws ] && cp /tmp/4dws /.desktop-IRIS/4Dwmsession; grep -c application /.desktop-IRIS/4Dwmsession; echo z''q0
+expect zq0
+sendline until [ `ps -ef | grep -c "[c]login"` -gt 0 ]; do sleep 2; done; sleep 10; echo z''q1
+expect zq1
+stamp clogin
+mouse 385 265
+mouse 385 265 L
+mouse 385 265
+mouse 385 265 L
+mouse 385 265
+sendline until [ `ps -ef | grep -c "[t]oolchest"` -gt 0 ]; do sleep 2; done; sleep 15; echo z''q2
+expect zq2
+stamp ready
+sendline echo 'ideas*geometry: 640x512+20+40' > /tmp/ideas.xd; cd /usr/demos/bin; DISPLAY=:0 XENVIRONMENT=/tmp/ideas.xd ./ideas > /tmp/ideas.log 2>&1 & sleep 5; echo z''q3
+expect zq3
+sendline DISPLAY=:0 /usr/demos/bin/atlantis > /tmp/atlantis.log 2>&1 & sleep 5; echo z''q4
+expect zq4
+stamp demos
+sendline cd /usr/demos/data/solidview; DISPLAY=:0 /usr/demos/bin/solidview -verbose -stats -edges -animation -iso engine.fea > /tmp/sv.log 2>&1 & sleep 60; grep Frame /tmp/sv.log | tail -1; echo z''q5
+expect zq5
+stamp steady
+sendline sleep 120; grep Frame /tmp/sv.log | tail -1; ps -ef | egrep "[s]olidview|[i]deas|[a]tlantis" | cut -c1-100; echo z''q6
+expect zq6
+stamp steady_end
+sendline killall solidview ideas atlantis; sleep 3; echo z''q7
+expect zq7
+stamp killed
+sendline sync; /etc/init 0
+expect Loading Monitor
+stop 30

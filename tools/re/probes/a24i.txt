@@ -1,0 +1,43 @@
+# a24i: IRIS GL's 24-bit accumulation buffer (acsize(24) on 1 RM: 6.2's ge.u's own routine,
+# sub_FFE7CA20, docs/re-raster.md "The 24-bit buffer") in igl's acbuf cell (gt6's state before
+# the cell's AC_CLEAR: IRIX 6.2, single-buffered, the cell window (320 .. 383, 192 .. 255)):
+# AC_CLEAR -40, a smooth polygon over the cell, then a quarter each under scrmask (u.hi 2F):
+#   lower left:  AC_ACCUMULATE 0.75, AC_MULT 0.5, AC_RETURN 1.0 (R = 2^24: its own program)
+#   lower right: AC_CLEAR_ACCUMULATE -0.5, AC_MULT -1.0 (a negate), AC_ADD 30, AC_RETURN 0.8
+#   upper left:  AC_ACCUMULATE -0.25 (over the clear's value), AC_MULT -2.0, AC_ADD 10.4,
+#                AC_RETURN 1.0
+#   upper right: AC_CLEAR_ACCUMULATE 1.0, AC_MULT 0 (a clear to 0), AC_ACCUMULATE 0.6, AC_MULT 1.0
+#                (nothing), AC_MULT 3.3, AC_RETURN 0.5
+86 0 -40.0
+04 0
+22 FF0000FF
+0F -1.0 -1.0 0
+22 FF00FF00
+0F 1.0 -1.0 0
+22 FFFFFFFF
+0F 1.0 1.0 0
+22 FFFF0000
+0F -1.0 1.0 0
+08 0
+12F 140 C0 15F DF
+86 1 0.75
+86 4 0.5
+86 3 1.0
+12F 160 C0 17F DF
+86 2 -0.5
+86 4 -1.0
+86 5 30.0
+86 3 0.8
+12F 140 E0 15F FF
+86 1 -0.25
+86 4 -2.0
+86 5 10.4
+86 3 1.0
+12F 160 E0 17F FF
+86 2 1.0
+86 4 0.0
+86 1 0.6
+86 4 1.0
+86 4 3.3
+86 3 0.5
+12F 140 C0 17F FF

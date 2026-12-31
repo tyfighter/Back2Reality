@@ -1,0 +1,2337 @@
+{
+"kind": "gfxinit",
+"source": "gfxinit.dis",
+"functions": {
+"__start": {
+"ea": 4215120,
+"cmds": [],
+"calls": [
+"__istart",
+"__readenv_sigfpe",
+"exit",
+"loc_405280"
+]
+},
+"main": {
+"ea": 4215412,
+"cmds": [],
+"calls": [
+"close",
+"closelog",
+"exit",
+"fprintf",
+"free",
+"getenv",
+"getopt",
+"ioctl",
+"isdigit",
+"malloc",
+"open",
+"openlog",
+"perror",
+"printf",
+"realloc",
+"sscanf",
+"strcat",
+"strcmp",
+"strcpy",
+"strdup",
+"strlen",
+"strncmp",
+"strrchr",
+"strtok",
+"strtol",
+"syslog"
+]
+},
+"gr1_init": {
+"ea": 4219268,
+"cmds": [],
+"calls": [
+"close",
+"fstat",
+"ioctl",
+"mmap",
+"munmap",
+"open",
+"printf",
+"strcat",
+"strcpy",
+"syslog"
+]
+},
+"gr1_info": {
+"ea": 4219952,
+"cmds": [],
+"calls": [
+"printf"
+]
+},
+"lg1_info": {
+"ea": 4220436,
+"cmds": [],
+"calls": [
+"printf",
+"sprintf"
+]
+},
+"lg1mp_info": {
+"ea": 4221644,
+"cmds": [],
+"calls": [
+"printf"
+]
+},
+"lg1mp_init": {
+"ea": 4222516,
+"cmds": [],
+"calls": [
+"loc_40B380"
+]
+},
+"g_init": {
+"ea": 4222580,
+"cmds": [],
+"calls": [
+"fprintf",
+"sub_408B4C",
+"syslog"
+]
+},
+"gt_init": {
+"ea": 4222816,
+"cmds": [],
+"calls": [
+"fprintf",
+"sub_40744C",
+"sub_408B4C",
+"syslog"
+]
+},
+"sub_40744C": {
+"ea": 4224076,
+"cmds": [],
+"calls": [
+"loc_407420"
+]
+},
+"gtx_init": {
+"ea": 4224288,
+"cmds": [],
+"calls": [
+"endinvent",
+"fprintf",
+"getinvent",
+"setinvent",
+"sub_407B68",
+"sub_408B4C",
+"syslog"
+]
+},
+"sub_407B68": {
+"ea": 4225896,
+"cmds": [],
+"calls": [
+"loc_407B3C"
+]
+},
+"sub_407F34": {
+"ea": 4226868,
+"cmds": [],
+"calls": [
+"fprintf",
+"sub_408B4C",
+"syslog"
+]
+},
+"vgx_init": {
+"ea": 4228120,
+"cmds": [],
+"calls": [
+"fprintf",
+"sub_407F34",
+"sub_408B4C",
+"syslog"
+]
+},
+"sub_408960": {
+"ea": 4229472,
+"cmds": [],
+"calls": [
+"read",
+"syslog"
+]
+},
+"sub_408B4C": {
+"ea": 4229964,
+"cmds": [],
+"calls": [
+"close",
+"lseek",
+"open",
+"printf",
+"read",
+"strcat",
+"strcpy",
+"sub_408960",
+"sub_409838",
+"sub_4099C8",
+"sub_409B38",
+"sub_40C640",
+"sub_40C9C4",
+"syslog"
+]
+},
+"sub_409838": {
+"ea": 4233272,
+"cmds": [],
+"calls": [
+"fstat",
+"shmat",
+"shmget",
+"strcmp"
+]
+},
+"sub_4099C8": {
+"ea": 4233672,
+"cmds": [],
+"calls": [
+"fstat",
+"shmat",
+"shmget",
+"strncpy"
+]
+},
+"sub_409B38": {
+"ea": 4234040,
+"cmds": [],
+"calls": [
+"free",
+"ioctl",
+"malloc",
+"read",
+"syslog"
+]
+},
+"g_info": {
+"ea": 4234428,
+"cmds": [],
+"calls": [
+"printf"
+]
+},
+"gtx_info": {
+"ea": 4234524,
+"cmds": [],
+"calls": [
+"printf"
+]
+},
+"vgx_info": {
+"ea": 4234784,
+"cmds": [],
+"calls": [
+"printf"
+]
+},
+"gr2_init": {
+"ea": 4235244,
+"cmds": [],
+"calls": [
+"close",
+"ev1_init",
+"fstat",
+"ioctl",
+"mmap",
+"munmap",
+"open",
+"printf",
+"strcat",
+"strcpy",
+"syslog"
+]
+},
+"gr2mp_init": {
+"ea": 4236336,
+"cmds": [],
+"calls": [
+"close",
+"fstat",
+"ioctl",
+"loc_40B380",
+"mmap",
+"munmap",
+"open",
+"printf",
+"strcat",
+"strcpy",
+"syslog"
+]
+},
+"gr2_info": {
+"ea": 4237328,
+"cmds": [],
+"calls": [
+"printf"
+]
+},
+"gr2mp_info": {
+"ea": 4238952,
+"cmds": [],
+"calls": [
+"printf"
+]
+},
+"load_mg1_cmdmap": {
+"ea": 4240244,
+"cmds": [],
+"calls": [
+"bzero",
+"close",
+"fprintf",
+"open",
+"read",
+"strcat",
+"strcpy",
+"syslog"
+]
+},
+"sub_40B624": {
+"ea": 4240932,
+"cmds": [],
+"calls": [
+"exit",
+"geteuid",
+"ioctl",
+"loc_40DF5C",
+"perror",
+"sub_40DCC0"
+]
+},
+"sub_40B86C": {
+"ea": 4241516,
+"cmds": [],
+"calls": [
+"printf"
+]
+},
+"ven_info": {
+"ea": 4242292,
+"cmds": [],
+"calls": [
+"__flsbuf",
+"__semputc",
+"atoi",
+"endinvent",
+"getenv",
+"getinvent",
+"printf",
+"setinvent",
+"sub_40B624",
+"sub_40B86C",
+"sub_40E0A0",
+"sub_40E390",
+"sub_40E890"
+]
+},
+"ven_init": {
+"ea": 4243980,
+"cmds": [],
+"calls": [
+"loc_40E19C",
+"sub_40D3D0",
+"sub_40F018"
+]
+},
+"ng1_info": {
+"ea": 4244148,
+"cmds": [],
+"calls": [
+"printf"
+]
+},
+"sub_40C640": {
+"ea": 4245056,
+"cmds": [],
+"calls": [
+"fprintf",
+"free",
+"loc_40E510",
+"loc_40EC24",
+"loc_40EC48",
+"malloc",
+"read",
+"sub_40E0A0"
+]
+},
+"sub_40C800": {
+"ea": 4245504,
+"cmds": [],
+"calls": [
+"fprintf",
+"free",
+"loc_40E56C",
+"loc_40ECB4",
+"malloc",
+"read",
+"sub_40E0A0"
+]
+},
+"sub_40C9C4": {
+"ea": 4245956,
+"cmds": [],
+"calls": [
+"fprintf",
+"loc_40E618",
+"loc_40E6D0",
+"loc_40EC24",
+"loc_40ED60",
+"loc_40EE18",
+"lseek",
+"read",
+"sub_40C800",
+"sub_40E0A0"
+]
+},
+"venice_loaducode": {
+"ea": 4246768,
+"cmds": [],
+"calls": [
+"close",
+"getenv",
+"lseek",
+"open",
+"printf",
+"read",
+"strcat",
+"strcpy",
+"sub_40C640",
+"sub_40C9C4",
+"sub_40E0A0",
+"sub_40E948",
+"sub_40FD30",
+"syslog"
+]
+},
+"sub_40D3D0": {
+"ea": 4248528,
+"cmds": [],
+"calls": [
+"printf",
+"sub_40D4AC"
+]
+},
+"sub_40D4AC": {
+"ea": 4248748,
+"cmds": [],
+"calls": [
+"loc_412CD0",
+"loc_412D68",
+"loc_412E0C"
+]
+},
+"sub_40D904": {
+"ea": 4249860,
+"cmds": [],
+"calls": [
+"loc_412CD0",
+"loc_412D68",
+"loc_412E0C",
+"sub_40D79C",
+"sub_40D7F0"
+]
+},
+"sub_40DA3C": {
+"ea": 4250172,
+"cmds": [],
+"calls": [
+"sub_40D904"
+]
+},
+"sub_40DAEC": {
+"ea": 4250348,
+"cmds": [],
+"calls": [
+"getenv",
+"loc_412CD0",
+"loc_412D68",
+"loc_412E0C",
+"sub_40D79C",
+"sub_40D7F0"
+]
+},
+"sub_40DC20": {
+"ea": 4250656,
+"cmds": [],
+"calls": [
+"sub_40DAEC"
+]
+},
+"sub_40DCC0": {
+"ea": 4250816,
+"cmds": [],
+"calls": [
+"sub_40D904",
+"sub_40DAEC",
+"sub_40DFD4",
+"venice_pgrev",
+"venice_tarev",
+"venice_tdrev"
+]
+},
+"venice_ifrev": {
+"ea": 4251044,
+"cmds": [],
+"calls": [
+"sub_40E0A0"
+]
+},
+"venice_cprev": {
+"ea": 4251112,
+"cmds": [],
+"calls": [
+"loc_412CD0",
+"loc_412D68",
+"loc_412E0C",
+"sub_40D79C",
+"sub_40D7F0",
+"sub_40E0A0"
+]
+},
+"venice_ge_rev": {
+"ea": 4251472,
+"cmds": [],
+"calls": [
+"loc_40DDB0",
+"loc_40DDF4",
+"venice_gefrev"
+]
+},
+"sub_40DFD4": {
+"ea": 4251604,
+"cmds": [],
+"calls": [
+"loc_412CD0",
+"loc_412D68",
+"loc_412E0C",
+"sub_40D79C",
+"sub_40D7F0"
+]
+},
+"sub_40E0A0": {
+"ea": 4251808,
+"cmds": [],
+"calls": [
+"endinvent",
+"getinvent",
+"setinvent"
+]
+},
+"venice_set_pipeaddr": {
+"ea": 4252048,
+"cmds": [],
+"calls": [
+"sub_40E0A0",
+"sub_40E6F0",
+"sub_40EE38"
+]
+},
+"venice_get_vcreg": {
+"ea": 4252232,
+"cmds": [],
+"calls": [
+"loc_40E790",
+"loc_40EEE0",
+"sub_40E0A0"
+]
+},
+"venice_set_vcreg": {
+"ea": 4252384,
+"cmds": [],
+"calls": [
+"loc_40E7F8",
+"loc_40EF14",
+"sub_40E0A0"
+]
+},
+"sub_40E390": {
+"ea": 4252560,
+"cmds": [],
+"calls": [
+"fprintf"
+]
+},
+"mpg_init_cp": {
+"ea": 4252732,
+"cmds": [
+{
+"tag": 769,
+"words": 2,
+"ea": 4252764,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": []
+},
+"sub_40E478": {
+"ea": 4252792,
+"cmds": [
+{
+"tag": 770,
+"words": 3,
+"ea": 4252816,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": [
+"sub_40DA3C",
+"sub_40DC20"
+]
+},
+"mpg_cp_loaducode": {
+"ea": 4252932,
+"cmds": [
+{
+"tag": 1015,
+"words": 3,
+"ea": 4252964,
+"approx": true,
+"inband": false,
+"const": null
+}
+],
+"calls": []
+},
+"mpg_cp_ge_load": {
+"ea": 4253024,
+"cmds": [
+{
+"tag": 773,
+"words": 4,
+"ea": 4253056,
+"approx": true,
+"inband": false,
+"const": null
+}
+],
+"calls": []
+},
+"mpg_cp_ge_bootstrap": {
+"ea": 4253196,
+"cmds": [
+{
+"tag": 771,
+"words": 2,
+"ea": 4253228,
+"approx": true,
+"inband": false,
+"const": null
+}
+],
+"calls": []
+},
+"mpg_cp_ge_goto": {
+"ea": 4253380,
+"cmds": [
+{
+"tag": 772,
+"words": 1,
+"ea": 4253408,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": []
+},
+"sub_40E6F0": {
+"ea": 4253424,
+"cmds": [],
+"calls": [
+"sub_412EE0"
+]
+},
+"sub_40E890": {
+"ea": 4253840,
+"cmds": [],
+"calls": [
+"fprintf"
+]
+},
+"sub_40E948": {
+"ea": 4254024,
+"cmds": [],
+"calls": [
+"fprintf",
+"free",
+"malloc",
+"read"
+]
+},
+"fcg_init_cp": {
+"ea": 4254544,
+"cmds": [
+{
+"tag": 0,
+"words": 1,
+"ea": 4254588,
+"approx": false,
+"inband": true,
+"const": null
+}
+],
+"calls": []
+},
+"sub_40EB8C": {
+"ea": 4254604,
+"cmds": [
+{
+"tag": 0,
+"words": 2,
+"ea": 4254640,
+"approx": false,
+"inband": true,
+"const": null
+}
+],
+"calls": [
+"sub_40DA3C",
+"sub_40DC20"
+]
+},
+"wg_flush": {
+"ea": 4254744,
+"cmds": [
+{
+"tag": 1020,
+"words": 1,
+"ea": 4254776,
+"approx": false,
+"inband": false,
+"const": null
+}
+],
+"calls": []
+},
+"fcg_cp_loaducode": {
+"ea": 4254780,
+"cmds": [
+{
+"tag": 0,
+"words": 3,
+"ea": 4254828,
+"approx": true,
+"inband": true,
+"const": null
+}
+],
+"calls": []
+},
+"fcg_cp_ge_load": {
+"ea": 4254888,
+"cmds": [
+{
+"tag": 0,
+"words": 3,
+"ea": 4254932,
+"approx": true,
+"inband": true,
+"const": null
+}
+],
+"calls": []
+},
+"fcg_cp_ge_bootstrap": {
+"ea": 4255060,
+"cmds": [
+{
+"tag": 0,
+"words": 1,
+"ea": 4255212,
+"approx": false,
+"inband": true,
+"const": null
+}
+],
+"calls": []
+},
+"sub_40EE38": {
+"ea": 4255288,
+"cmds": [],
+"calls": [
+"sub_412EE0"
+]
+},
+"sub_40EF44": {
+"ea": 4255556,
+"cmds": [],
+"calls": [
+"endinvent",
+"getinvent",
+"setinvent"
+]
+},
+"sub_40F018": {
+"ea": 4255768,
+"cmds": [],
+"calls": [
+"fprintf",
+"getenv",
+"loc_40DF5C",
+"loc_40F2CC",
+"loc_413320",
+"loc_4149FC",
+"sub_40DCC0",
+"sub_40E0A0",
+"sub_40EF44",
+"syslog"
+]
+},
+"venice_load_cpge": {
+"ea": 4256448,
+"cmds": [],
+"calls": [
+"fprintf",
+"getenv",
+"loc_40E448",
+"loc_40EB5C",
+"printf",
+"strcpy",
+"sub_40E0A0",
+"sub_40E390",
+"sub_40E478",
+"sub_40E890",
+"sub_40EB8C",
+"syslog",
+"venice_loaducode"
+]
+},
+"sub_40F7E4": {
+"ea": 4257764,
+"cmds": [],
+"calls": [
+"loc_40E2EC"
+]
+},
+"set_edgeMem_for_edge": {
+"ea": 4257812,
+"cmds": [],
+"calls": [
+"sub_40F7E4"
+]
+},
+"sub_40F938": {
+"ea": 4258104,
+"cmds": [],
+"calls": [
+"loc_40F820",
+"sub_40F7E4"
+]
+},
+"sub_40FB38": {
+"ea": 4258616,
+"cmds": [],
+"calls": [
+"sub_40F7E4"
+]
+},
+"sub_40FD30": {
+"ea": 4259120,
+"cmds": [],
+"calls": [
+"free",
+"malloc",
+"printf",
+"read",
+"sub_410128",
+"sub_4107B0"
+]
+},
+"sub_40FE44": {
+"ea": 4259396,
+"cmds": [],
+"calls": [
+"loc_40E254",
+"loc_40E2EC",
+"venice_clock_serial_dataBit"
+]
+},
+"sub_41008C": {
+"ea": 4259980,
+"cmds": [],
+"calls": [
+"loc_40E254",
+"loc_40E2EC"
+]
+},
+"sub_410128": {
+"ea": 4260136,
+"cmds": [],
+"calls": [
+"exit",
+"ioctl",
+"loc_40E2EC",
+"perror",
+"sginap",
+"sub_40FE44",
+"sub_41008C"
+]
+},
+"sub_4107B0": {
+"ea": 4261808,
+"cmds": [],
+"calls": [
+"exit",
+"ioctl",
+"loc_40E254",
+"loc_40E2EC",
+"loc_412404",
+"perror",
+"sginap",
+"sub_40F7E4",
+"sub_40F938",
+"sub_40FB38",
+"sub_41008C",
+"sub_411890",
+"sub_414CAC"
+]
+},
+"venice_clamp_dg2_pan": {
+"ea": 4264208,
+"cmds": [],
+"calls": [
+"printf"
+]
+},
+"venice_write_vdrc_sram_byte": {
+"ea": 4264828,
+"cmds": [],
+"calls": [
+"loc_40E2EC",
+"printf"
+]
+},
+"sub_411450": {
+"ea": 4265040,
+"cmds": [],
+"calls": [
+"loc_411388"
+]
+},
+"venice_video_request": {
+"ea": 4265296,
+"cmds": [],
+"calls": [
+"sub_411450"
+]
+},
+"sub_4117A8": {
+"ea": 4265896,
+"cmds": [],
+"calls": [
+"fclose",
+"fopen",
+"sprintf",
+"sub_412AE8",
+"syslog"
+]
+},
+"sub_411890": {
+"ea": 4266128,
+"cmds": [],
+"calls": [
+"loc_40E254",
+"loc_40E2EC",
+"loc_41111C",
+"loc_411388",
+"loc_41155C",
+"loc_418900",
+"printf",
+"sub_40DA3C",
+"sub_4117A8"
+]
+},
+"venice_calcframebuffer": {
+"ea": 4269048,
+"cmds": [],
+"calls": [
+"exit",
+"getenv",
+"ioctl",
+"perror",
+"printf",
+"strcmp",
+"strncmp",
+"sub_41860C",
+"sub_418A74"
+]
+},
+"sub_412AE8": {
+"ea": 4270824,
+"cmds": [],
+"calls": [
+"fread",
+"loc_40E254",
+"loc_40E2EC",
+"loc_411388",
+"syslog"
+]
+},
+"_jt_select_chain": {
+"ea": 4271300,
+"cmds": [],
+"calls": [
+"fcg_jt_select_chain",
+"mpg_jt_select_chain",
+"sub_40E0A0"
+]
+},
+"_jt_send_instruction": {
+"ea": 4271452,
+"cmds": [],
+"calls": [
+"fcg_jt_send_instruction",
+"mpg_jt_send_instruction",
+"sub_40E0A0"
+]
+},
+"_jt_send_data": {
+"ea": 4271616,
+"cmds": [],
+"calls": [
+"fcg_jt_send_data",
+"mpg_jt_send_data",
+"sub_40E0A0"
+]
+},
+"sub_412EE0": {
+"ea": 4271840,
+"cmds": [],
+"calls": [
+"ioctl",
+"printf",
+"sub_4131E8"
+]
+},
+"venice_set_dg2_eeprom": {
+"ea": 4272128,
+"cmds": [],
+"calls": [
+"bzero",
+"fprintf",
+"ioctl",
+"sub_412EE0",
+"sub_4131E8"
+]
+},
+"sub_4131E8": {
+"ea": 4272616,
+"cmds": [],
+"calls": [
+"printf"
+]
+},
+"venice_dg2init": {
+"ea": 4272916,
+"cmds": [],
+"calls": [
+"loc_40E2EC",
+"loc_413520",
+"loc_413B3C",
+"loc_414754",
+"loc_414790",
+"loc_417700",
+"loc_417D28",
+"sginap",
+"sub_417210",
+"sub_418828",
+"sub_4188AC"
+]
+},
+"venice_dg2_resetDacClk": {
+"ea": 4273428,
+"cmds": [],
+"calls": [
+"loc_40E2EC"
+]
+},
+"sub_41358C": {
+"ea": 4273548,
+"cmds": [],
+"calls": [
+"loc_40E2EC"
+]
+},
+"sub_4137A8": {
+"ea": 4274088,
+"cmds": [],
+"calls": [
+"loc_40E2EC",
+"printf",
+"sub_40FE44"
+]
+},
+"venice_dg2initRegs": {
+"ea": 4274992,
+"cmds": [],
+"calls": [
+"loc_40E2EC",
+"loc_414A78",
+"printf",
+"sub_41358C",
+"sub_4137A8"
+]
+},
+"venice_dg2initVlist": {
+"ea": 4277832,
+"cmds": [],
+"calls": [
+"loc_40E2EC"
+]
+},
+"venice_dg2initStopVof": {
+"ea": 4278088,
+"cmds": [],
+"calls": [
+"loc_40E2EC"
+]
+},
+"venice_dg2resetVof": {
+"ea": 4278148,
+"cmds": [],
+"calls": [
+"loc_41485C",
+"sub_41358C",
+"sub_4137A8",
+"sub_41498C"
+]
+},
+"venice_dg2initStartVof": {
+"ea": 4278268,
+"cmds": [],
+"calls": [
+"loc_40E2EC",
+"loc_414790"
+]
+},
+"venice_dg2initResetXmap": {
+"ea": 4278352,
+"cmds": [],
+"calls": [
+"loc_40E2EC",
+"sginap"
+]
+},
+"sub_4148BC": {
+"ea": 4278460,
+"cmds": [],
+"calls": [
+"loc_412CD0",
+"loc_412D68"
+]
+},
+"sub_41498C": {
+"ea": 4278668,
+"cmds": [],
+"calls": [
+"sub_4148BC"
+]
+},
+"venice_dg_present": {
+"ea": 4278768,
+"cmds": [],
+"calls": [
+"loc_412CD0",
+"loc_412E0C",
+"vector_to_int"
+]
+},
+"venice_center_dpots": {
+"ea": 4278892,
+"cmds": [],
+"calls": [
+"getenv",
+"loc_40E2EC",
+"printf",
+"sginap",
+"sscanf"
+]
+},
+"sub_414CAC": {
+"ea": 4279468,
+"cmds": [],
+"calls": [
+"loc_40E2EC"
+]
+},
+"sub_414D80": {
+"ea": 4279680,
+"cmds": [],
+"calls": [
+"access",
+"getenv",
+"strcat",
+"strcpy"
+]
+},
+"venice_clock_serial_dataBit": {
+"ea": 4279988,
+"cmds": [],
+"calls": [
+"loc_40E2EC"
+]
+},
+"venice_wait_configMem_clear": {
+"ea": 4280112,
+"cmds": [],
+"calls": [
+"sginap"
+]
+},
+"venice_write_vfc_reset": {
+"ea": 4280168,
+"cmds": [],
+"calls": [
+"loc_40E2EC",
+"sginap"
+]
+},
+"venice_write_vfc_doneProg": {
+"ea": 4280256,
+"cmds": [],
+"calls": [
+"loc_40E2EC",
+"sginap"
+]
+},
+"venice_read_vfc_doneProg": {
+"ea": 4280344,
+"cmds": [],
+"calls": [
+"loc_40E254"
+]
+},
+"sub_415070": {
+"ea": 4280432,
+"cmds": [],
+"calls": [
+"free",
+"loc_40E2EC",
+"printf",
+"sub_4208EC",
+"sub_4209A4"
+]
+},
+"venice_write_vdrc_reset": {
+"ea": 4280824,
+"cmds": [],
+"calls": [
+"loc_40E2EC",
+"sginap"
+]
+},
+"venice_write_vdrc_doneProg": {
+"ea": 4280912,
+"cmds": [],
+"calls": [
+"loc_40E2EC",
+"sginap"
+]
+},
+"venice_read_vdrc_doneProg": {
+"ea": 4281000,
+"cmds": [],
+"calls": [
+"loc_40E254"
+]
+},
+"sub_415300": {
+"ea": 4281088,
+"cmds": [],
+"calls": [
+"free",
+"loc_40E2EC",
+"printf",
+"sub_4208EC",
+"sub_4209A4"
+]
+},
+"venice_write_vof_program": {
+"ea": 4281480,
+"cmds": [],
+"calls": [
+"loc_40E2EC"
+]
+},
+"venice_read_vof_done": {
+"ea": 4281552,
+"cmds": [],
+"calls": [
+"loc_40E254"
+]
+},
+"sub_415528": {
+"ea": 4281640,
+"cmds": [],
+"calls": [
+"free",
+"loc_40E2EC",
+"printf",
+"sub_4208EC",
+"sub_420C74"
+]
+},
+"venice_write_vif_program": {
+"ea": 4282032,
+"cmds": [],
+"calls": [
+"loc_40E2EC"
+]
+},
+"venice_read_vif_done": {
+"ea": 4282104,
+"cmds": [],
+"calls": [
+"loc_40E254"
+]
+},
+"sub_415750": {
+"ea": 4282192,
+"cmds": [],
+"calls": [
+"free",
+"loc_40E2EC",
+"printf",
+"sub_4208EC",
+"sub_420C74"
+]
+},
+"venice_write_di_ctrl_program": {
+"ea": 4282584,
+"cmds": [],
+"calls": [
+"loc_40E2EC"
+]
+},
+"venice_read_di_ctrl_done": {
+"ea": 4282656,
+"cmds": [],
+"calls": [
+"loc_40E254"
+]
+},
+"sub_415978": {
+"ea": 4282744,
+"cmds": [],
+"calls": [
+"free",
+"loc_40E2EC",
+"printf",
+"sub_4208EC",
+"sub_420C74"
+]
+},
+"venice_load_dummmy3000_xilinx": {
+"ea": 4283196,
+"cmds": [],
+"calls": [
+"sub_415070",
+"sub_415300"
+]
+},
+"venice_load_xilinx": {
+"ea": 4283296,
+"cmds": [],
+"calls": [
+"loc_415B48",
+"perror",
+"printf",
+"sub_414D80",
+"sub_415070",
+"sub_415300",
+"sub_415528",
+"sub_415750",
+"sub_415978"
+]
+},
+"mpg_jt_soft_reset": {
+"ea": 4283708,
+"cmds": [],
+"calls": [
+"sginap"
+]
+},
+"mpg_jt_test_thyself": {
+"ea": 4283876,
+"cmds": [],
+"calls": [
+"fprintf",
+"sginap"
+]
+},
+"mpg_jt_select_chain": {
+"ea": 4284996,
+"cmds": [],
+"calls": [
+"strcmp"
+]
+},
+"fcg_jt_soft_reset": {
+"ea": 4286300,
+"cmds": [],
+"calls": [
+"sginap"
+]
+},
+"fcg_jt_test_thyself": {
+"ea": 4286476,
+"cmds": [],
+"calls": [
+"fprintf",
+"sginap"
+]
+},
+"fcg_jt_select_chain": {
+"ea": 4287600,
+"cmds": [],
+"calls": [
+"strcmp"
+]
+},
+"fcg_jt_send_instruction": {
+"ea": 4287796,
+"cmds": [],
+"calls": [
+"sginap"
+]
+},
+"fcg_jt_send_data": {
+"ea": 4288408,
+"cmds": [],
+"calls": [
+"sginap"
+]
+},
+"sub_417210": {
+"ea": 4289040,
+"cmds": [],
+"calls": [
+"loc_40E254",
+"loc_40E2EC",
+"loc_415BAC",
+"printf"
+]
+},
+"venice_dg2initVof": {
+"ea": 4290292,
+"cmds": [],
+"calls": [
+"fprintf",
+"loc_40E2EC",
+"sginap",
+"sub_410128",
+"sub_4107B0",
+"sub_41B1EC",
+"venice_loaducode"
+]
+},
+"venice_load_vof": {
+"ea": 4290848,
+"cmds": [],
+"calls": [
+"loc_40E2EC",
+"loc_413520",
+"loc_413B3C",
+"loc_414754",
+"loc_414790",
+"loc_417D28",
+"perror",
+"sginap",
+"sub_417210",
+"venice_loaducode"
+]
+},
+"sub_417AD0": {
+"ea": 4291280,
+"cmds": [],
+"calls": [
+"exit",
+"ioctl",
+"perror"
+]
+},
+"read_encoder_reg": {
+"ea": 4291428,
+"cmds": [],
+"calls": [
+"exit",
+"ioctl",
+"perror"
+]
+},
+"sub_417C64": {
+"ea": 4291684,
+"cmds": [],
+"calls": [
+"loc_40E2EC",
+"loc_417BFC"
+]
+},
+"venice_dg2initEncoder": {
+"ea": 4291868,
+"cmds": [],
+"calls": [
+"loc_40E2EC",
+"loc_417B70",
+"sub_417AD0",
+"sub_417C64"
+]
+},
+"sub_418210": {
+"ea": 4293136,
+"cmds": [],
+"calls": [
+"sprintf"
+]
+},
+"pipeCountOfSystem": {
+"ea": 4293220,
+"cmds": [],
+"calls": [
+"close",
+"fprintf",
+"ioctl",
+"open"
+]
+},
+"vs2GeneratePath": {
+"ea": 4293464,
+"cmds": [],
+"calls": [
+"sprintf",
+"sub_41BBB0"
+]
+},
+"sub_4183E8": {
+"ea": 4293608,
+"cmds": [],
+"calls": [
+"loc_40E254",
+"sub_41BBB0",
+"sub_41BF78",
+"sub_41C0CC",
+"sub_41C1EC",
+"sub_41D694",
+"syslog"
+]
+},
+"sub_41860C": {
+"ea": 4294156,
+"cmds": [],
+"calls": [
+"sub_41BF78",
+"sub_41C0CC",
+"sub_41D694"
+]
+},
+"sub_418828": {
+"ea": 4294696,
+"cmds": [],
+"calls": [
+"sub_41BF78",
+"sub_41C0CC",
+"sub_41DC14"
+]
+},
+"sub_4188AC": {
+"ea": 4294828,
+"cmds": [],
+"calls": [
+"sub_4183E8"
+]
+},
+"vs2LoadVdrc": {
+"ea": 4294900,
+"cmds": [],
+"calls": [
+"fclose",
+"fopen",
+"loc_40E254",
+"sub_418210",
+"sub_41BF78",
+"sub_41C0CC",
+"sub_41D694",
+"syslog"
+]
+},
+"sub_418A74": {
+"ea": 4295284,
+"cmds": [],
+"calls": [
+"sub_41BF78",
+"sub_41C0CC",
+"sub_41D694"
+]
+},
+"vs2ReadRegisterBlock": {
+"ea": 4295436,
+"cmds": [],
+"calls": [
+"loc_418BCC"
+]
+},
+"sub_418C00": {
+"ea": 4295680,
+"cmds": [],
+"calls": [
+"loc_418BCC",
+"loc_4192B4"
+]
+},
+"sub_418C8C": {
+"ea": 4295820,
+"cmds": [],
+"calls": [
+"loc_418BCC",
+"loc_4192B4"
+]
+},
+"sub_418D18": {
+"ea": 4295960,
+"cmds": [],
+"calls": [
+"loc_418BCC"
+]
+},
+"vs2Setmon": {
+"ea": 4296120,
+"cmds": [],
+"calls": [
+"exit",
+"fclose",
+"fopen",
+"fprintf",
+"fread",
+"perror",
+"printf",
+"strncpy",
+"sub_418210",
+"sub_41ABA8",
+"sub_41BBB0",
+"sub_41BF78",
+"sub_41C0CC",
+"sub_41C1EC",
+"sub_41D694",
+"sub_41D85C"
+]
+},
+"sub_41919C": {
+"ea": 4297116,
+"cmds": [],
+"calls": [
+"loc_418BCC",
+"loc_4192B4"
+]
+},
+"vs2WriteRegisterBlock": {
+"ea": 4297208,
+"cmds": [],
+"calls": [
+"loc_4192B4"
+]
+},
+"sub_4192E4": {
+"ea": 4297444,
+"cmds": [],
+"calls": [
+"loc_4192B4"
+]
+},
+"sub_4193A0": {
+"ea": 4297632,
+"cmds": [],
+"calls": [
+"loc_4192B4"
+]
+},
+"sub_419404": {
+"ea": 4297732,
+"cmds": [],
+"calls": [
+"loc_41936C"
+]
+},
+"sub_419548": {
+"ea": 4298056,
+"cmds": [],
+"calls": [
+"loc_41936C",
+"sub_419404"
+]
+},
+"sub_419864": {
+"ea": 4298852,
+"cmds": [],
+"calls": [
+"loc_41936C"
+]
+},
+"sub_419B14": {
+"ea": 4299540,
+"cmds": [],
+"calls": [
+"sub_418C00",
+"sub_418C8C",
+"sub_4193A0"
+]
+},
+"sub_419D40": {
+"ea": 4300096,
+"cmds": [],
+"calls": [
+"ioctl",
+"loc_4192B4",
+"loc_41936C",
+"perror",
+"printf",
+"sginap",
+"sub_4192E4",
+"sub_419B14"
+]
+},
+"sub_41A584": {
+"ea": 4302212,
+"cmds": [],
+"calls": [
+"loc_41936C",
+"printf",
+"sginap",
+"sub_418C00",
+"sub_418C8C",
+"sub_4192E4",
+"sub_419548",
+"sub_419864"
+]
+},
+"sub_41ABA8": {
+"ea": 4303784,
+"cmds": [],
+"calls": [
+"close",
+"exit",
+"fopen",
+"fprintf",
+"fread"
+]
+},
+"sub_41B1EC": {
+"ea": 4305388,
+"cmds": [],
+"calls": [
+"sub_418210",
+"sub_41C0CC",
+"sub_41D694",
+"syslog"
+]
+},
+"sub_41B2F8": {
+"ea": 4305656,
+"cmds": [],
+"calls": [
+"loc_41936C",
+"sub_419D40",
+"sub_41A584"
+]
+},
+"vs2_set_MasterGenlock": {
+"ea": 4305868,
+"cmds": [],
+"calls": [
+"ioctl",
+"loc_41936C",
+"perror",
+"sginap",
+"sub_418C00",
+"sub_418C8C",
+"sub_419B14"
+]
+},
+"sub_41B8C0": {
+"ea": 4307136,
+"cmds": [],
+"calls": [
+"fprintf",
+"free",
+"ioctl",
+"malloc",
+"strncmp",
+"syslog"
+]
+},
+"sub_41BBB0": {
+"ea": 4307888,
+"cmds": [],
+"calls": [
+"sub_41B8C0"
+]
+},
+"sub_41BC10": {
+"ea": 4307984,
+"cmds": [],
+"calls": [
+"fprintf",
+"getpagesize",
+"mmap",
+"open",
+"perror",
+"sprintf",
+"strcpy",
+"sub_41B8C0",
+"syslog"
+]
+},
+"sub_41BEE4": {
+"ea": 4308708,
+"cmds": [],
+"calls": [
+"close",
+"munmap"
+]
+},
+"sub_41BF78": {
+"ea": 4308856,
+"cmds": [],
+"calls": [
+"free",
+"sub_41BEE4"
+]
+},
+"sub_41BFF0": {
+"ea": 4308976,
+"cmds": [],
+"calls": [
+"sginap",
+"sysconf"
+]
+},
+"sub_41C0CC": {
+"ea": 4309196,
+"cmds": [],
+"calls": [
+"free",
+"malloc",
+"sub_41BC10"
+]
+},
+"sub_41C188": {
+"ea": 4309384,
+"cmds": [],
+"calls": [
+"longjmp"
+]
+},
+"sub_41C1EC": {
+"ea": 4309484,
+"cmds": [],
+"calls": [
+"loc_418BCC",
+"setjmp",
+"signal",
+"sub_41BC10",
+"sub_41BEE4",
+"sub_41D3B0",
+"syslog"
+]
+},
+"venice_get_vs2_xilinx_config": {
+"ea": 4309904,
+"cmds": [],
+"calls": [
+"printf",
+"sub_41C554",
+"sub_4208EC",
+"syslog"
+]
+},
+"sub_41C554": {
+"ea": 4310356,
+"cmds": [],
+"calls": [
+"access",
+"getenv",
+"strcat",
+"strcpy"
+]
+},
+"venice_free_vs2_xilinx_config": {
+"ea": 4310724,
+"cmds": [],
+"calls": [
+"free"
+]
+},
+"vs2_loaducode": {
+"ea": 4310804,
+"cmds": [],
+"calls": [
+"exit",
+"fopen",
+"fprintf",
+"fread",
+"getenv",
+"strcat",
+"strcpy",
+"sub_41B2F8"
+]
+},
+"sub_41CE5C": {
+"ea": 4312668,
+"cmds": [],
+"calls": [
+"ioctl",
+"perror"
+]
+},
+"vs2SetShadow": {
+"ea": 4312780,
+"cmds": [],
+"calls": [
+"ioctl",
+"syslog"
+]
+},
+"sub_41CF68": {
+"ea": 4312936,
+"cmds": [],
+"calls": [
+"sub_41CE5C"
+]
+},
+"sub_41D0AC": {
+"ea": 4313260,
+"cmds": [],
+"calls": [
+"sub_41CE5C"
+]
+},
+"vs2DefaultEEPROMValues": {
+"ea": 4313348,
+"cmds": [],
+"calls": [
+"strcpy",
+"sub_41D85C",
+"sub_41D9F0"
+]
+},
+"sub_41D3B0": {
+"ea": 4314032,
+"cmds": [],
+"calls": [
+"sub_41D5A4"
+]
+},
+"sub_41D5A4": {
+"ea": 4314532,
+"cmds": [],
+"calls": [
+"loc_4192B4",
+"sub_41D0AC"
+]
+},
+"vs2ReadEEPROMCode": {
+"ea": 4314672,
+"cmds": [],
+"calls": [
+"sub_41D3B0"
+]
+},
+"sub_41D694": {
+"ea": 4314772,
+"cmds": [],
+"calls": [
+"sub_41CFE4",
+"sub_41D3B0"
+]
+},
+"vs2WriteEEPROMCode": {
+"ea": 4315056,
+"cmds": [],
+"calls": [
+"sub_41D9F0"
+]
+},
+"sub_41D85C": {
+"ea": 4315228,
+"cmds": [],
+"calls": [
+"sub_41CFE4",
+"sub_41D694",
+"sub_41D9F0"
+]
+},
+"sub_41D9F0": {
+"ea": 4315632,
+"cmds": [],
+"calls": [
+"sub_41BFF0",
+"sub_41D5A4"
+]
+},
+"sub_41DC14": {
+"ea": 4316180,
+"cmds": [],
+"calls": [
+"loc_41936C",
+"printf",
+"sub_41B2F8",
+"sub_41CF68",
+"sub_41D694",
+"sub_41DF2C",
+"sub_41E328",
+"sub_41E434",
+"sub_41E914",
+"sub_41F6DC"
+]
+},
+"sub_41DF2C": {
+"ea": 4316972,
+"cmds": [],
+"calls": [
+"loc_41F884",
+"loc_41F9C8",
+"sub_41FA4C"
+]
+},
+"sub_41E328": {
+"ea": 4317992,
+"cmds": [],
+"calls": [
+"loc_41FE98"
+]
+},
+"sub_41E434": {
+"ea": 4318260,
+"cmds": [],
+"calls": [
+"loc_41E9B4",
+"sub_418C00",
+"sub_418C8C"
+]
+},
+"sub_41E914": {
+"ea": 4319508,
+"cmds": [],
+"calls": [
+"loc_41CED8"
+]
+},
+"vs2MapScreenToChannel": {
+"ea": 4319656,
+"cmds": [],
+"calls": [
+"loc_4192B4",
+"sub_418C00"
+]
+},
+"venice_clock_vs2_serial_dataByte": {
+"ea": 4319832,
+"cmds": [],
+"calls": [
+"loc_4192B4"
+]
+},
+"venice_wait_vs2_vif0_configMem_clear": {
+"ea": 4320000,
+"cmds": [],
+"calls": [
+"sub_418D18",
+"sub_41BFF0"
+]
+},
+"venice_write_vs2_vif0_program": {
+"ea": 4320248,
+"cmds": [],
+"calls": [
+"sub_418C00",
+"sub_418C8C"
+]
+},
+"venice_check_vs2_vif0_frame_status": {
+"ea": 4320384,
+"cmds": [],
+"calls": [
+"sub_418D18"
+]
+},
+"venice_read_vs2_vif0_done": {
+"ea": 4320492,
+"cmds": [],
+"calls": [
+"sub_418D18"
+]
+},
+"sub_41ED64": {
+"ea": 4320612,
+"cmds": [],
+"calls": [
+"loc_420F38",
+"sub_418C8C"
+]
+},
+"venice_wait_vs2_vif1_configMem_clear": {
+"ea": 4320756,
+"cmds": [],
+"calls": [
+"sub_418D18",
+"sub_41BFF0"
+]
+},
+"venice_write_vs2_vif1_program": {
+"ea": 4321004,
+"cmds": [],
+"calls": [
+"sub_418C00",
+"sub_418C8C"
+]
+},
+"venice_check_vs2_vif1_frame_status": {
+"ea": 4321140,
+"cmds": [],
+"calls": [
+"sub_418D18"
+]
+},
+"venice_read_vs2_vif1_done": {
+"ea": 4321248,
+"cmds": [],
+"calls": [
+"sub_418D18"
+]
+},
+"sub_41F058": {
+"ea": 4321368,
+"cmds": [],
+"calls": [
+"loc_420F38",
+"sub_418C8C"
+]
+},
+"venice_wait_vs2_vof0_configMem_clear": {
+"ea": 4321512,
+"cmds": [],
+"calls": [
+"sub_418D18",
+"sub_41BFF0"
+]
+},
+"venice_write_vs2_vof0_program": {
+"ea": 4321760,
+"cmds": [],
+"calls": [
+"sub_418C00",
+"sub_418C8C"
+]
+},
+"venice_check_vs2_vof0_frame_status": {
+"ea": 4321896,
+"cmds": [],
+"calls": [
+"sub_418D18"
+]
+},
+"venice_read_vs2_vof0_done": {
+"ea": 4322004,
+"cmds": [],
+"calls": [
+"sub_418D18"
+]
+},
+"sub_41F34C": {
+"ea": 4322124,
+"cmds": [],
+"calls": [
+"loc_420F38",
+"sub_418C8C"
+]
+},
+"venice_wait_vs2_vof1_configMem_clear": {
+"ea": 4322268,
+"cmds": [],
+"calls": [
+"sub_418D18",
+"sub_41BFF0"
+]
+},
+"venice_write_vs2_vof1_program": {
+"ea": 4322516,
+"cmds": [],
+"calls": [
+"sub_418C00",
+"sub_418C8C"
+]
+},
+"venice_check_vs2_vof1_frame_status": {
+"ea": 4322652,
+"cmds": [],
+"calls": [
+"sub_418D18"
+]
+},
+"venice_read_vs2_vof1_done": {
+"ea": 4322760,
+"cmds": [],
+"calls": [
+"sub_418D18"
+]
+},
+"sub_41F640": {
+"ea": 4322880,
+"cmds": [],
+"calls": [
+"loc_420F38",
+"sub_418C8C"
+]
+},
+"sub_41F6DC": {
+"ea": 4323036,
+"cmds": [],
+"calls": [
+"printf",
+"sub_41ED64",
+"sub_41F058",
+"sub_41F34C",
+"sub_41F640"
+]
+},
+"vs2WriteDACAlternateRAM": {
+"ea": 4323448,
+"cmds": [],
+"calls": [
+"loc_4192B4",
+"sub_41FB04"
+]
+},
+"vs2ReadDACCommandRegister": {
+"ea": 4323644,
+"cmds": [],
+"calls": [
+"loc_418BCC",
+"sub_41FB04"
+]
+},
+"vs2WriteDACCommandRegister": {
+"ea": 4323772,
+"cmds": [],
+"calls": [
+"loc_4192B4",
+"sub_41FB04"
+]
+},
+"sub_41FA4C": {
+"ea": 4323916,
+"cmds": [],
+"calls": [
+"loc_4192B4",
+"sub_41FB04"
+]
+},
+"sub_41FB04": {
+"ea": 4324100,
+"cmds": [],
+"calls": [
+"loc_4192B4"
+]
+},
+"vs2SetDACGamma": {
+"ea": 4324244,
+"cmds": [],
+"calls": [
+"pow",
+"sub_41FA4C"
+]
+},
+"sub_41FD84": {
+"ea": 4324740,
+"cmds": [],
+"calls": [
+"__assert",
+"loc_418BCC",
+"sub_418C8C",
+"sub_41BFF0"
+]
+},
+"vs2DPOTEasySet": {
+"ea": 4325004,
+"cmds": [],
+"calls": [
+"loc_41FFD0",
+"sub_41FD84",
+"sub_42010C"
+]
+},
+"sub_42010C": {
+"ea": 4325644,
+"cmds": [],
+"calls": [
+"loc_418BCC",
+"sub_418C00",
+"sub_418C8C",
+"sub_41919C",
+"sub_41BFF0"
+]
+},
+"dump_xilinx_config": {
+"ea": 4325992,
+"cmds": [],
+"calls": [
+"printf"
+]
+},
+"sub_420484": {
+"ea": 4326532,
+"cmds": [],
+"calls": [
+"fclose",
+"fopen",
+"fprintf",
+"get_config_size",
+"sub_420688"
+]
+},
+"sub_420688": {
+"ea": 4327048,
+"cmds": [],
+"calls": [
+"fgets",
+"sscanf"
+]
+},
+"sub_4208EC": {
+"ea": 4327660,
+"cmds": [],
+"calls": [
+"free",
+"malloc",
+"sub_420484"
+]
+},
+"read_3000_serial": {
+"ea": 4329568,
+"cmds": [],
+"calls": [
+"sginap"
+]
+},
+"read_4000_serial": {
+"ea": 4329832,
+"cmds": [],
+"calls": [
+"sginap"
+]
+}
+}
+}

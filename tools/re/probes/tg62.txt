@@ -1,0 +1,27 @@
+# tg62: glTexGen's planes and modes set, then glGetTexGen of each (u.lo 7E {coord, pname, 0}), in
+# IRIX 6.2's ge.u (ogl's context in gt3): S's eye plane under a modelview of determinant 4, a
+# scale (2, 0.5, 4) and a translation (1, 2, 3), T's under the identity, R's and Q's object planes
+8B 2
+6B 2.0 0 0 0 0 0.5 0 0 0 0 4.0 0 1.0 2.0 3.0 1.0
+AC 2000 2500 9216.0
+AB 2000 2502 2.0 1.0 0.5 0.25
+AB 2000 2501 1.0 2.0 3.0 4.0
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+AC 2001 2500 9217.0
+AB 2001 2502 0.0 3.0 1.0 0.5
+AB 2002 2501 5.0 6.0 7.0 8.0
+AC 2002 2500 9217.0
+AB 2003 2501 0.5 0.25 0.125 1.0
+7E 2000 2500 0
+7E 2000 2501 0
+7E 2000 2502 0
+7E 2001 2500 0
+7E 2001 2501 0
+7E 2001 2502 0
+7E 2002 2500 0
+7E 2002 2501 0
+7E 2002 2502 0
+7E 2003 2500 0
+7E 2003 2501 0
+7E 2003 2502 0
+172 1

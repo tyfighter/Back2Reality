@@ -1,0 +1,49 @@
+# FPU register files (r4k.inc 8; manual 6.3 figure 6-2): with FR = 0, FGR n is the low half of
+# fpr[n] (n even) or the high half of fpr[n-1] (n odd), and a doubleword names fpr[n & ~1];
+# with FR = 1 every register is a 64-bit fpr and a single is its low half (the high half kept).
+# MTC1/MFC1/DMTC1/DMFC1, LWC1/LDC1/SWC1/SDC1 in both modes, switching FR on the way.
+.name fpu_fr
+.status 0x20400000
+.init f1=0x9999999988888888, f6=0xaaaaaaaabbbbbbbb
+.org 0xbfc00000
+    lui     $a0, 0x8000
+    ori     $a0, $a0, 0x2000
+    li      $t0, 0x11111111
+    mtc1    $t0, $f0                # FR = 0: low half of fpr0
+    li      $t1, 0x22222222
+    mtc1    $t1, $f1                # high half of fpr0
+    dmfc1   $s0, $f0                # 0x2222222211111111
+    li      $t2, 0x33333333
+    mtc1    $t2, $f3                # high half of fpr2 ...
+    dli     $t3, 0x4444444455555555
+    dmtc1   $t3, $f2                # ... overwritten: fpr2
+    mfc1    $s1, $f3                # 0x44444444
+    mfc1    $s2, $f2                # 0x55555555
+    dmtc1   $t3, $f5                # FR = 0, odd: fpr4
+    dmfc1   $s3, $f5                # fpr4
+    lui     $t4, 0x2440             # CU1 | FR | BEV
+    mtc0    $t4, $12
+    dmfc1   $s4, $f1                # FR = 1: fpr1 = 0x9999999988888888
+    mfc1    $s5, $f0                # low half of fpr0: 0x11111111
+    li      $t5, 0x77777777
+    mtc1    $t5, $f1                # low half of fpr1, high half kept
+    dmfc1   $s6, $f1                # 0x9999999977777777
+    lui     $t6, 0x2040             # CU1 | BEV: FR = 0 again
+    mtc0    $t6, $12
+    mfc1    $s7, $f1                # high half of fpr0: 0x22222222
+    lwc1    $f7, 0($a0)             # high half of fpr6
+    ldc1    $f8, 8($a0)             # fpr8
+    sdc1    $f6, 16($a0)            # fpr6 = 0xcafef00dbbbbbbbb
+    swc1    $f9, 24($a0)            # high half of fpr8
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+.org 0x80002000
+    .word 0xcafef00d, 0
+    .dword 0x0123456789abcdef
+    .dword 0, 0
+.expect s0=0x2222222211111111, s1=0x44444444, s2=0x55555555, s3=0x4444444455555555
+.expect s4=0x9999999988888888, s5=0x11111111, s6=0x9999999977777777, s7=0x22222222
+.expect f0=0x2222222211111111, f1=0x9999999977777777, f2=0x4444444455555555
+.expect f4=0x4444444455555555, f6=0xcafef00dbbbbbbbb, f8=0x0123456789abcdef
+.expect mem 0x80002000 = 0xcafef00d 0 0x01234567 0x89abcdef 0xcafef00d 0xbbbbbbbb 0x01234567 0
+.expect halt=0

@@ -1,0 +1,51 @@
+# sc1: IRIS GL's sclear (u.lo 85 {1, 1, v}) on IRIX 6.2's ge.u with 8 stencil planes, in igl's nmode
+# cell (gt5's state at that test's finish; docs/re/hle-irisgl.md "u.lo 85"): identity matrices, the
+# viewport and screen mask the whole 512 x 384 window; a polygon over the window's left half writes
+# stencil 0x5A (stencil(TRUE, 0x5A, SF_ALWAYS, 0xFF, ST_REPLACE x 3)); then swritemask(0x0F), the
+# screen mask (128, 96)-(383, 319) and sclear(0xA3): 0x53 over the polygon and 0x03 beside it, the
+# high nibble kept, nothing outside the mask; then u.hi 3E's stencil bits (word 1) 0 for a second
+# sclear(0xFF) in (400, 160)-(495, 319), 8 again after it (igl's window sends 8); then the stencil
+# shown: red where it is 0x53, blue where 0x03 (stencil(TRUE, ref, SF_EQUAL, 0xFF, ST_KEEP x 3)
+# over the window; the depth test off, as igl's cell has it)
+8B 1
+6B 1.0 0.0 0.0 0.0 0.0 1.0 0.0 0.0 0.0 0.0 1.0 0.0 0.0 0.0 0.0 1.0
+8B 2
+6B 1.0 0.0 0.0 0.0 0.0 1.0 0.0 0.0 0.0 0.0 1.0 0.0 0.0 0.0 0.0 1.0
+12E 0 0.0 511.0 0.0 383.0 4EFF7FF0 CA7FDFFE
+12F 0 0 1FF 17F
+84 FF
+14C FF5A0497 1
+22 FF00FF00
+04 0
+0F -0.9 -0.9 0.0
+0F 0.0 -0.9 0.0
+0F 0.0 0.9 0.0
+0F -0.9 0.9 0.0
+08 0
+14C FF5A0497 0
+84 0F
+12F 80 60 17F 13F
+85 1 1 A3
+13E 20 0 0 0 0
+12F 190 A0 1EF 13F
+85 1 1 FF
+13E 20 8 0 0 0
+84 FF
+12F 0 0 1FF 17F
+14C FF530002 1
+22 FF0000FF
+04 0
+0F -1.0 -1.0 0.0
+0F 1.0 -1.0 0.0
+0F 1.0 1.0 0.0
+0F -1.0 1.0 0.0
+08 0
+14C FF030002 1
+22 FFFF0000
+04 0
+0F -1.0 -1.0 0.0
+0F 1.0 -1.0 0.0
+0F 1.0 1.0 0.0
+0F -1.0 1.0 0.0
+08 0
+14C FF030002 0

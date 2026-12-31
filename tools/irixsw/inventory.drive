@@ -1,0 +1,33 @@
+# inventory.drive - a tools/drive.py script: boot IRIX from the PROM menu, log in as root (no
+# password), write what's installed to a transfer disk at SCSI 0,2, shut down.
+#
+#   python tools/xferdisk.py build/inv_xfer.img --free-mb 256 inv/README=tools/irixsw/inventory.drive
+#   python tools/drive.py tools/irixsw/inventory.drive --exe build/b2r.exe --tag inv \
+#       --timeout 3600 -- --system IP17 -n NVRAM -D 0,1,COPY_OF_THE_DISK.img \
+#       -D 0,2,build/inv_xfer.img -e
+#   python tools/xferdisk.py --extract build/inv_xfer.img build/inv
+#
+# build/inv/tmp/inv/ then has versions_n.txt (`versions -n`: what tools/irixsw/irixsw.py's
+# compilers and patches commands take as --versions), versions.txt, hinv.txt (--hinv) and
+# uname.txt; build/inv/var/inst/ is inst's own database.  Boot a copy of the disk, not the
+# disk: IRIX writes to it, and without -G an IRIX that has graphics rebuilds its kernel.
+# The echo lines split their marker (IN''V1) so the expect matches the output, not the command.
+expect Option?
+sendline 1
+expect login:
+sendline root
+expect TERM
+sendline
+expect #
+sendline sh
+expect #
+sendline mkdir -p /tmp/inv; cd /tmp/inv; versions -n > versions_n.txt; versions > versions.txt; echo IN''V1
+expect INV1
+sendline hinv > hinv.txt; uname -a > uname.txt; echo IN''V2
+expect INV2
+sendline cd /; tar cf /dev/rdsk/dks0d2s7 tmp/inv var/inst; echo IN''V3 $?
+expect INV3
+stamp inventory
+sendline sync; /etc/init 0
+expect Option?
+stop

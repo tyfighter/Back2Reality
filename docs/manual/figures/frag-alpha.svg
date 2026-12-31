@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 33" width="499.5" height="49.5">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M0 14L176.91 14L176.91 31L0 31Z" fill="#e0e0e0" stroke="#000000" stroke-width="0.6"/>
+<text x="1.5" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">31</text>
+<text x="175.41" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">15</text>
+<path d="M176.91 14L208.12 14L208.12 31L176.91 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="192.52" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Function</text>
+<text x="178.41" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">14</text>
+<text x="206.62" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">12</text>
+<path d="M208.12 14L333 14L333 31L208.12 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="270.56" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Reference</text>
+<text x="209.62" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">11</text>
+<text x="331.5" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">0</text>
+</svg>

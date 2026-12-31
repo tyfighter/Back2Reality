@@ -1,0 +1,59 @@
+#!/bin/sh
+#
+# /etc/init.d/b2r - turns on the Ethernet to B2R, the emulator this IRIX runs in, so that it
+# can copy files in and out with IRIX's own rshd and tar; and mounts the Windows folders that B2R
+# shares, on /host (its line in /etc/fstab).  B2R's "setup" put it here, and "setup remove" takes
+# it out.
+#
+# B2R is 192.0.2.254, whatever this machine's own address is:
+#   - 192.0.2.1, as IRIX comes: it has no network, and its Ethernet is off.  It is turned on here.
+#   - one of a real network: a route says that B2R's network is on the Ethernet too.  (Not one to
+#     B2R alone: 6.5 then says "No route to host".)
+
+PATH=/sbin:/usr/sbin:/usr/bin:/bin:/etc:/usr/etc:/usr/bsd; export PATH
+b2r=192.0.2.254
+net=192.0.2.0
+
+# the first Ethernet interface (a * after its name: it is off), and its address
+if=`netstat -in | sed -n 's/^\(e[a-z]*[0-9][0-9]*\)[* ].*/\1/p' | sed 1q`
+[ "$if" ] || exit 0
+address() {
+    ifconfig $if 2>/dev/null | sed -n 's/.*inet \([0-9.]*\) .*/\1/p' | sed 1q
+}
+mounted() {
+    grep '[ 	]/host[ 	]' /etc/mtab > /dev/null 2>&1
+}
+
+case "$1" in
+start)
+    case "`address`" in
+    '' | 0.0.0.0 | 192.0.2.*)
+        ifconfig $if inet `hostname` netmask 0xffffff00 up
+        ;;
+    *)
+        route add net $net `address` 0 > /dev/null 2>&1
+        ;;
+    esac
+    # (nobody answers: this disk is in a machine without B2R)
+    mounted || if ping -c 1 $b2r > /dev/null 2>&1; then
+        mount /host
+    fi
+    ;;
+stop)
+    if mounted; then
+        umount /host || exit 1
+    fi
+    case "`address`" in
+    192.0.2.*)
+        ifconfig $if down
+        ;;
+    *)
+        route delete net $net `address` > /dev/null 2>&1
+        ;;
+    esac
+    ;;
+*)
+    echo "usage: $0 {start|stop}"
+    ;;
+esac
+exit 0

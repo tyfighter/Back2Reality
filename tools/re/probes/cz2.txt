@@ -1,0 +1,47 @@
+# cz2: the zoomed copy's question (u.hi 2A) in a double-buffered window (GLQuake, qt3, at its first
+# glFinish): which drawn and read buffers count as one bank.  The answer's second word is 0 when the
+# zoomed destination overlaps the source in a bank both drawn and read, else 1; a source of 16384 x
+# 16384 pixels from (-8192, -8192) overlaps any destination, one at (16384, 16384) none, wherever
+# the raster position is.  glDrawBuffer is u.lo F1, glReadBuffer u.lo F2 (FRONT 404, BACK 405, LEFT
+# 406, FRONT_AND_BACK 408, FRONT_LEFT 400, BACK_LEFT 402, NONE 0).  Expected in the comments.
+184 2.0 1.5
+F1 404
+F2 404
+12A 4000 4000 FFFFE000 FFFFE000 0       # FRONT, FRONT: 0
+12A 10 10 4000 4000 0                   # far: 1
+F2 405
+12A 4000 4000 FFFFE000 FFFFE000 0       # FRONT, BACK: 1
+F1 405
+12A 4000 4000 FFFFE000 FFFFE000 0       # BACK, BACK: 0
+F2 404
+12A 4000 4000 FFFFE000 FFFFE000 0       # BACK, FRONT: 1
+F1 400
+F2 402
+12A 4000 4000 FFFFE000 FFFFE000 0       # FRONT_LEFT, BACK_LEFT: 1
+F2 400
+12A 4000 4000 FFFFE000 FFFFE000 0       # FRONT_LEFT, FRONT_LEFT: 0
+F1 402
+12A 4000 4000 FFFFE000 FFFFE000 0       # BACK_LEFT, FRONT_LEFT: 1
+F1 408
+F2 404
+12A 4000 4000 FFFFE000 FFFFE000 0       # FRONT_AND_BACK, FRONT: ?
+F2 405
+12A 4000 4000 FFFFE000 FFFFE000 0       # FRONT_AND_BACK, BACK: ?
+F1 406
+F2 404
+12A 4000 4000 FFFFE000 FFFFE000 0       # LEFT, FRONT: ?
+F2 405
+12A 4000 4000 FFFFE000 FFFFE000 0       # LEFT, BACK: ?
+F2 406
+12A 4000 4000 FFFFE000 FFFFE000 0       # LEFT, LEFT: ?
+F1 0
+12A 4000 4000 FFFFE000 FFFFE000 0       # NONE: ?
+F1 405
+F2 406
+12A 4000 4000 FFFFE000 FFFFE000 0       # BACK, LEFT: ?
+F1 404
+12A 4000 4000 FFFFE000 FFFFE000 0       # FRONT, LEFT: ?
+F2 409
+12A 4000 4000 FFFFE000 FFFFE000 0       # FRONT, AUX0 (refused: FRONT stays?): ?
+F1 405
+F2 405

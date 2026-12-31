@@ -1,0 +1,44 @@
+# se2q: se2 in GLQuake's (qt3's) state, without its glFinish: loadname on an empty stack; pop past
+# empty; then each hit flushed by render mode
+8B 1
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+99 B50
+99 B44
+E5 1C02
+B7 0
+B8 55
+5B 0
+0F -0.5 -0.5 0.0
+0F 0.5 -0.5 0.0
+0F 0.0 0.5 0.0
+08 0
+E5 1C00
+E5 1C02
+B7 0
+B9 66
+BA 0
+BA 0
+5B 0
+0F -0.5 -0.5 0.0
+0F 0.5 -0.5 0.0
+0F 0.0 0.5 0.0
+08 0
+E5 1C00
+E5 1C02
+5B 0
+0F -0.5 -0.5 0.0
+0F 0.5 -0.5 0.0
+0F 0.0 0.5 0.0
+08 0
+B9 77
+B9 88
+5B 0
+0F -0.5 -0.5 0.5
+0F 0.5 -0.5 0.5
+0F 0.0 0.5 0.5
+08 0
+E5 1C01
+E5 1C00
+

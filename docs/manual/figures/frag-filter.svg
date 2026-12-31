@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 118" width="499.5" height="177">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M12 92L162 92" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M86 92L86 16" fill="none" stroke="#808080" stroke-width="0.3"/>
+<path d="M12 26L162 26" fill="none" stroke="#999999" stroke-width="0.25"/>
+<text x="9" y="28.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7"  text-anchor="end">1</text>
+<text x="9" y="94.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7"  text-anchor="end">0</text>
+<path d="M14 92L14 95" fill="none" stroke="#000000" stroke-width="0.4"/>
+<text x="14" y="103" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">–3</text>
+<path d="M38 92L38 95" fill="none" stroke="#000000" stroke-width="0.4"/>
+<text x="38" y="103" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">–2</text>
+<path d="M62 92L62 95" fill="none" stroke="#000000" stroke-width="0.4"/>
+<text x="62" y="103" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">–1</text>
+<path d="M86 92L86 95" fill="none" stroke="#000000" stroke-width="0.4"/>
+<text x="86" y="103" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">0</text>
+<path d="M110 92L110 95" fill="none" stroke="#000000" stroke-width="0.4"/>
+<text x="110" y="103" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">1</text>
+<path d="M134 92L134 95" fill="none" stroke="#000000" stroke-width="0.4"/>
+<text x="134" y="103" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">2</text>
+<path d="M158 92L158 95" fill="none" stroke="#000000" stroke-width="0.4"/>
+<text x="158" y="103" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">3</text>
+<path d="M14 92L15.2 92L16.4 92L17.6 92L18.8 92L20 92L21.2 92L22.4 92L23.6 92L24.8 92L26 92L27.2 92L28.4 92L29.6 92L30.8 92L32 92L33.2 92L34.4 92L35.6 92L36.8 92L38 92L39.2 92L40.4 92L41.6 92L42.8 92L44 92L45.2 92L46.4 92L47.6 92L48.8 92L50 92L51.2 92L52.4 92L53.6 92L54.8 92L56 92L57.2 92L58.4 92L59.6 92L60.8 92L62 92L63.2 88.7L64.4 85.4L65.6 82.1L66.8 78.8L68 75.5L69.2 72.2L70.4 68.9L71.6 65.6L72.8 62.3L74 59L75.2 55.7L76.4 52.4L77.6 49.1L78.8 45.8L80 42.5L81.2 39.2L82.4 35.9L83.6 32.6L84.8 29.3L86 26L87.2 29.3L88.4 32.6L89.6 35.9L90.8 39.2L92 42.5L93.2 45.8L94.4 49.1L95.6 52.4L96.8 55.7L98 59L99.2 62.3L100.4 65.6L101.6 68.9L102.8 72.2L104 75.5L105.2 78.8L106.4 82.1L107.6 85.4L108.8 88.7L110 92L111.2 92L112.4 92L113.6 92L114.8 92L116 92L117.2 92L118.4 92L119.6 92L120.8 92L122 92L123.2 92L124.4 92L125.6 92L126.8 92L128 92L129.2 92L130.4 92L131.6 92L132.8 92L134 92L135.2 92L136.4 92L137.6 92L138.8 92L140 92L141.2 92L142.4 92L143.6 92L144.8 92L146 92L147.2 92L148.4 92L149.6 92L150.8 92L152 92L153.2 92L154.4 92L155.6 92L156.8 92L158 92" fill="none" stroke="#000000" stroke-width="1.1"/>
+<path d="M14 92L15.2 92L16.4 92L17.6 92L18.8 92L20 92L21.2 92L22.4 92L23.6 92L24.8 92L26 92L27.2 92L28.4 92L29.6 92L30.8 92L32 92L33.2 92L34.4 92L35.6 92L36.8 92L38 92L39.2 92L40.4 92L41.6 92L42.8 92L44 92L45.2 92L46.4 92L47.6 92L48.8 92L50 92L51.2 91.99L52.4 91.94L53.6 91.79L54.8 91.52L56 91.1L57.2 90.49L58.4 89.67L59.6 88.62L60.8 87.34L62 85.81L63.2 84.04L64.4 82.02L65.6 79.77L66.8 77.29L68 74.6L69.2 71.72L70.4 68.69L71.6 65.54L72.8 62.29L74 59L75.2 55.71L76.4 52.46L77.6 49.31L78.8 46.28L80 43.4L81.2 40.71L82.4 38.23L83.6 35.98L84.8 33.96L86 32.19L87.2 33.96L88.4 35.98L89.6 38.23L90.8 40.71L92 43.4L93.2 46.28L94.4 49.31L95.6 52.46L96.8 55.71L98 59L99.2 62.29L100.4 65.54L101.6 68.69L102.8 71.72L104 74.6L105.2 77.29L106.4 79.77L107.6 82.02L108.8 84.04L110 85.81L111.2 87.34L112.4 88.62L113.6 89.67L114.8 90.49L116 91.1L117.2 91.52L118.4 91.79L119.6 91.94L120.8 91.99L122 92L123.2 92L124.4 92L125.6 92L126.8 92L128 92L129.2 92L130.4 92L131.6 92L132.8 92L134 92L135.2 92L136.4 92L137.6 92L138.8 92L140 92L141.2 92L142.4 92L143.6 92L144.8 92L146 92L147.2 92L148.4 92L149.6 92L150.8 92L152 92L153.2 92L154.4 92L155.6 92L156.8 92L158 92" fill="none" stroke="#000000" stroke-width="0.9" stroke-dasharray="3 2"/>
+<text x="86" y="10" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Width 1</text>
+<path d="M182 92L332 92" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M256 92L256 16" fill="none" stroke="#808080" stroke-width="0.3"/>
+<path d="M182 26L332 26" fill="none" stroke="#999999" stroke-width="0.25"/>
+<path d="M184 92L184 95" fill="none" stroke="#000000" stroke-width="0.4"/>
+<text x="184" y="103" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">–3</text>
+<path d="M208 92L208 95" fill="none" stroke="#000000" stroke-width="0.4"/>
+<text x="208" y="103" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">–2</text>
+<path d="M232 92L232 95" fill="none" stroke="#000000" stroke-width="0.4"/>
+<text x="232" y="103" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">–1</text>
+<path d="M256 92L256 95" fill="none" stroke="#000000" stroke-width="0.4"/>
+<text x="256" y="103" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">0</text>
+<path d="M280 92L280 95" fill="none" stroke="#000000" stroke-width="0.4"/>
+<text x="280" y="103" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">1</text>
+<path d="M304 92L304 95" fill="none" stroke="#000000" stroke-width="0.4"/>
+<text x="304" y="103" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">2</text>
+<path d="M328 92L328 95" fill="none" stroke="#000000" stroke-width="0.4"/>
+<text x="328" y="103" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">3</text>
+<path d="M184 92L185.2 92L186.4 92L187.6 92L188.8 92L190 92L191.2 92L192.4 92L193.6 92L194.8 92L196 92L197.2 92L198.4 92L199.6 92L200.8 92L202 92L203.2 92L204.4 92L205.6 92L206.8 92L208 92L209.2 88.7L210.4 85.4L211.6 82.1L212.8 78.8L214 75.5L215.2 72.2L216.4 68.9L217.6 65.6L218.8 62.3L220 59L221.2 55.7L222.4 52.4L223.6 49.1L224.8 45.8L226 42.5L227.2 39.2L228.4 35.9L229.6 32.6L230.8 29.3L232 26L233.2 26L234.4 26L235.6 26L236.8 26L238 26L239.2 26L240.4 26L241.6 26L242.8 26L244 26L245.2 26L246.4 26L247.6 26L248.8 26L250 26L251.2 26L252.4 26L253.6 26L254.8 26L256 26L257.2 26L258.4 26L259.6 26L260.8 26L262 26L263.2 26L264.4 26L265.6 26L266.8 26L268 26L269.2 26L270.4 26L271.6 26L272.8 26L274 26L275.2 26L276.4 26L277.6 26L278.8 26L280 26L281.2 29.3L282.4 32.6L283.6 35.9L284.8 39.2L286 42.5L287.2 45.8L288.4 49.1L289.6 52.4L290.8 55.7L292 59L293.2 62.3L294.4 65.6L295.6 68.9L296.8 72.2L298 75.5L299.2 78.8L300.4 82.1L301.6 85.4L302.8 88.7L304 92L305.2 92L306.4 92L307.6 92L308.8 92L310 92L311.2 92L312.4 92L313.6 92L314.8 92L316 92L317.2 92L318.4 92L319.6 92L320.8 92L322 92L323.2 92L324.4 92L325.6 92L326.8 92L328 92" fill="none" stroke="#000000" stroke-width="1.1"/>
+<path d="M184 92L185.2 92L186.4 92L187.6 92L188.8 92L190 92L191.2 92L192.4 92L193.6 92L194.8 92L196 92L197.2 91.99L198.4 91.94L199.6 91.79L200.8 91.52L202 91.1L203.2 90.49L204.4 89.67L205.6 88.62L206.8 87.34L208 85.81L209.2 84.04L210.4 82.02L211.6 79.77L212.8 77.29L214 74.6L215.2 71.72L216.4 68.69L217.6 65.54L218.8 62.29L220 59L221.2 55.71L222.4 52.46L223.6 49.31L224.8 46.28L226 43.4L227.2 40.71L228.4 38.23L229.6 35.98L230.8 33.96L232 32.19L233.2 30.66L234.4 29.38L235.6 28.33L236.8 27.51L238 26.9L239.2 26.48L240.4 26.21L241.6 26.06L242.8 26.01L244 26L245.2 26L246.4 26L247.6 26L248.8 26L250 26L251.2 26L252.4 26L253.6 26L254.8 26L256 26L257.2 26L258.4 26L259.6 26L260.8 26L262 26L263.2 26L264.4 26L265.6 26L266.8 26L268 26L269.2 26.01L270.4 26.06L271.6 26.21L272.8 26.48L274 26.9L275.2 27.51L276.4 28.33L277.6 29.38L278.8 30.66L280 32.19L281.2 33.96L282.4 35.98L283.6 38.23L284.8 40.71L286 43.4L287.2 46.28L288.4 49.31L289.6 52.46L290.8 55.71L292 59L293.2 62.29L294.4 65.54L295.6 68.69L296.8 71.72L298 74.6L299.2 77.29L300.4 79.77L301.6 82.02L302.8 84.04L304 85.81L305.2 87.34L306.4 88.62L307.6 89.67L308.8 90.49L310 91.1L311.2 91.52L312.4 91.79L313.6 91.94L314.8 91.99L316 92L317.2 92L318.4 92L319.6 92L320.8 92L322 92L323.2 92L324.4 92L325.6 92L326.8 92L328 92" fill="none" stroke="#000000" stroke-width="0.9" stroke-dasharray="3 2"/>
+<text x="256" y="10" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Width 3</text>
+<path d="M60 113.5L80 113.5" fill="none" stroke="#000000" stroke-width="1.1"/>
+<text x="84" y="116" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >Box filter</text>
+<path d="M146 113.5L166 113.5" fill="none" stroke="#000000" stroke-width="0.9" stroke-dasharray="3 2"/>
+<text x="170" y="116" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >Smoother filter</text>
+<text x="333" y="116" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" font-style="italic" text-anchor="end">Distance in pixels</text>
+</svg>

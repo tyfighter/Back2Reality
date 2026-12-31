@@ -1,0 +1,89 @@
+# rc1: IRIS GL's rectcopy (u.hi 89 {w, h, x1, y1, nx, ny, h - 1, w - 1}, then u.hi FF) under
+# rectzoom (u.hi 84) in igl's rectcopy cell (gt5, IRIX 6.2's ge.u; docs/re/hle-irisgl.md "u.hi 89:
+# rectcopy"): a Gouraud 16 x 16 source at window (64, 128) (red along x, green along y, each pixel
+# its own colour), a grey background over window (90 .. 500, 10 .. 200), the screen mask the whole
+# 512 x 384 window, then copies of the 16 x 16 source at zooms (1.4995, 1.4995), (0.5, 0.75), (3.7,
+# 2.5), (-2, 1.5), (2, -1.5), (-1, -1), (-2, -1.5), (1.25, 1.1), (-0.5, 1), (0, 1), (1, 1) and
+# (2, 1.5), of its 15 x 13 lower left at (2, 1.5), (-2, -1.5) and (1, 1), and under PM_TTOB (u.hi 7C
+# {8, 1}) of the 16 x 16 source at (1, 1), (2, 1.5) and (2, -1.5)
+8B 1
+6B 1.0 0.0 0.0 0.0 0.0 1.0 0.0 0.0 0.0 0.0 1.0 0.0 0.0 0.0 0.0 1.0
+8B 2
+6B 1.0 0.0 0.0 0.0 0.0 1.0 0.0 0.0 0.0 0.0 1.0 0.0 0.0 0.0 0.0 1.0
+94 1
+04 0
+22 FF000000
+0F -1.0 -1.0 0.0
+22 FF0000FF
+0F -0.5 -1.0 0.0
+22 FF00FFFF
+0F -0.5 -0.5 0.0
+22 FF00FF00
+0F -1.0 -0.5 0.0
+08 0
+12E 0 0.0 511.0 0.0 383.0 4EFF7FF0 CA7FDFFE
+12F 0 0 1FF 17F
+22 FF808080
+04 0
+0F -0.647750 -0.947781 0.0
+0F 0.956947 -0.947781 0.0
+0F 0.956947 0.044386 0.0
+0F -0.647750 0.044386 0.0
+08 0
+184 1.4995 1.4995
+189 10 10 40 80 64 14 F F
+1FF DEADBEEF
+184 0.5 0.75
+189 10 10 40 80 8C 14 F F
+1FF DEADBEEF
+184 3.7 2.5
+189 10 10 40 80 A0 14 F F
+1FF DEADBEEF
+184 -2.0 1.5
+189 10 10 40 80 12C 14 F F
+1FF DEADBEEF
+184 2.0 -1.5
+189 10 10 40 80 140 64 F F
+1FF DEADBEEF
+184 -1.0 -1.0
+189 10 10 40 80 1A4 64 F F
+1FF DEADBEEF
+184 -2.0 -1.5
+189 10 10 40 80 1E0 B4 F F
+1FF DEADBEEF
+184 1.25 1.1
+189 10 10 40 80 F0 64 F F
+1FF DEADBEEF
+184 -0.5 1.0
+189 10 10 40 80 190 14 F F
+1FF DEADBEEF
+184 0.0 1.0
+189 10 10 40 80 1AE 14 F F
+1FF DEADBEEF
+184 1.0 1.0
+189 10 10 40 80 64 96 F F
+1FF DEADBEEF
+184 2.0 1.5
+189 F D 40 80 82 96 C E
+1FF DEADBEEF
+184 -2.0 -1.5
+189 F D 40 80 E6 BE C E
+1FF DEADBEEF
+184 2.0 1.5
+189 10 10 40 80 FA 8C F F
+1FF DEADBEEF
+184 1.0 1.0
+189 F D 40 80 12C 96 C E
+1FF DEADBEEF
+17C 8 1
+184 1.0 1.0
+189 10 10 40 80 15E 96 F F
+1FF DEADBEEF
+184 2.0 1.5
+189 10 10 40 80 17C 8C F F
+1FF DEADBEEF
+184 2.0 -1.5
+189 10 10 40 80 190 C8 F F
+1FF DEADBEEF
+17C 8 0
+184 1.0 1.0

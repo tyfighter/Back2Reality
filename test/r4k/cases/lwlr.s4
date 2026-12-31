@@ -1,0 +1,114 @@
+# LWL/LWR at every byte offset of a word, LDL/LDR at every offset of a doubleword (big-endian,
+# manual A-89 LDL / A-92 LDR / A-104 LWL / A-107 LWR), and the unaligned word/doubleword pairs.
+# The register before each load is 0xa0a1a2a3a4a5a6a7 (s2).  LWL/LWR merge into its low word and
+# sign-extend the merged word (r4k.inc 9).  Results are stored to 0x80003000 and checked there.
+# Memory at 0x80002000: 11 22 33 44 55 66 77 88 99 aa bb cc dd ee ff 00.
+.name lwlr
+.status 0x00400000
+.org 0xbfc00000
+    lui     $s0, 0x8000
+    ori     $s0, $s0, 0x2000        # the data
+    lui     $s1, 0x8000
+    ori     $s1, $s1, 0x3000        # the results
+    dli     $s2, 0xa0a1a2a3a4a5a6a7
+    move $t0, $s2
+    lwl  $t0, 0($s0)
+    sd   $t0, 0($s1)                # 0x0000000011223344
+    move $t0, $s2
+    lwl  $t0, 1($s0)
+    sd   $t0, 8($s1)                # 0x00000000223344a7
+    move $t0, $s2
+    lwl  $t0, 2($s0)
+    sd   $t0, 16($s1)               # 0x000000003344a6a7
+    move $t0, $s2
+    lwl  $t0, 3($s0)
+    sd   $t0, 24($s1)               # 0x0000000044a5a6a7
+    move $t0, $s2
+    lwr  $t0, 0($s0)
+    sd   $t0, 32($s1)               # 0xffffffffa4a5a611
+    move $t0, $s2
+    lwr  $t0, 1($s0)
+    sd   $t0, 40($s1)               # 0xffffffffa4a51122
+    move $t0, $s2
+    lwr  $t0, 2($s0)
+    sd   $t0, 48($s1)               # 0xffffffffa4112233
+    move $t0, $s2
+    lwr  $t0, 3($s0)
+    sd   $t0, 56($s1)               # 0x0000000011223344
+    move $t0, $s2
+    lwl  $t0, 8($s0)
+    sd   $t0, 64($s1)               # 0xffffffff99aabbcc
+    move $t0, $s2
+    lwr  $t0, 11($s0)
+    sd   $t0, 72($s1)               # 0xffffffff99aabbcc
+    move $t0, $s2
+    ldl  $t0, 0($s0)
+    sd   $t0, 80($s1)
+    move $t0, $s2
+    ldl  $t0, 1($s0)
+    sd   $t0, 88($s1)
+    move $t0, $s2
+    ldl  $t0, 2($s0)
+    sd   $t0, 96($s1)
+    move $t0, $s2
+    ldl  $t0, 3($s0)
+    sd   $t0, 104($s1)
+    move $t0, $s2
+    ldl  $t0, 4($s0)
+    sd   $t0, 112($s1)
+    move $t0, $s2
+    ldl  $t0, 5($s0)
+    sd   $t0, 120($s1)
+    move $t0, $s2
+    ldl  $t0, 6($s0)
+    sd   $t0, 128($s1)
+    move $t0, $s2
+    ldl  $t0, 7($s0)
+    sd   $t0, 136($s1)
+    move $t0, $s2
+    ldr  $t0, 0($s0)
+    sd   $t0, 144($s1)
+    move $t0, $s2
+    ldr  $t0, 1($s0)
+    sd   $t0, 152($s1)
+    move $t0, $s2
+    ldr  $t0, 2($s0)
+    sd   $t0, 160($s1)
+    move $t0, $s2
+    ldr  $t0, 3($s0)
+    sd   $t0, 168($s1)
+    move $t0, $s2
+    ldr  $t0, 4($s0)
+    sd   $t0, 176($s1)
+    move $t0, $s2
+    ldr  $t0, 5($s0)
+    sd   $t0, 184($s1)
+    move $t0, $s2
+    ldr  $t0, 6($s0)
+    sd   $t0, 192($s1)
+    move $t0, $s2
+    ldr  $t0, 7($s0)
+    sd   $t0, 200($s1)
+    move $t0, $s2
+    lwl  $t0, 1($s0)                # the unaligned word at +1: 22 33 44 55
+    lwr  $t0, 4($s0)
+    sd   $t0, 208($s1)
+    move $t0, $s2
+    ldl  $t0, 3($s0)                # the unaligned doubleword at +3: 44 .. bb
+    ldr  $t0, 10($s0)
+    sd   $t0, 216($s1)
+    lui  $k1, 0xbf00
+    sw   $zero, 0($k1)
+.org 0x80002000
+    .dword 0x1122334455667788, 0x99aabbccddeeff00
+.org 0x80003000
+    .space 224
+.expect mem 0x80003000 = 0x00000000 0x11223344  0x00000000 0x223344a7  0x00000000 0x3344a6a7  0x00000000 0x44a5a6a7
+.expect mem 0x80003020 = 0xffffffff 0xa4a5a611  0xffffffff 0xa4a51122  0xffffffff 0xa4112233  0x00000000 0x11223344
+.expect mem 0x80003040 = 0xffffffff 0x99aabbcc  0xffffffff 0x99aabbcc
+.expect mem 0x80003050 = 0x11223344 0x55667788  0x22334455 0x667788a7  0x33445566 0x7788a6a7  0x44556677 0x88a5a6a7
+.expect mem 0x80003070 = 0x55667788 0xa4a5a6a7  0x667788a3 0xa4a5a6a7  0x7788a2a3 0xa4a5a6a7  0x88a1a2a3 0xa4a5a6a7
+.expect mem 0x80003090 = 0xa0a1a2a3 0xa4a5a611  0xa0a1a2a3 0xa4a51122  0xa0a1a2a3 0xa4112233  0xa0a1a2a3 0x11223344
+.expect mem 0x800030b0 = 0xa0a1a211 0x22334455  0xa0a11122 0x33445566  0xa0112233 0x44556677  0x11223344 0x55667788
+.expect mem 0x800030d0 = 0x00000000 0x22334455  0x44556677 0x8899aabb
+.expect halt=0

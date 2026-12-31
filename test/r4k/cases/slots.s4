@@ -1,0 +1,255 @@
+# Delay slots in hot blocks (2026-12-19, r4kjit.asm "ends and exits": a branch is compared after its
+# slot when the slot can't change what it compares, its condition is kept through the slot when it can,
+# a likely one jumps past its slot; an exit from the slot must still know where the branch goes).
+# Every conditional branch and its likely form, J, JAL, JR and JALR (brs), each before each of 13 slots
+# (slots): loads, stores and COP1 moves, an ADD that overflows, a TEQ that traps, ALU operations that
+# write rs or rt, a compare that sets FCR31.C, one that writes JR's register.  The program writes the
+# 260 bodies of eight words, then runs all of them 26 times in kseg0 and 26 times mapped, with another
+# address and other operands each time (addrs, pairs): RAM for the first ten, so that every body is in a
+# block with its ways linked, then pages whose translation isn't cached, misaligned addresses, the PROM
+# (a load the interpreter does), pages that are unmapped, invalid and without D.  The handler goes on
+# after the instruction, after a branch's slot too; s3 sums up what each body did, gp the exceptions'
+# Cause, EPC and BadVAddr, fp counts them.  The bodies that change ra go back through t9 (so a call's
+# return address stays on the JIT's stack).
+.name slots
+.status 0x20000080                  # CU1, KX
+.pc 0x80001000
+.maxcycles 900000
+.org 0x80000000
+    b       common
+    nop
+.org 0x80000080
+    b       common
+    nop
+.org 0x80000180
+common:
+    mfc0    $k0, $13
+    daddu   $gp, $gp, $k0
+    dsll    $k1, $gp, 9
+    dsrl32  $gp, $gp, 23
+    or      $gp, $gp, $k1
+    dmfc0   $k1, $14
+    xor     $gp, $gp, $k1
+    dmfc0   $at, $8
+    daddu   $gp, $gp, $at
+    bgez    $k0, 1f                 # BD
+    daddiu  $k1, $k1, 4
+    daddiu  $k1, $k1, 4
+1:  dmtc0   $k1, $14
+    daddiu  $fp, $fp, 1
+    eret
+.org 0x80001000
+    mtc0    $zero, $5
+    la      $t0, tlbs               # entries 0-3
+    li      $t1, 0
+1:  mtc0    $t1, $0
+    lw      $t2, 0($t0)
+    mtc0    $t2, $10
+    lw      $t2, 4($t0)
+    mtc0    $t2, $2
+    lw      $t2, 8($t0)
+    mtc0    $t2, $3
+    nop
+    tlbwi
+    daddiu  $t0, $t0, 12
+    addiu   $t1, $t1, 1
+    sltiu   $t2, $t1, 4
+    bnez    $t2, 1b
+    nop
+    la      $t0, 0xffffffff80020000         # the data: two doublewords in each of four pages
+    dli     $t1, 0x0123456789abcdef
+    li      $t2, 4
+1:  sd      $t1, 0($t0)
+    dsll    $t3, $t1, 3
+    daddu   $t1, $t1, $t3
+    sd      $t1, 8($t0)
+    daddu   $t1, $t1, $t3
+    addiu   $t2, $t2, -1
+    bnez    $t2, 1b
+    daddiu  $t0, $t0, 0x1000
+    # the bodies: branch, slot, what runs when it isn't taken (2), the way back, a nop
+    la      $s2, 0xffffffff80030000
+    li      $t7, 0                  # 4 * the branch's number
+1:  la      $t1, slots
+2:  la      $t3, brs
+    addu    $t3, $t3, $t7
+    lw      $t3, 0($t3)
+    sltiu   $t4, $t7, 68            # J and JAL (17 and 19): the target's bits 27:2
+    bnez    $t4, 3f
+    andi    $t4, $t7, 4
+    beqz    $t4, 3f
+    daddiu  $t5, $s2, 16
+    sll     $t5, $t5, 4
+    srl     $t5, $t5, 6
+    addu    $t3, $t3, $t5
+3:  sw      $t3, 0($s2)
+    lw      $t3, 0($t1)
+    sw      $t3, 4($s2)
+    la      $t5, tail
+    ld      $t3, 0($t5)
+    sd      $t3, 8($s2)
+    sltiu   $t4, $t7, 72            # JALR and JAL (18 and 19): back through t9
+    bnez    $t4, 4f
+    nop
+    daddiu  $t5, $t5, 4
+4:  lw      $t3, 8($t5)
+    sw      $t3, 16($s2)
+    sw      $zero, 20($s2)
+    daddiu  $s2, $s2, 32
+    daddiu  $t1, $t1, 4
+    la      $t4, slots_end
+    bne     $t1, $t4, 2b
+    nop
+    addiu   $t7, $t7, 4
+    sltiu   $t4, $t7, 80
+    bnez    $t4, 1b
+    nop
+    # the runs: s6 the bodies (kseg0, then mapped), s0 0 then 5, s1 the round
+    la      $t9, back
+    li      $t3, 0x7fffffff
+    la      $s6, 0xffffffff80030000
+    li      $s0, 0
+region:
+    daddiu  $s7, $s6, 260 * 32
+    li      $s1, 0
+round:
+    la      $t7, addrs              # a0: the first address for ten passes, then each of them
+    addiu   $t5, $s1, -10
+    bgez    $t5, 1f
+    nop
+    li      $t5, 0
+1:  sll     $t5, $t5, 3
+    addu    $t7, $t7, $t5
+    ld      $a0, 0($t7)
+    la      $t7, pairs              # s4, s5: t0 and t1
+    sll     $t5, $s1, 1
+    addu    $t5, $t5, $s1
+    addu    $t5, $t5, $s0
+    andi    $t5, $t5, 7
+    sll     $t5, $t5, 4
+    addu    $t7, $t7, $t5
+    ld      $s4, 0($t7)
+    ld      $s5, 8($t7)
+    srl     $t5, $s1, 1             # v1: FCR31, its C
+    xor     $t5, $t5, $s1
+    xor     $t5, $t5, $s0
+    andi    $t5, $t5, 1
+    sll     $v1, $t5, 23
+    move    $s2, $s6
+body:
+    ctc1    $v1, $31
+    move    $t0, $s4
+    move    $t1, $s5
+    li      $t4, 0
+    jalr    $s2
+    daddiu  $t6, $s2, 16            # JR's and JALR's target
+back:
+    daddu   $s3, $s3, $t0
+    dsll    $t7, $s3, 7
+    dsrl32  $s3, $s3, 25
+    or      $s3, $s3, $t7
+    xor     $s3, $s3, $t1
+    daddu   $s3, $s3, $t2
+    xor     $s3, $s3, $t4
+    dmfc1   $t7, $f2
+    daddu   $s3, $s3, $t7
+    daddiu  $s2, $s2, 32
+    bne     $s2, $s7, body
+    xor     $s3, $s3, $t6
+    addiu   $s1, $s1, 1
+    sltiu   $t5, $s1, 26
+    bnez    $t5, round
+    nop
+    la      $t7, 0xffffffff80020000         # what the stores left
+    ld      $t5, 0($t7)
+    daddu   $s3, $s3, $t5
+    ld      $t5, 0x1000($t7)
+    xor     $s3, $s3, $t5
+    ld      $t5, 0x2008($t7)
+    daddu   $s3, $s3, $t5
+    bnez    $s0, done
+    li      $s6, 0x00030000         # mapped: the same addresses' low bits, so J and JAL fit
+    b       region
+    li      $s0, 5
+done:
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+    nop
+
+brs:
+    beq     $t0, $t1, brs + 16
+    bne     $t0, $t1, brs + 20
+    blez    $t0, brs + 24
+    bgtz    $t0, brs + 28
+    bltz    $t0, brs + 32
+    bgez    $t0, brs + 36
+    bc1f    brs + 40
+    bc1t    brs + 44
+    beql    $t0, $t1, brs + 48
+    bnel    $t0, $t1, brs + 52
+    blezl   $t0, brs + 56
+    bgtzl   $t0, brs + 60
+    bltzl   $t0, brs + 64
+    bgezl   $t0, brs + 68
+    bc1fl   brs + 72
+    bc1tl   brs + 76
+    jr      $t6
+    .word   0x08000000              # J
+    jalr    $t6
+    .word   0x0c000000              # JAL
+slots:
+    nop
+    lw      $t2, 0($a0)
+    ld      $t0, 0($a0)
+    sw      $t3, 0($a0)
+    addiu   $t0, $t0, 1
+    add     $t0, $t0, $t3
+    lwc1    $f2, 0($a0)
+    c.eq.s  $f4, $f4
+    lwl     $t1, 1($a0)
+    sdc1    $f2, 0($a0)
+    sdr     $t3, 3($a0)
+    teq     $t0, $t1
+    addiu   $t6, $t6, 4
+slots_end:
+.align 3
+tail:
+    daddu   $t4, $t4, $s2
+    xor     $t4, $t4, $t0
+    jr      $ra
+    jr      $t9
+pairs:
+    .dword  0, 0
+    .dword  5, -5
+    .dword  -1, 0
+    .dword  1, 1
+    .dword  -7, -7
+    .dword  0, 1
+    .dword  0x7fffffff, 3
+    .dword  0xffffffff80000000, 0
+addrs:
+    .dword  0xffffffff80020000
+    .dword  0x00400000
+    .dword  0x00401008
+    .dword  0xffffffff80020002      # AdEL, AdES
+    .dword  0x00400000
+    .dword  0xffffffffbfc00000      # the PROM: loads by the interpreter, stores ignored
+    .dword  0x00402000              # no D: Mod
+    .dword  0x00500000              # no entry: XTLB refill
+    .dword  0x00403000              # V = 0
+    .dword  0xffffffff80021000
+    .dword  0xffffffffa0020000
+    .dword  0x9800000000020000
+    .dword  0x00401001
+    .dword  0xffffffff80020000
+    .dword  0x00400000
+    .dword  0xffffffffbfc00000
+tlbs:                               # EntryHi, EntryLo0, EntryLo1 (C 3, G)
+    .word   0x00400000, 0x85f, 0x89f        # pa 0x21000, 0x22000
+    .word   0x00402000, 0x8db, 0x001        # pa 0x23000 without D; V = 0
+    .word   0x00030000, 0xc1f, 0xc5f        # the bodies
+    .word   0x00032000, 0xc9f, 0xcdf
+.org 0xbfc00000
+    .word   0x3f800000, 0x40490fdb, 0x12345678, 0x9abcdef0
+.expect s3=0xed8542280e64083f, gp=0x3495ce26dba150c0, fp=1504
+.expect halt=0, instret=337989

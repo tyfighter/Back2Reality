@@ -1,0 +1,108 @@
+# The caches' arrays through CACHE's Index operations (um 187-202, 279-283): tags and data come back as they
+# were stored, in the fields that exist; two ways by bit 0 of the address; one LRU bit a set, one MRU bit.
+# The masks are SGI's own (sys/R10k.h): I ffffff4d / f, D ffffffcf / e000000f, S ffffcdff / 8000000f.
+.name cache_index
+.cpu r10000
+.status SR_KX
+.pc 0x80001000
+.init t0=0xffffffffffffffff, s0=0xffffffff80020000, a0=0xa800000000100000
+.init t8=0x3a5a5a5a, t9=0x12345678
+.org 0x80001000
+    mtc0    $t0, $28
+    mtc0    $t0, $29
+    cache   0x08, 0x40($a0)         # Index Store Tag I, way 0, set 1
+    cache   0x09, 0x20($a0)         # D, set 1
+    cache   0x0b, 0x80($a0)         # S
+    cache   0x04, 0x40($a0)         # and back
+    jal     save
+    nop
+    cache   0x05, 0x20($a0)
+    jal     save
+    nop
+    cache   0x07, 0x80($a0)
+    jal     save
+    nop
+    # way 1 of the same sets: tags 0, and so LRU, MRU 0
+    mtc0    $zero, $28
+    mtc0    $zero, $29
+    cache   0x08, 0x41($a0)
+    cache   0x09, 0x21($a0)
+    cache   0x0b, 0x81($a0)
+    cache   0x04, 0x40($a0)         # way 0 again: all but LRU, MRU
+    jal     save
+    nop
+    cache   0x05, 0x20($a0)
+    jal     save
+    nop
+    cache   0x07, 0x80($a0)
+    jal     save
+    nop
+    # Index Invalidate I, Index Writeback Invalidate D: the state and its parity go; D: way 0, StateMod 1
+    cache   0x00, 0x40($a0)
+    cache   0x01, 0x20($a0)
+    cache   0x04, 0x40($a0)
+    jal     save
+    nop
+    cache   0x05, 0x20($a0)
+    jal     save
+    nop
+    # Index Writeback Invalidate S: the tag becomes the address's: pa[39:18] = 4, va[13:12] = 0, state 0, and
+    # its ECC: the parities of tag bit 6 and M: 0x1c; MRU = way 1
+    cache   0x03, 0x80($a0)
+    cache   0x07, 0x80($a0)
+    jal     save
+    nop
+    # data: I keeps 36 bits and a parity, D 32 and 4, S a quadword with 10 check bits, whose other doubleword
+    # is zeroed
+    mtc0    $t0, $26
+    mtc0    $t8, $28
+    mtc0    $t9, $29
+    cache   0x1c, 0x44($a0)
+    cache   0x1d, 0x24($a0)
+    cache   0x1f, 0x88($a0)
+    mtc0    $zero, $26
+    mtc0    $zero, $28
+    mtc0    $zero, $29
+    cache   0x18, 0x44($a0)
+    jal     saved
+    nop
+    mtc0    $t9, $29                # (D leaves TagHi)
+    cache   0x19, 0x24($a0)
+    jal     saved
+    nop
+    cache   0x1b, 0x88($a0)
+    jal     saved
+    nop
+    cache   0x1b, 0x80($a0)
+    jal     saved
+    nop
+    cache   0x18, 0x45($a0)         # way 1: never written
+    jal     saved
+    nop
+    lui     $k0, 0xbf00
+    sw      $zero, 0($k0)
+    nop
+save:                               # TagHi, TagLo
+    mfc0    $t1, $29
+    sw      $t1, 0($s0)
+    mfc0    $t1, $28
+    sw      $t1, 4($s0)
+    jr      $ra
+    daddiu  $s0, $s0, 8
+saved:                              # and ECC
+    mfc0    $t1, $29
+    sw      $t1, 0($s0)
+    mfc0    $t1, $28
+    sw      $t1, 4($s0)
+    mfc0    $t1, $26
+    sw      $t1, 8($s0)
+    jr      $ra
+    daddiu  $s0, $s0, 12
+.expect mem 0x80020000 = 0x0000000f 0xffffff4d 0xe000000f 0xffffffcf 0x8000000f 0xffffcdff
+.expect mem 0x80020018 = 0x0000000f 0xffffff45 0xe000000f 0xffffffc7 0x0000000f 0xffffcdff
+.expect mem 0x80020030 = 0x0000000f 0xffffff01 0x2000000f 0xffffff01 0x80000000 0x0001001c
+.expect mem 0x80020048 = 0x00000008 0x3a5a5a5a 0x1
+.expect mem 0x80020054 = 0x12345678 0x3a5a5a5a 0xf
+.expect mem 0x80020060 = 0x12345678 0x3a5a5a5a 0x3ff
+.expect mem 0x8002006c = 0x00000000 0x00000000 0x3ff
+.expect mem 0x80020078 = 0x00000000 0x00000000 0

@@ -1,0 +1,224 @@
+# Misaligned loads and stores in blocks (2026-12-19, r4kjit.asm PROBE): an access compares the bits
+# that misalign its address together with its page's key, and no key has them, so it misses and the
+# interpreter raises AdEL or AdES.  One body of loads and stores of every size - many through one
+# register (the block's translation, TR), loads only through another, and one register each - runs with
+# its registers 0, 0, 0, 0, 1 ... 7 and 0 bytes off: in kernel mode with the data mapped, in kseg0, in
+# kseg1 and in xkphys; in user mode; a second copy first in user mode, then in kernel mode (a block is
+# made for the mode it is first run in); and in 32-bit kernel mode.  The handler goes on after each
+# address error (after the branch too, for one in a delay slot) and adds Cause, EPC and BadVAddr to s6
+# and 1 to s7; s5 is the sum of what was loaded, s4 that of the data at the end.
+.name misaligned
+.status 0x20000080                  # CU1, KX
+.pc 0x80001000
+.maxcycles 400000
+.org 0x80000180
+    mfc0    $k0, $13
+    andi    $k1, $k0, 0x7c
+    daddiu  $k1, $k1, -0x20
+    beqz    $k1, back               # the body's syscall
+    dmfc0   $k1, $14
+    daddu   $s6, $s6, $k0
+    dsll    $at, $s6, 7
+    dsrl32  $s6, $s6, 25
+    or      $s6, $s6, $at
+    xor     $s6, $s6, $k1
+    dsll    $at, $s6, 9
+    dsrl32  $s6, $s6, 23
+    or      $s6, $s6, $at
+    dmfc0   $at, $8
+    daddu   $s6, $s6, $at
+    bgez    $k0, 1f                 # BD
+    daddiu  $k1, $k1, 4
+    daddiu  $k1, $k1, 4
+1:  dmtc0   $k1, $14
+    daddiu  $s7, $s7, 1
+    eret
+back:
+    lui     $k1, 0x2000
+    ori     $k1, $k1, 0x80
+    mtc0    $k1, $12
+    jr      $ra
+    nop
+.org 0x80001000
+    mtc0    $zero, $5
+    mtc0    $zero, $0               # entry 0: 0x00400000, the data, pa 0x20000
+    li      $t0, 0x00400000
+    mtc0    $t0, $10
+    li      $t0, 0x81f              # PFN 0x20, C 3, D, V, G
+    mtc0    $t0, $2
+    li      $t0, 0x85f
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 1                  # entry 1: 0x00404000, the bodies, pa 0x24000 and 0x25000
+    mtc0    $t0, $0
+    li      $t0, 0x00404000
+    mtc0    $t0, $10
+    li      $t0, 0x91f
+    mtc0    $t0, $2
+    li      $t0, 0x95f
+    mtc0    $t0, $3
+    tlbwi
+    la      $t0, 0xffffffff80020000         # the data: 256 words
+    li      $t1, 256
+    li      $t2, 0x1abcdef0
+    li      $t3, 0x01234567
+1:  sw      $t2, 0($t0)
+    addu    $t2, $t2, $t3
+    addiu   $t1, $t1, -1
+    bnez    $t1, 1b
+    daddiu  $t0, $t0, 4
+    la      $t0, body               # the second copy
+    la      $t1, 0xffffffff80025000
+    li      $t2, end - body
+1:  lw      $t3, 0($t0)
+    daddiu  $t0, $t0, 4
+    sw      $t3, 0($t1)
+    addiu   $t2, $t2, -4
+    bnez    $t2, 1b
+    daddiu  $t1, $t1, 4
+    # each run: s0 the body, s1 Status for it, s2 the data
+    la      $s0, body
+    li      $s1, 0x20000082         # kernel
+    li      $s2, 0x00400000         # mapped
+    jal     run
+    nop
+    la      $s2, 0xffffffff80020000         # kseg0
+    jal     run
+    nop
+    la      $s2, 0xffffffffa0020000         # kseg1
+    jal     run
+    nop
+    dli     $s2, 0x9800000000020000 # xkphys
+    jal     run
+    nop
+    li      $s0, 0x00404000
+    li      $s1, 0x200000b2         # user, UX
+    li      $s2, 0x00400000
+    jal     run
+    nop
+    li      $s0, 0x00405000         # the second copy
+    jal     run
+    nop
+    la      $s0, 0xffffffff80025000
+    li      $s1, 0x20000082         # ... in kernel mode
+    jal     run
+    nop
+    la      $s2, 0xffffffff80020000
+    jal     run
+    nop
+    la      $s0, body
+    li      $s1, 0x20000002         # KX = 0
+    li      $s2, 0x00400000
+    jal     run
+    nop
+    la      $t0, 0xffffffff80020000
+    li      $t1, 128
+1:  ld      $t2, 0($t0)
+    dsll    $t3, $s4, 11
+    dsrl32  $s4, $s4, 21
+    or      $s4, $s4, $t3
+    daddu   $s4, $s4, $t2
+    addiu   $t1, $t1, -1
+    bnez    $t1, 1b
+    daddiu  $t0, $t0, 8
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+run:
+    move    $v1, $ra
+    li      $s3, 0
+1:  la      $t0, offs
+    addu    $t0, $t0, $s3
+    lbu     $t0, 0($t0)
+    daddu   $a0, $s2, $t0
+    daddiu  $a1, $a0, 0x80
+    daddiu  $a2, $a0, 0x100
+    daddiu  $a3, $a0, 0x110
+    daddiu  $t4, $a0, 0x120
+    daddiu  $t5, $a0, 0x130
+    daddiu  $t6, $a0, 0x140
+    daddiu  $t7, $a0, 0x150
+    daddiu  $t8, $a0, 0x160
+    daddiu  $t9, $a0, 0x170
+    daddiu  $gp, $a0, 0x180
+    daddiu  $sp, $a0, 0x190
+    daddiu  $fp, $a0, 0x1a0
+    dmtc0   $s0, $14
+    mtc0    $s1, $12
+    la      $ra, 2f
+    eret
+2:  addiu   $s3, $s3, 1
+    sltiu   $t0, $s3, 12
+    bnez    $t0, 1b
+    nop
+    jr      $v1
+    nop
+offs:
+    .byte 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 0
+.org 0x80024000
+body:
+    lh      $t0, 0($a0)             # through one register, which stores too
+    daddu   $s5, $s5, $t0
+    sh      $s5, 2($a0)
+    lhu     $t1, 4($a0)
+    daddu   $s5, $s5, $t1
+    lw      $t2, 8($a0)
+    daddu   $s5, $s5, $t2
+    sw      $s5, 12($a0)
+    lwu     $t3, 16($a0)
+    daddu   $s5, $s5, $t3
+    ld      $v0, 24($a0)
+    daddu   $s5, $s5, $v0
+    sd      $s5, 32($a0)
+    ldc1    $f2, 40($a0)
+    sdc1    $f2, 48($a0)
+    lwc1    $f4, 56($a0)
+    swc1    $f4, 60($a0)
+    dmfc1   $v0, $f2
+    daddu   $s5, $s5, $v0
+    lb      $t0, 64($a0)
+    sb      $s5, 65($a0)
+    lbu     $t1, 66($a0)
+    daddu   $s5, $s5, $t0
+    b       1f
+    lw      $t0, 68($a0)            # in a delay slot
+    daddiu  $s5, $s5, 1             # (where the handler goes on)
+1:  daddu   $s5, $s5, $t0
+    lw      $t0, 0($a1)             # loads only
+    lh      $t1, 4($a1)
+    lhu     $t2, 6($a1)
+    ld      $t3, 8($a1)
+    lwu     $v0, 16($a1)
+    daddu   $s5, $s5, $t0
+    daddu   $s5, $s5, $t1
+    daddu   $s5, $s5, $t2
+    daddu   $s5, $s5, $t3
+    daddu   $s5, $s5, $v0
+    ldc1    $f6, 24($a1)
+    lwc1    $f8, 32($a1)
+    dmfc1   $v0, $f6
+    mfc1    $t0, $f8
+    daddu   $s5, $s5, $v0
+    beq     $zero, $zero, 2f
+    sd      $s5, 72($a0)            # in a delay slot
+    daddiu  $s5, $s5, 1
+2:  daddu   $s5, $s5, $t0
+    lh      $t0, 0($a2)             # a register each
+    sh      $s5, 0($a3)
+    lw      $t1, 0($t4)
+    sw      $s5, 0($t5)
+    ld      $t2, 0($t6)
+    sd      $s5, 0($t7)
+    ldc1    $f10, 0($t8)
+    sdc1    $f10, 0($t9)
+    lwc1    $f12, 0($gp)
+    swc1    $f12, 0($sp)
+    ll      $t3, 0($fp)
+    sc      $t3, 0($fp)
+    daddu   $s5, $s5, $t0
+    daddu   $s5, $s5, $t1
+    daddu   $s5, $s5, $t2
+    daddu   $s5, $s5, $t3
+    syscall
+end:
+.expect halt=0, s7=1755             # 9 runs of 7 * 4 + 15 * 6 + 11 * 7
+.expect s4=0xcb230ba4fc3b49da, s5=0x851e751e4bb39676, s6=0x198474ceb5e4428a   # (the reference model's)

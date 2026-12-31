@@ -1,0 +1,18 @@
+# zc1: glCopyPixels zoomed (2, 1.5) and (2, -1.5) in ogl's copypixels cell (gt3, scissored to the
+# cell), from its 16 x 16 source at window (256, 64), as IRIX 6.2's libGLcore sends a zoomed copy
+# (u.hi 2A first): columns 288-319, rows 80-103 and 104-127
+184 2.0 1.5
+F3 0.0 -0.5
+12A 10 10 100 40 0
+17C B 0
+17C D 0
+189 10 10 100 40 0 0 F F
+1FF 0
+184 2.0 -1.5
+F3 0.0 0.99
+12A 10 10 100 40 0
+17C B 0
+17C D 0
+189 10 10 100 40 0 0 F F
+1FF 0
+184 1.0 1.0

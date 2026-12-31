@@ -1,0 +1,15 @@
+# gget: glGet of TEXTURE_GEN_S / T and READ_BUFFER before and after changing them, in bt2's context
+1E7 C60
+1E7 C02
+98 C60
+F2 404
+1E7 C60
+1E7 C61
+1E7 C02
+F2 402
+1E7 C02
+F2 406
+1E7 C02
+99 C60
+1E7 C60
+172 1

@@ -1,0 +1,54 @@
+# Reserved instructions of the R10000's own (um 251, 285, 356, 357), in kernel mode with CU1 and CU2 set:
+# RI (0x28), but E (0x3c) for COP1 formats that don't exist.
+.name reserved
+.cpu r10000
+.status SR_CU1 | SR_CU2 | SR_KX
+.pc 0x80001000
+.init gp=0xffffffff80010000
+# Every exception appends its vector and Cause to the log at gp and goes on behind the instruction;
+# a SYSCALL ends the test.
+.org 0x80000000
+    li      $k0, 0x000
+    b       log
+    nop
+.org 0x80000080
+    li      $k0, 0x080
+    b       log
+    nop
+.org 0x80000180
+    li      $k0, 0x180
+log:
+    sw      $k0, 0($gp)
+    mfc0    $k0, $13
+    sw      $k0, 4($gp)
+    daddiu  $gp, $gp, 8
+    andi    $k0, $k0, 0x7c
+    xori    $k0, $k0, 0x20
+    beqz    $k0, end
+    dmfc0   $k0, $14
+    daddiu  $k0, $k0, 4
+    dmtc0   $k0, $14
+    eret
+end:
+    lui     $k0, 0xbf00
+    sw      $zero, 0($k0)
+    nop
+.org 0x80001000
+    bc0f    1f                      # RI
+    nop
+1:  .word   0x42000010              # RFE
+    cop2    1                       # COP2 with CU2 = 1
+    lwc2    $t0, 0($zero)
+    .word   0xec000000              # opcode 0x3b
+    .word   0x44600000              # COP1, rs = 3
+    .word   0x45200000              # COP1, rs = 9
+    .word   0x4c000002              # COP1X, function 2
+    .word   0x46400000              # COP1, format 18: E
+    .word   0x46000014              # COP1 S, function 0x14: E
+    .word   0x46800011              # MOVF from W: E
+    li      $t0, 0x20000080         # CU2 = 0: CpU, CE = 2 (and it stays in Cause)
+    mtc0    $t0, $12
+    cop2    1
+    syscall
+.expect mem 0x80010000 = 0x180 0x28 0x180 0x28 0x180 0x28 0x180 0x28 0x180 0x28 0x180 0x28 0x180 0x28
+.expect mem 0x80010038 = 0x180 0x28 0x180 0x3c 0x180 0x3c 0x180 0x3c 0x180 0x2000002c 0x180 0x20000020

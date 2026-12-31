@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 142" width="499.5" height="213">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M26 14L179 14L179 31L26 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="102.5" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Window ID</text>
+<text x="27.5" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">31</text>
+<text x="177.5" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">16</text>
+<path d="M179 14L274.62 14L274.62 31L179 31Z" fill="#e0e0e0" stroke="#000000" stroke-width="0.6"/>
+<text x="180.5" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">15</text>
+<text x="273.12" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">6</text>
+<path d="M274.62 14L332 14L332 31L274.62 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="303.31" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Clip ID</text>
+<text x="276.12" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">5</text>
+<text x="330.5" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">0</text>
+<text x="20" y="25.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="end">0</text>
+<path d="M26 31L179 31L179 48L26 48Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="102.5" y="42.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">x origin</text>
+<path d="M179 31L332 31L332 48L179 48Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="255.5" y="42.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">y origin</text>
+<text x="20" y="42.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="end">1</text>
+<path d="M26 48L179 48L179 65L26 65Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="102.5" y="59.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Width</text>
+<path d="M179 48L332 48L332 65L179 65Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="255.5" y="59.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Height</text>
+<text x="20" y="59.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="end">2</text>
+<path d="M26 65L179 65L179 82L26 82Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="102.5" y="76.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Covered</text>
+<path d="M179 65L332 65L332 82L179 82Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="255.5" y="76.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Number of rectangles</text>
+<text x="20" y="76.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="end">3</text>
+<path d="M26 82L179 82L179 99L26 99Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="102.5" y="93.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">x of rectangle 0</text>
+<path d="M179 82L332 82L332 99L179 99Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="255.5" y="93.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">y of rectangle 0</text>
+<text x="20" y="93.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="end">4</text>
+<path d="M26 99L179 99L179 116L26 116Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="102.5" y="110.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Width</text>
+<path d="M179 99L332 99L332 116L179 116Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="255.5" y="110.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Height</text>
+<text x="20" y="110.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="end">5</text>
+<text x="20" y="129" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="end">6–31</text>
+<path d="M26 116L332 116L332 136L26 136Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="179" y="129" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Rectangles 1 through 13</text>
+</svg>

@@ -1,0 +1,93 @@
+# A doubleword stored to a device, SD and SDC1 (r4k.inc 12): two bus writes, the high word at pa and
+# the low word at pa + 4, both at the store's cycle, and then one look for what they brought: an
+# interrupt comes before the next instruction, with both halves done.  The test machine's registers in
+# pairs: pins (0xbf000008) with the clock's step (0xc), the run's end (0x10) with nothing (0x14).
+# The handler logs EPC, Count (the clock) and Cause, 16 bytes each time.  In a block (r4ktest -J)
+# as on the interpreter.
+.name sd_device
+.clock on
+.status 0x20000000
+.pc 0x80001000
+.init gp=0xffffffff80010000
+.org 0x80000180
+    dmfc0   $k0, $14                # EPC
+    sd      $k0, 0($gp)
+    mfc0    $k0, $9                 # Count
+    sw      $k0, 8($gp)
+    mfc0    $k0, $13                # Cause
+    sw      $k0, 12($gp)
+    daddiu  $gp, $gp, 16
+    sw      $zero, 8($a0)           # no pins
+    eret
+.org 0x80001000
+    lui     $a0, 0xbf00
+    mtc0    $zero, $9
+    li      $t1, 1
+    dsll32  $t1, $t1, 0
+    ori     $t1, $t1, 100           # pins 1 (IP2), the clock 100 on
+    li      $t2, 7                  # no pins, the clock 7 on
+    dmtc1   $t1, $f2
+    dmtc1   $t2, $f4
+    li      $t3, 0x3f
+    dsll32  $t3, $t3, 0
+    ori     $t3, $t3, 1000          # every pin, the clock 1000 on
+# nothing comes: on in the block, registers as they were
+    sd      $t2, 8($a0)
+    addiu   $s0, $s0, 1
+    sdc1    $f4, 8($a0)
+    addiu   $s0, $s0, 1
+    sd      $t1, 8($a0)             # (IE off: the pin waits)
+    addiu   $s0, $s0, 1
+    mfc0    $s2, $9                 # 114
+    mfc0    $s3, $13                # IP2
+    sd      $t2, 8($a0)             # (gone again)
+    mfc0    $s4, $13                # 0
+    lui     $t0, 0x2000
+    ori     $t0, $t0, 0x0401
+    mtc0    $t0, $12                # CU1, IM2, IE
+# each brings an interrupt
+    sd      $t1, 8($a0)
+a:  addiu   $s0, $s0, 1             # 0: here, Count 221
+    sdc1    $f2, 8($a0)
+b:  addiu   $s0, $s0, 1             # 1: here, 321
+    beq     $zero, $zero, c
+    sd      $t1, 8($a0)             # in a delay slot
+    addiu   $s0, $s0, 64
+c:  addiu   $s0, $s0, 1             # 2: here, 421
+    beq     $zero, $zero, d
+    sdc1    $f2, 8($a0)
+    addiu   $s0, $s0, 64
+d:  addiu   $s0, $s0, 1             # 3: here, 521
+    sd      $t3, 8($a0)
+e:  addiu   $s0, $s0, 1             # 4: every pin: here, 1521
+# a loop of them, with nothing coming
+    li      $t4, 50
+f:  sd      $t2, 8($a0)
+    addiu   $t4, $t4, -1
+    sdc1    $f4, 8($a0)
+    bnez    $t4, f
+    addiu   $s1, $s1, 1
+    mfc0    $s5, $9                 # 1521 + 100 * 7 = 2221
+# the run's end: the next run goes on at the next instruction
+    sd      $t1, 16($a0)
+    addiu   $s0, $s0, 1
+    sdc1    $f2, 16($a0)
+    addiu   $s0, $s0, 1
+    b       g
+    sd      $t1, 16($a0)
+    addiu   $s0, $s0, 64
+g:  addiu   $s0, $s0, 1
+# the halt's register has the first word: the code 5
+    li      $t5, 5
+    dsll32  $t5, $t5, 0
+    sd      $t5, 0($a0)
+    addiu   $s0, $s0, 64            # (never)
+.org 0x80010000
+    .space 96
+.expect halt=5, s0=11, s1=50, s2=114, s3=0x400, s4=0, s5=2221
+.expect t1=0x0000000100000064, t2=7, gp=0xffffffff80010050
+.expect mem 0x80010000 = 0xffffffff a 221 0x400
+.expect mem 0x80010010 = 0xffffffff b 321 0x400
+.expect mem 0x80010020 = 0xffffffff c 421 0x400
+.expect mem 0x80010030 = 0xffffffff d 521 0x400
+.expect mem 0x80010040 = 0xffffffff e 1521 0xfc00

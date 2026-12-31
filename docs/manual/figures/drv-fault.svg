@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 214" width="756" height="321">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M0 4L108 4L108 32L0 32Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="54" y="16.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Store to a page of the</text>
+<text x="54" y="25.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">pipe that isn’t mapped</text>
+<path d="M150 4L242 4C246.42 4 250 7.58 250 12L250 24C250 28.42 246.42 32 242 32L150 32C145.58 32 142 28.42 142 24L142 12C142 7.58 145.58 4 150 4Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="196" y="16.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Pipe owned by</text>
+<text x="196" y="25.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">this process?</text>
+<path d="M284 4L504 4L504 32L284 32Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="394" y="16.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Wait for the graphics semaphore of the pipe.</text>
+<text x="394" y="25.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Wait until the FIFO has room.</text>
+<path d="M150 58L242 58C246.42 58 250 61.58 250 66L250 78C250 82.42 246.42 86 242 86L150 86C145.58 86 142 82.42 142 78L142 66C142 61.58 145.58 58 150 58Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="196" y="70.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">All requested</text>
+<text x="196" y="79.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">resources valid?</text>
+<path d="M284 58L504 58L504 74L284 74Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="394" y="68.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Retrace: wait for the scheduled retrace</text>
+<path d="M284 78L504 78L504 94L284 94Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="394" y="88.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Buffers: wait until the swap has finished</text>
+<path d="M284 98L504 98L504 114L284 114Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="394" y="108.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Clip: ask the X server, wait for its answer</text>
+<path d="M284 118L504 118L504 134L284 134Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="394" y="128.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Context: switch, find or free a bank</text>
+<path d="M142 154L250 154L250 182L142 182Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="196" y="166.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Map the pages</text>
+<text x="196" y="175.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">of the pipe</text>
+<path d="M0 154L108 154L108 182L0 182Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="54" y="170.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Repeat the store</text>
+<path d="M142 18L137.5 19.71L137.5 16.29Z" fill="#000000"/>
+<path d="M108 18L137.5 18" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M284 18L279.5 19.71L279.5 16.29Z" fill="#000000"/>
+<path d="M250 18L279.5 18" fill="none" stroke="#000000" stroke-width="0.7"/>
+<text x="267" y="14" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" font-style="italic" text-anchor="middle">no</text>
+<path d="M196 58L194.29 53.5L197.71 53.5Z" fill="#000000"/>
+<path d="M196 32L196 53.5" fill="none" stroke="#000000" stroke-width="0.7"/>
+<text x="192" y="53" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" font-style="italic" text-anchor="end">yes</text>
+<path d="M196 41L200.5 39.29L200.5 42.71Z" fill="#000000"/>
+<path d="M394 32L394 41L200.5 41" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M284 72L279.5 73.71L279.5 70.29Z" fill="#000000"/>
+<path d="M250 72L279.5 72" fill="none" stroke="#000000" stroke-width="0.7"/>
+<text x="267" y="68" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" font-style="italic" text-anchor="middle">no</text>
+<path d="M142 72L137.5 73.71L137.5 70.29Z" fill="#000000"/>
+<path d="M394 134L394 144L128 144L128 72L137.5 72" fill="none" stroke="#000000" stroke-width="0.7"/>
+<path d="M196 154L194.29 149.5L197.71 149.5Z" fill="#000000"/>
+<path d="M196 86L196 149.5" fill="none" stroke="#000000" stroke-width="0.7"/>
+<text x="200" y="118" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" font-style="italic">yes</text>
+<path d="M108 168L112.5 166.29L112.5 169.71Z" fill="#000000"/>
+<path d="M142 168L112.5 168" fill="none" stroke="#000000" stroke-width="0.7"/>
+<text x="252" y="204" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="middle">The kernel looks again after each wait, because it may have lost the pipe in the meantime.</text>
+</svg>

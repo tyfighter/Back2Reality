@@ -1,0 +1,41 @@
+//
+// b2r.rc - what Windows shows of b2r.exe, and how it is to run it: rc.exe makes build\emu\b2r.res of it (build.ps1)
+//
+// b2r.manifest goes into the program as it is written, so what it says is explained here (docs/interface.md "The
+// program and Windows"):
+//
+// activeCodePage: the calls that take a path as bytes (CreateFileA and the like, and the command line of
+// GetCommandLineA) take UTF-8, so a path may have any letters.  Windows 10 1903 and later.
+//
+// consoleAllocationPolicy: a double click doesn't open a console window, for that is how the interface is started.
+// Started from a console it has that one, as ever.  Windows 11 24H2 and later; before that the interface gives the
+// console back that Windows made for it (ui/main.asm).
+//
+// The version is what a program's properties show in Windows' Explorer, and what Windows calls it by: in the Task
+// Manager, and where its firewall asks about it.
+//
+#include "version.h"                              // host/version.inc, as build.ps1 turns it for rc.exe
+1 ICON "b2r.ico"                                  // its picture, from the interface's logo (tools/mkicon.py)
+1 24   "b2r.manifest"
+1 VERSIONINFO
+FILEVERSION B2R_VERSION_W
+PRODUCTVERSION B2R_VERSION_W
+FILEOS 0x40004                                    // Windows
+FILETYPE 1                                        // a program
+{
+  BLOCK "StringFileInfo"
+  {
+    BLOCK "040904b0"                              // English, Unicode; as Translation says it again
+    {
+      VALUE "FileDescription", "Back2Reality"
+      VALUE "FileVersion", B2R_VERSION
+      VALUE "LegalCopyright", B2R_COPYRIGHT
+      VALUE "ProductName", "Back2Reality"
+      VALUE "ProductVersion", B2R_VERSION
+    }
+  }
+  BLOCK "VarFileInfo"
+  {
+    VALUE "Translation", 0x409, 1200
+  }
+}

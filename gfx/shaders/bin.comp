@@ -1,0 +1,101 @@
+// bin.comp - the pass before raster.comp in every batch (vk.asm vk_draw; after edgerun.comp when
+// the batch has Edge records): one workgroup per draw entry marks the 16 x 16 tiles its pixels can
+// touch, for raster.comp, its 64 invocations sharing them: each takes every eighth column of every
+// eighth row.  (One invocation an entry walked a full-screen Fill's 5,120 tiles in turn, 0.85 ms:
+// half to nine tenths of the GPU's time in venice HLE's traces.)  A record's later entries (type
+// 0) mark nothing.
+//
+// A Tri or an Edge marks the tiles its edges reach, not its whole box's (touches; since 2026-12-11): a
+// slanting one's box is mostly tiles it has no pixel in, and raster.comp's time is its busiest tile's.
+//
+// The last entry's workgroup is the first, as raster.comp's workgroups start in the list's order: a
+// batch's first entries are often a clear or a background, and the tiles its last ones touch tend
+// to have the most to draw.  With those begun first, the light tiles fill the pass's end, where
+// a heavy one would be waited for alone (a GUESS at why: the raster passes of venice JIT's traces
+// take 1 to 6% less time so).
+//
+// The bins buffer (binding 5, vk.asm bins_buf; its layout gfx/layout.py's): per tile a mask of the
+// batch's entries (BATCH bits, bit e = entry e of the batch), a flag, and a list of the tiles
+// marked, whose count is the x of raster.comp's indirect dispatch.  Bit order is entry order, so
+// the atomics can't reorder anything: raster.comp walks each tile's bits from the lowest.
+// raster.comp clears the masks and flags it used; vk.asm clears the count before each batch.
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+#extension GL_EXT_control_flow_attributes : require
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(std430, binding = 1) readonly buffer Draw { uint d[]; };
+layout(std430, binding = 1) readonly buffer Draw4 { uvec4 d4[]; };    // (the same words, four at a time)
+layout(std430, binding = 5) buffer Bins { uint b[]; };
+layout(push_constant) uniform PC { uint n; uint base; uint tex; } pc;
+
+#include "bins.glsl"
+#include "edge.glsl"
+
+// Whether the box x0 .. x1, y0 .. y1, from the record's start pixel, may hold a pixel of a Tri's (tri)
+// or an Edge's, by each edge's greatest and least values over it.  A wide Tri's pixels are drawn by
+// their samples, which lie within 1/2 of a pixel of their middles in x and y.
+bool touches(edges_t q, bool tri, bool wide, int x0, int y0, int x1, int y1)
+{
+    int64_t hi[4], lo[4];
+    [[unroll]] for (uint k = 0u; k < 4u; k++) {
+        bool px = q.x[k] > 0, py = q.y[k] > 0;
+        hi[k] = q.e[k] + int64_t(q.x[k]) * int64_t(px ? x1 : x0) + int64_t(q.y[k]) * int64_t(py ? y1 : y0);
+        lo[k] = q.e[k] + int64_t(q.x[k]) * int64_t(px ? x0 : x1) + int64_t(q.y[k]) * int64_t(py ? y0 : y1);
+    }
+    bool any_ = true;
+    if (tri)
+        [[unroll]] for (uint k = 0u; k < 3u; k++) {
+            if (wide) hi[k] = 16 * hi[k] + int64_t(8 * (abs(q.x[k]) + abs(q.y[k])));
+            any_ = any_ && hi[k] + int64_t(q.t[k]) > 0;
+        }
+    else
+        [[unroll]] for (uint k = 0u; k < 4u; k += 2u) {     // (outside a band: both its edges hold, or neither)
+            uint j = k + 1u;
+            bool both = lo[k] >= 0 && (q.t[j] != 0 ? hi[j] <= 0 : lo[j] >= 0);
+            bool none = hi[k] < 0 && (q.t[j] != 0 ? lo[j] > 0 : hi[j] < 0);
+            any_ = any_ && !both && !none;
+        }
+    return any_;
+}
+
+void main()
+{
+    uint e = pc.n - 1u - gl_WorkGroupID.x;          // (pc.n of them: vk.asm vk_draw)
+    uint o = pc.base + e * DRAW_WORDS, type = d[o];
+    if (type != DRAW_FILL && type != DRAW_SNAP && type != DRAW_TRI && type != DRAW_EDGE && type != DRAW_IMAGE
+        && type != DRAW_MSFILL) return;
+    int x0 = int(d[o + DR_X0]), y0 = int(d[o + DR_Y0]), x1 = int(d[o + DR_X1]), y1 = int(d[o + DR_Y1]);
+    if (type == DRAW_IMAGE) {
+        int r = rowsof(int(d[o + IMG_ROWS]));
+        y1 = r < 0 ? y0 : y0 + r - 1;
+        if (r < 0) y0 = y0 + r + 1;
+    }
+    x0 = max(x0, 0); y0 = max(y0, 0); x1 = min(x1, W - 1); y1 = min(y1, H - 1);
+    if (x0 > x1 || y0 > y1) return;                 // (off the screen; an Edge with no rows: edgerun.comp)
+    bool tri = type == DRAW_TRI, test = tri || type == DRAW_EDGE, wide = false;
+    edges_t q;
+    int xs = 0, ys = 0;
+    if (test) {
+        uvec4 v[EDGEV];
+        [[unroll]] for (uint k = 0u; k < EDGEV; k++) v[k] = d4[((o + DRAW_WORDS) >> 2) + k];
+        if (tri) {
+            q = tri_edges(v);
+            xs = int(d[o + TRI_XS]); ys = int(d[o + TRI_YS]);
+            wide = (d[o + TRI_FLAGS] & 0x9000u) != 0u;      // (a smooth polygon's, a multisample one's)
+        } else {
+            q = edge_edges(v, int(d[o + EDGE_FX]), int(d[o + EDGE_FY]));
+            xs = int(d[o + EDGE_X0]); ys = int(d[o + EDGE_YS]);
+        }
+    }
+    uint bit = 1u << (e & 31u), word = e >> 5;
+    for (int ty = (y0 >> 4) + int(gl_LocalInvocationID.y); ty <= y1 >> 4; ty += 8)
+        for (int tx = (x0 >> 4) + int(gl_LocalInvocationID.x); tx <= x1 >> 4; tx += 8) {
+            if (test && !touches(q, tri, wide, max(x0, tx * 16) - xs, max(y0, ty * 16) - ys,
+                                 min(x1, tx * 16 + 15) - xs, min(y1, ty * 16 + 15) - ys)) continue;
+            uint t = uint(ty * TILES_X + tx);
+            atomicOr(b[BINS_MASKS + t * MASKW + word], bit);
+            if (atomicExchange(b[BINS_FLAGS + t], 1u) == 0u) b[BINS_LIST + atomicAdd(b[BINS_COUNT], 1u)] = t;
+        }
+}

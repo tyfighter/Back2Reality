@@ -1,0 +1,65 @@
+# Random, Wired, Count and the TLB instructions that use them (r4k.inc 4, 6, 13): now starts at 0
+# and an instruction reads Count and Random as they are before its own cycle, so the n-th
+# instruction from reset (n = 0, 1, ...) reads Count = n and Random = 47 - n mod (48 - Wired).
+# A write to Wired at n makes the next instruction see 47; a write of v to Count makes the next
+# instruction read v.  TLBWR writes entry Random; TLBR / TLBP read it back (manual A-169..A-172).
+# Every instruction below is one cycle: the comments give its n.
+.name wired_random
+.org 0xbfc00000
+    mfc0    $s0, $1                 #  0: Random 47
+    mfc0    $s1, $1                 #  1: 46
+    mfc0    $s2, $9                 #  2: Count 2
+    nop                             #  3
+    mfc0    $s3, $1                 #  4: 43
+    addiu   $t0, $zero, 10          #  5
+    mtc0    $t0, $6                 #  6: Wired = 10
+    mfc0    $s4, $1                 #  7: 47
+    mfc0    $s5, $1                 #  8: 46
+    addiu   $t1, $zero, 0x500       #  9
+    mtc0    $t1, $9                 # 10: Count
+    mfc0    $s6, $9                 # 11: 0x500
+    mfc0    $s7, $9                 # 12: 0x501
+    lui     $t2, 0x1234             # 13
+    mtc0    $t2, $10                # 14: EntryHi = 0x12340000
+    addiu   $t3, $zero, 0x5a7       # 15
+    mtc0    $t3, $2                 # 16: EntryLo0 (G set)
+    addiu   $t4, $zero, 0x6b5       # 17
+    mtc0    $t4, $3                 # 18: EntryLo1 (G set)
+    mtc0    $zero, $5               # 19
+    tlbwr                           # 20: Random = 47 - (20 - 7) mod 38 = 34
+    addiu   $t5, $zero, 34          # 21
+    mtc0    $t5, $0                 # 22: Index = 34
+    mtc0    $zero, $10              # 23
+    tlbr                            # 24
+    mfc0    $a0, $10                # 25: 0x12340000
+    mfc0    $a1, $2                 # 26: 0x5a7
+    mfc0    $a2, $3                 # 27: 0x6b5
+    addiu   $t6, $zero, 33          # 28
+    mtc0    $t6, $0                 # 29
+    tlbr                            # 30: entry 33, never written: zeros
+    mfc0    $a3, $10                # 31: 0
+    lui     $t7, 0x1234             # 32
+    ori     $t7, $t7, 0x77          # 33
+    mtc0    $t7, $10                # 34: ASID 0x77: entry 34 is global
+    tlbp                            # 35: Index = 34
+    mfc0    $v0, $0                 # 36
+    mtc0    $zero, $0               # 37
+    lui     $t8, 0x5678             # 38
+    mtc0    $t8, $10                # 39
+    tlbp                            # 40: no match: Index.P
+    mfc0    $v1, $0                 # 41: 0xffffffff80000000
+    mfc0    $gp, $1                 # 42: 47 - 35 = 12
+    mfc0    $sp, $1                 # 43: 11
+    mfc0    $fp, $1                 # 44: 10 (= Wired)
+    mfc0    $ra, $1                 # 45: back to 47
+    addiu   $t9, $zero, 47          # 46
+    mtc0    $t9, $6                 # 47: Wired = 47
+    mfc0    $k0, $1                 # 48: 47
+    mfc0    $at, $1                 # 49: 47
+    lui     $k1, 0xbf00             # 50
+    sw      $zero, 0($k1)           # 51: halt
+.expect s0=47, s1=46, s2=2, s3=43, s4=47, s5=46, s6=0x500, s7=0x501
+.expect a0=0x12340000, a1=0x5a7, a2=0x6b5, a3=0, v0=34, v1=0xffffffff80000000
+.expect gp=12, sp=11, fp=10, ra=47, k0=47, at=47
+.expect cp0.6=47
+.expect halt=0, instret=52

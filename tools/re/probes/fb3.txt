@@ -1,0 +1,8 @@
+# fb3: OpenGL glClear in feedback and select modes (bt2's context), a render-mode clear last
+E5 1C01
+87 4000
+E5 1C00
+E5 1C02
+87 4000
+E5 1C00
+87 4000

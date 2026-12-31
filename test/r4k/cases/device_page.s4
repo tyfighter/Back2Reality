@@ -1,0 +1,146 @@
+# A device's page in blocks (r4k.inc 11, 2026-12-19): it has no key in the data translation cache, so a
+# load misses there and the interpreter does it, and a store finds the page by its host field.  The page
+# at 0x00402000 is the PROM's (pa 0x1fc00000: loads read it through the bus), 0x00403000 the test
+# machine's registers (stores), 0x00406000 the same without D (a store is Mod), and the RAM page
+# 0x00400000 lies beside them.  Each kind of load and store in a loop, so that it finds the page
+# cached, and misaligned ones (AdEL, AdES before the device sees anything); then through kseg1 and
+# xkphys, and in user mode.  The handler counts in s7, keeps the last Cause in s6 and goes on after the
+# instruction.
+.name device_page
+.status 0x20000080                  # CU1, KX
+.pc 0x80001000
+.org 0x80000180
+    mfc0    $k0, $13
+    andi    $k1, $k0, 0x7c
+    daddiu  $k1, $k1, -0x20
+    beqz    $k1, back               # the user program's syscall
+    dmfc0   $k1, $14
+    daddiu  $k1, $k1, 4
+    dmtc0   $k1, $14
+    daddiu  $s7, $s7, 1
+    move    $s6, $k0
+    eret
+back:
+    lui     $k1, 0x2000
+    ori     $k1, $k1, 0x80
+    mtc0    $k1, $12
+    jr      $ra
+    nop
+.org 0x80001000
+    mtc0    $zero, $5
+    mtc0    $zero, $0               # entry 0: RAM, pa 0x20000
+    li      $t0, 0x00400000
+    mtc0    $t0, $10
+    li      $t0, 0x81f
+    mtc0    $t0, $2
+    li      $t0, 0x85f
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 1                  # entry 1: the PROM, and the registers
+    mtc0    $t0, $0
+    li      $t0, 0x00402000
+    mtc0    $t0, $10
+    li      $t0, 0x7f0017           # PFN 0x1fc00, C 2, D, V, G
+    mtc0    $t0, $2
+    li      $t0, 0x7c0017           # PFN 0x1f000
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 2                  # entry 2: the registers without D, and the code for user mode
+    mtc0    $t0, $0
+    li      $t0, 0x00406000
+    mtc0    $t0, $10
+    li      $t0, 0x7c0013           # V, G
+    mtc0    $t0, $2
+    li      $t0, 0x91f              # 0x00407000: pa 0x24000
+    mtc0    $t0, $3
+    tlbwi
+    li      $a0, 0x00402000
+    li      $a1, 0x00403000
+    li      $a2, 0x00406000
+    li      $a3, 0x00400000
+    jal     body
+    li      $t9, 6
+    move    $s0, $s5                # 6 rounds' sum
+    move    $s1, $s7                # 6 * 11 exceptions
+    la      $a0, 0xffffffffbfc00000         # through kseg1
+    la      $a1, 0xffffffffbf000000
+    jal     body
+    li      $t9, 6
+    move    $s2, $s5
+    dli     $a0, 0x900000001fc00000 # through xkphys
+    dli     $a1, 0x900000001f000000
+    jal     body
+    li      $t9, 6
+    move    $s3, $s5
+    li      $a0, 0x00402000
+    li      $a1, 0x00403000
+    li      $t9, 6                  # the same blocks in user mode
+    li      $t0, 0x00407000
+    dmtc0   $t0, $14
+    li      $t0, 0x200000b2         # user, UX, EXL
+    mtc0    $t0, $12
+    la      $ra, 1f
+    eret
+1:  lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+# t9 rounds; back to $ra by the syscall, from either mode
+.org 0x80024000
+body:
+1:  lb      $t0, 0($a0)             # 0xffffff89
+    lbu     $t1, 0($a0)             # 0x89
+    lh      $t2, 2($a0)             # 0xffffcdef
+    lhu     $t3, 2($a0)
+    lw      $t4, 0($a0)
+    daddu   $s5, $s5, $t0
+    daddu   $s5, $s5, $t1
+    daddu   $s5, $s5, $t2
+    daddu   $s5, $s5, $t3
+    daddu   $s5, $s5, $t4
+    lwu     $t0, 4($a0)
+    ld      $t1, 0($a0)
+    lwc1    $f2, 8($a0)
+    ldc1    $f4, 8($a0)
+    mfc1    $t2, $f2
+    dmfc1   $t3, $f4
+    daddu   $s5, $s5, $t0
+    daddu   $s5, $s5, $t1
+    daddu   $s5, $s5, $t2
+    daddu   $s5, $s5, $t3
+    lwl     $t4, 1($a0)
+    lwr     $t4, 4($a0)
+    ldl     $t5, 3($a0)
+    ldr     $t5, 10($a0)
+    daddu   $s5, $s5, $t4
+    daddu   $s5, $s5, $t5
+    sw      $t0, 0x14($a1)          # (no register: nothing happens)
+    sh      $t0, 0x14($a1)
+    sb      $t0, 0x14($a1)
+    sd      $t1, 0x18($a1)
+    swc1    $f2, 0x14($a1)
+    sdc1    $f4, 0x18($a1)
+    swl     $t0, 0x15($a1)
+    sdr     $t1, 0x1c($a1)
+    lw      $t6, 1($a0)             # misaligned: nine
+    lh      $t6, 1($a0)
+    ld      $t6, 4($a0)
+    lwc1    $f6, 2($a0)
+    ldc1    $f6, 4($a0)
+    sw      $t0, 2($a1)
+    sh      $t0, 1($a1)
+    sd      $t0, 4($a1)
+    sdc1    $f4, 4($a1)
+    sw      $t0, 0($a2)             # Mod: two
+    sd      $t0, 0($a2)
+    lw      $t7, 0($a3)             # RAM beside it
+    addiu   $t7, $t7, 1
+    sw      $t7, 0($a3)
+    addiu   $t9, $t9, -1
+    bnez    $t9, 1b
+    nop
+    syscall
+.org 0x80020000
+    .word 1000, 0
+.org 0xbfc00000
+    .word 0x89abcdef, 0x01234567, 0x3f800000, 0xfedcba98
+.expect halt=0, t7=1024, s1=66, s7=264, s6=4
+.expect s0=0x510da73d302eb5a4, s2=0xa21b4e7a605d6b48, s3=0xf328f5b7908c20ec, s5=0x44369cf4c0bad690

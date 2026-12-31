@@ -1,0 +1,49 @@
+# FrameMask (um 260): bits n of it are zeros in EntryLo's bits n + 18 as a TLB write stores them.  IRIX has
+# 0xf800 there, bits 33:29, for the software bits of its PTEs.  A frame's bits below the page size are
+# stored 0 too (um 299), and pages reach 40 bits of physical address.
+.name framemask
+.cpu r10000
+.status SR_KX | SR_UX
+.pc 0x80001000
+.init s0=0xffffffff80020000
+.org 0x80020000
+    .word   0x11111111
+.org 0x80021000
+    .word   0x22222222
+.org 0x80024000
+    .word   0x44444444
+.org 0x80001000
+    li      $t0, 0xf800
+    mtc0    $t0, $21
+    li      $t0, 0x6000             # 16 KiB pages
+    mtc0    $t0, $5
+    dli     $t0, 0x00000abc00400000
+    dmtc0   $t0, $10
+    dli     $t0, 0xc0000003e00008de # UC 3, bits 33:29, PFN 0x23 (its low 2 bits below the page), C 3, D, V
+    dmtc0   $t0, $2
+    dli     $t0, 0x91e              # PFN 0x24
+    dmtc0   $t0, $3
+    li      $t0, 40
+    mtc0    $t0, $0
+    tlbwi
+    dli     $t1, 0x00000abc00400000
+    lw      $s1, 0($t1)             # pa 0x20000
+    lw      $s2, 0x1000($t1)        # pa 0x21000
+    lw      $s3, 0x4000($t1)        # pa 0x24000
+    dmtc0   $zero, $2
+    tlbr
+    dmfc0   $s4, $2                 # 0xc00000000000081e
+    dmfc0   $s5, $10
+    mtc0    $zero, $21              # without it: pa 39:12 whole
+    dli     $t0, 0x3fffffe1e
+    dmtc0   $t0, $2
+    mtc0    $zero, $5
+    tlbwi
+    dmtc0   $zero, $2
+    tlbr
+    dmfc0   $s6, $2
+    lui     $k0, 0xbf00
+    sw      $zero, 0($k0)
+    nop
+.expect s1=0x11111111, s2=0x22222222, s3=0x44444444, s4=0xc00000000000081e, s5=0xabc00400000
+.expect s6=0x3fffffe1e

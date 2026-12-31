@@ -1,0 +1,66 @@
+# pa1: OpenGL glPushAttrib(GL_ALL_ATTRIB_BITS) / glPopAttrib with the GEs' attribute stack in a
+# window (bt2): the kernel's GE_PAGE x10 and GE_PAGEKEY {0, 3, 10} first (p.hi 09, 20), as it sent
+# them in gt2 before ogl's first push; then blending, culling, LINE polygons, the scissor, a small
+# viewport, flat shading and a colour mask under the push; a pop; and quads drawn in what the pop
+# puts back: one counter-clockwise, one clockwise, half transparent, and a smooth one
+8B 1
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+99 DE1
+99 B71
+99 BE2
+99 B44
+99 B90
+99 BC0
+99 B60
+99 B50
+99 C11
+94 1
+9D 408 1B02
+309 0
+309 1
+309 2
+309 3
+309 4
+309 5
+309 6
+309 7
+309 8
+309 9
+320 0 3 a
+9F FFFFF
+98 BE2
+A2 302 303
+98 B44
+9B 405
+9C 900
+9D 408 1B01
+98 C11
+C8 0 0 20 20
+91 0 0 40 40
+94 0
+A4 1 0 1 1
+A0 0
+5E 0
+73 0.9 0.4 0.2 0.5
+0A -0.9 -0.9
+0A -0.1 -0.9
+0A -0.1 -0.1
+0A -0.9 -0.1
+73 0.2 0.5 0.9 0.5
+0A 0.1 -0.9
+0A 0.1 -0.1
+0A 0.9 -0.1
+0A 0.9 -0.9
+08 0
+5E 0
+72 1.0 0.0 0.0
+0A -0.9 0.1
+72 0.0 1.0 0.0
+0A -0.1 0.1
+72 0.0 0.0 1.0
+0A -0.1 0.9
+72 1.0 1.0 0.0
+0A -0.9 0.9
+08 0

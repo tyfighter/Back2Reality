@@ -1,0 +1,68 @@
+# MADD, MSUB, NMADD, NMSUB (isa B-61, B-22): the product is rounded before the sum, so they aren't
+# fused.  a = 1 + 2^-52: a * a = 1 + 2^-51 + 2^-104, rounded 1 + 2^-51 = b.  a * a - b is 0 then (fused:
+# 2^-104), inexact by the product.  inf * 0 is invalid, and the default NaN keeps its sign in the N
+# forms (r10k.inc 8).  A denormal among the three is E (log: ExcCode 15).
+.name fma
+.cpu r10000
+.status SR_CU1 | SR_FR | SR_KX
+.pc 0x80001000
+.init gp=0xffffffff80010000
+.init f0=0x3ff0000000000001, f1=0x3ff0000000000002       # a, b
+.init f2=0x4000000000000000, f3=0x4008000000000000, f4=0x4010000000000000    # 2, 3, 4
+.init f5=0x40000000, f6=0x40400000, f7=0x40800000                            # 2, 3, 4 single
+.init f8=0x7ff0000000000000, f9=0, f10=0x0000000000000001                    # inf, 0, a denormal
+.init f30=0x1111111111111111
+# Every exception appends its vector and Cause to the log at gp and goes on behind the instruction;
+# a SYSCALL ends the test.
+.org 0x80000000
+    li      $k0, 0x000
+    b       log
+    nop
+.org 0x80000080
+    li      $k0, 0x080
+    b       log
+    nop
+.org 0x80000180
+    li      $k0, 0x180
+log:
+    sw      $k0, 0($gp)
+    mfc0    $k0, $13
+    sw      $k0, 4($gp)
+    daddiu  $gp, $gp, 8
+    andi    $k0, $k0, 0x7c
+    xori    $k0, $k0, 0x20
+    beqz    $k0, end
+    dmfc0   $k0, $14
+    daddiu  $k0, $k0, 4
+    dmtc0   $k0, $14
+    eret
+end:
+    lui     $k0, 0xbf00
+    sw      $zero, 0($k0)
+    nop
+.org 0x80001000
+    msub.d  $f12, $f1, $f0, $f0    # +0, I
+    cfc1    $s0, $31               # Flags I (bit 2); not Cause I (bit 12), which the page JIT's
+    andi    $s0, $s0, 0xefff       # operations don't write
+    nmsub.d $f13, $f1, $f0, $f0    # -0
+    ctc1    $zero, $31
+    madd.d  $f14, $f4, $f2, $f3    # 2 * 3 + 4 = 10
+    nmadd.d $f15, $f4, $f2, $f3    # -10
+    msub.d  $f16, $f4, $f2, $f3    # 2
+    nmsub.d $f17, $f4, $f2, $f3    # -2
+    cfc1    $s1, $31               # nothing
+    madd.s  $f18, $f7, $f5, $f6
+    nmadd.s $f19, $f7, $f5, $f6
+    msub.s  $f20, $f7, $f5, $f6
+    nmsub.s $f21, $f7, $f5, $f6
+    nmadd.d $f22, $f2, $f8, $f9    # inf * 0: V, the default NaN
+    cfc1    $s2, $31               # Cause V (bit 16), Flags V (bit 6)
+    ctc1    $zero, $31
+    madd.d  $f30, $f10, $f2, $f3   # a denormal added: E, f30 kept
+    syscall
+.expect f12=0, f13=0x8000000000000000, f14=0x4024000000000000, f15=0xc024000000000000
+.expect f16=0x4000000000000000, f17=0xc000000000000000
+.expect f18=0x41200000, f19=0xc1200000, f20=0x40000000, f21=0xc0000000
+.expect f22=0x7ff7ffffffffffff, f30=0x1111111111111111
+.expect s0=0x0004, s1=0, s2=0x10040, fcr31=0x20000
+.expect mem 0x80010000 = 0x180 0x3c 0x180 0x20

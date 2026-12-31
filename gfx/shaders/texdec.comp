@@ -1,0 +1,144 @@
+// texdec.comp - one mipmap level of a texture into a place at the bins buffer's TEXR (vk.asm vk_tex, raster.asm
+// tex_decode, raster.c tex_level), one invocation per word (rows of TEXD_GROUPS workgroups).  w x h u32s, row-major,
+// R | G << 8 | B << 16 | A << 24 (raster.comp's textured triangles and gl.frag read them: tex.glsl).  A side of 1 is
+// stored as 2: S below.
+//
+// The memory order (bins.glsl tm_place) is vertical strips of columns, each all its row pairs.  The format is
+// 0x7200's (raster.c):
+//   3 IA_8, 4 I_12A_4, 5 RGB_5 (B 15:11, G 10:5, R 4:0), 7 RGBA_4 (0x7200's 6: A 15:12, B 11:8, G 7:4, R
+//   3:0; libgl's packing, docs/re-raster.md "Textures"), 6 a shadow texture (TX_I_16, a texel its 16 bits as
+//   they are): 16 bits a texel, SW SH / 2 words, strips of min(64, SW) columns: word c of a row pair's chunk is
+//   row 2 i + (c & 1), its high half column (c & ~1) of the strip, its low half the next.
+//   9 RGBA_8, 8 IA_12: 32 bits a texel, SW SH words, strips of min(32, SW) columns, chunks twice the words: word
+//     c has the row in bit 0, the slice in bit 1 (RGBA_8 0: A B, 1: G R, a texel's pair in each half: libGLcore's
+//     RGBA_8toRGBA, docs/re-raster.md "Textures"; IA_12 0: A, 1: I), the columns in the rest.
+//   0xC RGB_12, 0xE RGBA_12: 64 bits a texel, 2 SW SH words, strips of min(32, SW) columns, chunks four times
+//     the words: word c the row in bit 0, the slice in bits 2:1 (RGBA_12 A, B, G, R; RGB_12 B, G, R and one
+//     ge.u doesn't write), the columns in the rest (raster.c tex_level, tex_tn: 12 bits a component, a
+//     slice's low 12, made 8).  An invocation takes a word of slice 0 and its partners two words apart, so no
+//     two write one texel.
+// SW x SH is the level as stored: each side max(its size, 2).  W x H levels (perfly's 128 x 64s, 512 x 64s, 64 x
+// 512s) follow the squares' order: the word counts of their downloads say so, a W x 1 level stored as W x 2.
+// A 3D texture's level 0 (tex3: raster.c tex_level3, CONFIRMED by ge.u's placements) is W x H x D, slice after
+// slice, in its own order.
+//
+// A bicubic texture's half (raster.c tex_lay, tex_bicubic) is laid out as a level of W / 2 x H whose strips are
+// half as wide (32 and 16 columns), its texel (x, y) the texture's (2 x + h, y): pc.n's width is the half's, and
+// texel (x, y) goes to at + y 2 W + 2 x + h.
+//
+// The words (word): from the draw buffer at pc.base, a 3D texture's log2 D << 20 | log2 of its height << 24 | 3D
+// << 28 | a bicubic half << 29 | which << 30, then the level's first word's index in texture memory (an RM5's
+// takes 22 bits; it was the first word's bits 19:0 until 2026-12-12), then its pc.tex words as the CPU has them
+// (raster.asm g_texw), then a bit a word: set, the word is the GPU's, at the bins buffer's TMEM (a texture copy
+// made it there, tcopy.comp; raster.asm tex_own), and the CPU's copy of it is a GE's stand-in.
+#version 450
+#extension GL_GOOGLE_include_directive : require
+layout(local_size_x = 64) in;
+
+layout(std430, binding = 1) readonly buffer Draw { uint d[]; };
+layout(std430, binding = 5) buffer Bins { uint b[]; };
+// n = log2 of the level's width (bits 3:0) | the format (7:4) | the place at TEXR (31:8); base the words' place in
+// the draw buffer (above), tex = their count
+layout(push_constant) uniform PC { uint n; uint base; uint tex; } pc;
+
+#include "bins.glsl"
+
+uint word(uint w)                                       // the level's word w (w < pc.tex)
+{
+    uint own = d[pc.base + 2u + pc.tex + (w >> 5)], at = d[pc.base + 1u] + w;
+    return ((own >> (w & 31u)) & 1u) != 0u && at < TEXM_WORDS ? b[TMEM + at] : d[pc.base + 2u + w];
+}
+
+// A 16-bit texel h of format fmt as the decoded texture holds it.  I_12A_4: alpha the top 4 bits, intensity the
+// low 12 (its top 8 kept); IA_8: alpha the high byte; 6, a shadow texture (raster.c tex_fmt: TX_I_16): the 16
+// bits as they are, a depth (raster.comp tex_shadow); RGB_5: each field widened to 8 bits, opaque; RGBA_4: each
+// nibble x 17 (raster.c tex_t16)
+uint texel16(uint h, uint fmt)
+{
+    uint I = fmt == 4u ? (h >> 4) & 0xffu : h & 0xffu, A = fmt == 4u ? (h >> 12) * 17u : h >> 8;
+    if (fmt == 6u) return h;
+    if (fmt == 5u) {
+        uint r = h & 31u, g = (h >> 5) & 63u, bl = h >> 11;
+        return ((r << 3) | (r >> 2)) | (((g << 2) | (g >> 4)) << 8) | (((bl << 3) | (bl >> 2)) << 16) | (255u << 24);
+    }
+    if (fmt == 7u)
+        return (h & 15u) * 17u | (((h >> 4) & 15u) * 17u) << 8 | (((h >> 8) & 15u) * 17u) << 16 | ((h >> 12) * 17u) << 24;
+    return I | (I << 8) | (I << 16) | (A << 24);
+}
+
+// The halves a texel of format fmt takes, its slices (raster.c tex_n): 2 IA_12 and RGBA_8, 4 RGB_12 and RGBA_12
+uint slices(uint fmt) { return fmt == 8u || fmt == 9u ? 2u : fmt == 12u || fmt == 14u ? 4u : 1u; }
+
+// The texel of n slices whose slice-0 word is w, the even column's (the high halves) or the odd's (raster.c
+// tex_tn: RGBA_8 A B, then G R; the 12-bit formats' components a slice's low 12 bits made 8; IA_12 A, then I;
+// RGBA_12 A, B, G, R; RGB_12 B, G, R, opaque)
+uint texeln(uint w, uint n, uint odd, uint fmt)
+{
+    uint sh = odd != 0u ? 0u : 16u;
+    uint h[4] = uint[4](0u, 0u, 0u, 0u);
+    for (uint s = 0u; s < n; s++) h[s] = (word(w + 2u * s) >> sh) & 0xffffu;
+    if (fmt == 9u) return (h[1] & 0xffu) | (((h[1] >> 8) & 0xffu) << 8) | ((h[0] & 0xffu) << 16) | (((h[0] >> 8) & 0xffu) << 24);
+    if (fmt == 8u) {
+        uint I = (h[1] & 0xfffu) >> 4;
+        return I | (I << 8) | (I << 16) | (((h[0] & 0xfffu) >> 4) << 24);
+    }
+    uint c = fmt == 12u ? 1u : 0u, a = c != 0u ? 0xfffu : h[0] & 0xfffu;
+    return ((h[3u - c] & 0xfffu) >> 4) | (((h[2u - c] & 0xfffu) >> 4) << 8) | (((h[1u - c] & 0xfffu) >> 4) << 16) | ((a >> 4) << 24);
+}
+
+// A 3D texture's level 0 (raster.c tex_level3): strips of s columns, k slices taking turns in each row pair, each
+// n s words, word c as a 2D chunk's (16 bits: s = min(16, SW), k = min(8, D); IA_12 and RGBA_8 s = min(16, SW),
+// k = min(4, D); RGB_12 and RGBA_12 s = min(8, SW), k = min(4, D)), so a row pair's block is 8 s words or 128; a
+// strip runs down all row pairs of k slices, then the strips across, then the next k slices.  Texel (x, y, z)
+// goes to at + (z H + y) W + x.
+void tex3(uint w, uint W, uint H, uint SW, uint SH, uint fmt, uint at)
+{
+    uint D = 1u << ((d[pc.base] >> 20) & 15u), n = slices(fmt), s = n == 4u ? min(8u, SW) : min(16u, SW);
+    if (n > 1u) {
+        uint k = min(4u, D), grp = SW * SH * k * n / 2u, strip = (SH / 2u) * n * k * s, pair = n * k * s;
+        uint zb = w / grp, r = w % grp, j = r / strip;
+        r %= strip;
+        uint i = r / pair;
+        r %= pair;
+        uint zk = r / (n * s), c = r % (n * s);
+        if (((c >> 1) % n) != 0u) return;               // (another slice's word: its slice-0 word's invocation
+        uint x = j * s + 2u * (c / (2u * n)), y = 2u * i + (c & 1u), z = zb * k + zk;   // takes it)
+        if (x >= W || y >= H || z >= D || w + 2u * (n - 1u) >= pc.tex) return;
+        uint o = at + (z * H + y) * W + x;
+        b[o] = texeln(w, n, 0u, fmt);
+        if (x + 1u < W) b[o + 1u] = texeln(w, n, 1u, fmt);
+        return;
+    }
+    uint k = min(8u, D), grp = SW * SH * k / 2u, strip = (SH / 2u) * k * s, pair = k * s;
+    uint zb = w / grp, r = w % grp, j = r / strip;
+    r %= strip;
+    uint i = r / pair;
+    r %= pair;
+    uint zk = r / s, c = r % s;
+    uint x = j * s + (c & ~1u), y = 2u * i + (c & 1u), z = zb * k + zk;
+    uint v = word(w);
+    for (uint q = 0u; q < 2u; q++)
+        if (x + q < W && y < H && z < D) b[at + (z * H + y) * W + x + q] = texel16(q == 0u ? v >> 16 : v & 0xffffu, fmt);
+}
+
+void main()
+{
+    uint w = gl_GlobalInvocationID.x + gl_WorkGroupID.y * (TEXD_GROUPS * 64u);
+    if (w >= pc.tex) return;
+    uint W = 1u << (pc.n & 15u), H = 1u << ((d[pc.base] >> 24) & 15u), fmt = (pc.n >> 4) & 15u, at = TEXR + (pc.n >> 8);
+    uint SW = max(W, 2u), SH = max(H, 2u);              // (as stored)
+    if ((d[pc.base] & 0x10000000u) != 0u) { tex3(w, W, H, SW, SH, fmt, at); return; }
+    uint bc = (d[pc.base] >> 29) & 1u, hb = (d[pc.base] >> 30) & 1u, row = W << bc;    // (a bicubic half:
+    uint n = slices(fmt);                                                               // texel (x, y) at
+    uvec3 q = tm_place(w, tm_cols(n, bc, SW), n, SH);                                   // y row + (x << bc) + hb)
+    uint x = q.x, y = q.y;                              // (bins.glsl: the column pair, the row, the slice)
+    if (n > 1u) {                                       // (slice 0's word, the texel's others 2 apart)
+        if (q.z != 0u || x >= W || y >= H || w + 2u * (n - 1u) >= pc.tex) return;
+        b[at + y * row + (x << bc) + hb] = texeln(w, n, 0u, fmt);
+        if (x + 1u < W) b[at + y * row + ((x + 1u) << bc) + hb] = texeln(w, n, 1u, fmt);
+        return;
+    }
+    uint v = word(w);
+    for (uint k = 0u; k < 2u; k++)
+        if (x + k < W && y < H) b[at + y * row + ((x + k) << bc) + hb] = texel16(k == 0u ? v >> 16 : v & 0xffffu, fmt);
+}

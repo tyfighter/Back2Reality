@@ -1,0 +1,65 @@
+# tools/gltest/live62g.txt (tools/gltest/lrun.sh gold TAG jit|hle): SGI's RealityEngine screen
+# compares live on the Crimson, IRIX 6.2 (docs/re-tests.md "SGI's gold frames").  Up through IRIX's
+# own xdm login as root (the double click on root's icon, as live62.txt), then from the serial
+# console: the run disk (SCSI ID 2, tools/gltest/mkgold.sh) unpacked into /usr/tmp/gt; gold.sh x,
+# the RE diagnostics' own restart of the window system (stopgfx, gfxinit, a bare Xsgi -bs with no
+# window manager); then each test in ccomploop's order, gold.sh ge, ppep, ras, spin, fly, shad, its
+# frame grabbed into res/ by SGI's grabfb, and res/ with the logs tarred onto the run disk's
+# partition 7 after each, so a later failure keeps the earlier frames; a clean /etc/init 0.  A
+# test that fails goes on to the next (grabfb gives each 120 s); drive.py's 600 s an expect bounds
+# a hang.  Markers are zg<n>, typed as z''g<n> so that the command's echo can't match.
+stamp start
+fail PANIC
+expect Option?
+sendline 1
+expect login:
+sleep 2
+sendline root
+expect TERM
+sendline
+expect #
+sendline exec sh
+expect #
+sendline rm -rf /usr/tmp/gt; mkdir -p /usr/tmp/gt; cd /usr/tmp/gt; tar xf /dev/rdsk/dks0d2s6; ls; echo z''g1
+expect zg1
+sendline until [ `ps -ef | grep -c "[c]login"` -gt 0 ]; do sleep 2; done; sleep 15; echo z''g2
+expect zg2
+stamp clogin
+mouse 386 262
+mouse 386 262 L
+mouse 386 262
+mouse 386 262 L
+mouse 386 262
+sendline until [ `ps -ef | grep -c "[t]oolchest"` -gt 0 ]; do sleep 2; done; sleep 20; echo z''g3
+expect zg3
+stamp desktop
+shot 1
+sendline sh gold.sh x > run_x.log 2>&1; r=$?; tar cf /dev/rdsk/dks0d2s7 res run_*.log; cat res/gold.txt; echo z''gx $r
+expect zgx
+stamp x
+shot 2
+sendline sh gold.sh ge > run_ge.log 2>&1; r=$?; tar cf /dev/rdsk/dks0d2s7 res run_*.log; echo z''g4 $r
+expect zg4
+stamp ge
+sendline sh gold.sh ppep > run_ppep.log 2>&1; r=$?; tar cf /dev/rdsk/dks0d2s7 res run_*.log; echo z''g5 $r
+expect zg5
+stamp ppep
+sendline sh gold.sh ras > run_ras.log 2>&1; r=$?; tar cf /dev/rdsk/dks0d2s7 res run_*.log; echo z''g6 $r
+expect zg6
+stamp ras
+sendline sh gold.sh spin > run_spin.log 2>&1; r=$?; tar cf /dev/rdsk/dks0d2s7 res run_*.log; echo z''g7 $r
+expect zg7
+stamp spin
+sendline sh gold.sh fly > run_fly.log 2>&1; r=$?; tar cf /dev/rdsk/dks0d2s7 res run_*.log; echo z''g8 $r
+expect zg8
+stamp fly
+sendline sh gold.sh shad > run_shad.log 2>&1; r=$?; tar cf /dev/rdsk/dks0d2s7 res run_*.log; echo z''g9 $r
+expect zg9
+stamp shad
+shot 3
+sendline cat res/gold.txt; ls -l res; echo z''ga
+expect zga
+sendline cd /; sync; /etc/init 0
+expect Maintenance Menu
+stamp down
+stop 30

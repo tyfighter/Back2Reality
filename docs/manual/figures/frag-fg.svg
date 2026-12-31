@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 246" width="499.5" height="369">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M0 7.5L333 7.5L333 20.5L0 20.5Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="166.5" y="17" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Triangle Bus</text>
+<path d="M8 40L325 40L325 216L8 216Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<path d="M20 52L138 52L138 94L20 94Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="79" y="66.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">PG</text>
+<text x="79" y="75.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Edges, coverage,</text>
+<text x="79" y="84.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">parameters</text>
+<path d="M195 52L313 52L313 94L195 94Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="254" y="66.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">TA</text>
+<text x="254" y="75.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Perspective, level of</text>
+<text x="254" y="84.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">detail, addresses</text>
+<path d="M195 116L209.75 116L209.75 142L195 142Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="202.38" y="131.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle"></text>
+<path d="M209.75 116L224.5 116L224.5 142L209.75 142Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="217.12" y="131.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle"></text>
+<path d="M224.5 116L239.25 116L239.25 142L224.5 142Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="231.88" y="131.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle"></text>
+<path d="M239.25 116L254 116L254 142L239.25 142Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="246.62" y="131.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle"></text>
+<path d="M254 116L268.75 116L268.75 142L254 142Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="261.38" y="131.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle"></text>
+<path d="M268.75 116L283.5 116L283.5 142L268.75 142Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="276.12" y="131.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle"></text>
+<path d="M283.5 116L298.25 116L298.25 142L283.5 142Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="290.88" y="131.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle"></text>
+<path d="M298.25 116L313 116L313 142L298.25 142Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="305.62" y="131.88" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle"></text>
+<text x="190" y="127" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="end">Texture</text>
+<text x="190" y="135.4" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="end">memory</text>
+<path d="M195 164L313 164L313 204L195 204Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="254" y="182.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">TD</text>
+<text x="254" y="191.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Filter, lookup table</text>
+<path d="M20 164L138 164L138 204L20 204Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="79" y="177.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">IB</text>
+<text x="79" y="186.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Environment, fog,</text>
+<text x="79" y="195.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">alpha test</text>
+<path d="M79 52L77.29 47.5L80.71 47.5Z" fill="#000000"/>
+<path d="M79 20.5L79 47.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="84" y="34" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >48</text>
+<path d="M195 73L190.5 74.71L190.5 71.29Z" fill="#000000"/>
+<path d="M138 73L190.5 73" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="166.5" y="69" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" font-style="italic" text-anchor="middle">s, t, r, w</text>
+<path d="M79 164L77.29 159.5L80.71 159.5Z" fill="#000000"/>
+<path d="M79 94L79 159.5" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="84" y="124" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >Color, alpha,</text>
+<text x="84" y="131.8" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >depth,</text>
+<text x="84" y="139.6" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5" >sample mask</text>
+<path d="M202.38 116L201.04 112.5L203.71 112.5Z" fill="#000000"/>
+<path d="M202.38 94L202.38 112.5" fill="none" stroke="#000000" stroke-width="0.45"/>
+<path d="M202.38 164L201.04 160.5L203.71 160.5Z" fill="#000000"/>
+<path d="M202.38 142L202.38 160.5" fill="none" stroke="#000000" stroke-width="0.45"/>
+<path d="M217.12 116L215.79 112.5L218.46 112.5Z" fill="#000000"/>
+<path d="M217.12 94L217.12 112.5" fill="none" stroke="#000000" stroke-width="0.45"/>
+<path d="M217.12 164L215.79 160.5L218.46 160.5Z" fill="#000000"/>
+<path d="M217.12 142L217.12 160.5" fill="none" stroke="#000000" stroke-width="0.45"/>
+<path d="M231.88 116L230.54 112.5L233.21 112.5Z" fill="#000000"/>
+<path d="M231.88 94L231.88 112.5" fill="none" stroke="#000000" stroke-width="0.45"/>
+<path d="M231.88 164L230.54 160.5L233.21 160.5Z" fill="#000000"/>
+<path d="M231.88 142L231.88 160.5" fill="none" stroke="#000000" stroke-width="0.45"/>
+<path d="M246.62 116L245.29 112.5L247.96 112.5Z" fill="#000000"/>
+<path d="M246.62 94L246.62 112.5" fill="none" stroke="#000000" stroke-width="0.45"/>
+<path d="M246.62 164L245.29 160.5L247.96 160.5Z" fill="#000000"/>
+<path d="M246.62 142L246.62 160.5" fill="none" stroke="#000000" stroke-width="0.45"/>
+<path d="M261.38 116L260.05 112.5L262.7 112.5Z" fill="#000000"/>
+<path d="M261.38 94L261.38 112.5" fill="none" stroke="#000000" stroke-width="0.45"/>
+<path d="M261.38 164L260.05 160.5L262.7 160.5Z" fill="#000000"/>
+<path d="M261.38 142L261.38 160.5" fill="none" stroke="#000000" stroke-width="0.45"/>
+<path d="M276.12 116L274.8 112.5L277.45 112.5Z" fill="#000000"/>
+<path d="M276.12 94L276.12 112.5" fill="none" stroke="#000000" stroke-width="0.45"/>
+<path d="M276.12 164L274.8 160.5L277.45 160.5Z" fill="#000000"/>
+<path d="M276.12 142L276.12 160.5" fill="none" stroke="#000000" stroke-width="0.45"/>
+<path d="M290.88 116L289.55 112.5L292.2 112.5Z" fill="#000000"/>
+<path d="M290.88 94L290.88 112.5" fill="none" stroke="#000000" stroke-width="0.45"/>
+<path d="M290.88 164L289.55 160.5L292.2 160.5Z" fill="#000000"/>
+<path d="M290.88 142L290.88 160.5" fill="none" stroke="#000000" stroke-width="0.45"/>
+<path d="M305.62 116L304.3 112.5L306.95 112.5Z" fill="#000000"/>
+<path d="M305.62 94L305.62 112.5" fill="none" stroke="#000000" stroke-width="0.45"/>
+<path d="M305.62 164L304.3 160.5L306.95 160.5Z" fill="#000000"/>
+<path d="M305.62 142L305.62 160.5" fill="none" stroke="#000000" stroke-width="0.45"/>
+<text x="190" y="155" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="end">8 × 16</text>
+<path d="M138 184L142.5 182.29L142.5 185.71Z" fill="#000000"/>
+<path d="M195 184L142.5 184" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="166.5" y="180" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">Texel</text>
+<path d="M24 230L22.86 227L25.14 227Z" fill="#000000"/>
+<path d="M24 204L24 227" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M31.33 230L30.19 227L32.47 227Z" fill="#000000"/>
+<path d="M31.33 204L31.33 227" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M38.66 230L37.52 227L39.8 227Z" fill="#000000"/>
+<path d="M38.66 204L38.66 227" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M45.99 230L44.85 227L47.13 227Z" fill="#000000"/>
+<path d="M45.99 204L45.99 227" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M53.32 230L52.18 227L54.46 227Z" fill="#000000"/>
+<path d="M53.32 204L53.32 227" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M60.65 230L59.51 227L61.79 227Z" fill="#000000"/>
+<path d="M60.65 204L60.65 227" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M67.98 230L66.84 227L69.12 227Z" fill="#000000"/>
+<path d="M67.98 204L67.98 227" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M75.31 230L74.17 227L76.45 227Z" fill="#000000"/>
+<path d="M75.31 204L75.31 227" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M82.64 230L81.5 227L83.78 227Z" fill="#000000"/>
+<path d="M82.64 204L82.64 227" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M89.97 230L88.83 227L91.11 227Z" fill="#000000"/>
+<path d="M89.97 204L89.97 227" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M97.3 230L96.16 227L98.44 227Z" fill="#000000"/>
+<path d="M97.3 204L97.3 227" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M104.63 230L103.49 227L105.77 227Z" fill="#000000"/>
+<path d="M104.63 204L104.63 227" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M111.96 230L110.82 227L113.1 227Z" fill="#000000"/>
+<path d="M111.96 204L111.96 227" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M119.29 230L118.15 227L120.43 227Z" fill="#000000"/>
+<path d="M119.29 204L119.29 227" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M126.62 230L125.48 227L127.76 227Z" fill="#000000"/>
+<path d="M126.62 204L126.62 227" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M133.95 230L132.81 227L135.09 227Z" fill="#000000"/>
+<path d="M133.95 204L133.95 227" fill="none" stroke="#000000" stroke-width="0.4"/>
+<text x="20" y="241" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >16 paths of 4 bits to the Image Engines</text>
+</svg>

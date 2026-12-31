@@ -1,0 +1,64 @@
+# CACHE's Hit operations (um 197-201): they look at both ways of the set for a valid line whose tag is the
+# address's.  Those on S set Status.CH on a hit and clear it otherwise.  A Hit operation takes a TLB
+# refill as a load does (0x080 / 0x08), and PREF doesn't.
+.name cache_hit
+.cpu r10000
+.status SR_KX | SR_UX
+.pc 0x80001000
+.init gp=0xffffffff80010000
+.init s0=0xffffffff80020000, a0=0xa800000000100000
+.org 0x80000080
+    li      $k0, 0x080
+    sw      $k0, 0($gp)
+    mfc0    $k0, $13
+    sw      $k0, 4($gp)
+    dmfc0   $k0, $14
+    daddiu  $k0, $k0, 4
+    dmtc0   $k0, $14
+    eret
+.org 0x80001000
+    # I, way 1 of set 1: pa 0x100000, valid.  TagLo 31:8 = 0x100, state bit 6
+    li      $t0, 0x00010040
+    mtc0    $t0, $28
+    mtc0    $zero, $29
+    cache   0x08, 0x41($a0)
+    dli     $t1, 0xa800000000108000 # another pa, the same set
+    cache   0x10, 0x40($t1)         # no hit
+    cache   0x04, 0x41($a0)
+    mfc0    $s1, $28                # 0x10040
+    cache   0x10, 0x40($a0)         # a hit
+    cache   0x04, 0x41($a0)
+    mfc0    $s2, $28                # 0x10000
+    # D, way 0 of set 2: state 3 (dirty exclusive), StateMod 2, SCWay 1
+    li      $t0, 0x000100c2
+    mtc0    $t0, $28
+    lui     $t0, 0x4000
+    mtc0    $t0, $29
+    cache   0x09, 0x40($a0)
+    cache   0x15, 0x40($a0)         # Hit Writeback Invalidate D
+    cache   0x05, 0x40($a0)
+    mfc0    $s3, $28                # 0x10000
+    mfc0    $s4, $29                # StateMod 1: 0x20000000
+    # S, way 1: pa 0x100000: TagLo 31:14 = 4, state 3
+    li      $t0, 0x00010c00
+    mtc0    $t0, $28
+    mtc0    $zero, $29
+    cache   0x0b, 0x101($a0)
+    cache   0x17, 0x100($a0)        # a hit: CH
+    mfc0    $s5, $12
+    cache   0x07, 0x101($a0)
+    mfc0    $s6, $28                # state 0, the ECC: 0x1001c
+    mfc0    $s7, $29                # MRU = way 0
+    cache   0x13, 0x100($a0)        # no hit: CH clear
+    mfc0    $v0, $12
+    # through the TLB
+    li      $t1, 0x5000
+    cache   0x15, 0($t1)            # TLBL refill
+    pref    0, 0($t1)               # nothing
+    cache   0x14, 0($a0)            # Cache Barrier: nothing
+    lui     $k0, 0xbf00
+    sw      $zero, 0($k0)
+    nop
+.expect s1=0x10040, s2=0x10000, s3=0x10000, s4=0x20000000, s5=0x400a0, s6=0x1001c, s7=0, v0=0xa0
+.expect gp=0xffffffff80010000
+.expect mem 0x80010000 = 0x080 0x08

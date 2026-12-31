@@ -1,0 +1,241 @@
+# Unmapped addresses in blocks (2026-12-20): kseg0's, kseg1's and xkphys's pages are in the data
+# translation cache as a TLB page is (r4k.inc 11), keyed by the mode too; and LLD, SCD and CACHE run in
+# blocks.  Four rounds, so that the blocks of r4ktest -J3 do it all as well:
+#   - one piece of RAM through kseg0, kseg1, xkphys (C 3, 5 and 2: uncached) and the TLB: stores of every
+#     size through one address are what loads through the next one give; LLD through the one and SCD
+#     through the other;
+#   - SCD into an instruction that has run: the new one runs (CACHE in between, as the manual wants it);
+#   - CACHE on misaligned addresses, on a page the TLB doesn't have (a refill each round: s6) and on an
+#     invalid one (TLBL);
+#   - user mode (UX) on the pages the kernel has just used: kseg0 and xkphys are address errors;
+#   - the same RAM with ERL set, and with Config.K0 changed to uncached and back.
+# Every exception but the refills is logged at $gp: Cause, BadVAddr.
+.name unmapped
+.status 0x20000080                  # CU1, KX
+.pc 0x80001000
+.init gp=0xffffffff80010000
+.org 0x80000080                     # XTLB refill: any page's pair is pa 0x30000, 0x31000
+    daddiu  $s6, $s6, 1
+    li      $k0, 0xc1f              # PFN 0x30, C 3, D, V, G
+    mtc0    $k0, $2
+    li      $k0, 0xc5f              # PFN 0x31
+    mtc0    $k0, $3
+    tlbwr
+    eret
+.org 0x80000180
+    mfc0    $k0, $13
+    sd      $k0, 0($gp)
+    dmfc0   $k1, $8
+    sd      $k1, 8($gp)
+    daddiu  $gp, $gp, 16
+    andi    $k0, $k0, 0x7c
+    daddiu  $k0, $k0, -0x20
+    beqz    $k0, back               # the user program's syscall
+    dmfc0   $k1, $14
+    daddiu  $k1, $k1, 4
+    dmtc0   $k1, $14
+    eret
+back:
+    lui     $k1, 0x2000
+    ori     $k1, $k1, 0x80
+    mtc0    $k1, $12
+    jr      $ra
+    nop
+.org 0x80001000
+    li      $v0, 2
+    mtc0    $v0, $6                 # Wired
+    mtc0    $zero, $5
+    mtc0    $zero, $0               # entry 0: 0x00400000, the same RAM and the user program
+    li      $v0, 0x00400000
+    mtc0    $v0, $10
+    li      $v0, 0x81f              # PFN 0x20, C 3, D, V, G
+    mtc0    $v0, $2
+    li      $v0, 0x85f              # PFN 0x21
+    mtc0    $v0, $3
+    tlbwi
+    la      $s0, 0xffffffff80020000
+    la      $s1, 0xffffffffa0020000
+    dli     $s2, 0x9800000000020000
+    dli     $s3, 0xa800000000020000
+    dli     $s4, 0x9000000000020000
+    li      $s5, 0x00400000
+    dli     $t0, 0x8899aabbccddeeff
+    li      $t9, 4                  # the rounds
+    li      $t8, 0x00500000
+round:
+    move    $a0, $s0
+    jal     alias
+    move    $a1, $s1
+    move    $a0, $s1
+    jal     alias
+    move    $a1, $s2
+    move    $a0, $s2
+    jal     alias
+    move    $a1, $s3
+    move    $a0, $s3
+    jal     alias
+    move    $a1, $s4
+    move    $a0, $s4
+    jal     alias
+    move    $a1, $s5
+    move    $a0, $s5
+    jal     alias
+    move    $a1, $s0
+
+    jal     patched                 # 1, 2, 3, 4
+    nop
+    daddu   $s7, $s7, $v0
+    dli     $a2, 0x9800000000003000
+    li      $t2, 1
+    dsll32  $t2, $t2, 0
+    lld     $t1, 0($a2)
+    daddu   $t1, $t1, $t2           # the immediate one up
+    scd     $t1, 0($a2)
+    beqz    $t1, bad
+    cache   0x15, 0($a2)            # Hit Writeback Invalidate, D
+    la      $a2, 0xffffffff80003000
+    cache   0x10, 0($a2)            # Hit Invalidate, I
+
+    cache   0x15, 0x123($s0)
+    cache   0x15, 0x125($s3)
+    cache   0x15, 0x127($s5)
+    cache   0x15, 5($t8)            # a refill
+    cache   0x15, 0x1005($t8)       # the pair's other page: none
+    lw      $t1, 8($t8)
+    daddu   $s7, $s7, $t1           # 0x100 a round
+    daddiu  $t8, $t8, 0x2000
+    cache   0x15, 0x1003($zero)     # the empty entries, V clear: TLBL
+
+    lui     $v0, 0x2000             # user mode: UX, KSU 2, EXL until the ERET
+    ori     $v0, $v0, 0xb2
+    mtc0    $v0, $12
+    li      $v0, 0x00401000
+    dmtc0   $v0, $14
+    la      $ra, 1f
+    eret
+1:
+    mfc0    $v0, $12                # ERL
+    ori     $v0, $v0, 4
+    mtc0    $v0, $12
+    sw      $t9, 0x80($s0)
+    lw      $t1, 0x80($s1)
+    bne     $t1, $t9, bad
+    sd      $t0, 0x88($s3)
+    ld      $t1, 0x88($s0)
+    bne     $t1, $t0, bad
+    xori    $v0, $v0, 4
+    mtc0    $v0, $12
+    mfc0    $v0, $16                # Config.K0: 3, 2, 3
+    xori    $v1, $v0, 1
+    sw      $t9, 0x90($s0)
+    mtc0    $v1, $16
+    lw      $t1, 0x90($s0)
+    bne     $t1, $t9, bad
+    sw      $t0, 0x94($s0)
+    mtc0    $v0, $16
+    lw      $t1, 0x94($s0)
+    sll     $t2, $t0, 0
+    bne     $t1, $t2, bad
+    daddiu  $t9, $t9, -1
+    bnez    $t9, round
+    nop
+    lui     $k1, 0xbf00
+    sw      $zero, 0($k1)
+
+# $t0 and parts of it stored through $a0 and loaded through $a1; $t0 turned by five bits
+alias:
+    sd      $t0, 0($a0)
+    ld      $t1, 0($a1)
+    bne     $t1, $t0, bad
+    sw      $t0, 8($a0)
+    lw      $t1, 8($a1)
+    lwu     $t3, 8($a1)
+    sll     $t2, $t0, 0
+    bne     $t1, $t2, bad
+    dsll32  $t1, $t3, 0
+    dsra32  $t1, $t1, 0
+    bne     $t1, $t2, bad
+    sh      $t0, 14($a0)
+    lhu     $t1, 14($a1)
+    andi    $t2, $t0, 0xffff
+    bne     $t1, $t2, bad
+    sb      $t0, 19($a0)
+    lbu     $t1, 19($a1)
+    andi    $t2, $t0, 0xff
+    bne     $t1, $t2, bad
+    nop
+    sdl     $t0, 27($a0)
+    sdr     $t0, 34($a0)
+    ldl     $t1, 27($a1)
+    ldr     $t1, 34($a1)
+    bne     $t1, $t0, bad
+    nop
+    swl     $t0, 37($a0)
+    swr     $t0, 40($a0)
+    lwl     $t1, 37($a1)
+    lwr     $t1, 40($a1)
+    sll     $t2, $t0, 0
+    bne     $t1, $t2, bad
+    dmtc1   $t0, $f2
+    sdc1    $f2, 48($a0)
+    ldc1    $f4, 48($a1)
+    dmfc1   $t1, $f4
+    bne     $t1, $t0, bad
+    swc1    $f2, 56($a0)
+    lwc1    $f4, 56($a1)
+    mfc1    $t1, $f4
+    bne     $t1, $t2, bad
+    nop
+    lld     $t1, 0($a1)
+    daddiu  $t2, $t1, 1
+    move    $t3, $t2
+    scd     $t2, 0($a0)
+    beqz    $t2, bad
+    nop
+    ld      $t1, 0($a1)
+    bne     $t1, $t3, bad
+    nop
+    ll      $t1, 8($a0)
+    addiu   $t2, $t1, 1
+    sc      $t2, 8($a1)
+    beqz    $t2, bad
+    nop
+    lw      $t2, 8($a0)
+    subu    $t2, $t2, $t1
+    addiu   $t2, $t2, -1
+    bnez    $t2, bad
+    dsrl    $t1, $t0, 5
+    dsll32  $t0, $t0, 27
+    jr      $ra
+    or      $t0, $t0, $t1
+bad:
+    lui     $k1, 0xbf00
+    li      $k0, 0xbad
+    sw      $k0, 0($k1)
+.org 0x80003000
+patched:
+    addiu   $v0, $zero, 1
+    jr      $ra
+    nop
+.org 0x80021000                     # the user program, at 0x00401000
+    ld      $t3, 0($s0)             # AdEL
+    sw      $t3, 8($s3)             # AdES
+    lw      $t3, 0($s2)             # AdEL
+    lwu     $t3, 0($s5)
+    sd      $t3, 0x98($s5)
+    syscall
+.org 0x80030008
+    .word 0x100
+.org 0x80010000
+    .space 320
+.expect mem 0x80010000 = 0 0x08 0 0x1003
+.expect mem 0x80010010 = 0 0x10 0xffffffff 0x80020000
+.expect mem 0x80010020 = 0 0x14 0xa8000000 0x00020008
+.expect mem 0x80010030 = 0 0x10 0x98000000 0x00020000
+.expect mem 0x80010040 = 0 0x20 0x98000000 0x00020000
+.expect mem 0x80010100 = 0 0x10 0xffffffff 0x80020000
+.expect mem 0x80010110 = 0 0x14 0xa8000000 0x00020008
+.expect mem 0x80010120 = 0 0x10 0x98000000 0x00020000
+.expect mem 0x80010130 = 0 0x20 0x98000000 0x00020000
+.expect s6=4, s7=0x40a, gp=0xffffffff80010140
+.expect halt=0

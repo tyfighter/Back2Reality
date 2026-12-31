@@ -1,0 +1,194 @@
+# IRIX 6.5's refill vector patched, on the R10000 (irix65_refill.s4): its first word LD k1 from the PDA
+# (0xffffffffffffc4c8, p_utlbmisshndlr), then JR k1 with the DSRA in its delay slot, one instruction more.
+# The handlers it names are 6.5.22's own words where the IP25 kernel has them (their branches go from one to
+# another):
+#   0x1e800 utlbmiss, 0x1e828 lpg_utlbmiss (a process with large pages: PTE bits 60:57), 0x1e900 utlbmiss2
+#   (a PTE of 0x100, the sentinel: the shared table's instead, 0x20000000 below), 0x1e9cc
+#   lpg_overlay_utlbmiss (both); and at 0x70000 utlbmiss with a DADDIU s7 more, as an unknown handler
+# With r10ktest -I the ordinary pages of the four are done natively; sentinels, large pages and the unknown
+# handler are left to the vector (s7 counts the last one's): the same results, cycles included.
+# PTEBase is 1 << 37 here: va's PTE pair at 0xc000000800000000 + (va >> 15) * 16 (wired entry 0: pa 0x30000 /
+# 0x34000), the shared one at 0xc0000007e0000000 (entry 2: pa 0x38000 / 0x3c000); the PDA's page is entry 1.
+#   load      by            even, odd PTE        from
+#   0x400008  utlbmiss      0x40, 0x44           0x40008       s6 = its k0
+#   0x408008  the unknown   0x48, 0x4c           0x48008
+#   0x410008  utlbmiss2     0x50, 0x54           0x50008       s4, s5 = its k0, k1
+#   0x418008  utlbmiss2     sentinel, 0x5c       0x60008 (shared)
+#   0x424008  utlbmiss2     0x64, sentinel       0x68008 (shared)
+#   0x428008  utlbmiss2     sentinel both        0x6c008 (shared)
+#   0x430008  lpg_utlbmiss  0x74, 0x78           0x74008
+#   0x454008  lpg_utlbmiss  64 KiB: 0x80, 0x90   0x94008
+#   0x438008  lpg_overlay   0x7c, 0x44           0x7c008
+#   0x468008  lpg_overlay   64 KiB: 0xa0, 0xb0   0xa8008
+.name irix65_patched_r10k
+.cpu r10000
+.status SR_KX | SR_UX
+.pc 0x80001000
+.org 0x80000000
+    .word 0xdc1bc4c8, 0x403aa000, 0x03600008, 0x001ad1bb, 0x001ad138, 0x241b0003, 0x001bdfbc
+    .word 0x035bd025, 0xdf5b0000, 0xdf5a0008, 0x409b1000, 0x409a1800, 0x42000006, 0x42000018
+.org 0x80000080
+    .word 0xdc1bc4c8, 0x403aa000, 0x03600008, 0x001ad1bb, 0x001ad138, 0x241b0003, 0x001bdfbc
+    .word 0x035bd025, 0xdf5b0000, 0xdf5a0008, 0x409b1000, 0x409a1800, 0x42000006, 0x42000018
+.org 0x80000180
+    lui     $at, 0xbf00
+    addiu   $v0, $zero, 0xbad
+    sw      $v0, 0($at)
+.org 0xa80000000001e800
+    .word 0x001ad138, 0x241b0003, 0x001bdfbc, 0x035bd025, 0xdf5b0000, 0xdf5a0008, 0x409b1000
+    .word 0x409a1800, 0x42000006, 0x42000018, 0x001ad138, 0x241b0003, 0x001bdfbc, 0x035bd025
+    .word 0xdf5b0000, 0x001bde7e, 0x337b000f, 0x1360fff2, 0x00000000, 0xfc01c038, 0x24010001
+    .word 0x03610804, 0x2021ffff, 0x00010b40, 0x40812800, 0x0001dbc2, 0x237b0001, 0x001b0825
+    .word 0x00010900, 0x2021ffff, 0x00010827, 0x0341d024, 0x001bd8c0, 0xdf410000, 0x40811000
+    .word 0x035bd02c, 0xdf410000, 0x40811800, 0x42000006, 0x00000000, 0x241b6000, 0x409b2800
+    .word 0xdc01c038, 0x42000018
+.org 0xa80000000001e900
+    .word 0x001ad138, 0x241b0003, 0x001bdfbc, 0x035bd025, 0xdf5b0000, 0xdf5a0008, 0x409b1000
+    .word 0x409a1800, 0x3b7b0100, 0x13600005, 0x3b5a0100, 0x1340001c, 0x403ba000, 0x42000006
+    .word 0x42000018, 0x403ba000, 0x1740000d, 0x3c1a2000, 0x001bd9bb, 0x001bd938, 0x037ad82f
+    .word 0x241a0003, 0x001ad7bc, 0x037ad825, 0xdf7a0000, 0xdf7b0008, 0x409a1000, 0x409b1800
+    .word 0x42000006, 0x42000018, 0x001bd9bb, 0x001bd938, 0x037ad82f, 0x241a0003, 0x001ad7bc
+    .word 0x037ad825, 0xdf7a0000, 0x409a1000, 0x42000006, 0x42000018, 0x3c1a2000, 0x001bd9bb
+    .word 0x001bd938, 0x037ad82f, 0x241a0003, 0x001ad7bc, 0x037ad825, 0xdf7b0008, 0x409b1800
+    .word 0x42000006, 0x42000018, 0x001ad138, 0x241b0003, 0x001bdfbc, 0x035bd025, 0xdf5b0000
+    .word 0x001bde7e, 0x337b000f, 0x1360ffc9, 0x00000000, 0xfc01c038, 0x24010001, 0x03610804
+    .word 0x2021ffff, 0x00010b40, 0x40812800, 0x0001dbc2, 0x237b0001, 0x001b0825, 0x00010900
+    .word 0x2021ffff, 0x00010827, 0x0341d024, 0x001bd8c0, 0xdf410000, 0x40811000, 0x035bd02c
+    .word 0xdf410000, 0x40811800, 0x42000006, 0x00000000, 0x241b6000, 0x409b2800, 0xdc01c038
+    .word 0x42000018
+.org 0x80070000                     # the unknown handler
+    .word 0x001ad138, 0x241b0003, 0x001bdfbc, 0x035bd025, 0xdf5b0000, 0xdf5a0008, 0x409b1000
+    .word 0x66f70001, 0x409a1800, 0x42000006, 0x42000018
+.org 0x80001000
+    li      $t0, 0xf800
+    mtc0    $t0, $21                # FrameMask
+    li      $t0, 0x6000
+    mtc0    $t0, $5                 # PageMask: 16 KiB pages
+    mtc0    $zero, $0               # entry 0: the page table
+    dli     $t0, 0xc000000800000000
+    dmtc0   $t0, $10
+    li      $t0, 0xc2f              # PFN 0x30, C 5, D, V, G
+    mtc0    $t0, $2
+    li      $t0, 0xd2f              # PFN 0x34
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 1                  # entry 1: the PDA's page
+    mtc0    $t0, $0
+    dli     $t0, 0xffffffffffff8000
+    dmtc0   $t0, $10
+    li      $t0, 1                  # (G only: the even page invalid)
+    mtc0    $t0, $2
+    li      $t0, 0x342f             # PFN 0xd0
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 2                  # entry 2: the shared table
+    mtc0    $t0, $0
+    dli     $t0, 0xc0000007e0000000
+    dmtc0   $t0, $10
+    li      $t0, 0xe2f              # PFN 0x38
+    mtc0    $t0, $2
+    li      $t0, 0xf2f              # PFN 0x3c
+    mtc0    $t0, $3
+    tlbwi
+    li      $t0, 3
+    mtc0    $t0, $6                 # Wired = 3
+    dli     $t0, 0x2000000000
+    dmtc0   $t0, $20                # XContext: PTEBase 1
+    li      $t0, 5
+    dmtc0   $t0, $10                # ASID 5
+    dli     $t8, 0xffffffffffffc4c8 # the PDA's handler
+    li      $t2, 0x00400008
+    ld      $t0, 0($t2)             # utlbmiss
+    move    $s6, $k0
+    dli     $v1, 0xa800000000070000
+    sd      $v1, 0($t8)             # the unknown one
+    li      $t2, 0x00408008
+    ld      $t1, 0($t2)
+    dli     $v1, 0xa80000000001e900
+    sd      $v1, 0($t8)             # utlbmiss2
+    li      $t2, 0x00410008
+    ld      $t1, 0($t2)
+    move    $s4, $k0
+    move    $s5, $k1
+    li      $t2, 0x00418008
+    ld      $t3, 0($t2)
+    li      $t2, 0x00424008
+    ld      $t4, 0($t2)
+    li      $t2, 0x00428008
+    ld      $t5, 0($t2)
+    dli     $v1, 0xa80000000001e828
+    sd      $v1, 0($t8)             # lpg_utlbmiss
+    li      $t2, 0x00430008
+    ld      $t6, 0($t2)
+    li      $at, 0x5a5a
+    li      $t2, 0x00454008
+    ld      $t7, 0($t2)
+    move    $s0, $at                # (at kept, PageMask 0x6000 again)
+    mfc0    $s1, $5
+    dli     $v1, 0xa80000000001e9cc
+    sd      $v1, 0($t8)             # lpg_overlay_utlbmiss
+    li      $t2, 0x00438008
+    ld      $a0, 0($t2)
+    li      $t2, 0x00468008
+    ld      $a1, 0($t2)
+    li      $v0, 0x00400005         # where some of the TLBWRs put their entries
+    dmtc0   $v0, $10
+    tlbp
+    mfc0    $a2, $0
+    li      $v0, 0x00454005
+    dmtc0   $v0, $10
+    tlbp
+    mfc0    $a3, $0
+    li      $v0, 0x00468005
+    dmtc0   $v0, $10
+    tlbp
+    mfc0    $s2, $0
+    tlbr
+    mfc0    $s3, $5                 # its page size
+    lui     $at, 0xbf00
+    sw      $zero, 0($at)
+.org 0x800d04c8
+    .dword 0xa80000000001e800
+.org 0x80030800                     # the PTE pairs from va 0x00400000
+    .dword 0x01f400030000102e, 0x000000030000112e
+    .dword 0x000000030000122e, 0x000000030000132e
+    .dword 0x000000030000142e, 0x000000030000152e
+    .dword 0x0000000000000100, 0x000000030000172e
+    .dword 0x000000030000192e, 0x0000000000000100
+    .dword 0x0000000000000100, 0x0000000000000100
+    .dword 0x0000000300001d2e, 0x0000000300001e2e
+    .dword 0x0000000300001f2e, 0x000000030000112e
+    .dword 0x080000030000202e, 0, 0, 0
+    .dword 0x080000030000242e, 0x080000030000242e, 0, 0
+    .dword 0x080000030000282e, 0, 0x080000030000282e, 0
+    .dword 0x0800000300002c2e, 0, 0x0800000300002c2e, 0
+.org 0x80038830                     # the shared table's: va 0x00418000 (even), 0x00424000 (odd), 0x00428000
+    .dword 0x000000030000182e, 0
+    .dword 0, 0x0000000300001a2e
+    .dword 0x0000000300001b2e, 0x0000000300001b2e
+.org 0x80040008
+    .dword 0x40008
+.org 0x80048008
+    .dword 0x48008
+.org 0x80050008
+    .dword 0x50008
+.org 0x80060008
+    .dword 0x60008
+.org 0x80068008
+    .dword 0x68008
+.org 0x8006c008
+    .dword 0x6c008
+.org 0x80074008
+    .dword 0x74008
+.org 0x80094008
+    .dword 0x94008
+.org 0x8007c008
+    .dword 0x7c008
+.org 0x800a8008
+    .dword 0xa8008
+.expect t0=0x40008, t1=0x50008, t3=0x60008, t4=0x68008, t5=0x6c008, t6=0x74008, t7=0x94008
+.expect a0=0x7c008, a1=0xa8008, s7=1, s0=0x5a5a, s1=0x6000, s3=0x1e000
+.expect s6=0x000000030000112e, s4=0x000000030000142e, s5=0x2000002080
+.expect halt=0
+.expect a2=0xffffffff80000002, a3=0x33, s2=0x21, cp0.0=0x21, cp0.1=7, cp0.9=0x198
+.expect k0=0xc0000008000008e0, k1=0x6000, cp0.2=0x282e, cp0.3=0x2c2e, cp0.8=0x468008, cp0.20=0x2000002340

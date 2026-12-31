@@ -1,0 +1,664 @@
+{
+"source": "libGLcore_IP7RE.idb (Ty), dumped by tools/re/ida/idastructs.py 2026-11-30: venice_fifo_t only; the members cmdmap.py ty_names reads (its filter: no padding names, 8-byte aligned, not offset 0)",
+"structs": [
+{
+"name": "venice_fifo_t",
+"members": [
+{
+"off": 80,
+"name": "vertex2f",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 96,
+"name": "vertex2i",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 120,
+"name": "vertex3f",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 136,
+"name": "vertex3i",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 160,
+"name": "vertex4f",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 176,
+"name": "vertex4i",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 312,
+"name": "texcoord4f",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 328,
+"name": "texcoord4i",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 352,
+"name": "texcoord3f",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 392,
+"name": "texcoord2f",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 408,
+"name": "texcoord2i",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 432,
+"name": "texcoord1f",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 448,
+"name": "texcoord1i",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 456,
+"name": "evalcoord2f",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 688,
+"name": "colormaterial",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 776,
+"name": "color3b",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 784,
+"name": "color4b",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 792,
+"name": "color3i",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 800,
+"name": "color4i",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 808,
+"name": "color3ui",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 816,
+"name": "color4ui",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 824,
+"name": "color3s",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 832,
+"name": "color4s",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 840,
+"name": "color3us",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 848,
+"name": "color4us",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 856,
+"name": "loadmatrixf",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 864,
+"name": "multmatrixf",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 880,
+"name": "normal3f",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 888,
+"name": "normal3i",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 896,
+"name": "indexi",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 904,
+"name": "indexf",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 912,
+"name": "color3f",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 920,
+"name": "color4f",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 928,
+"name": "color3u",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 936,
+"name": "color4ub",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 944,
+"name": "evalcoord1f",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 952,
+"name": "materialf",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 960,
+"name": "materiali",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 968,
+"name": "lightf",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 976,
+"name": "normal3s",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 984,
+"name": "normal3b",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1016,
+"name": "lighti",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1024,
+"name": "lightmodelf",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1032,
+"name": "lightmodeli",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1040,
+"name": "indexmask",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1048,
+"name": "depthmask",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1056,
+"name": "clearstencilmask",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1064,
+"name": "tagsamplebuffersgix",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1072,
+"name": "accum",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1080,
+"name": "clear",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1088,
+"name": "clearaccum",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1096,
+"name": "cleardepth",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1104,
+"name": "clearstencil",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1112,
+"name": "matrixmode",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1120,
+"name": "translatef",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1128,
+"name": "scalef",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1136,
+"name": "pushmatrix",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1144,
+"name": "popmatrix",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1152,
+"name": "rotatef",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1160,
+"name": "viewport",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1168,
+"name": "depthrange",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1176,
+"name": "clipplane",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1184,
+"name": "shademodel",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1192,
+"name": "depthfunc",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1200,
+"name": "blendcolorext",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1208,
+"name": "samplemasksgis",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1216,
+"name": "enable",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1224,
+"name": "disable",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1232,
+"name": "alphafunc",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1240,
+"name": "cullface",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1248,
+"name": "frontface",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1256,
+"name": "polygonmode",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1264,
+"name": "linestipple",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1272,
+"name": "pushattrib",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1280,
+"name": "popattrib",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1288,
+"name": "logicop",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1296,
+"name": "blendfunc",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1304,
+"name": "blendequationext",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1312,
+"name": "colormask",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1320,
+"name": "stencilfunc",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1328,
+"name": "stencilop",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1336,
+"name": "fogf",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1344,
+"name": "fogi",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1352,
+"name": "linewidth",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1360,
+"name": "pointsize",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1368,
+"name": "texgenfv",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1376,
+"name": "texgenf",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1384,
+"name": "begin",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1408,
+"name": "bitmap_start",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1416,
+"name": "bitmap_end",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1456,
+"name": "passthrough",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1464,
+"name": "initnames",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1472,
+"name": "loadname",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1480,
+"name": "pushname",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1488,
+"name": "popname",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1520,
+"name": "edgeflag",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1528,
+"name": "glHint",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1600,
+"name": "scissor",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1928,
+"name": "drawbuffer",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1936,
+"name": "readbuffer",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1944,
+"name": "rasterpos2f",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1952,
+"name": "rasterpos2i",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1960,
+"name": "rasterpos3f",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1968,
+"name": "rasterpos3i",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1976,
+"name": "rasterpos4f",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1984,
+"name": "rasterpos4i",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 1992,
+"name": "rectf",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 2000,
+"name": "recti",
+"type": "unsigned int",
+"cmt": ""
+},
+{
+"off": 3104,
+"name": "pixelzoom",
+"type": "unsigned int",
+"cmt": ""
+}
+]
+}
+]
+}

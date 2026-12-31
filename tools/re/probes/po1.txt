@@ -1,0 +1,57 @@
+# po1: glPolygonOffsetEXT in IRIX 6.2 (u.hi 2B {factor, bias, 0} and glEnable(0x8037)) in ogl's
+# poffset cell (gt3's state at that test's glFinish).  Grey triangles, one to each quarter of the
+# cell, under glDepthFunc(GL_ALWAYS), then green copies under GL_LESS, offset forward and moved back
+# by a fraction of the offset the GEs make (factor x the largest slope + bias x the depth's range;
+# the cell's projection takes z to -z):
+# the bias's -0.001 at 0.9 (green) and 1.1 (grey) of it on flat triangles; the factor -1 on a
+# triangle sloped 0.3 in x and 0.5 in y at 0.9 (green) and 1.1 (grey: the largest slope, not the
+# slopes' sum or length, which would pass)
+98 B71
+95 7
+72 0.5 0.5 0.5
+5B 0
+F -1.0 -1.0 0
+F 0 -1.0 0
+F -1.0 0 0
+8 0
+5B 0
+F 0 -1.0 0
+F 1.0 -1.0 0
+F 0 0 0
+8 0
+5B 0
+F -1.0 0 0
+F 0 0 0.3
+F -1.0 1.0 0.5
+8 0
+5B 0
+F 0 0 0
+F 1.0 0 0.3
+F 0 1.0 0.5
+8 0
+95 1
+98 8037
+12B 0 -0.001 0
+72 0 1.0 0
+5B 0
+F -1.0 -1.0 -0.0018
+F 0 -1.0 -0.0018
+F -1.0 0 -0.0018
+8 0
+5B 0
+F 0 -1.0 -0.0022
+F 1.0 -1.0 -0.0022
+F 0 0 -0.0022
+8 0
+12B -1.0 0 0
+5B 0
+F -1.0 0 -0.0140625
+F 0 0 0.2859375
+F -1.0 1.0 0.4859375
+8 0
+5B 0
+F 0 0 -0.0171875
+F 1.0 0 0.2828125
+F 0 1.0 0.4828125
+8 0
+99 8037

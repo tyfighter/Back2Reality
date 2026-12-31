@@ -1,0 +1,11 @@
+# Boot the IRIX 5.3 Diagnostics CD's ide.IP5 and run every test ("a").
+# python tools/drive.py tools/ide_all.txt -- -n build/run/nvram_drive.bin -R 0,4,imgs/812-0121-007_DIAGNOSTICS_5.3.efs
+expect Option?
+sendline 5
+expect >>
+sendline boot -f dksc(0,4,8)sash.IP7
+expect sash:
+sendline boot -f dksc(0,4,7)/stand/ide.IP5
+expect DIAGS:
+sendline a
+expect DIAGS:

@@ -1,0 +1,44 @@
+# mc1: OpenGL's colour-index clears under glIndexMask (u.lo 82, then u.lo 88 {0x10000000, index}
+# and u.lo 87) in ogl's ci_indexmask cell (gt5's state at that test's glFinish, 172:42: IRIX 6.2,
+# an 8-bit colour-index window, the cell (0, 0)-(63, 63) of index 7 with 0x35 over -0.9..0.9 and
+# 0xA5 in the middle), a quarter each under glScissor (u.lo C8: x, y, w, h).  ge.u keeps M = the
+# mask & 0xFF (u.hi 50's largest index, 255) and sends a masked-write fill under M (docs/re-raster.md
+# "Masked writes"), none when M is 0; glClear(COLOR | DEPTH) is czclear's plain fill, every bit
+# whatever glIndexMask and glDepthMask
+# first a known start, as the cell's middle rectangle differs (0xFAA past u.hi 50's clamp, the
+# third vertex of each three: docs/re/hle-opengl.md, OPEN): the cell 0x35 and a middle square
+# 0xA5, under glIndexMask(0xFFFF) (M = 0xFF)
+C8 0 0 40 40
+82 FFFF
+88 10000000 53.0 0.0 0.0 0.0
+87 4000
+C8 10 10 20 20
+88 10000000 165.0 0.0 0.0 0.0
+87 4000
+# lower left: 0x0F0, index 0xFAA: (old & 0xF0F) | 0xA0
+C8 0 0 20 20
+82 F0
+88 10000000 4010.0 0.0 0.0 0.0
+87 4000
+# lower right: 0x00F, index 0x35A: (old & 0xFF0) | 0x0A
+C8 20 0 20 20
+82 F
+88 10000000 858.0 0.0 0.0 0.0
+87 4000
+# upper left: 0 and glDepthMask(FALSE) (u.lo 83 {0}), glClear(COLOR | DEPTH): index 0xFF and the
+# depth 0.5 all the same
+C8 0 20 20 20
+82 0
+83 0
+88 10000000 255.0 0.0 0.0 0.0
+89 0.5
+87 4100
+89 1.0
+83 1
+# upper right: 0xFFFF (M = 0xFF: still a masked fill), index 0x1C3: (old & 0xF00) | 0xC3
+C8 20 20 20 20
+82 FFFF
+88 10000000 451.0 0.0 0.0 0.0
+87 4000
+82 FFFF
+C8 0 0 40 40
