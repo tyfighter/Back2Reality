@@ -140,14 +140,14 @@ The download is one zip file with `b2r.exe` and the license.
 1. Set the version in [host/version.inc](../host/version.inc), and what [README.md](../README.md)
    says of it. Test, commit, push.
 2. `python -I tools/release.py` ([tools/release.py](../tools/release.py)) builds the program from
-   what is committed, and makes `build/release/VERSION/b2r-VERSION.zip`. The PDB and the map lie
-   beside it: they say which routine the address in a crash report (`exe+OFFSET`) is in. A build of
-   the same commit has the same code, so they can be made again.
+   what is committed, and makes `build/release/VERSION/b2r-windows-x64-VERSION.zip`. The PDB and the
+   map lie beside it: they say which routine the address in a crash report (`exe+OFFSET`) is in. A
+   build of the same commit has the same code, so they can be made again.
 3. Put it on GitHub as a draft, which only those see who may write to the repository. COMMIT is the
    full number of the commit that it was built from:
 
    ```
-   gh release create vVERSION build/release/VERSION/b2r-VERSION.zip --draft --target COMMIT --title "Back2Reality VERSION" --notes-file TEXT
+   gh release create vVERSION build/release/VERSION/b2r-windows-x64-VERSION.zip --draft --target COMMIT --title "Back2Reality VERSION" --notes-file TEXT
    ```
 
 4. Try the download, best on another PC, and publish the draft. GitHub then gives that commit the tag

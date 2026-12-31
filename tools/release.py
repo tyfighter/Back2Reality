@@ -1,5 +1,6 @@
 """
-release.py - the download of a release: build/release/VERSION/b2r-VERSION.zip, b2r.exe with the license
+release.py - the download of a release: build/release/VERSION/b2r-windows-x64-VERSION.zip, b2r.exe with
+the license
 
     python -I tools/release.py [COMMIT]          (default: HEAD)
 
@@ -36,7 +37,7 @@ for name in 'b2r.exe', 'b2r.pdb', 'b2r.map':
     shutil.move(os.path.join(src, 'build', name), keep)
 with open(os.path.join(src, 'LICENSE'), encoding='utf-8') as f:
     text = f.read()
-name = os.path.join(keep, 'b2r-%s.zip' % version)
+name = os.path.join(keep, 'b2r-windows-x64-%s.zip' % version)
 with zipfile.ZipFile(name, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     z.write(os.path.join(keep, 'b2r.exe'), 'b2r.exe')
     z.writestr('LICENSE.txt', text.replace('\n', '\r\n'))
