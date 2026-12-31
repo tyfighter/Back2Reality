@@ -3,6 +3,12 @@
 **Silicon Graphics' POWER Series, Crimson and Onyx on a Windows PC, with their RealityEngine
 graphics.**
 
+![B2R's window with IRIX's desktop in it: SGI's demo Smoke & Mirrors, a terminal with the list of
+the machine's hardware, and a bar for each of its 24 processors](docs/images/onyx.png)
+
+*An Onyx with 24 R10000s and 16 GB of memory under IRIX 6.5.22. SGI's demo Smoke & Mirrors runs at
+240 frames a second, `hinv` lists the hardware, and `gr_osview` has a bar for each processor.*
+
 Back2Reality, B2R for short, emulates SGI's big graphics machines of the early 1990s, from the
 processor boards to the RealityEngine and its microcode. IRIX installs from SGI's own CDs and runs
 with its desktop and its OpenGL and IRIS GL programs.
@@ -16,7 +22,8 @@ with its desktop and its OpenGL and IRIS GL programs.
 - **It is fast.** An emulated processor runs about 3 billion MIPS instructions a second on one core
   of a Ryzen 9 9950X3D, more than ten times what the fastest of SGI's R4400s could reach. Up to 24
   of them run side by side, each on a thread of its own, and while they have nothing to do, all 24
-  together take about one percent of a core. IRIX 5.3 installs in less than a minute.
+  together take about two percent of one core. OpenGL and IRIS GL programs can draw at your
+  monitor's full rate, 240 Hz in the picture above. IRIX 5.3 installs in less than a minute.
 
 **[Download](https://github.com/tyfighter/Back2Reality/releases/latest)** version 0.1.0, the first.
 
