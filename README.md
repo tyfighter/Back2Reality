@@ -18,7 +18,7 @@ with its desktop and its OpenGL and IRIS GL programs.
   of them run side by side, each on a thread of its own, and while they have nothing to do, all 24
   together take about one percent of a core. IRIX 5.3 installs in less than a minute.
 
-This is version 0.1.0, the first.
+**[Download](https://github.com/tyfighter/Back2Reality/releases/latest)** version 0.1.0, the first.
 
 ## The machines
 
@@ -52,9 +52,9 @@ You need
 - the machine's PROM files, and IRIX on CD or as images of the CDs. Both are SGI's and don't come
   with B2R.
 
-Start `b2r.exe` with a double click, drop your PROM files onto it, and make a machine. **[Using
-B2R](docs/guide.md)** goes from there to IRIX's desktop, step by step for each machine, and then
-through files, network, sound and the command line.
+Unpack `b2r.exe`, start it with a double click, drop your PROM files onto it, and make a machine.
+**[Using B2R](docs/guide.md)** goes from there to IRIX's desktop, step by step for each machine, and
+then through files, network, sound and the command line.
 
 ### What to expect from 0.1.0
 

@@ -31,7 +31,7 @@ written.
 | [size.md](size.md) | How the program is kept small, and the rules for new code |
 | [tuning.md](tuning.md) | Fast code: which code is hot, what costs time there, how two versions are compared. Read it before you change hot code |
 | [perf-ledger.md](perf-ledger.md) | The measurements, dated, each with its build and configuration |
-| [tools.md](tools.md) | Building, testing, driving a machine by script, looking into it |
+| [tools.md](tools.md) | Building, testing, making a release, driving a machine by script, looking into it |
 | [ideas.md](ideas.md) | What could be done next, with what is known about it |
 
 ## The machines

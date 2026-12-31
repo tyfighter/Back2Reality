@@ -139,8 +139,8 @@ the label tells of 8 GB at most: IRIX 5.3's file system ends there, its `mkfs` r
 
 SGI's PROMs don't come with B2R. The page shows which machine needs which, and which are there.
 Files with any names can be added, or dropped onto the window: they are told by their size and
-contents, and copied into the library under names of B2R's own. A machine that lacks one opens
-this page when it is started.
+contents, and copied into the library under names of B2R's own. If Windows doesn't let B2R copy
+them, the page says why. A machine that lacks one opens this page when it is started.
 
 ### The keyboard
 

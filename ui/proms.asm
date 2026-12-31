@@ -16,7 +16,7 @@ global proms_need, proms_find, proms_place, proms_lack, proms_look, proms_take, 
 global do_ADDPROMS
 
 extern CopyFileW
-extern dlg_pick                                   ; (host/dialog.asm)
+extern dlg_pick, dlg_error                        ; (host/dialog.asm)
 extern os_vfree                                   ; (sys/osutil.asm)
 extern lib_make                                   ; (machine.asm)
 
@@ -104,6 +104,7 @@ looked:    resq 1                                 ; when that was (GetTickCount6
 found:     resb 16                                ; where each is: 1, 2, 3 (place_of), 0: nowhere
 took:      resd 1                                 ; of the files that were just added: ours,
 odd:       resd 1                                 ;   others,
+refused:   resd 1                                 ;   Windows' error if one couldn't be copied,
 odd_name:  resw PATHS                             ;   and one of those's name
 said:      resw 512                               ; what the page says of them
 place:     resw PATHS + 16                        ; place_of's
@@ -355,7 +356,10 @@ FN proms_take, 32, rbx, rsi, rdi
   xor r8d, r8d
   call CopyFileW
   test eax, eax
-  jz .no
+  jnz .have
+  call GetLastError
+  mov [refused], eax
+  jmp .no
 .have:
   and qword [looked], 0
   mov eax, 1
@@ -419,13 +423,15 @@ FN take, 32 + 2 * PATHS + 16, rbx, rsi
 FNEND
 
 taken_start:
-  mov dword [took], 0
-  mov dword [odd], 0
+  and qword [took], 0                             ; (and odd)
+  and dword [refused], 0
   ret
 
 ; taken(): the page is in front, and says what became of the files
 FN taken, 32
   S_NEW
+  cmp dword [refused], 0
+  jne .refused
   mov eax, [took]
   test eax, eax
   jz .none
@@ -460,6 +466,13 @@ FN taken, 32
   lea rax, [odd_name]
   S_ADD rax
   S_ADD "."
+  jmp .said
+.refused:                                         ; (the library's folder can't be made, or written into)
+  S_ADD "The files can't be copied into the library: "
+  mov ecx, [refused]
+  lea rdx, [place]                                ; (nobody needs it any more)
+  call dlg_error
+  S_ADD rax
 .said:
   S_END
   lea rcx, [said]

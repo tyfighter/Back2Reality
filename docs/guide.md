@@ -69,9 +69,15 @@ Both graphics files are on IRIX 5.3's CD. The Crimson needs that `GE8prom.u` too
 
 ## The first start
 
-Start `b2r.exe` with a double click. It keeps its machines in `Documents\Back2Reality`, each in a
-folder of its own, with its settings, its disks and its NVRAM. (Another place: `b2r --library
-FOLDER`. Where OneDrive has your documents, B2R takes the folder `B2R` in your own user folder.)
+Unpack `b2r.exe` from the [download](https://github.com/tyfighter/Back2Reality/releases/latest) into
+any folder and start it with a double click. It isn't signed, so Windows may warn you when you start
+a downloaded copy for the first time: *More info* and then *Run anyway* start it. Where Windows 11's
+Smart App Control is on, it blocks `b2r.exe`, and [makes no exception for a single
+program](https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003).
+
+B2R keeps its machines in `Documents\Back2Reality`, each in a folder of its own, with its settings,
+its disks and its NVRAM. (Another place: `b2r --library FOLDER`. Where OneDrive has your documents,
+B2R takes the folder `B2R` in your own user folder.)
 
 1. **Add the PROM files.** Open *PROM files* at the left and drop yours onto the window, in any
    order. The page shows which machine needs which, and what is missing.
@@ -393,6 +399,7 @@ can drive a machine with [drive.py](../tools/drive.py)
 |---|---|
 | "B2R needs Vulkan 1.3" | The graphics card's driver is too old or missing |
 | Programs with 3D graphics have empty windows, and the *Log* says "GL draws are skipped" | The driver lacks `VK_EXT_fragment_shader_interlock`: choose *SGI's microcode* under *Graphics*, *Drawing* |
+| "The files can't be copied into the library", "The machine's folder can't be made" | Windows doesn't let B2R write into its folder in *Documents*. If *Controlled folder access* is on (*Windows Security*, *Virus & threat protection*, *Manage ransomware protection*), it keeps out programs that Windows doesn't know: allow `b2r.exe` there, or choose a folder elsewhere with `b2r --library FOLDER` |
 | The PROM stops at "Press <Enter> to continue" at every start of an Onyx | Its boards aren't those it remembers: `update` in its Command Monitor |
 | "root and swap are on the same partition ... Do you wish to continue booting" | An installation was broken off before: **y** goes on with it |
 | "swap partition (0) is not a valid swap area" | The disk has no volume header: make it with B2R, or with [sgilabel.py](../tools/sgilabel.py) |

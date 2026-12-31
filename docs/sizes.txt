@@ -1,4 +1,4 @@
-1,095,168 b2r.exe
+1,095,680 b2r.exe
   310,275 gfx/vk data
    69,880 gfx/hlegl code
    49,683 r4k/r4kjit code
@@ -70,9 +70,9 @@
     3,097 host/copyui code
     2,950 sys/ioboard code
     2,862 ui/text code
+    2,778 ui/proms code
     2,769 host/page code
     2,760 sys/node code
-    2,674 ui/proms code
     2,580 sys/lance code
     2,418 r4k/r4kdec code
     2,390 sys/fxidle code

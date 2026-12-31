@@ -82,7 +82,7 @@ The program's icon, `host/b2r.ico`, is in the repository. After a change of the 
 
 **The version** stands in [host/version.inc](../host/version.inc). The log's line that names the
 machine, a crash report, the interface's *Preferences* and the program's properties in Windows take
-it from there. A release changes it, and what [README.md](../README.md) says of the version.
+it from there.
 
 What it produces:
 
@@ -132,6 +132,26 @@ assembled once: `node.asm` and `l2.asm`, which the R3000 boards share, and the d
 (`build/emu/`), the CPUs' core (`build/r4k/`), the accurate R3000 core (`build/r3k/`), and the
 `gfx/` modules, which are linked into the emulator and, the ones each needs, into `gfxview` and
 `getest`.
+
+### Making a release
+
+The download is one zip file with `b2r.exe` and the license.
+
+1. Set the version in [host/version.inc](../host/version.inc), and what [README.md](../README.md)
+   says of it. Test, commit, push.
+2. `python -I tools/release.py` ([tools/release.py](../tools/release.py)) builds the program from
+   what is committed, and makes `build/release/VERSION/b2r-VERSION.zip`. The PDB and the map lie
+   beside it: they say which routine the address in a crash report (`exe+OFFSET`) is in. A build of
+   the same commit has the same code, so they can be made again.
+3. Put it on GitHub as a draft, which only those see who may write to the repository. COMMIT is the
+   full number of the commit that it was built from:
+
+   ```
+   gh release create vVERSION build/release/VERSION/b2r-VERSION.zip --draft --target COMMIT --title "Back2Reality VERSION" --notes-file TEXT
+   ```
+
+4. Try the download, best on another PC, and publish the draft. GitHub then gives that commit the tag
+   `vVERSION`, and the README's link leads to the new version.
 
 ### What else lies in `build/`
 
