@@ -620,7 +620,7 @@ SGI's names (INFERRED: the microcode report's Appendices A and B): u.hi 60 is
    | 19 | 0x10 | the components (1-4) | 1 |
    | 20 | CTR1 | the components again | 1 |
    | 21 | CTR0 | not known: nothing ge.u wrote changed with it | 2 |
-   | 22 | `[0][02]` | not known (not tried) | 0 |
+   | 22 | `[0][02]` | not tried; the flip, by [u.hi 5F's](#opengls-texture-load-uhi-5f) (GUESS) | 0 |
    | 23 | `[0][05]` | 1 for `I_16`: the 16-bit field (below) | 1 |
    | 24, 25 | CTR0, `[1][05]` | t1 - t0 and s1 - s0: the rows and the row length, less 1 | 511, 511 |
 
@@ -710,19 +710,25 @@ Appendices A and B, `build/re/ucode_versions/`, not in git; INFERRED): u.hi 5F i
 
 - **The header** (39 words): 24 raw words to every GE's packet (slots 0f, 1c, 01-04, 06, 07, 1d,
   08-0c, 11-19, 10: tex_cube's width, height, depth 1, x0 / y0 0, x1 = width - 1, y1 = height - 1,
-  scales 1.0, biases 0, components 4), then CTR1 = the components, CTR0, `[0][01]`, `[0][02]`, the
-  float path's seven registers ([3][00] = 0x3000ffff, [3][05] = 0x08080808, [3][06] = 0x08080808,
-  [3][01]-[3][04] = 0x1111 for RGBA bytes; GLQuake's RGB texels [3][00] = 0x2000ffff, [3][05] =
-  0x00100808, blue a 16-bit field over the blue byte and libGL's padding byte; its luminance bytes
-  0x0000ffff, 0x00000008; GLperf's luminance of GL_RGBA unsigned shorts 0x0000ffff, 0x00000040, one
-  64-bit field: [The float path's fields](#the-float-paths-fields),
+  scales 1.0, biases 0, components 4), then CTR1 = the components, CTR0, `[0][01]`, `[0][02]` = the
+  flip (below), the float path's seven registers ([3][00] = 0x3000ffff, [3][05] = 0x08080808,
+  [3][06] = 0x08080808, [3][01]-[3][04] = 0x1111 for RGBA bytes; GLQuake's RGB texels [3][00] =
+  0x2000ffff, [3][05] = 0x00100808, blue a 16-bit field over the blue byte and libGL's padding byte;
+  its luminance bytes 0x0000ffff, 0x00000008; GLperf's luminance of GL_RGBA unsigned shorts
+  0x0000ffff, 0x00000040, one 64-bit field: [The float path's fields](#the-float-paths-fields),
   [re/hle-opengl.md](re/hle-opengl.md#glteximage2d-from-patch-0918-uhi-5f); the kernel's
   `cp_pixmode_f[7]`, "pixmodes cached for CP2 unpacker registers, float path", in `venice.h`),
-  [3][07] = the data words, [3][08] = rows - 1, [3][09] = width - 1, [3][0a] = the swap modes.
-  The GEs are numbered and 0x224 broadcast.
+  [3][07] = the data words, [3][08] = rows - 1, [3][09] = width - 1, [3][0a] = the swap modes. The
+  GEs are numbered and 0x224 broadcast.
 - **The texels** (CTR0 = 2 here: the loop at 0x489C in 0918's cp.u): 32 `WR.D.ALL [n], OUT, POP.SW,
   u32n` a packet, sent as 0x2C4 (30 when CTR1 = 3), a row's last packet at the row's end
   (PBCONTINUE, `WR.I.ALL.END 0x2C4`), the last row's at PBEND, then 0x2C8 to every GE.
+- **The flip** (`[0][02]` = 1, which libGLcore sets for `GL_ABGR_EXT` alone, 6.2's and 6.5.22's):
+  loops of their own (from 0x48D6 in 6.5.22's cp.u) fill the packet's slots in the order 3, 2, 1, 0,
+  7, 6, 5, 4 and so on, or 2, 1, 0, 5, 4, 3 when CTR1 = 3. So a texel of three or four components
+  gets them turned round, and of one or two components texels change places too, x with x xor 3 or x
+  xor 1. A row that ends within such a group leaves slots unwritten. CONFIRMED 2026-12-31 from the
+  code of cp.u and of both libraries.
 - **ge.u** (0x224's handler 0xFFED8900 in 0918's ge.u) runs the rows itself, popping exactly rows x
   ceil(width x 4 / 32) 0x2C4 packets for RGBA, then the 0x2C8 at 0xFFED8E14 (CONFIRMED: the
   model's ge.u on tex_cube's 2 x 2, 4 x 4, 16 x 16 and 64 x 64 levels pops 2, 4, 32 and 512).
@@ -832,6 +838,14 @@ ones, 0x3F80 for floats. Some of the entries for unsigned bytes:
 | `GL_LUMINANCE`, 1 | 0x08 | 0x1111 | L |
 | `GL_LUMINANCE_ALPHA`, 1 | 0x10 | 0x1111 | L, over L and A |
 | `GL_LUMINANCE_ALPHA`, 2 | 0x0808 | 0x1111, 0x1111 | L; A |
+| `GL_ABGR_EXT`, 1 | 0x20 | 0x66661111 | one field over the pixel: R, its last byte |
+| `GL_ABGR_EXT`, 2 | 0x1808 | 0x1111, 0x44441111 | A; R, over B, G and R |
+| `GL_ABGR_EXT`, 3 | 0x00080810 | 0x22221111, 0x1111 x 2 | B, over A and B; G; R |
+| `GL_ABGR_EXT`, 4 | 0x08080808 | 0x1111 x 4 | A; B; G; R |
+
+`GL_ABGR_EXT`'s are in memory order; the CP's flip then puts R first
+([above](#opengls-texture-load-uhi-5f)). SGI's demo Smoke & Mirrors loads its movie so, a picture a
+frame.
 
 Read with the fields above (INFERRED, as they are), these give GL's values for a luminance or
 intensity texture of one component (R of `GL_RGBA`, L of `GL_LUMINANCE`), a luminance-alpha one of

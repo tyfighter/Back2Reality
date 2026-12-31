@@ -2058,6 +2058,7 @@ its demo's pictures ([re-tests.md](re-tests.md#checking)).
 | 0x42A2 | atlantis (IRIS GL) | 12-bit, two buffers | 8 | 10-33 | 32-bit, 34-49 |
 | 0x4220 | ideas_ogl (OpenGL) | RGB 8/8/8, two buffers | 16 | 8-31 | 24-bit, 32-55 |
 | 0x4214 | OpenGL Performer's viewer, perfly, on the Onyx (OpenGL, RGB 8/8/8, Z24; four RM5s) | RGB 8/8/8, two buffers | 8 | 8-19 | 24-bit, 20-31 |
+| 0x420E | SGI's demo Smoke & Mirrors on the R10000 Onyx (OpenGL, RGB 8/8/8, Z24, S1; four RM5s) | RGB 8/8/8, two buffers | 4 | 8-13 | 24-bit, 14-19 |
 | 0x41DF | SGI's `mstri` (1rm, large pixels) | 12-bit, one buffer | 8 | 7-30 | from 31 |
 | 0x4296 | ironwail on the Crimson (OpenGL, R12 G12 B12 A12, Z32, S8; two RM4s) | 12-bit, two buffers | 4 | 10-21 | 32-bit and an 8-bit stencil, 22-31 (five words a two samples) |
 | 0x4359 | ironwail on the Onyx (OpenGL, R12 G12 B12 A12, Z32, S8; a 12-bit accumulation buffer, words 10-12) | 12-bit, two buffers | 4 | 13-24 | 32-bit and an 8-bit stencil, 25-34 |
@@ -2072,10 +2073,11 @@ P(s - 1)[7:0]:Ps[27:20]; op 4 its high byte and op 6 its low byte, from Ps[31:24
 Ps[27:20] (odd), as the overlay clear's ops 4 and 6.
 
 - RGB 8/8/8: word 4 (buffer 0) or 6 (buffer 1) has B in its high byte (op 4), the next word G:R;
-  glClearColor gives B = 0x8008[31:24], G = 0x8008[7:0] and R = 0x8009[27:20] (CONFIRMED: red,
-  green and blue cleared alone). The low bytes of words 4 and 6 hold the stencil bits of samples
-  0-7 and 8-15 (op 6 from 0x800A: 0xFF for glClearStencil(1), 0 for 0; INFERRED, the visual has
-  one stencil bit; each bit a sample's: GUESS).
+  glClearColor gives B = 0x8008[31:24], G = 0x8008[7:0] and R = 0x8009[27:20] (CONFIRMED: red, green
+  and blue cleared alone). The low bytes of words 4 and 6 hold the stencil bits of samples 0-7 and
+  8-15, one bit a sample (INFERRED: the visuals have one stencil bit, and a clear writes word 6 only
+  with more than 8 samples). The clear is op 6 from 0x800A, 0xFF for any value but 0 (CONFIRMED from
+  ge.u's code, which sends [stray bits](#the-stencil-clears-stray-bits) too).
 - 12-bit: a buffer's three words as a single-sample layout's.
 - The depth: words d on, from sources 2, 3 and 4 (24 bits) or 2 to 5 (32 bits) in turn, each group
   of three or four words two samples' depths interleaved by byte, the first sample's the high
@@ -2288,25 +2290,24 @@ the 60th such command (8 samples). venice HLE's pictures of the same:
 [re-hle.md](re-hle.md#multisampling).
 
 **OPEN:** what the samples' colour words hold and in what order (no clear writes them); the
-area-sampled mask (COVGCtl 3, for polygons, lines and points); which pixel takes which sample
-mask, the alpha-to-mask index and where the masks and alpha to one come among the tests (GUESS
-above); glyphs, smooth lines and points and images under multisampling; a 12-bit layout's
-stencil (no clear seen writes it); which bit of
-words 1 and 63 is which sample's tag (GUESS), and how their high byte, the clip ID the GEs write,
-goes with the one X writes in bits 7:2 as for any window (the models keep that); the resolve's
-rounding and RGB 8/8/8's dither; which covered sample gives the colour where the pixel's middle is
-outside (GUESS: [The colour of a pixel covered in part](#the-colour-of-a-pixel-covered-in-part));
-whether a smooth polygon's 64 samples are the middles of the 8 x 8 grid's cells, as the models have
-them, or the places a multisample pattern chooses from, which include the pixel's middle (the paper
-has one grid for both; an edge's coverage would move by about 1/16 of a pixel); a 24-bit depth's low
-8 bits (kept from before the clear); the accumulation buffer in a
-multisample layout; which half of a place's bits is x (GUESS above); the draw bank when the draw
-and read buffers differ (glDrawBuffer moves bits in programs the models don't decode: [The
-bank](#multisampling) above; regress's "ms masks" draws the back buffer), and
-the read bank, which the models take from 0x8040's bit 0 as in a single-sample layout, where
-0x8040 is the fragment operations' program (under blending buffer 0 whatever glReadBuffer says);
-glDrawBuffer(NONE) with blending, a colour mask or a logic op (below); the samples in captures;
-and more RMs (not modelled). venice HLE multisamples, live in vl7
+area-sampled mask (COVGCtl 3, for polygons, lines and points); which pixel takes which sample mask,
+the alpha-to-mask index and where the masks and alpha to one come among the tests (GUESS above);
+glyphs, smooth lines and points and images under multisampling; a 12-bit layout's stencil, whose
+clear the models don't carry out ([ge.u's](#the-stencil-clears-stray-bits)); which bit of words 1
+and 63 is which sample's tag (GUESS), and how their high byte, the clip ID the GEs write, goes with
+the one X writes in bits 7:2 as for any window (the models keep that); the resolve's rounding and
+RGB 8/8/8's dither; which covered sample gives the colour where the pixel's middle is outside
+(GUESS: [The colour of a pixel covered in part](#the-colour-of-a-pixel-covered-in-part)); whether a
+smooth polygon's 64 samples are the middles of the 8 x 8 grid's cells, as the models have them, or
+the places a multisample pattern chooses from, which include the pixel's middle (the paper has one
+grid for both; an edge's coverage would move by about 1/16 of a pixel); a 24-bit depth's low 8 bits
+(kept from before the clear); the accumulation buffer in a multisample layout; which half of a
+place's bits is x (GUESS above); the draw bank when the draw and read buffers differ (glDrawBuffer
+moves bits in programs the models don't decode: [The bank](#multisampling) above; regress's "ms
+masks" draws the back buffer), and the read bank, which the models take from 0x8040's bit 0 as in a
+single-sample layout, where 0x8040 is the fragment operations' program (under blending buffer 0
+whatever glReadBuffer says); glDrawBuffer(NONE) with blending, a colour mask or a logic op (below);
+the samples in captures; and more RMs (not modelled). venice HLE multisamples, live in vl7
 ([re-hle.md](re-hle.md#multisampling)).
 
 #### The program in a multisample layout
@@ -2909,6 +2910,38 @@ checked against what the demo should look like.
 server's 0x4000 (no depth) and GL's 0x4287 / 0x434A come with low bits 0x7C / 0x7D. GL's `loadbanks`
 (u.hi A2) makes the GE rewrite both. ideas doesn't call `stencil`; it calls `mssize` / `zbsize` only
 from its popup menu (32-bit Z, or 4 / 8 / 16 samples), so its run never changes the layout itself.
+
+#### The stencil clear's stray bits
+
+With multisampling on, ge.u clears the stencil by a routine of its own (0xFFE858B0 in 6.5.22's). It
+does nothing without stencil bits or under glStencilMask(0). Else it adds its entries to the fill's
+program and sends 0x800A = mask << 24 | value << 12 (CONFIRMED 2026-12-31 from its code, which is
+the same but for addresses in all 136 ge.u files that have it, from patch 1442 for IRIX 6.2 to
+6.5.22):
+
+- **RGB 8/8/8**, one stencil bit: the mask is 0xFF for any value but 0, else 0, and op 6 on word 4,
+  with more than 8 samples on word 6 too, writes bits 31:24. The routine never sets the value here:
+  it sends whatever an earlier command left in that place of the GE's stack. A word larger than
+  0xFFF runs into the mask.
+- **12-bit colour**: ops 2, 2, 5 and 7 on the word after each pair of samples' depths, the mask
+  glStencilMask's bits that the window has, the value its low byte. The models don't carry this one
+  out: under venice JIT such a window's stencil keeps what it held (OPEN).
+
+**SGI's demo Smoke & Mirrors** shows what the stray word does. It clears the stencil before each of
+its three mirrors, before the second and the third right after glDisable(GL_CLIP_PLANE0), and that
+command saves its argument, 0x3000, in this very place (CONFIRMED: the C model of the GEs told who
+had written the word that each clear of a recording read). 0x3000 << 12 is 0x03000000, so samples 0
+and 1 hold a 1 all over the window. The program counts the layers of its mirrors in the stencil
+(ALWAYS / INCR, EQUAL 1 / INCR, EQUAL 2): two of the four samples count wrong, and the reflections
+spill half transparent over the walls. venice JIT and the C model both draw that, and by the code a
+real RealityEngine² under this microcode does too (INFERRED). venice HLE clears to what the program
+asks for.
+
+**OPEN: counting in one bit.** That program counts to 3 in a window with one stencil bit. The models
+count in 8 bits and write through the mask's one, so INCR takes 1 to 0, and they compare all 8 bits
+of the reference (ge.u sends it uncut). GL has INCR stop at the largest value the planes hold, and
+cuts the reference to them. What the raster managers do isn't known. venice HLE keeps 8 stencil bits
+in every window, and draws the demo's mirrors in mirrors as they are meant.
 
 ### Blending
 
@@ -3597,11 +3630,11 @@ and from libgl's IRIS GL formatter, `sub_F1AD1D0` / `sub_F1B2CE8`, for the layou
   or 2 (the second's top 4 bits the alpha; one: alpha 0), `IA_8` 1 or 2 (one: the alpha the
   intensity), `RGB_5` 3, `RGBA_4` 4, `IA_12` 2, `RGBA_8` 3 or 4 (three: the alpha bytes whatever
   ge.u's register held), `RGB_12` 3, `RGBA_12` 4. Any other count reads the stream out of step.
-- **Each value** ge.u makes in single precision from the CP's 32-bit value v (its float path's
-  u32n: f = trunc24(v) x 2^-32, the single the CP makes, exact): u = (f x scale) + magic, each step
+- **Each value** ge.u makes in single precision from the CP's 32-bit value v (its float path's u32n:
+  f = trunc24(v) x 2^-32, the single the CP makes, exact): u = (f x scale) + magic, each step
   rounded to nearest, the field the low bits of u's mantissa; scale and magic ge.u's own (its table
-  at 0xFFF13D10 in 6.2's ge.u, INFERRED from its stages; CONFIRMED by injection, every one of
-  35,000-odd values and the 3 that round(v (2^n - 1) / (2^32 - 1)) misses):
+  at 0xFFF13D10 in 6.2's ge.u; CONFIRMED by injection, every one of 35,000-odd values and the 3 that
+  round(v (2^n - 1) / (2^32 - 1)) misses, and for `RGB_5` all 65,536 values of 16 bits):
 
   | Kind | Scale | Magic | Field |
   |---|---|---|---|
@@ -3610,11 +3643,11 @@ and from libgl's IRIS GL formatter, `sub_F1AD1D0` / `sub_F1B2CE8`, for the layou
   | `RGBA_8` | 255/256 | 32768.0 | low 8 |
   | `RGBA_4` | 15/16 | 128.03125 | bits 15:12 |
   | `IA_8` | 255/256 | 128.001953125 | bits 15:8 |
+  | `RGB_5`, R | 31/32 | 4.015625 | bits 20:16 |
+  | `RGB_5`, G | 63/64 | 4096.0078125 | bits 10:5 |
+  | `RGB_5`, B | 31/32 | 128.015625 | bits 15:11 |
 
-  `RGB_5` (ge.u's packer at 0xFFE62B90 in 6.2 masks fields its stage at 0xFFE62A10 makes, whose
-  constants weren't found) is FITTED, every texel of 4,352 injected: R = round(31 f), G =
-  (round(2016 f) + 16) >> 5, B = (round(63488 f) + 1024) >> 11, ties up. Bytes come out as they are
-  in every 8-bit field and as round(b x 4095 / 255) in a 12-bit one.
+  Bytes come out as they are in every 8-bit field and as round(b x 4095 / 255) in a 12-bit one.
 - **Checked** offline (2026-12-05): venice HLE's texture memory words equal venice JIT's for all
   120 loads (every kind and count of components, shorts and bytes, 32 x 8, 64 x 16, 16 x 4 x 4, 8 x
   8 x 2 and 32 x 2 x 8) but where ge.u writes nothing meaningful (`RGBA_8` of three components'
@@ -4271,10 +4304,10 @@ buffer to texture memory" has them): the texture's kind (`DST_TEXEL_*`, word 10)
 (19), its size W x H (6, 7) and place (0x3010, 2 and 3), the source's window x and y (8, 9) and the
 texels asked for, s0 .. s1 x t0 .. t1 (11-14). ge.u packs each texel from the CP's fields as it
 packs u.hi 5F's ([Texturing on](#texturing-on); CONFIRMED by injection: every 12-bit value, each
-kind with the counts it reads; `RGB_5` FITTED as u.hi 5F's): one component field 0 (R), or the
-16-bit field 3 with `[0][05]` set (the depth copy's `I_16`); two components R and A; three R, G and
-B; four all four. It places them so (INFERRED 2026-12-06 by injection into ge.u, repipe's GEs, every
-texel's stand-in read back: s0 and t0 0-6, w and h 1-9, larger ones, and each kind's pad):
+kind with the counts it reads): one component field 0 (R), or the 16-bit field 3 with `[0][05]` set
+(the depth copy's `I_16`); two components R and A; three R, G and B; four all four. It places them
+so (INFERRED 2026-12-06 by injection into ge.u, repipe's GEs, every texel's stand-in read back: s0
+and t0 0-6, w and h 1-9, larger ones, and each kind's pad):
 
 - texel (S + i, T + j) is the read's pixel (x0 + i, y0 + j), S = s0 & ~1 and T = t0 rounded up to
   even, for i < w = s1 - s0 + 1 and j < h = t1 - t0 + 1 rounded down to even: an odd h's last row

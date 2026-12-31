@@ -2,10 +2,10 @@
 No graphics card, no window.
 
 OpenGL's texture loads (u.hi 5F: docs/re/hle-opengl.md "Part of a level: glTexSubImage2D"), random ones of every
-texel kind: whole levels, parts of them as glTexSubImage2D's come, in multiples of 32 columns and rows, whole 3D
-textures (libGLcore's glTexSubImage3DEXT is empty), and levels with a side of 512 to 4096.  They go into a recorded
-program's state (gt3: ogl on the Crimson) and through build/getest.exe twice: venice JIT runs SGI's own ge.u, venice
-HLE its handler (gfx/hle.asm h_texnocopy).
+texel kind, from components of 8 or 16 bits in GL's order or GL_ABGR_EXT's: whole levels, parts of them as
+glTexSubImage2D's come, in multiples of 32 columns and rows, whole 3D textures (libGLcore's glTexSubImage3DEXT is
+empty), and levels with a side of 512 to 4096.  They go into a recorded program's state (gt3: ogl on the Crimson) and
+through build/getest.exe twice: venice JIT runs SGI's own ge.u, venice HLE its handler (gfx/hle.asm h_texnocopy).
 Both must
 
   - write the same words at the same places of texture memory, and nothing else;
@@ -49,10 +49,14 @@ class Load:
         self.kind, self.w, self.h, self.d = kind, w, h, d
         self.x0, self.y0, self.x1, self.y1 = rect
         self.nc, self.ns = r.choice(KINDS[kind][0]), KINDS[kind][1]
-        self.fields = [(8, 8, 0x1111)] * self.nc        # each component's bits, how far it moves, its order word
-        if r.random() < 0.4:                            # (the last with padding bytes after it, as GL_RGB from RGBA)
-            pad = 8 * (5 - self.nc)
-            self.fields[-1] = (r.choice([8, pad]), pad, 0x1111)
+        self.flip = r.random() < 0.3 and self.nc * w >= 4   # (GL_ABGR_EXT's: the CP turns round every four values; of a
+                                                        # shorter row it leaves two of a packet's unwritten)
+        one, order = r.choice([(8, 0), (8, 0), (16, 0x202)])
+        self.fields = [(one, one, order << 16 | 0x1111)] * self.nc  # each one's bits, how far it moves, its order word
+        if r.random() < 0.4:                            # one over what the texel leaves out of a pixel of four, as
+            pad = one * (5 - self.nc)                   # libGLcore sends them: GL_RGBA's last with its first component,
+            if self.flip: self.fields[self.nc == 2] = pad, pad, order + one // 8 * 0x2222 * (4 - self.nc) << 16 | 0x1111
+            else: self.fields[-1] = r.choice([one, pad]), pad, order << 16 | 0x1111     # GL_ABGR_EXT's with its last
         self.bits = sum(f[1] for f in self.fields)
         self.size = (w * h * (d or 1) * self.ns + 1) // 2   # the level's words in texture memory
         self.bank = self.at = 0                         # its place: the offset in units of 2 words
@@ -81,7 +85,7 @@ class Load:
         c[10:14] = self.x0, self.y0, self.x1, self.h - 1 if self.d else self.y1
         c[14:18] = [0x3f800000] * 4                     # (no scale, no bias)
         c[23] = c[24] = self.nc
-        c[25], c[26] = 2, 1
+        c[25], c[26], c[27] = 2, 1, self.flip
         c[28] = self.nc - 1 << 28 | 0xffff
         for k, (bits, move, order) in enumerate(self.fields):
             c[29] |= bits << 8 * k
@@ -97,7 +101,7 @@ class Load:
         return 0xffffffff
 
     def __str__(self):
-        what = 'kind %d of %d components, %d x %d' % (self.kind, self.nc, self.w, self.h)
+        what = 'kind %d of %d components%s, %d x %d' % (self.kind, self.nc, ' flipped' * self.flip, self.w, self.h)
         return what + (' x %d' % self.d if self.d else ', columns %d-%d, rows %d-%d' % (self.x0, self.x1, self.y0, self.y1))
 
 def stores(tag, words):

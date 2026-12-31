@@ -9,7 +9,7 @@
    17,989 gfx/vk code
    15,702 gfx/screen code
    15,696 sys/ip19 code
-   15,091 gfx/hle code
+   14,951 gfx/hle code
    14,187 host/copy code
    13,797 host/share code
    12,522 r4k/r4k code
@@ -41,7 +41,7 @@
     5,508 ui/menu code
     5,457 r4k/r4kmmu code
     5,338 sys/ip17 code
-    5,266 gfx/hle data
+    5,330 gfx/hle data
     5,181 gfx/pipe code
     5,050 ui/settings data
     5,005 sys/mouse code

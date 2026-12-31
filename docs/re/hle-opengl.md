@@ -1144,6 +1144,9 @@ hardware's precision). bt2 sends glAlphaFunc(ALWAYS, 0) at make-current and neve
   the program's mask as it is (`__glvenim_Clear`), so this is SGI's behaviour where GL masks both.
   The HLE's (`hgl_glclear`, `clr_mask`; probe mc1;
   [re-raster.md](../re-raster.md#masked-writes-glclear-under-glcolormask)).
+- **The stencil** of a multisampled window gets stray bits from ge.u
+  ([re-raster.md](../re-raster.md#the-stencil-clears-stray-bits)): under venice JIT the reflections
+  in SGI's demo Smoke & Mirrors spill over its walls. The HLE clears to glClearStencil's value.
 - bt2: glClear(COLOR | DEPTH) at its frame's start with the defaults (black, depth 0x7F800000:
   CONFIRMED from the frame buffer after it); glClear(STENCIL) before its reflection.
 - `glTagSampleBufferSGIX`, the multisampled programs' quick clear, isn't a glClear: it is u.lo 85's
@@ -2136,7 +2139,7 @@ when the GEs know of it ([below](#the-ges-path-and-texturing-alone)). Its words
 | 4 | the components the CP hands on a pixel: 4, or 1 under ctx + 0x17C's 0x200 |
 | 5 | the type, libGLcore's codes: 1 BYTE, 2 UNSIGNED_BYTE, 5 SHORT, 6 UNSIGNED_SHORT, 7 INT, 8 UNSIGNED_INT, 9 FLOAT (0 BITMAP, 3 / 4 12-bit fields) |
 | 6 | the fragment flags' 0x20 (ctx + 0x6BB8) |
-| 7 | 0 (the CP's flip) |
+| 7 | the CP's flip: 1 for GL_ABGR_EXT, else 0 |
 | 8 | ((the components - 1) << 28 & 0x30000000) \| ctx + 0x158 \| ctx + 0x154: bits 23:16 the bits before the first pixel |
 | 9-14 | the unpacker's words, libGLcore's table at 0xDB10840 by format and type |
 | 15 | the image's words |
@@ -2181,10 +2184,10 @@ when the GEs know of it ([below](#the-ges-path-and-texturing-alone)). Its words
   ge.u. RED, GREEN, BLUE and ALPHA give their channel the component; RGB and LUMINANCE give R, G and
   B, RGBA and LUMINANCE_ALPHA all four. A channel the format lacks takes the plain transfer scale
   and bias on 0 (R, G, B) or 1 (A), GL's rule. ABGR_EXT and BGR_EXT have no bit there: libGLcore's
-  table sends them as RGBA and RGB (BGR's int and float [3][05] excepted: 0x20202020 against
-  RGB's 0x00202020), so their order is the unpacker's. The HLE draws GL's order; the JIT draws
-  ABGR_EXT's components in memory order (red from the A byte; OPEN: whether cp.u's u.hi 7C
-  handler sets a reversal the model lacks).
+  table sends them as RGBA and RGB (BGR's int and float [3][05] excepted: 0x20202020 against RGB's
+  0x00202020). For ABGR_EXT it sets the CP's flip, word 7, which turns each pixel's components round
+  (CONFIRMED 2026-12-31 from 6.2's and 6.5.22's code, 0x0DB0BA3C and 0x0D96EAD4, and by injection:
+  bytes and shorts, every pixel venice JIT's and the HLE's).
 - **Where and the zoom** (the JIT, CONFIRMED by injection into bt2's state, 2026-12-03): an
   unzoomed image's lower left is the raster position's floor(p + 1/2 + 3/2048), as u.hi 8B's. A
   zoomed one has its own rule, not u.hi 8B's ([hle-irisgl.md "u.hi
@@ -2655,6 +2658,15 @@ and makes it a 32-bit value by its order word, `[3][01 + k]`
 | Any other luminance (2026-12-04) | 1, [3][00]'s low half 0xFFFF, a field of up to 64 bits (gt4's GLperf tex: GL_RGBA unsigned shorts into one component, [3][05] = 0x40, one 64-bit field, order word 0x02021111: R) | as the kind above (`nc_lgen`) | I_12A_4 as the luminance bytes: alpha 0, the intensity 12 bits as ge.u makes them (`nc_t16`, `nc_cv`) |
 | Two components (2026-12-05) | 2 (gt6's GLperf tex: a 64 x 64 GL_LUMINANCE_ALPHA load, unsigned shorts) | as the kind above | IA_8, A << 8 \| I, placed as I_12A_4's (`nc_t16`), each byte as ge.u makes it (`nc_cv`; CONFIRMED: every IA_8 word of that load, from 2,249 16-bit values, the JIT's ge.u's) |
 
+**The flip** (word 27; CONFIRMED 2026-12-31): 1 for GL_ABGR_EXT, whose last component comes first in
+memory. The CP then turns round every four values it hands the GEs, or every three of three
+components ([re-cp.md](../re-cp.md#opengls-texture-load-uhi-5f)), so with one or two components
+texels change places too. The HLE does the same a texel at a time (`nc_fp`, `nc_fx`). Until that day
+it passed over the word, and the movie in SGI's demo Smoke & Mirrors had red and blue exchanged.
+Checked against ge.u by [texloadchk.py](../../tools/re/texloadchk.py) for every kind of texel, and
+on a recording of the demo: its 226 pictures go to the host word for word as SGI's microcode sends
+them.
+
 Those are the texel kinds libGLcore asks for in every trace: **word 9's low byte** (`DST_TEXEL_*`)
 is 7 (RGBA_8) for three and four components, 2 (I_12A_4) for one and 3 (IA_8) for two. The GEs make
 whatever kind word 9 names (CONFIRMED 2026-12-05 by injection into venice JIT's GEs in gt3's state:
@@ -2667,7 +2679,7 @@ put each texel and what it made), and the HLE does too
 | 1 | I_16 | 1 | 16 bits (`nc_t16`) |
 | 2 | I_12A_4 | 1 or 2 | A << 12 \| I, A the second's top 4 bits (one: 0) |
 | 3 | IA_8 | 1 or 2 | A << 8 \| I (one: A = I) |
-| 4 | RGB_5 | 3 | B << 11 \| G << 5 \| R (`nc_rgb5`, FITTED) |
+| 4 | RGB_5 | 3 | B << 11 \| G << 5 \| R (`nc_t16`) |
 | 5 | RGBA_4 | 4 | A << 12 \| B << 8 \| G << 4 \| R |
 | 6 | IA_12 | 2 | two slices: A, then I (`nc_wk`) |
 | 7 | RGBA_8 | 3 or 4 | two slices: A B, then G R (the kinds above) |
@@ -2690,10 +2702,10 @@ byte of the data, and the texel is then the exclusive or of one table word for e
 `nc_tabfor` (gfx/hle.asm) finds whether a level is such a one and has the texel-at-a-time code
 (`nc_texel`) make the tables, so they can't differ from it; `nc_tchunk` makes the words of two rows
 from them. The other levels go a texel at a time as before: 16-bit fields read in full, packed
-pixels, a field of constants, the 12-bit kinds, and a last strip whose width isn't a power of two.
-Checked on 60 random sets of loads, each into texture memory and to the host, and on ten whole
-programs: the same words. A game that loads its light maps anew as it goes, RGB bytes into RGB_5,
-waited 5 ms a frame for them before ([perf-ledger.md](../perf-ledger.md) section 29).
+pixels, a field of constants, the 12-bit kinds, GL_ABGR_EXT's, and a last strip whose width isn't a
+power of two. Checked on 60 random sets of loads, each into texture memory and to the host, and on
+ten whole programs: the same words. A game that loads its light maps anew as it goes, RGB bytes into
+RGB_5, waited 5 ms a frame for them before ([perf-ledger.md](../perf-ledger.md) section 29).
 
 CONFIRMED offline (2026-11-29, `build/quake/qt1`, GLQuake on the Crimson): every one of its loads
 the HLE's words against the JIT's ge.u, through `getest -t` with `GETEST_MPGW`: 873 RGB loads

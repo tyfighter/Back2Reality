@@ -247,6 +247,10 @@ Where the HLE departs from the JIT, each on purpose or within
   it at the middle, clamped to 0 .. 4095. On the molecule of regress.py's "ms stereo" (4 samples)
   that is 16 / 4095 or more on about 2,000 of 922,803 pixels a buffer (1,954 by the model drawn both
   ways; 4,000 in the two on the card, 2026-12-27) and 256 or more on 6 (by the model).
+- **A multisampled window's stencil** ([re-raster.md](re-raster.md#the-stencil-clears-stray-bits)):
+  SGI's ge.u can clear it to bits the program didn't ask for. The HLE clears it to glClearStencil's
+  value, and keeps 8 bits where the window has one. So it draws the mirrors of SGI's demo Smoke &
+  Mirrors as they are meant, where the JIT's reflections spill over the walls.
 - **A primitive at or behind the eye plane is clipped** as GL says: Meteor_Blast's planet in td_sf,
   which the JIT draws as a huge textured triangle with its depths at the near value (INFERRED: the
   GEs project it instead of clipping; the camera's matrix wasn't traced to prove it).

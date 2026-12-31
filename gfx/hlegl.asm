@@ -12495,10 +12495,10 @@ hgl_lrect:
 ; docs/re/hle-irisgl.md "u.hi 8A: the float path").  Its words (CONFIRMED from libGLcore's code): 0
 ; w, 1 h, 2, 3 x, y (0, 0; IRIS GL's lrectwrite: the window's), 4 the components out, 5 the type
 ; (libGLcore's codes: 1 BYTE, 2 UBYTE, 5 SHORT, 6 USHORT, 7 INT, 8 UINT, 9 FLOAT), 6 the fragment
-; flags' 0x20, 7 0 (IRIS GL's: 1 for R last in memory), 8 bits 23:16 the bits before the first pixel
-; (u.hi 8B's word 7's), 9-14 the unpacker's fields, 15 the image's words, 16 h - 1, 17 w - 1, 18 the
-; bits past each row's w pixels (GL_UNPACK_ALIGNMENT's and ROW_LENGTH's), then the rows, the bottom
-; one first.  The format is u.hi 7C 0x0B's (gls.dfmt, the GEs' GE_PIXMODE takes the same): its
+; flags' 0x20, 7 the flip (1: R last in memory, as the format says too), 8 bits 23:16 the bits before
+; the first pixel (u.hi 8B's word 7's), 9-14 the unpacker's fields, 15 the image's words, 16 h - 1,
+; 17 w - 1, 18 the bits past each row's w pixels (GL_UNPACK_ALIGNMENT's and ROW_LENGTH's), then the
+; rows, the bottom one first.  The format is u.hi 7C 0x0B's (gls.dfmt, GE_PIXMODE's too): its
 ; components in memory order, a pixel's bits the components times the type's.  Each component as the
 ; CP converts it (the ide's conversion tests: tools/re/repipe/cp.c): unsigned x / (2^n - 1) and
 ; signed x / (2^(n-1) - 1) cut to 24 fraction bits, floats as they are (denormals 0); then as the

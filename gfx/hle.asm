@@ -1139,17 +1139,24 @@ align 4
 nc_kcomp:   dd 1 << 1, 1 << 1 | 1 << 2, 1 << 1 | 1 << 2, 1 << 3, 1 << 4, 1 << 2, 1 << 3 | 1 << 4
             dd 1 << 3, 1 << 4
 ; nc_cv's conversions: {scale, magic, shift, mask}, the scale and the magic number ge.u's own (its
-; table at 0xFFF13D10 in 6.2's ge.u, INFERRED from its stages; CONFIRMED by injection, every value)
+; table at 0xFFF13D10 in 6.2's ge.u, INFERRED from its stages; CONFIRMED by injection, every value;
+; RGB_5's follow it, their scales as doubles: CONFIRMED 2026-12-31, all 125 steps' first values)
 NC_16       equ 0                                 ; I_16: 65535/65536, 128.0, the low 16 bits
 NC_12       equ 1                                 ; the 12-bit kinds: 4095/4096, 2048.0, low 12
 NC_8        equ 2                                 ; RGBA_8: 255/256, 32768.0, low 8
 NC_4        equ 3                                 ; RGBA_4: 15/16, 128.03125, bits 15:12
 NC_IA8      equ 4                                 ; IA_8: 255/256, 128.001953125, bits 15:8
+NC_R5       equ 5                                 ; RGB_5, component k's NC_R5 + k: 31/32, 4.015625,
+NC_G6       equ 6                                 ; bits 20:16; 63/64, 4096.0078125, bits 10:5;
+NC_B5       equ 7                                 ; 31/32, 128.015625, bits 15:11
 nc_cvt:     dd 0x3F7FFF00, 0x43000000, 0, 0xFFFF
             dd 0x3F7FF000, 0x45000000, 0, 0xFFF
             dd 0x3F7F0000, 0x47000000, 0, 0xFF
             dd 0x3F700000, 0x43000800, 12, 0xF
             dd 0x3F7F0000, 0x43000080, 8, 0xFF
+            dd 0x3F780000, 0x40808000, 16, 0x1F
+            dd 0x3F7C0000, 0x45800010, 5, 0x3F
+            dd 0x3F780000, 0x43000400, 11, 0x1F
 nc_2m32:    dd 0x2F800000                         ; 2^-32
 align 64
 run_odd:    dd 1, 3, 5, 7, 9, 11, 13, 15          ; hle_run: the words of eight entries,
@@ -1270,9 +1277,10 @@ nc_rbits:   resq 1                                ; kind 3: a row's bits, a texe
 nc_bits:    resd 1                                ;   and their widths (R first), the data's words,
 nc_nc:      resd 1                                ;   and the CP's 0x201 swap (1) or none
 nc_fw:      resd 4
-nc_fa:      resd 4                                ;   kinds 3 and 2 read so (nc_lgen): each field's
-nc_fo:      resd 4                                ;   move and order word, and [3][00]'s low half
-nc_one:     resd 1                                ;   (nc_gval)
+nc_fp:      resd 4                                ;   kinds 3 and 2 read so (nc_lgen): each one's place
+nc_fo:      resd 4                                ;   in a texel's bits and order word, [3][00]'s low
+nc_one:     resd 1                                ;   half, and what turns the texels round (nc_gval)
+nc_fx:      resd 1
 nc_lgen:    resd 1                                ; kind 2 read a field at a time (nc_gval): 1
 nc_tk:      resd 1                                ; word 9's texel kind (nc_kcomp), its slices (1, 2
 nc_ns:      resd 1                                ;   or 4: 16, 32 or 64 bits) and log2 of twice
@@ -3301,9 +3309,9 @@ nc_more:
 ; the level's width and height (a side of 1 comes as 2), 2 the bank (<< 20) and 3 the offset in
 ; 2-word units (the place their sum, as u.hi 5E's: hgl_texload), 9 bit 8 the formatted texels to the
 ; host instead, 10-13 the rectangle of the level that comes (x0, y0, x1, y1: the whole level, or a
-; part of it, below), 14-17 the scales and 18-22 the biases, 24 the components, 28 / 29 the CP's
-; float path ([3][00], [3][05]), 35 the data words, 38 the swap modes; then a texel a word, R G B A
-; from the top.  IRIX 5.3's libGLcore (patch 0918) stores only a level's first data words with it and
+; part of it, below), 14-17 the scales and 18-22 the biases, 24 the components, 27 the CP's flip, 28 /
+; 29 its float path ([3][00], [3][05]), 35 the data words, 38 the swap modes; then a texel a word, R G
+; B A from the top.  IRIX 5.3's libGLcore (patch 0918) stores only a level's first data words with it and
 ; has the kernel IDMA the rest: p.hi FC {1}s, each its own word, 31 fillers and up to 21,504 words
 ; (21 pages; texmem's 256 x 256 RGBA level, r2b's trace: 570 words with the command, then 21,504 x
 ; 3 and 454, CONFIRMED; that the store stops at the texels' next page of host memory is INFERRED
@@ -3346,6 +3354,12 @@ nc_more:
 ;     48-bit field and a 16-bit one, order words 0x02021111, R and A): IA_8 16-bit texels, A << 8
 ;     | I, placed as I_12A_4's (nc_word16, nc_t16: CONFIRMED, every word of gt6's 64 x 64 load the
 ;     JIT's ge.u's).
+; Word 27, 1: the program's texels are GL_ABGR_EXT, the last component first (6.5.22's libGLcore,
+; CONFIRMED 2026-12-31).  The CP turns round every four values it hands the GEs, three of three
+; components, so with one or two components texels change places too (cp.u's [0][02], its loops from
+; 0x48D6; every kind CONFIRMED by texloadchk.py; a row that ends within such a group leaves ge.u
+; values nothing wrote).  SGI's demo Smoke & Mirrors loads its movie so, a picture a frame: until
+; 2026-12-31 the word was passed over, and the movie was red where it is blue.
 ; Those are the texel kinds libGLcore asks for in every trace, word 9's low byte (DST_TEXEL_*: 7
 ; RGBA_8 for three and four components, 2 I_12A_4 for one, 3 IA_8 for two).  Word 9 says which the
 ; GEs make, whatever the components (2026-12-05, CONFIRMED by injection into the JIT's ge.u: every
@@ -3418,7 +3432,20 @@ h_texnocopy:
   jne .fmt
   mov dword [nc_swap], 1
 .ksw:
-  mov r10d, [rbx + 29*4]                          ; component k: [3][05]'s byte k its bits, [3][06]'s
+  xor edi, edi                                    ; r13 = whose the first field is, r14 the step to the
+  xor r13d, r13d                                  ; next one's: component 0 and 1, or under the CP's
+  lea r14d, [rdi + 1]                             ; flip (word 27) the last and -1.  The CP then turns
+  cmp [rbx + 27*4], r14d                          ; round every four values, three of three components:
+  jne .kdir                                       ; so with one or two, texels change places as well
+  dec ecx                                         ; (edi = nc_fx: x xor 3, x xor 1)
+  mov r13d, ecx
+  neg r14
+  lea edi, [r14 + 4]
+  shr edi, cl
+  inc ecx
+.kdir:
+  mov [nc_fx], edi
+  mov r10d, [rbx + 29*4]                          ; field k: [3][05]'s byte k its bits, [3][06]'s
   mov r11d, [rbx + 30*4]                          ; how far it moves (each at most 64), its order
   xor r8d, r8d                                    ; word [3][01 + k] codes 1, 3, 4 and 5 alone
   xor r9d, r9d                                    ; (r8d: a texel's bits, the moves' sum)
@@ -3426,17 +3453,15 @@ h_texnocopy:
   movzx eax, r10b
   cmp eax, 64
   ja .fmt
-  lea rdx, [nc_fw]
-  mov [rdx + r9*4], eax
+  mov [nc_fw + r13*4], eax
+  mov [nc_fp + r13*4], r8d
   movzx eax, r11b
   cmp eax, 64
   ja .fmt
-  lea rdx, [nc_fa]
-  mov [rdx + r9*4], eax
   add r8d, eax
   mov eax, [rbx + 31*4 + r9*4]
-  lea rdx, [nc_fo]
-  mov [rdx + r9*4], eax
+  mov [nc_fo + r13*4], eax
+  add r13, r14
   mov r12d, 4
 .kcode:
   mov edx, eax
@@ -3464,9 +3489,11 @@ h_texnocopy:
   jz .fmt
   mov [nc_bits], r8d
   mov [nc_nc], ecx
-  cmp dword [nc_swap], 0                          ; the kinds ge.u's texels were checked on:
-  jne .kgen                                       ; unswapped, each field moving its bits, every
-  mov edx, [rbx + 29*4]                           ; order word 0x1111
+  test r14d, r14d                                 ; the kinds ge.u's texels were checked on: not
+  js .kgen                                        ; flipped, unswapped, each field moving its bits,
+  cmp dword [nc_swap], 0                          ; every order word 0x1111
+  jne .kgen
+  mov edx, [rbx + 29*4]
   cmp edx, [rbx + 30*4]
   jne .kgen
   xor r9d, r9d
@@ -4161,6 +4188,8 @@ nc_tabfor:
   cmp eax, 5
   ja .out
 .tk:
+  cmp dword [nc_fx], 0                            ; (a texel's bytes are its own)
+  jne .out
   cmp dword [nc_part], 0                          ; (a part asks for the columns it has)
   jne .wide
   mov eax, [nc_w]
@@ -4208,17 +4237,13 @@ nc_tabfor:
   mov [nc_tkey + 12], eax
   lea rsi, [nc_tkey]
   xor ebx, ebx                                    ; ebx = component k, r12d its field's first bit,
-  xor r12d, r12d                                  ; r13d the bytes taken so far
-  xor r13d, r13d
+  xor r13d, r13d                                  ; r13d the bytes taken so far
 .field:
-  lea rax, [nc_fw]
-  mov eax, [rax + rbx*4]
+  mov eax, [nc_fw + rbx*4]
   mov [rsi + rbx*4 + 16], eax
-  lea rax, [nc_fa]
-  mov edi, [rax + rbx*4]
-  mov [rsi + rbx*4 + 32], edi
-  lea rax, [nc_fo]
-  mov edx, [rax + rbx*4]
+  mov r12d, [nc_fp + rbx*4]
+  mov [rsi + rbx*4 + 32], r12d
+  mov edx, [nc_fo + rbx*4]
   mov [rsi + rbx*4 + 48], edx
   mov r8d, -1                                     ; r8d = the 4-bit step that every code 1 of its
   xor ecx, ecx                                    ; order word takes (nc_gval)
@@ -4253,9 +4278,7 @@ nc_tabfor:
   shr eax, 3
   bts r13d, eax
   jc .out                                         ; (two components of one byte)
-  lea rcx, [nc_toff]
-  mov [rcx + rbx*4], eax
-  add r12d, edi
+  mov [nc_toff + rbx*4], eax
   inc ebx
   cmp ebx, [nc_nc]
   jb .field
@@ -4610,36 +4633,27 @@ nc_gtexel:
 
 ; nc_gval(x r8d, y r9d, k ecx) -> eax: component k of texel (x, y) of h_texnocopy's kind 3 (or 2 read
 ; so: nc_lgen) as the CP's float path makes it (tools/re/repipe/cp.c pbfield; docs/re-cp.md "The
-; float path's fields"): its field, nc_fw[k] bits from bit y nc_rbits + x nc_bits + the moves
-; nc_fa of the fields before it, MSB first in nc_data's nc_nw words (0 past them), each word's
-; bytes reversed first under nc_swap; byte j of the value by nibble j of its order word nc_fo[k]:
-; code 1 the field's 8 bits from 4 x nibble (4 + j) bits after its first (0 past its width), 4 and
-; 5 nc_one's low and high byte, 3 zero (h_texnocopy took no others).  Clobbers rdx, r10, r11.
+; float path's fields"): its field, nc_fw[k] bits from bit y nc_rbits + (x xor nc_fx) nc_bits +
+; nc_fp[k], MSB first in nc_data's nc_nw words (0 past them), each word's bytes reversed first
+; under nc_swap; byte j of the value by nibble j of its order word nc_fo[k]: code 1 the field's 8
+; bits from 4 x nibble (4 + j) bits after its first (0 past its width), 4 and 5 nc_one's low and
+; high byte, 3 zero (h_texnocopy took no others).  Clobbers rdx, r10, r11.
 nc_gval:
   push rbx
   push rcx
   push rsi
   push rdi
-  push r12
   mov ebx, ecx
   mov eax, r9d
   imul rax, [nc_rbits]
   mov edx, r8d
+  xor edx, [nc_fx]
   imul edx, [nc_bits]
   add rax, rdx
-  lea rsi, [nc_fa]
-  xor edx, edx
-.pos:
-  cmp edx, ebx
-  jae .at
-  mov edi, [rsi + rdx*4]
-  add rax, rdi
-  inc edx
-  jmp .pos
-.at:
-  mov r12, rax                                    ; r12 = the field's first bit
+  mov edx, [nc_fp + rbx*4]
+  add rax, rdx                                    ; rax = the field's first bit
   mov rsi, [nc_data]
-  mov r10, r12                                    ; its word and the two after it
+  mov r10, rax                                    ; its word and the two after it
   shr r10, 5
   xor edx, edx
   xor r11d, r11d
@@ -4665,11 +4679,10 @@ nc_gval:
   shl rdx, 32
   or rdx, r11
   shl rdi, 32
-  mov ecx, r12d
+  mov ecx, eax
   and ecx, 31
   shld rdx, rdi, cl                               ; the 64 bits from the field's first
-  lea rax, [nc_fw]
-  mov ecx, [rax + rbx*4]                          ; its width w: the bits past it cleared
+  mov ecx, [nc_fw + rbx*4]                        ; its width w: the bits past it cleared
   test ecx, ecx
   jnz .w
   xor edx, edx
@@ -4680,8 +4693,7 @@ nc_gval:
   shr rdx, cl
   shl rdx, cl
 .val:
-  lea rax, [nc_fo]
-  mov r10d, [rax + rbx*4]                         ; r10d: the order word
+  mov r10d, [nc_fo + rbx*4]                       ; r10d: the order word
   xor eax, eax
   xor ebx, ebx                                    ; j
 .byte:
@@ -4715,7 +4727,6 @@ nc_gval:
   inc ebx
   cmp ebx, 4
   jb .byte
-  pop r12
   pop rdi
   pop rsi
   pop rcx
@@ -4790,20 +4801,18 @@ nc_word16:
 ;   1 I_16     the intensity's 16 bits (nc_cv NC_16)
 ;   2 I_12A_4  A << 12 | I: I 12 bits (NC_12), A the second component's 12 bits >> 8 (one: 0)
 ;   3 IA_8     A << 8 | I, each NC_IA8 (one component: A = I)
-;   4 RGB_5    B << 11 | G << 5 | R (nc_rgb5)
+;   4 RGB_5    B << 11 | G << 5 | R: NC_R5, NC_G6, NC_B5
 ;   5 RGBA_4   A << 12 | B << 8 | G << 4 | R, each NC_4
 ; Clobbers rdx, r10, r11.
 nc_t16:
   push rbx
   push rcx
   push r12
-  xor ecx, ecx
-  call nc_gval
   mov r12d, [nc_tk]
   cmp r12d, 4
-  je .rgb5
-  cmp r12d, 5
-  je .rgba4
+  jae .parts
+  xor ecx, ecx
+  call nc_gval
   cmp r12d, 1
   jne .n1
   mov ecx, NC_16
@@ -4846,61 +4855,28 @@ nc_t16:
 .i12:
   or eax, ebx
   jmp .out
-.rgba4:                                           ; RGBA_4: each component's 4 bits, R from bit 0
-  mov ecx, NC_4
-  call nc_cv
-  mov ebx, eax
-  mov r12d, 1
-.r4:
-  mov ecx, r12d
+.parts:                                           ; RGB_5 and RGBA_4: each component's bits as its
+  xor ebx, ebx                                    ; conversion has them, the last one's on top
+  mov ecx, [nc_nc]
+.part:
+  dec ecx
   call nc_gval
-  mov ecx, NC_4
-  call nc_cv
-  lea ecx, [r12*4]
-  shl eax, cl
-  or ebx, eax
-  inc r12d
+  push rcx
+  add ecx, NC_R5
   cmp r12d, 4
-  jb .r4
+  je .conv
+  mov ecx, NC_4
+.conv:
+  call nc_cv
+  popcnt ecx, [r11 + r10 + 12]
+  shl ebx, cl
+  or ebx, eax
+  pop rcx
+  test ecx, ecx
+  jnz .part
   mov eax, ebx
-  jmp .out
-.rgb5:
-  call nc_rgb5
 .out:
   pop r12
-  pop rcx
-  pop rbx
-  ret
-
-; nc_rgb5(eax = component 0's value; x r8d, y r9d) -> eax: texel (x, y) as RGB_5, B << 11 | G << 5 |
-; R, from the three components' values v (nc_gval), f = trunc24(v) x 2^-32 as nc_cv's: R =
-; round(31 f), G = (round(2016 f) + 16) >> 5, B = (round(63488 f) + 1024) >> 11, rounds ties up
-; (FITTED 2026-12-05 to the JIT's ge.u, every texel of 4,352 injected: its packer at 0xFFE62B90 in
-; 6.2's ge.u masks fields that its stage at 0xFFE62A10 makes, whose constants weren't found; the
-; thresholds G's 0.484375 and B's 0.499756 of a step are what the values showed).  Clobbers rdx,
-; r10, r11.
-nc_rgb5:
-  push rbx
-  push rcx
-  mov ecx, 31
-  call nc_rnd
-  mov ebx, eax                                    ; R
-  mov ecx, 1
-  call nc_gval
-  mov ecx, 2016
-  call nc_rnd
-  add eax, 16
-  shr eax, 5
-  shl eax, 5
-  or ebx, eax                                     ; G
-  mov ecx, 2
-  call nc_gval
-  mov ecx, 63488
-  call nc_rnd
-  add eax, 1024
-  shr eax, 11
-  shl eax, 11
-  or eax, ebx                                     ; B
   pop rcx
   pop rbx
   ret
@@ -4942,30 +4918,24 @@ nc_wk:
   pop rbx
   ret
 
-; edx = trunc24(edx), its top 24 significant bits: the single the CP's u32n makes of it (cp.c conv:
-; rounded toward zero).  Clobbers ecx.
-%macro TRUNC24 0
-  bsr ecx, edx
-  jz %%t
-  sub ecx, 23
-  jbe %%t
-  shr edx, cl
-  shl edx, cl
-%%t:
-%endmacro
-
-; nc_cv(eax = v, ecx = the conversion: NC_16 .. NC_IA8) -> eax: a component as ge.u makes it of the
+; nc_cv(eax = v, ecx = the conversion: NC_16 .. NC_B5) -> eax: a component as ge.u makes it of the
 ; CP's 32-bit value v (its float path's u32n, a single: f = trunc24(v) x 2^-32, which is exact), in
 ; single precision as ge.u's stage does it (INFERRED from 6.2's ge.u, its kinds' stages at
 ; 0xFFED9C50: CONFIRMED 2026-12-05 by injection, every one of 35,000-odd values in 9 kinds and the 3
 ; that round(v (2^n - 1) / (2^32 - 1)) misses): u = (f x scale) + magic, each rounded to nearest
-; (h_texnocopy's MXCSR), and the field's bits from u's mantissa (nc_cvt).  Keeps rcx; clobbers rdx,
-; r10, r11, xmm0.
+; (h_texnocopy's MXCSR), and the field's bits from u's mantissa (nc_cvt: its row at r11 + r10).
+; Keeps rcx; clobbers rdx, r10, r11, xmm0.
 nc_cv:
   push rcx
   mov r10d, ecx
-  mov edx, eax
-  TRUNC24
+  mov edx, eax                                    ; trunc24(v): its top 24 significant bits (the CP
+  bsr ecx, edx                                    ; rounds toward zero: cp.c conv)
+  jz .t
+  sub ecx, 23
+  jbe .t
+  shr edx, cl
+  shl edx, cl
+.t:
   cvtsi2ss xmm0, rdx                              ; exact: 24 significant bits at most
   mulss xmm0, [nc_2m32]
   shl r10d, 4
@@ -4976,23 +4946,6 @@ nc_cv:
   mov ecx, [r11 + r10 + 8]
   shr eax, cl
   and eax, [r11 + r10 + 12]
-  pop rcx
-  ret
-
-; nc_rnd(eax = v, ecx = K) -> eax = round(K f), ties up, f = trunc24(v) x 2^-32 (nc_cv's f):
-; (2 K t + 2^32) >> 33, t = trunc24(v), K below 2^30.  Keeps rcx; clobbers rdx, r10.
-nc_rnd:
-  push rcx
-  mov r10d, ecx
-  mov edx, eax
-  TRUNC24
-  mov eax, edx
-  imul rax, r10
-  add rax, rax
-  mov r10d, 1
-  shl r10, 32
-  add rax, r10
-  shr rax, 33
   pop rcx
   ret
 
