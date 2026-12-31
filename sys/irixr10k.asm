@@ -52,6 +52,7 @@ default rel
 bits 64
 
 global irix65_r10k_refill, irix65_r10k_refill_lite
+global irix65_r10k_refill.kload                   ; (ip19.asm's loop_host: any load, of any CPU's)
 extern g_refill_why, g_refill_other              ; (irixr4k.asm: the host reports them)
 extern k_xlate, k_tlb_wr_missed, k_status_changed
 

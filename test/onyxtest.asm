@@ -29,7 +29,7 @@ THEIRS mpg_jt_tms, mpg_jt_data, mpg_ee_write, pk_insert_n
 THEIRS snd_format, snd_words, snd_running
 THEIRS ser_read, ser_room, ser_put, ser_kick, ser_set, ser_lines, ser_state
 THEIRS kbd_tx, con_putc, dev_update, dev_now, cpu_hold, mt_place, mt_place_cores, mt_place_for, mt_give
-THEIRS prof_threads
+THEIRS prof_threads, load_at
 THEIRS_END
 
 ; what the modules take from others: names alone, on zeros
@@ -121,9 +121,8 @@ g_places:    dd r4k_t_size, r4k_t.now, r4k_t.cp0, r4k_t.count_base
              dd PIPE_OFS(pk_so), PIPE_OFS(pk_dir), PIPE_OFS(pk_end), PIPE_OFS(pk_ds)
              dd r4k_t.pc, r4k_t.regs, r4k_t.fpr, r4k_t.mode, r4k_t.int_req, r4k_t.stat_exc
              dd r4k_t.wrote, r4k_t.trace_left, r4k_t.trace_fn, r4k_t.timer_at, r4k_ctx_t.cpu
-             dd r4k_t.ram, r4k_t.ram_size, r4k_t.xmode, r4k_t.win_va, r4k_t.win_rec, R4K_PG_REC
-             dd r4k_t.dprobe, r4k_t.dtlb, R4K_DTLB_N, r4k_t.int_pins, r4k_t.timer_on, r4k_t.count_src
-             dd r4k_t.count_seen, r4k_ctx_t.ndecode, r4k_t.stat_exc, r4k_t.ram_kseg
+             dd r4k_t.xmode, r4k_t.int_pins, r4k_t.timer_on, r4k_t.count_src
+             dd r4k_t.count_seen, r4k_ctx_t.ndecode, r4k_t.stat_exc
              dd PIPE_OFS(g_pipe_no), PIPES_MAX, node_t.tid, node_t.pins_dirty, r4k_t.post_n
 
 section .text
@@ -134,6 +133,23 @@ snd_gain:
   movss [g_gain], xmm0
   movss [g_gain + 4], xmm1
   TRASH
+  ret
+
+; sys/irixr10k.asm's: where a load from r8 goes, of the CPU whose r4k_t is in rbp: the test's load_at says it: the host's
+; address, or 1 or 2: nowhere (CF set).  Changes what that one may: all of the volatile registers but r8
+global irix65_r10k_refill.kload
+irix65_r10k_refill.kload:
+  push r8
+  push rbp
+  mov rcx, rbp
+  mov rdx, r8
+  mov rbp, rsp
+  and rsp, -16
+  call load_at
+  mov rsp, rbp
+  pop rbp
+  pop r8
+  cmp rax, 3
   ret
 
 ; sys/mt.asm's: a device has work for the system thread.  Counted

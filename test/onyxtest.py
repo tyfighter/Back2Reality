@@ -72,9 +72,8 @@ for name, res, args in (
 # those that work on a pipe have it in rbp: called through a few bytes of code (in_pipe)
 (R4K_SIZE, R4K_NOW, R4K_CP0, R4K_COUNT_BASE, NODE_SIZE, NODE_CPU, NODE_PINS, PIPE_SIZE, PIPE_PART, PIPE_PART_END,
  PIPE_EEPROM, PK_SO, PK_DIR, PK_END, PK_DS, R4K_PC, R4K_REGS, R4K_FPR, R4K_MODE, R4K_INT_REQ, R4K_EXC, R4K_WROTE, R4K_TRACE_LEFT,
- R4K_TRACE_FN, R4K_TIMER_AT, CTX_CPU, R4K_RAM, R4K_RAM_SIZE, R4K_XMODE, R4K_WIN_VA, R4K_WIN_REC, PG_REC, R4K_DPROBE, R4K_DTLB,
- DTLB_N, R4K_INT_PINS, R4K_TIMER_ON, R4K_COUNT_SRC, R4K_COUNT_SEEN, CTX_NDECODE,
- R4K_STAT_EXC, R4K_RAM_KSEG, PIPE_NO, PIPES_MAX, NODE_TID, NODE_DIRTY, R4K_POST_N) = (U32 * 47).in_dll(dll, "g_places")
+ R4K_TRACE_FN, R4K_TIMER_AT, CTX_CPU, R4K_XMODE, R4K_INT_PINS, R4K_TIMER_ON, R4K_COUNT_SRC, R4K_COUNT_SEEN, CTX_NDECODE,
+ R4K_STAT_EXC, PIPE_NO, PIPES_MAX, NODE_TID, NODE_DIRTY, R4K_POST_N) = (U32 * 38).in_dll(dll, "g_places")
 #                                     (PIPE_PART: the MPG's and the FCG's; PIPE_NO: gfx/pipes.asm's g_pipe_no)
 
 IP, CEL, CIPL0, IGRMASK, ILE, CIPL124 = (0x18000000 + r for r in (0x800, 0x828, 0x830, 0x838, 0x840, 0x850))
@@ -573,39 +572,39 @@ class Core:
 
     def __init__(self, m, cpu, prog, heads, mem, where="xkphys", code=CODE):
         self.m, self.at, self.heads, self.ran, self.traced, self.stopped = m, m.cpuat[cpu], set(heads), 0, 0, 0
+        self.asked = set()                                      # the pieces that load() was asked for
         self.CODE, self.BASE = code, self.BASE ^ self.CODE ^ code
         self.wait = 0
-        self.crowded = 0                                        # 1: other pages take its page's place in the core's
-                                                                # translation cache, always
         self.handler = None                                     # where Count's match on cycle time takes it
         self.regs = (U64 * 32).from_address(self.at + R4K_REGS)
         self.words = (U32 * (len(prog) + 1)).from_address(m.ram.at + self.CODE)
         self.prog = [None] * len(prog)
         for i, what in enumerate(prog):
             self.change(i, what)
-        pa = self.DATA + 0x1000 * cpu
-        self.data, self.mem = self.WHERE[where] + 0x1000 * cpu & M64, (U64 * len(mem)).from_address(m.ram.at + pa)
-        self.mem[:] = mem
+        self.data = self.WHERE[where] + 0x1000 * cpu & M64
+        self.put(self.DATA + 0x1000 * cpu, mem)
         self.regs[30], self.regs[29], self.regs[28], self.regs[27] = self.data, self.DEV, 0x3400ff01, self.CLOCK
-        self.page = (U64 * (PG_REC // 8 + 1))(self.CODE)        # (a decoded page begins with its address)
-        for ofs, v in ((R4K_PC, self.BASE), (R4K_TIMER_AT, M64), (R4K_CP0 + 8 * 12, 0x3400ff01), (R4K_RAM, m.ram.at),
-                       (R4K_RAM_SIZE, m.ram_size), (R4K_WIN_VA, self.BASE), (R4K_WIN_REC, ctypes.addressof(self.page) + PG_REC),
-                       (R4K_DPROBE, 8), (R4K_RAM_KSEG, min(m.ram_size, 0x10000000))):
-            self.field(ofs).value = v                           # (Status: every interrupt on; ram_kseg as r4k_reset
-                                                                # makes it on the Onyx: its devices at 256 MiB)
+        for ofs, v in (R4K_PC, self.BASE), (R4K_TIMER_AT, M64), (R4K_CP0 + 8 * 12, 0x3400ff01):
+            self.field(ofs).value = v                           # (Status: every interrupt on)
         self.field(R4K_XMODE, ctypes.c_uint8).value = where != "32 bits"
         if where == "32 bits":                                  # (an address is the sum's low half, sign-extended)
             self.regs[30] &= M32
-        self.host = m.ram.at + pa - self.data & M64
-        self.flush()
 
     def field(self, ofs, kind=U64):
         return kind.from_address(self.at + ofs)
 
-    def flush(self):
-        """the core's translation cache empty"""
-        for i in range(DTLB_N):
-            self.field(R4K_DTLB + 32 * i).value = 1
+    def put(self, pa, mem):
+        """its memory is at pa, with this in it"""
+        self.mem = (U64 * len(mem)).from_address(self.m.ram.at + pa)
+        self.mem[:] = mem
+
+    def load(self, va):
+        """where a load of its goes: the host's address, or 2: not into RAM"""
+        self.asked.add(va & -32)
+        for at, what in (self.data, self.mem), (self.BASE, self.words):
+            if 0 <= va - at < ctypes.sizeof(what):
+                return ctypes.addressof(what) + va - at
+        return 2
 
     def change(self, i, what):
         """instruction i is this one from now on"""
@@ -669,9 +668,6 @@ class Core:
                 op = self.prog[i][0]
                 if op in ("sw", "sc"):
                     self.field(R4K_WROTE, ctypes.c_uint8).value = 1
-                if op in ("lw", "sw", "ll", "sc", "ldx") and self.data >> 29 != 0x7fffffffc and not self.crowded:
-                    slot = self.at + R4K_DTLB + 32 * (self.data >> 12 & DTLB_N - 1)      # (kseg0's aren't there)
-                    U64.from_address(slot).value, U64.from_address(slot + 16).value = self.data | 8, self.host
                 i = self.step(i, regs, self.mem)
                 now.value += 1 + self.wait
                 self.wait = 0
@@ -697,7 +693,7 @@ def idle_machine(cpus=1, **kw):
 
     def stop(at, *_):
         m.cores[at].stopped = m.cores[at].field(R4K_NOW).value
-    m.plug.update(r4k_run=run, r4k_attach=attach, r4k_stop=stop)
+    m.plug.update(r4k_run=run, r4k_attach=attach, r4k_stop=stop, load_at=lambda at, va, *_: m.cores[at].load(va))
     return m
 
 
@@ -778,25 +774,22 @@ def t_idle():
         c.field(R4K_INT_PINS, U32).value ^= 4
         wakes(m, c, "a masked interrupt", 30)
         waits(m, c)
-        # the core's translations forgotten (another CPU decoded a page): they aren't needed while it stands
-        c.flush()
-        same(turn(m, c)[0], 0, "an idle CPU's turn after the translations went")
-        c.mem[3] = 7
-        wakes(m, c, "a change after the translations went", 30)
-        waits(m, c)
-        # IRIX's data for each CPU, 1 MiB apart on the IP25, whose pages take one place in the translation cache from
-        # each other: those addresses are RAM's for good, and the list doesn't need the cache
-        if where == "xkphys":
-            c.crowded = 1
-            for again in range(3):
-                c.flush()
-                c.mem[3] = again
-                wakes(m, c, "a change, its page not in the translation cache", 30)
-                waits(m, c)
-            c.mem[1] = 1
-            wakes(m, c, "a woken CPU's turn, its page not in the translation cache")
-            c.mem[1], c.regs[16], c.field(R4K_PC).value, c.crowded = 0, 0, Core.BASE, 0
+        # the kernel's list is kept: after a time round it is the CPU's again without a search, and only what the TLB maps
+        # is looked for again: when that page is elsewhere in memory by now, there is a new list, and it wakes the CPU
+        for moved in (0, 1) if c.data >> 62 == 3 and where != "kseg0" else (0,):
+            if moved:
+                c.put(Core.DATA + 0x5000, list(c.mem))
+            c.asked.clear()
+            c.field(R4K_INT_PINS, U32).value ^= 4
+            traced = c.traced
+            wakes(m, c, "a masked interrupt again", 30)
+            same(c.traced == traced, not mode and not moved, "a list without a search (%s, moved: %d)" % (where, moved))
+            need(mode or moved or bool(c.asked) == (where == "mapped"), "a kept list, %s: %d pieces looked for", where, len(c.asked))
             waits(m, c)
+        c.mem[1] = 1
+        wakes(m, c, "a woken CPU's turn again")
+        c.mem[1], c.regs[16], c.field(R4K_PC).value = 0, 0, Core.BASE
+        waits(m, c)
         # Count's match on the way, on cycle time: from there on
         at = c.field(R4K_NOW).value + 1000
         c.field(R4K_TIMER_AT).value = at
@@ -852,8 +845,7 @@ def t_idle():
     need(ran[2] < 200 and 500 <= ran[3] <= 530 and all(map(whole, ran[4:])), "Count's match, then work: %s", ran[:8])
     c.field(R4K_PC).value, c.traced = Core.BASE, 0
     waits(m, c)
-    c.flush()                                                   # (made anew in the turn that the match is in)
-    c.field(R4K_INT_PINS, U32).value ^= 4
+    c.field(R4K_INT_PINS, U32).value ^= 4                       # (round again in the turn that the match is in)
     c.field(R4K_TIMER_AT).value = c.field(R4K_NOW).value + 1000
     ran = [turn(m, c)[0] for k in range(200)]
     need(500 <= ran[0] <= 560 and all(map(whole, ran[1:])), "a new list, Count's match, then work: %s", ran[:8])
@@ -866,7 +858,7 @@ def t_idle():
         c = m.cores[m.cpuat[0]] = Core(m, 0, [("lw", 8, 0), what, ("li", 4, 0), ("j", 0)], [0], [0] * 4)
         ran = [turn(m, c)[0] for k in range(12)]
         need(sum(ran[4:]) == 0 if skips else min(ran) >= TURN - 8, "a loop with %s: its turns ran %s", what, ran)
-    # more memory than a list has room for; and (140) a page that the core's translation cache never has
+    # more memory than a list has room for
     for pieces, skips in (100, 1), (120, 0), (140, 0):
         m = idle_machine()
         c = m.cores[m.cpuat[0]] = Core(m, 0, [("lw", 8, 4 * k) for k in range(pieces)] + [("j", 0)], [0], [0] * 4 * pieces)
@@ -905,8 +897,6 @@ def t_idle():
             if rnd.random() < .2:
                 s = rnd.randrange(slots)
                 mem[s] = c.mem[s] = rnd.randrange(4)
-            if rnd.random() < .1:
-                c.flush()
             at = c.field(R4K_NOW).value
             n = turn(m, c)[0]
             cycles = c.field(R4K_NOW).value - at
@@ -2360,8 +2350,7 @@ def t_cues():
         U32.from_address(a + n_).value = len(ps)
         for i, p in enumerate(ps):
             U64.from_address(a + at_ + 8 * i).value = where(p)
-            U64.from_address(a + va_ + 8 * i).value = (0xffffffffffffc000 + p * PIECE if mine(p) else
-                                                       rnd.choice((0, 0xa800000000000000 + p * PIECE)))
+            U64.from_address(a + va_ + 8 * i).value = 0xffffffffffffc000 + p * PIECE if mine(p) else 0
             ctypes.memmove(a + was_ + PIECE * i, where(p), PIECE)
         lists[c] = [(p, mem(p)) for p in ps]
         if rnd.random() < .1:

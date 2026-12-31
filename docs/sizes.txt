@@ -1,4 +1,4 @@
-1,095,680 b2r.exe
+1,095,168 b2r.exe
   310,275 gfx/vk data
    69,880 gfx/hlegl code
    49,683 r4k/r4kjit code
@@ -7,8 +7,8 @@
    22,619 gfx/i860jit code
    20,023 host/b2r code
    17,989 gfx/vk code
-   15,991 sys/ip19 code
    15,702 gfx/screen code
+   15,696 sys/ip19 code
    15,091 gfx/hle code
    14,187 host/copy code
    13,797 host/share code

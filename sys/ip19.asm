@@ -93,6 +93,7 @@ extern sc_from_cpu, sc_next, sc_reset
 extern dev_update, dev_now                        ; (host/b2r.asm: the device clock up to the host's)
 extern cpu_hold, g_fl_wait                        ; (sys.inc CPU_HOLD)
 extern prof_threads                               ; (host/r4kprof.asm: -z)
+extern irix65_r10k_refill.kload                   ; (sys/irixr10k.asm: where a load goes)
 
 BERR            equ -1
 UNK_LOG_LIMIT   equ 100000
@@ -2560,9 +2561,8 @@ struc loop_t
   .lgpr:     resb 32 * 8
   ; the list
   .at:       resq LOOP_LIST                       ; a piece's host address,
-  .va:       resq LOOP_LIST                       ; its guest address when the D-TLB cache gave the
-                                                  ; host's (0: kseg0, kseg1, cached xkphys or code:
-                                                  ; RAM's for good),
+  .va:       resq LOOP_LIST                       ; its guest address, if the TLB maps it (0: kseg0,
+                                                  ; kseg1, xkphys: the same memory's for good),
   .was:      resb LOOP_LIST * LOOP_PIECE          ; what is in it
              alignb 64
 endstruc
@@ -2700,7 +2700,7 @@ loop_memory:
 
 ; loop_save(): the list just made (loop_find), kept with the state it was made in, for loop_again;
 ; esi is its loop.  Not kept: a program's (its FPU registers would count too), and one that read a
-; CP0 register but Status, or ran from mapped code (note_keep).  Clobbers rax, xmm0
+; CP0 register but Status (note_keep).  Clobbers rax, xmm0
 loop_save:
   cmp dword [note_keep], 0
   je .not
@@ -2727,12 +2727,12 @@ loop_save:
 
 ; u32 loop_again(): after a time round, before a search: 1 when the CPU stands where its kept list was made, and all that
 ; the time round then depended on is as it was: its registers, Status, the memory in the list, and
-; where the D-TLB cache has each piece that came from it.  That time round would come again and
+; where the TLB has each piece that it maps.  That time round would come again and
 ; make the same list: it is the CPU's list once more, without a search (some 2 us, a good part of an
 ; idle CPU's turn after each tick).  k0 and k1 are left out: the CPU takes Count's interrupt (IM7),
 ; which may come at any instruction and change them, so no loop can depend on them, and the tick
 ; that ended its last turn has changed them (INFERRED: MIPS keeps k0 and k1 for the exception
-; handlers).  Clobbers rcx, rdx, r8, r10, xmm0, xmm1
+; handlers).  Clobbers rcx, rdx, r8-r10, xmm0-xmm3
 loop_again:
   cmp dword [rbx + loop_t.ln], 0
   je .none
@@ -2754,17 +2754,10 @@ loop_again:
   mov rax, [rbx + loop_t.va + rcx*8 - 8]
   test rax, rax
   jz .next
-  mov r10, rax                                    ; (as loop_note found it)
-  shr r10, 12
-  and r10d, R4K_DTLB_N - 1
-  shl r10d, R4K_DTLB_SHIFT
-  mov rdx, rax
-  and rdx, -4096
-  or rdx, [rdi + r4k_t.dprobe]
-  cmp rdx, [rdi + r4k_t.dtlb + r10]
-  jne .moved
-  add rax, [rdi + r4k_t.dtlb + r10 + 16]
-  cmp rax, [rbx + loop_t.at + rcx*8 - 8]
+  push rcx
+  call loop_host
+  pop rcx
+  cmp rax, [rbx + loop_t.at + rcx*8 - 8]          ; (nowhere: 1 or 2, no address)
   jne .moved
 .next:
   dec ecx
@@ -3222,27 +3215,6 @@ loop_note:
   cmp rax, [note_piece]
   je .op
   mov [note_piece], rax
-  mov qword [note_va], 0                          ; (code: kept only from kseg0, kseg1 or xkphys,
-  mov r10, rax                                    ; where it is RAM's for good)
-  sar r10, 29
-  add r10, 4
-  cmp r10, 1
-  jbe .fixed
-  mov r10, rax
-  shr r10, 62
-  cmp r10d, 2
-  je .fixed
-  mov dword [note_keep], 0
-.fixed:
-  and rdx, -4096
-  cmp rdx, [rdi + r4k_t.win_va]                   ; (the page the core fetches from; a decoded page
-  jne .odd                                        ; begins with its physical address)
-  mov rdx, [rdi + r4k_t.win_rec]
-  and eax, 4096 - LOOP_PIECE
-  add rax, [rdx - R4K_PG_REC]
-  cmp rax, [rdi + r4k_t.ram_size]
-  jae .odd
-  add rax, [rdi + r4k_t.ram]
   call note_add
 .op:
   mov r11d, r8d
@@ -3260,53 +3232,6 @@ loop_note:
   jne .va
   cdqe
 .va:
-  mov rdx, rax
-  sar rdx, 29
-  add rdx, 4
-  cmp rdx, 1
-  ja .mapped
-  and eax, 0x1fffffff                             ; kseg0, kseg1: RAM below ram_kseg (above,
-  cmp rax, [rdi + r4k_t.ram_kseg]                 ; kseg1 is the devices': r4k.inc 4)
-  jae .odd
-  add rax, [rdi + r4k_t.ram]
-  mov qword [note_va], 0
-  jmp .add
-.mapped:
-  mov rdx, rax                                    ; xkphys, cached (C = 3, 4, 5): RAM's for good as well,
-  shr rdx, 59                                     ; at its physical address (2026-12-22).  The core's
-  sub edx, 0x13                                   ; D-TLB cache need not have it: IRIX's data for each CPU
-  cmp edx, 2                                      ; are 1 MiB apart on the IP25, so three of 24 CPUs' go
-  ja .cached                                      ; into one slot, and IRIX's idler, which looks at all of
-  mov r10, rax                                    ; them, never got a list: an idle machine took a host
-  shl r10, 5                                      ; core
-  shr r10, 5
-  cmp r10, [rdi + r4k_t.ram_size]
-  jae .cached
-  mov rax, r10
-  add rax, [rdi + r4k_t.ram]
-  mov qword [note_va], 0
-  jmp .add
-.cached:                                          ; the rest: where the core's loads and stores look
-  mov r10, rax                                    ; (r4k.inc section 11)
-  shr r10, 12
-  and r10d, R4K_DTLB_N - 1
-  shl r10d, R4K_DTLB_SHIFT
-  mov rdx, rax
-  and rdx, -4096
-  or rdx, [rdi + r4k_t.dprobe]
-  cmp rdx, [rdi + r4k_t.dtlb + r10]
-  je .ram
-  or rdx, 1                                       ; (a device's page: its key in host)
-  cmp rdx, [rdi + r4k_t.dtlb + r10 + 16]
-  je .odd
-  jmp .miss
-.ram:
-  mov rdx, [rdi + r4k_t.dtlb + r10 + 16]
-  mov r10, rax                                    ; (looked up again by loop_again)
-  and r10, -LOOP_PIECE
-  mov [note_va], r10
-  add rax, rdx
-.add:
   call note_add
 .other:
   mov rdx, LOOP_ODD
@@ -3353,16 +3278,54 @@ loop_note:
   add rax, [rdi + r4k_t.regs + rdx*8]
   mov r11d, 0x31                                  ; (.other: as LWC1)
   jmp .at
-.miss:
-  mov dword [note_miss], 1                        ; (it is there once the instruction has run)
 .ret:
   pop rdi
   pop rbx
   ret
 
-; note_add(void *rax): the piece with this host address into the list, unless it is in it
+; loop_host(u64 rax): where the CPU's load from this address goes, by the core's data translation
+; cache or its TLB (sys/irixr10k.asm).  CF clear: rax = the host's address; CF set: not into RAM
+; (eax = 2), or it takes an exception (1).  Clobbers rcx, rdx, r9, r10, xmm0-xmm3
+;   (2026-12-31) The TLB is asked where the cache doesn't have the address: a slot of the cache holds
+; one page, and a loop may look at two pages of one slot.  Without that it never gets a list, and its
+; CPU takes a whole core of the host's.  It came twice, by nothing but where IRIX had put its data: the
+; CPUs' own, 1 MiB apart on the IP25, so three CPUs' in a slot (one of 24 idle CPUs ran on, 2026-12-22);
+; and with 16 GiB a table that the idle loop reads, in the slot of the CPU's own data (all 24 did).
+loop_host:
+  push rbp
+  push rdi
+  push r8
+  push r11
+  mov rbp, rdi
+  mov r8, rax
+  xor edi, edi
+  call irix65_r10k_refill.kload
+  pop r11
+  pop r8
+  pop rdi
+  pop rbp
+  ret
+
+; note_add(u64 rax): the piece of memory at this guest address into the list, unless it is in it.
+; note_dev if it isn't RAM's.  Clobbers rcx, rdx, r9, r10, xmm0-xmm3
 note_add:
   and rax, -LOOP_PIECE
+  movsxd rdx, eax                                 ; note_va: 0 for kseg0, kseg1 and xkphys, which name the
+  cmp rdx, rax                                    ; same memory for good: the two bits below the sign
+  mov rdx, rax                                    ; extension, or the address's first two, are 2
+  jne .wide
+  shl rdx, 32
+.wide:
+  shr rdx, 62
+  xor ecx, ecx
+  cmp edx, 2
+  cmovne rcx, rax
+  mov [note_va], rcx
+  call loop_host
+  jnc .ram
+  mov dword [note_dev], 1
+  ret
+.ram:
   mov edx, [rbx + loop_t.n]
 .look:
   dec edx
@@ -4818,9 +4781,7 @@ mt19_give:
   ret
 
 ; u32 loop_changed(): whether the memory in a list is as the list has it: 0: it is; 1: not; 2: not,
-; and the piece is one that the CPU reaches through its TLB, its own (mt19_find).  (Not one in xkphys,
-; where the 64-bit kernel has its data: every CPU finds the same memory there.  Counted as own until
-; 2026-12-19.)  The CPU's own
+; and the piece is one that the CPU reaches through its TLB, its own (mt19_find).  The CPU's own
 ; thread may wake and change the list meanwhile: what comes out is then only wrong (its pieces are
 ; there before .n counts them: every address is one in the RAM).  r9d: the piece.  Clobbers rax, rcx,
 ; rdx, r8, ymm0
@@ -4847,11 +4808,7 @@ loop_changed:
 .other:
   mov eax, 1
   mov r9d, ecx
-  mov r8, [rbx + loop_t.va + rcx*8]
-  test r8, r8
-  jz .next
-  shr r8, 62
-  cmp r8d, 2                                      ; (xkphys)
+  cmp qword [rbx + loop_t.va + rcx*8], 0
   je .next
   vzeroupper
   inc eax
