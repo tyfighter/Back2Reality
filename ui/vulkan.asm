@@ -26,10 +26,10 @@ global dr_start, dr_why, dr_begin, dr_end, dr_close, dr_shot, dr_image, dr_drop,
 extern quads_n, batches, batch_n, dr_full, clip_now, v_scale, v_fade               ; (draw.asm)
 extern tx_reset                                                                    ; (text.asm)
 extern fr_all_dirty                                                                ; (frame.asm)
-extern vk_there                                                                    ; (gfx/vkload.asm)
+extern vk_there, vk_choose                                                         ; (gfx/vkload.asm, gfx/vk.asm)
 extern os_valloc, os_vfree, os_write_file                                          ; (sys/osutil.asm)
 extern GetModuleHandleW, wsprintfW, GetTickCount64
-extern vkCreateInstance, vkEnumeratePhysicalDevices, vkGetPhysicalDeviceProperties, vkGetPhysicalDeviceMemoryProperties
+extern vkCreateInstance, vkGetPhysicalDeviceMemoryProperties
 extern vkGetPhysicalDeviceQueueFamilyProperties, vkGetPhysicalDeviceWin32PresentationSupportKHR, vkCreateDevice
 extern vkGetDeviceQueue, vkCreateCommandPool, vkAllocateCommandBuffers, vkCreateFence, vkCreateSemaphore, vkCreateSampler
 extern vkCreateDescriptorSetLayout, vkCreateDescriptorPool, vkAllocateDescriptorSets, vkFreeDescriptorSets
@@ -47,7 +47,6 @@ extern vkCmdBindDescriptorSets, vkCmdDraw
 IMAGES       equ 80                               ; the most images at a time (dr_image),
 UPLOADS      equ 512                              ;   the most shapes on their way to the atlas,
 STAGING      equ 1 << 20                          ;   and the room for them
-CARDS        equ 16
 FAMILIES     equ 16
 AGAIN_MS     equ 1000                             ; so long after one device was begun, at least, comes the next
 
@@ -445,7 +444,6 @@ count:       resd 1                               ; (vkEnumerate..: how many)
 up_n:        resd 1                               ; shapes on their way to the atlas: how many,
 up_at:       resd 1                               ;   and the bytes they take
 up_list_ptr: array 56 * UPLOADS                   ; each one's VkBufferImageCopy
-cards:       resq CARDS
 props:       resb 824                             ; VkPhysicalDeviceProperties
 memory:      resb 520                             ; VkPhysicalDeviceMemoryProperties
 families:    resb 24 * FAMILIES                   ; VkQueueFamilyProperties
@@ -524,33 +522,13 @@ FN dr_start, 32 + 48, rbx, rsi, rdi
   call vkCreateInstance
   test eax, eax
   jnz .no                                         ; (Vulkan's DLL, and no driver for it)
-.cards:                                           ; the first graphics card with memory of its own, or the
-  mov dword [count], CARDS                        ; first one there is: as gfx/vk.asm chooses for a machine
+.cards:                                           ; the graphics card that a machine takes too
   mov rcx, [vk_inst]
-  lea rdx, [count]
-  lea r8, [cards]
-  call vkEnumeratePhysicalDevices
-  test eax, eax
-  js .no
-  cmp dword [count], 0
-  je .no
-  xor ebx, ebx
-.card:
-  lea rcx, [cards]
-  mov rcx, [rcx + rbx * 8]
-  mov [vk_card], rcx
   lea rdx, [props]
-  call vkGetPhysicalDeviceProperties
-  cmp dword [props + 16], 2                       ; DISCRETE_GPU
-  je .chosen
-  inc ebx
-  cmp ebx, [count]
-  jb .card
-  mov rcx, [cards]
-  mov [vk_card], rcx
-  lea rdx, [props]
-  call vkGetPhysicalDeviceProperties
-.chosen:
+  call vk_choose
+  mov [vk_card], rax
+  test rax, rax
+  jz .no
   mov r9d, [props]
   cmp r9d, API_1_3
   jb .old

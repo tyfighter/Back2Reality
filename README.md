@@ -52,10 +52,10 @@ with its desktop and its OpenGL and IRIS GL programs.
 
 You need
 
-- 64-bit Windows 10 or 11;
+- 64-bit Windows 10 (version 1903 or later) or 11, and 8 GB of memory;
 - a processor with AVX2, BMI2 and FMA: Intel's since 2013 (Haswell), AMD's since 2017 (Zen);
-- a graphics card with a driver for Vulkan 1.3, and for OpenGL and IRIS GL programs its extension
-  `VK_EXT_fragment_shader_interlock`;
+- a graphics card, or a processor's own graphics, with a driver for Vulkan 1.3. OpenGL and IRIS GL
+  programs draw at full speed if it has the extension `VK_EXT_fragment_shader_interlock` too;
 - the machine's PROM files, and IRIX on CD or as images of the CDs. Both are SGI's and don't come
   with B2R.
 
@@ -65,9 +65,10 @@ then through files, network, sound and the command line.
 
 ### What to expect from 0.1.0
 
-- **It has run on one computer so far:** Windows 11, an AMD Ryzen 9 9950X3D, an NVIDIA card. The
-  code for processors without AVX-512 was tested there by switching the rest off. Reports from other
-  processors and graphics cards are very welcome.
+- **It has run on one computer so far:** Windows 11 and an AMD Ryzen 9 9950X3D, on an NVIDIA card
+  and on the small Radeon that is part of the processor. The code for processors without AVX-512 was
+  tested there by switching the rest off. Reports from other processors and graphics cards are very
+  welcome.
 - **IRIX writes straight into its disk's image.** Keep a copy of what you care about.
 - **Not emulated:** VME cards, ECC, SGI's other graphics boards, and the 4D/120 and 4D/210. What is
   missing in each part stands in its document.
@@ -111,7 +112,7 @@ what each module of the program gained or lost in bytes.
 | `tools/`, `scripts/` | Reading IRIX's disks and CDs, driving a machine by script, measuring; in `tools/re/` the RealityEngine's reference model in C |
 | `docs/` | The documentation |
 
-Where the hardware's behaviour has to be decided, there are two implementations of one
+Where the hardware's behavior has to be decided, there are two implementations of one
 specification, and they have to agree. The processor cores run tens of thousands of random programs
 against their models in Python, register for register. The RealityEngine's microcode runs in the
 emulator and in a model in C, and their pictures are compared pixel for pixel. And then there is

@@ -13,8 +13,8 @@ The image: 256 KiB, "SGI Version 6", built on May 8, 1996; content ends about 0x
 code linked at 0x9000_0000_1FC0_0000 (xkphys, uncached), entered at 0xBFC0_0000.
 
 Units. RTC = the 47.619048 MHz Ebus clock at 0x18020000. RTC8 = RTC >> 8, 32 bits (helper @10B50):
-5.376 us. delay_us(n) @3780 = n * 45 RTC ticks (5.5 % short). R(slot,reg) = physical 0x18008000 +
-slot*0x800 + reg*8; a CPU's own registers are reg = cpu << 6 | n. All SCC and configuration
+5.376 us. delay_us(n) @3780 = n * 45 RTC ticks (5.5 % short). R(slot,reg) = physical `0x18008000 +
+slot*0x800 + reg*8`; a CPU's own registers are reg = cpu << 6 | n. All SCC and configuration
 registers are read and written with ld/sd at 0x9000_0000_18xx_xxxx.
 
 Contents: 0 the short version; 1 what the emulator must provide (and what is different from the
@@ -59,8 +59,8 @@ controller, switches, codes; 13 POD and waits for a key; 14 PROM bugs; 15 open p
    at 0xBFC00000, then at 0x9000_0000_1FC0_0480 on.
 2. Status.SR (bit 20) = 0 at a cold reset. Status is then 0x24400080: CU1, FR, BEV, KX; IE is never
    set by this PROM.
-3. All 32 FPRs with 64 bits; $f0-$f5 and later $f6-$f31 are the PROM's only memory before the stack
-   (section 5.3).
+3. All 32 FPRs with 64 bits; `$f0`-`$f5` and later `$f6`-`$f31` are the PROM's only memory before
+   the stack (section 5.3).
 4. CP0: section 11. TLB: 64 `tlbwi` of the same EntryHi (0xC000000000000000) with EntryLo 0: no
    machine check, no shutdown.
 5. LED latch 0x19004000.
@@ -103,7 +103,7 @@ controller, switches, codes; 13 POD and waits for a key; 14 PROM bugs; 15 open p
    `dmfc1 $f0` and `$f5` == 0 over 64 bits (@AF8, @B14; else LED 0x21 flashes for ever). The R10000
    clears the upper half (manual p. 306, 313). A core that keeps it passes after a CPU reset that
    zeroes the FPRs, but not when the PROM is entered without one: the vectors 0x08, 0x10, 0x18, 0x20
-   and 0x38 all call reg_init, and a program's values may be in $f0 and $f5 then.
+   and 0x38 all call reg_init, and a program's values may be in `$f0` and `$f5` then.
 4. **RTC**: must differ between two reads with one register read between them (@4ED8, @4F0C: else
    LED 0x15, flash 0x33); must be < 150,000,000 (0x8F0D180) at @3A50 (else flash 0x30), so it has to
    start at 0 at every reset, also at one that software asks for.
@@ -143,27 +143,27 @@ instructions); Ctrl-P on the CC UART enters POD there.
 |---|---|---|---|---|
 | 1 | 0440 | | Status & 0x00100000 (SR) must be 0 | NMI path @D98 (5.4) |
 | 2 | 0454 | 1 | Status = 0x24400080; `jr` 0x900000001FC00480; delay of 0x60000 loops, no clock (@15E8) | |
-| 3 | 0968 | 1, 2 | Status again; GPRs and FPRs 0; `mult`; Cause, WatchLo, WatchHi, Wired, ECC = 0 (mtc0); EntryLo0/1, Context, Compare, XContext = 0 (dmtc0); $f0, $f5 read 0, then hold A5A5A5A5A5A5A5A5; TLB: Index 63..0, EntryHi C000000000000000, Lo 0 (@5EF0; PageMask isn't written) | flash 0x21 |
-| 4 | 04B0 | 17 | $f0 = 0x1000 ("slave"); UART command register 0x400 = 0, 0, 0, 0x40, **0xCE**, 0x15 (@3388) | |
+| 3 | 0968 | 1, 2 | Status again; GPRs and FPRs 0; `mult`; Cause, WatchLo, WatchHi, Wired, ECC = 0 (mtc0); EntryLo0/1, Context, Compare, XContext = 0 (dmtc0); `$f0`, `$f5` read 0, then hold A5A5A5A5A5A5A5A5; TLB: Index 63..0, EntryHi C000000000000000, Lo 0 (@5EF0; PageMask isn't written) | flash 0x21 |
+| 4 | 04B0 | 17 | `$f0` = 0x1000 ("slave"); UART command register 0x400 = 0, 0, 0, 0x40, **0xCE**, 0x15 (@3388) | |
 | 5 | 04E4 | 18, 3 | I-cache test @1664 (6.4) | text on the CC UART, flash 0x23 |
 | 6 | 0520 | 4 | D-cache test @1A94 (6.5) | text, flash 0x24 |
 | 7 | 053C → 4E1C | 8 | SENDINT = 0x50. SYSCONFIG has this slot's bit in 15:0 and in 31:16. RTC, SYSCONFIG, RTC: the two times differ. R(..10), (..11), (..12), (..13) = 78, 56, 34, 12, a SYSCONFIG read, then RO_COMPARE (0xA00) == 0x12345678 over 64 bits; then 0, 0, 0, 0 → 0 | LED 14, flash 0x32; time: LED 15, flash 0x33 |
-| 8 | 0544 → 0BB0 | 9, A, B | $f4 = ERTOIP; I, D, S invalidated (6.7); IGRMASK = 0, ILE = 0, CIPL124 = 0, CERTOIP = all ones, GRCNTL (0x308) = 3, ERADDR (0x918) = 0; ECCSB (0x910) = 0xA if R(..20)[31:28] >= 3 **and** Config bits 8:7 == 0, else 0 (0 with this mode word); R(..15) = 0; $f0 = 0 | |
-| 9 | 054C | | R(..14) = 0; R(..3E) = 5 - Config[18:16]; $f0 bit 1; delay of cpu * 2048 us | |
+| 8 | 0544 → 0BB0 | 9, A, B | `$f4` = ERTOIP; I, D, S invalidated (6.7); IGRMASK = 0, ILE = 0, CIPL124 = 0, CERTOIP = all ones, GRCNTL (0x308) = 3, ERADDR (0x918) = 0; ECCSB (0x910) = 0xA if R(..20)[31:28] >= 3 **and** Config bits 8:7 == 0, else 0 (0 with this mode word); R(..15) = 0; `$f0` = 0 | |
+| 9 | 054C | | R(..14) = 0; R(..3E) = 5 - Config[18:16]; `$f0` bit 1; delay of cpu * 2048 us | |
 | 10 | 0680 | 19 | A chip register test @51A4: its table is empty | (flash 0x34) |
 | 11 | 06A8 | 1A | read R(slot,7); R(slot,4) = 5,000,000; R(slot,3) = 0x40 | |
 | 12 | 0794 → 52A0 | 1B | interrupts (3.2) | flash 0x1B |
 | 13 | 39FC | 1D | text; RTC < 150,000,000 at the first look; then wait until it isn't (3.15 s after the reset) | flash 0x30 |
 | 14 | 3A8C | | arbitration (4.1) | becomes a slave |
-| 15 | 4A24 | 1E | 50 ms; LCD; 50 ms; asks the system controller for the switches (12.2). Switch 0x10: $f0 bit 7, LCD, step 16 left out | no answer: 0 |
+| 15 | 4A24 | 1E | 50 ms; LCD; 50 ms; asks the system controller for the switches (12.2). Switch 0x10: `$f0` bit 7, LCD, step 16 left out | no answer: 0 |
 | 16 | 4AC4 | 22, 4 | the D-cache test again | LCD "* FAILED *", 50 ms, @4C04 (4.4) |
 | 17 | 4B50 | A, B, B, 23, 23 | D, S, S invalidated; the D-cache stack @2C78 (6.8); Status = 0x24400080 (dmtc0) | |
 | 18 | 4BE0 | 24 | to main @14CC4 | |
 | 19 | 14CC4 | | EVCFGINFO built on the stack @133EC (9.1; asks for the switches a second time; Count measured, 11.3). Time-outs @1364C: IO4s R(10) = 5,000,000 and R(F) = 4,000,000, MC3s R(7) = 5,000,000, SENDINT = 0x50 | |
 | 20 | 14DD0 | | an IO board exists (@13368) | code 0x46, no EPC UART, POD in step 30 |
 | 21 | 14DEC → F564 | | IO4 and EPC (10.1-10.4) | code kept, LCD text, the same |
-| 22 | 14E48 → 155D4 | | EPC UART (10.5); from here it is the console ($f0 bit 8), but in manufacturing mode | |
-| 23 | 14ED8 | | $f0 bit 2: POD. Banner @14A18, a line for each switch that is on | |
+| 22 | 14E48 → 155D4 | | EPC UART (10.5); from here it is the console (`$f0` bit 8), but in manufacturing mode | |
+| 23 | 14ED8 | | `$f0` bit 2: POD. Banner @14A18, a line for each switch that is on | |
 | 24 | 14FE0 | | inventory @13794 (NVRAM), CPUs @13BC8 | |
 | 25 | 15034 | 5 | S-cache test @23B4 (not with switch 0x10) | code 3 (data) or 0xC (tags), @4C04 |
 | 26 | 15104 | (E) C, C, 9, B | bus tags tested @2980, cleared twice @1FFC, I and S invalidated, D not (not with switch 0x10) | code 0xE, @4C04 |
@@ -223,8 +223,8 @@ cfginfo to memory; Initializing MPCONF blocks; Checking slave processor diag res
 Megabytes; Enabled n processors; Downloading PROM header information...; Downloading PROM code...;
 Jumping into IO4 PROM. "Testing Channel B on the EPC UART" goes out on channel B.
 
-The IO4 tests' own error texts are printed in manufacturing mode only (cc_printf @B708 looks at $f0
-bit 6); otherwise only the LCD's text of the code (@1041C) shows.
+The IO4 tests' own error texts are printed in manufacturing mode only (cc_printf @B708 looks at
+`$f0` bit 6); otherwise only the LCD's text of the code (@1041C) shows.
 
 ### 3.5 Guest time and work
 
@@ -243,13 +243,13 @@ bit 6); otherwise only the LCD's text of the code (@1041C) shows.
 
 ### 4.1 Arbitration, @3A8C
 
-IGRMASK = 0; clear pending; one UART character dropped. A CPU that failed ($f0 & 0x2000) only waits
-for IP0 bit 5 and is a slave. Others wait SPNUM * 781,250 ticks (16.4 ms each) looking at IP0 **bit
-5**: set → $f0 |= 0x1000, slave. Else: IGRMASK = 1, SENDINT = **0x57F** (level 5 to everyone, itself
-too; the IP19: level 6), $f0 bit 12 off, one character dropped, then up to 2,000,000 polls of the
-UART: low nibble must be the CPU's number on its board; 0x40 | cpu → answers 'K', 40 ms, master;
-0x50 | cpu → 'K', manufacturing mode ($f0 bit 6), master; anything else starts the count again; time
-over → master without an answer.
+IGRMASK = 0; clear pending; one UART character dropped. A CPU that failed (`$f0` & 0x2000) only
+waits for IP0 bit 5 and is a slave. Others wait SPNUM * 781,250 ticks (16.4 ms each) looking at IP0
+**bit 5**: set → `$f0` |= 0x1000, slave. Else: IGRMASK = 1, SENDINT = **0x57F** (level 5 to
+everyone, itself too; the IP19: level 6), `$f0` bit 12 off, one character dropped, then up to
+2,000,000 polls of the UART: low nibble must be the CPU's number on its board; 0x40 | cpu → answers
+'K', 40 ms, master; 0x50 | cpu → 'K', manufacturing mode (`$f0` bit 6), master; anything else starts
+the count again; time over → master without an answer.
 
 ### 4.2 The slave loop, @3C84
 
@@ -278,7 +278,7 @@ secondary; diagval = 0 or the code; CIPL0 = 7; S, I, D invalidated. **A slave us
 
 ### 4.4 A master that fails a test, @4C04
 
-$f5 = code; $f0 |= 0x2000, bit 8 off; IGRMASK = 0; sends 0x18 0x12 on the CC UART (the system
+`$f5` = code; `$f0` |= 0x2000, bit 8 off; IGRMASK = 0; sends 0x18 0x12 on the CC UART (the system
 controller arbitrates again); clear pending; SENDINT = 0x141 (level 1 to the slaves); arbitration.
 
 ### 4.5 The master waits, @E688
@@ -320,9 +320,9 @@ vectors 0x10 (slaves) and 0x20 (master) are used by the IO4 PROM's command `pod`
 |---|---|---|
 | 00 | 0440 | reset |
 | 08 | 07D8 | restart: doesn't work (section 14) |
-| 10 | 08E4 | reslave: reg_init, cc_cache_init, $f0 = 0x1000, slave loop |
+| 10 | 08E4 | reslave: reg_init, cc_cache_init, `$f0` = 0x1000, slave loop |
 | 18 | 0924 | reg_init, cc_cache_init, POD with code 0xFD |
-| 20 | 0904 | reg_init, cc_cache_init, $f0 = 0x186 (go to POD on the EPC's UART), then as the boot master from @4A24 |
+| 20 | 0904 | reg_init, cc_cache_init, `$f0` = 0x186 (go to POD on the EPC's UART), then as the boot master from @4A24 |
 | 28 | 10E8 | flash 0x2F for ever: a CPU that is switched off |
 | 30 | 1438 | POD's loop with sp = 0x90000000000FF000 |
 | 38 | 14C8 | S written back with CACHE 0x17 (@3134), reg_init, cc_cache_init, POD's loop |
@@ -334,27 +334,27 @@ vectors 0x10 (slaves) and 0x20 (master) are used by the IO4 PROM's command `pod`
 
 ### 5.2 An exception
 
-Status |= 0x24000000. $f2 != 0: it is cleared and the handler jumps to the address in it (the way
-the PROM expects an exception). Else: registers to the FPRs (@58E0), $f4 = ERTOIP; ExcCode 23
-(Watch) and 9 (Break) print the EPC and ask "Continue (y/n)?" (a key). Then @109C: $f1 != 0 →
-longjmp through the buffer at $f1 with 1 (@6388): the PROM's tests that may fault; a slave → flash
+Status |= 0x24000000. `$f2` != 0: it is cleared and the handler jumps to the address in it (the way
+the PROM expects an exception). Else: registers to the FPRs (@58E0), `$f4` = ERTOIP; ExcCode 23
+(Watch) and 9 (Break) print the EPC and ask "Continue (y/n)?" (a key). Then @109C: `$f1` != 0 →
+longjmp through the buffer at `$f1` with 1 (@6388): the PROM's tests that may fault; a slave → flash
 with the LED code; else POD, code 0xFB.
 
 ### 5.3 The FPRs as memory
 
-$f0 flags: 0x2 CC UART ready, 0x4 go to POD, 0x40 manufacturing, 0x80 no diagnostics, 0x100 the
+`$f0` flags: 0x2 CC UART ready, 0x4 go to POD, 0x40 manufacturing, 0x80 no diagnostics, 0x100 the
 console is the EPC's UART, 0x1E00 the EPC's adapter << 9 (0x1000 before that: a slave), 0x2000 this
-CPU failed. $f1 longjmp buffer, $f2 expected handler, $f3 the EPC UART's base, $f4 ERTOIP at the
-start, $f5 the failure's code, $f6-$f31 the registers at an exception.
+CPU failed. `$f1` longjmp buffer, `$f2` expected handler, `$f3` the EPC UART's base, `$f4` ERTOIP at
+the start, `$f5` the failure's code, `$f6`-`$f31` the registers at an exception.
 
 ### 5.4 NMI or soft reset, @D98 (Status.SR = 1)
 
 Status |= 0x24400080. ErrorEPC, EPC, BadVAddr, Cause, Status and the GPRs go with `sd` to
-0xFFFFFFFFB9004008-B90041E8 (physical 0x19004008..: no trap!). $f2 = 0x1014. GDA at physical 0x400:
-magic 0x58464552, else $f0 = 2 and flash 0x27. +8 (nmivec) != 0: SCRATCH = it, LED 0x2A, 1,000,000
-loops, +8 = 0, `jr` to what SCRATCH gives back (sign-extended from lw). Else: +0x10 != SPNUM → slave
-loop; the master: +0x28 & 0x80 → $f0 = 0x42 (CC UART), else $f3 = ld +0x40 (0 → flash 0x27), $f0 =
-0x102; POD, code 0xFC.
+0xFFFFFFFFB9004008-B90041E8 (physical 0x19004008..: no trap!). `$f2` = 0x1014. GDA at physical
+0x400: magic 0x58464552, else `$f0` = 2 and flash 0x27. +8 (nmivec) != 0: SCRATCH = it, LED 0x2A,
+1,000,000 loops, +8 = 0, `jr` to what SCRATCH gives back (sign-extended from lw). Else: +0x10 !=
+SPNUM → slave loop; the master: +0x28 & 0x80 → `$f0` = 0x42 (CC UART), else `$f3` = ld +0x40 (0 →
+flash 0x27), `$f0` = 0x102; POD, code 0xFC.
 
 ### 5.5 The block at 0x400 (IP25_CONFIG_ADDR)
 
@@ -559,19 +559,19 @@ As the IP19's (same MC3 registers, sizes, interleave, alias at 0xF_F000_0000) bu
 
 * Boards: SYSCONFIG[47:32] and R(slot,1) == 2. Revision @11F88 = (R(2) & 0xF) << 4 | (R(6) >> 16 &
   0xF); the lowest of all boards < 0x10 → "BIST? (y/n)" and a wait for a key (not with switch 4).
-* R(3) = 3, R(4) = R(5) = 0x240, R(0) = 0. Bank sizes R(0x10 + leaf*0x40 + bank*4), codes 0-7 =
+* R(3) = 3, R(4) = R(5) = 0x240, R(0) = 0. Bank sizes `R(0x10 + leaf*0x40 + bank*4)`, codes 0-7 =
   0x10000, 0x40000, 0x80000, 0x100000, 0x100000, 0x400000, 0x400000, 0 blocks of 256 bytes (@185C0).
 * Less than 32 MB enabled by the NVRAM's inventory → all banks are enabled again.
 * BIST @10BE8: each board R(0) = 0xFF, R(0xA) = 0xF, R(6) = 0xF; **a fixed 2 s**; then R(6) & 3 == 0
   within 0xB2D050 RTC8 (63 s) for all; R(6)[11:4] = failed banks: those get code 0x28 and are
   disabled, the step itself never fails. R(0) = the good banks.
 * Interleave @12354 (0 → code 0x29), or 'fastmem' with NVRAM[0x315] == '1'. Bank enables @1277C: bit
-  (bank & 2)*2 + leaf*2 + (bank & 1).
+  `(bank & 2)*2 + leaf*2 + (bank & 1)`.
 * Test @1286C (not with switches 0x10 or 4): for each bank and interleave position 32 words of the
   first and the last block, uncached `sw`/`lw` at 0x9000000000000000 + (block << 8) + offset; values
-  count up from 1; a write pass, then a read and zero pass. Blocks 0x100000-0x1FFFFF: 0xF_F000_0000
-  + (address & 0x0FFFFFFF). Below 0x4000 nothing is written or checked, the second pass zeroes it.
-  Codes 0x2C, bus error 0x30, the same bank twice 0x31.
+  count up from 1; a write pass, then a read and zero pass. Blocks 0x100000-0x1FFFFF:
+  0xF_F000_0000 + (address & 0x0FFFFFFF). Below 0x4000 nothing is written or checked, the second
+  pass zeroes it. Codes 0x2C, bus error 0x30, the same bank twice 0x31.
 * Address lines @10780: the value n at **0x4000 + 2^n**, n from 3 while 2^(n-8) < the size in
   blocks; read back; zeroed. Code 0x2A. (IP19: 2^n.)
 
@@ -595,7 +595,7 @@ PRId, +0x38 the 64-bit stack: not written by the PROM. log2: R(..3E) & 0x1F → 
 
 ### 9.3 GDA, physical 0x400
 +0 0x58464552, +4 0, +8 0 (nmivec), +0x10 the master's SPNUM, +0x28 the switches, +0x40 (64 bits)
-the EPC UART's base ($f3).
+the EPC UART's base (`$f3`).
 
 ### 9.4 NVRAM
 Page register 0x9000000400083107 + (adapter << 16) = (offset & 0xFE0) >> 5 (**7 bits**; the IP19
@@ -622,8 +622,8 @@ second one becomes the master).
    0x9000000400000000 + (window << 19) (adapter 0: nobody); R(0xA) must read **exactly 9** (0x54);
    IP0 bit 3 set (0x55); CIPL0 = 0; R(3) back; CIPL0 = 3; read R(8), R(0xA); ILE = 0xA; CIPL124 = 0;
    ERTOIP written 0. Exception 0x52.
-4. Set-up @F81C: as 1; R(3) = 0x340; adapter types from R(5), R(6) (adapter n: byte n & 3 of word n
-   >> 2, low byte first; 1-7); R(2) = mask of the adapters of type 0x0E. Exception 0x50.
+4. Set-up @F81C: as 1; R(3) = 0x340; adapter types from R(5), R(6) (adapter n: byte n & 3 of word
+   n / 4, low byte first; 1-7); R(2) = mask of the adapters of type 0x0E. Exception 0x50.
 5. Map RAM @1460C, large window of adapter 0, offsets 4, 12, .. < 0x10000: FFFFFFFF, 55555555,
    AAAAAAAA, 0; addresses; 1, 2, 4, 8; zeroed. Only the last test's code (0x5E) counts; the others'
    are printed and dropped. Exception 0x58.
@@ -642,11 +642,11 @@ The IO4's diagval, or 0x4F, or the EPC's code. Not 0: the LCD shows it, the cons
 UART, the boot goes on to step 30 and ends in POD ("IO4 board failed.").
 
 ### 10.5 The EPC's UART, @155D4, @156A4
-$f3 = 0x9000000400080007 + (adapter << 16) (byte lane 7 included). Channel A command +0x6008, data
-+0x6018; B +0x5000, +0x5010 (from $f3). Bytes to the command register: 9,80 (B: 40) F,1 7,40 4,44
-3,C0 5,60 A,0 B,50 E,0 C,lo D,hi E,1 3,C1 5,68 10. Time constant (16*baud + 3,672,000) / (32*baud) -
-2; 9600 (A), 19200 (B), or the NVRAM's digits at 0x74 / 0x316 (switch 8: not). Then trap 10. Then
-while RR0 bit 0: 8, read, 30. Output @56F4: at most 10,000 polls of RR0 bit 2.
+`$f3` = 0x9000000400080007 + (adapter << 16) (byte lane 7 included). Channel A command +0x6008, data
++0x6018; B +0x5000, +0x5010 (from `$f3`). Bytes to the command register: 9,80 (B: 40) F,1 7,40 4,44
+3,C0 5,60 A,0 B,50 E,0 C,lo D,hi E,1 3,C1 5,68 10. Time constant `(16*baud + 3,672,000) /
+(32*baud) - 2`; 9600 (A), 19200 (B), or the NVRAM's digits at 0x74 / 0x316 (switch 8: not). Then
+trap 10. Then while RR0 bit 0: 8, read, 30. Output @56F4: at most 10,000 polls of RR0 bit 2.
 
 ### 10.6 load_io4_prom, @15BA4
 `lhu` in the large window of the EPC's adapter; flash offsets >= 0x80000 are 0x80000 higher in the

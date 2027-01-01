@@ -119,6 +119,7 @@ PIPE_EXTERN g_vt_on, vt_tid, vx_src, vx_n, vx_disp, vx_swaps ; (gfx/vkthread.asm
 extern vt_post_draw, vt_post_tex, vt_post_present, vt_post_read, vt_post_dump_bmp, vt_post_dump_fb
 extern vt_post_fb_out, vt_post_fb_in, vt_post_tcopy, vt_post_read_tm, vt_post_show
 extern vt_post_format, g_vk_none, vt_none
+extern os_thread                                  ; (sys/osutil.asm)
 PIPE_EXTERN g_draw_cur, g_draw_n                  ; (gfx/raster.asm: the draw list, the entries in it,
 PIPE_EXTERN g_draw_batch                          ; lists sent, for its fog records)
 
@@ -171,9 +172,9 @@ PIPE_EXTERN g_snap_reads, g_snap_hits, g_swaps    ; (gfx/raster.asm)
 extern tex_texels                                 ; (gfx/raster.asm: a GL record's texture's chain)
 
 global vk_tex, vk_read_fb, g_rb_gen, g_retraces, vk_tick_note, vk_fb_out, vk_fb_in, vk_tcopy, vk_read_tm
-global vk_init, vk_pipe, vk_draw, vk_present, vk_show, vk_finish
+global vk_choose, vk_init, vk_pipe, vk_draw, vk_present, vk_show, vk_finish
 global vk_dump_bmp, vk_dump_fb, vk_dump_win, disp_format, g_vk_pixels
-global vk_lut, g_vk_dirty, g_vk_nowin, g_vk_times, g_vk_ms1, g_vk_shot, g_vk_cap
+global vk_lut, g_vk_dirty, g_vk_nowin, g_vk_times, g_vk_ms1, g_vk_shot, g_vk_cap, g_vk_told, g_gl_ok
 global vk_dev, vk_dev_end, vk_obj_end            ; (tools/re/inproc.py)
 PIPE_EXTERN g_vof_w, g_vof_h, g_vof_fx, g_vof_fy, g_vof_hz   ; (gfx/vof.asm)
 PIPE_EXTERN g_mss_w, g_mss_h, g_mss_n, g_recfg
@@ -269,6 +270,7 @@ PRESENT_FIFO            equ 2
 QUEUE_GRAPHICS          equ 1
 QUEUE_COMPUTE           equ 2
 API_1_3                 equ (1 << 22) | (3 << 12)
+CARDS_MOST              equ 16                  ; the graphics cards looked at (vk_choose)
 
 GAMMA_LUT               equ 4096
 NSLOT                   equ 3                   ; frames in flight (the header)
@@ -278,7 +280,10 @@ VK_NOT_READY            equ 1
 VK_TIMEOUT              equ 2
 VK_SUBOPTIMAL           equ 1000001003          ; (_KHR: a swapchain its window has changed under)
 VK_OUT_OF_DATE          equ -1000001004         ; (VK_ERROR_OUT_OF_DATE_KHR: one that can't be used)
-FENCE_NS                equ 2000000000          ; wait_fence: log after this long, then go on waiting
+VK_SURFACE_LOST         equ -1000000000         ; (VK_ERROR_SURFACE_LOST_KHR: nor its window's surface)
+VK_DEVICE_LOST          equ -4
+FENCE_NS                equ 2000000000          ; wait_fence: log after this long, then go on waiting,
+LOST_WAITS              equ 15                  ;   but not more often than this
 ; The GPU's time in each kind of pass (g_vk_times: ts_mark): a slot's timestamps at most, and
 ; the kinds (TK_PRESENT and those up to TK_GL in the order of the pipelines' handles, pipe_present on)
 TS_MAX                  equ 4096
@@ -468,6 +473,10 @@ g_vk_times:  dd 0                             ; 1: the GPU's time in each kind o
 g_vk_ms1:    dd 0                             ; 1: multisampled GL records drawn a fragment a pixel,
                                               ; as without gl_msok (gfxview -M: gl_pass)
 
+align 8
+g_vk_told:   dq 0                             ; where the thread begins that tells the person that the
+                                              ; displays have ended (vk_gone), 0: nobody is told
+
 ; What each pipe has of its own: what it draws into and with, its frame slots, and what it counts
 PIPE_STATE vk
 g_vk_dirty:  resd 1                           ; the frame buffer or tables changed since the last present
@@ -531,7 +540,7 @@ ts_pool:     resq 1                             ; the timestamps (g_vk_times), a
 ts_n:        resd NSLOT                         ; each slot has
 alignb 8
 cmdpool:     resq 1
-cmdbufs:     resq NSLOT                         ; the frame slots (the header)
+cmdbufs:     resq NSLOT + 1                     ; the frame slots (the header), and one never submitted
 fences:      resq NSLOT
 sem_acqs:    resq NSLOT
 cmdbuf:      resq 1                             ; the open slot's (begin_cmd sets them)
@@ -625,7 +634,6 @@ sc_err:      resd 1                             ; last result of an acquire or a
                                                 ; has no answer to (0: none)
 props:       resb 1024                         ; VkPhysicalDeviceProperties
 qfprops:     resb 24 * 32
-phys_list:   resq 16
 modes:       resd 16
 gl_next:     resd 1                             ; (gl_caps: the extension count)
 alignb 8
@@ -1260,11 +1268,11 @@ gl_setup:
   call gl_none
   jmp .out
 
-; gl_none(): there is no GL pipeline: said in the log
+; gl_none(): there is no GL pipeline: said in the log.  (b2r goes over to venice JIT then: host/b2r.asm)
 gl_none:
   sub rsp, 40
-  LOG "vk: venice HLE's GL pipeline isn't available (fragment stores, ", \
-      "VK_EXT_fragment_shader_interlock): GL draws are skipped", NL
+  LOG "vk: this graphics driver can't draw venice HLE's GL records (fragment stores, ", \
+      "VK_EXT_fragment_shader_interlock)", NL
   add rsp, 40
   ret
 
@@ -1427,6 +1435,9 @@ gl_pipes:
 ; compute pipeline has the one layout (plyt), so it stays bound for each dispatch recorded in the
 ; buffer, whatever pipeline is bound (gl_run's render pass binds the set for graphics itself).
 ; Nothing when it is open already.
+;   Once the displays have ended (g_vk_none: vk_lost, vk_gone) the slot may stay the GPU's for good, or
+; for a while yet if the card was only busy.  So it is left alone: what the caller still records goes
+; into a command buffer that is never submitted, and submit submits nothing any more.
 begin_cmd:
   xor eax, eax
   cmp dword [rec_open], 0
@@ -1445,13 +1456,19 @@ begin_cmd:
   mov dword [slot_off], 0
   mov rcx, [fence]
   call wait_fence
+  mov rax, [cmdbufs + NSLOT*8]                    ; (the one never submitted)
+  cmp dword [g_vk_none], 0
+  jne .open_it
   mov ecx, [cur]
   call ts_take                                    ; (its timestamps are all there now)
   mov rcx, [device]
   mov edx, 1
   lea r8, [fence]
   call vkResetFences
-  mov rcx, [cmdbuf]
+  mov rax, [cmdbuf]
+.open_it:
+  mov [cmdbuf], rax
+  mov rcx, rax
   xor edx, edx
   call vkResetCommandBuffer
   lea rdx, [scratch + 1024]                       ; VkCommandBufferBeginInfo
@@ -1483,9 +1500,13 @@ begin_cmd:
 ; finished (a GPU fault then shows in the log instead of as a silent hang; the wait goes on, as
 ; the slot's memory can't be reused before it signals)
 wait_fence:
-  sub rsp, 56
+  push rbx
+  sub rsp, 48
   mov [rsp + 40], rcx                             ; (pFences points here)
+  mov ebx, LOST_WAITS
 .again:
+  cmp dword [g_vk_none], 0                        ; (no fence comes any more)
+  jne .lost
   mov rcx, [device]
   mov edx, 1
   lea r8, [rsp + 40]
@@ -1494,11 +1515,47 @@ wait_fence:
   mov [rsp + 32], rax                             ; timeout
   call vkWaitForFences
   cmp eax, VK_TIMEOUT
-  jne .done
+  jne .answer
   LOG "vk: still waiting for the GPU (2 s)", NL
-  jmp .again
+  dec ebx
+  jnz .again
+.answer:
+  test eax, eax
+  jz .done
+.lost:
+  call vk_lost
 .done:
-  add rsp, 56
+  BACK 48, rbx
+
+; vk_lost(): the device is gone.  Windows resets a graphics driver when a job of anybody's takes more
+; than two seconds, and a driver can be replaced while B2R runs.  Vulkan's answers are errors from
+; then on, or a fence never comes (INFERRED for AMD's driver, whose reset on 2026-12-31 left a replay
+; waiting for good).  vk_gone(), after which there is no display for whatever reason: this pipe drops
+; what comes, as with --no-display (vt_none), and so do the others, which find out by themselves; the
+; windows keep their last picture, and the machine goes on.  The first time the person is told, by a
+; thread that begins at g_vk_told (its argument: the window), if the program has such a one
+vk_lost:
+  cmp dword [g_vk_none], 0
+  jne vk_gone
+  sub rsp, 40                                     ; (LOG wants the stack aligned, as any call)
+  LOG "vk: the graphics driver was reset or replaced: the machine goes on without a display", NL, FLUSH
+  add rsp, 40
+vk_gone:
+  sub rsp, 40
+  call vt_none
+  mov ecx, 1
+  xchg ecx, [g_vk_none]
+  test ecx, ecx
+  jnz .out
+  mov rcx, [g_vk_told]
+  test rcx, rcx
+  jz .out
+  mov rdx, [scr_win]
+  mov rdx, [rdx + win_t.hwnd]
+  xor r8d, r8d                                    ; (the default stack)
+  call os_thread
+.out:
+  add rsp, 40
   ret
 
 ; wait_last(): wait for the slot submit last submitted (a host read, a dump: the CPU needs its
@@ -1506,6 +1563,31 @@ wait_fence:
 wait_last:
   mov rcx, [last_fence]
   jmp wait_fence
+
+; queue_still() -> ZF set: the graphics card has done all it was given, and the caller holds queue_lock;
+; ZF clear: the displays have ended (g_vk_none), and nobody holds it.  vkQueueWaitIdle has no timeout:
+; with a driver that doesn't answer the caller would stay in it for good, and with it the locks that the
+; other pipes want.  So this pipe's last job is waited for first, which notices such a driver
+; (wait_fence).  Clobbers the volatile registers
+queue_still:
+  sub rsp, 40
+  call wait_last
+  lea rcx, [queue_lock]
+  call AcquireSRWLockExclusive
+  cmp dword [g_vk_none], 0
+  jne .lost
+  mov rcx, [queue]
+  call vkQueueWaitIdle
+  test eax, eax
+  jz .out
+.lost:
+  lea rcx, [queue_lock]
+  call ReleaseSRWLockExclusive
+  call vk_lost
+  or eax, 1
+.out:
+  lea rsp, [rsp + 40]                             ; (keeps ZF)
+  ret
 
 ; mem_barrier(ecx = srcAccessMask, edx = dstAccessMask, r8d = srcStageMask, r9d = dstStageMask):
 ; one VkMemoryBarrier recorded.  full_barrier(): all earlier commands' writes visible to all later
@@ -1575,7 +1657,8 @@ image_barrier:
   ret
 
 ; submit(rcx = wait semaphore or 0, rdx = signal semaphore or 0) -> eax = result: end and submit
-; the open slot with its fence, then go on to the next slot (closed: begin_cmd opens it)
+; the open slot with its fence, then go on to the next slot (closed: begin_cmd opens it).  Once the
+; displays have ended nothing is submitted (begin_cmd)
 submit:
   push rbx
   sub rsp, 32
@@ -1614,6 +1697,9 @@ submit:
   mov [rdx + 64], rax
   mov dword [rdx + 56], 1
 .nosig:
+  mov ebx, VK_DEVICE_LOST
+  cmp dword [g_vk_none], 0
+  jne .taken
   lea rcx, [queue_lock]                           ; (the other pipe's thread submits too)
   call AcquireSRWLockExclusive
   mov rcx, [queue]                                ; vkQueueSubmit(queue, 1, pSubmits, fence)
@@ -1624,6 +1710,10 @@ submit:
   mov ebx, eax
   lea rcx, [queue_lock]
   call ReleaseSRWLockExclusive
+  test ebx, ebx
+  jns .taken
+  call vk_lost
+.taken:
   mov eax, ebx
   mov rcx, [fence]
   mov [last_fence], rcx
@@ -1787,7 +1877,7 @@ ts_log:
 ; copied into the open slot's region (begin_cmd opens it; a full region is submitted and the next
 ; slot's taken), for the dispatches recorded next to read (vk_draw's entries, vk_tex's and
 ; vk_tcopy's words).  Each starts at a multiple of 16 bytes: the shaders read the entries four
-; words at a time (raster.comp d4).
+; words at a time (raster.comp d4).  Once the displays have ended nothing is copied (begin_cmd).
 slot_put:
   push rbx
   push rsi
@@ -1815,7 +1905,10 @@ slot_put:
   add rdi, rax
   add [slot_off], ebx
   mov ecx, ebx
+  cmp dword [g_vk_none], 0
+  jne .left
   rep movsb
+.left:
   shr eax, 2
   BACK 32, rbx, rsi, rdi
 
@@ -1889,6 +1982,62 @@ rb_submit:
   jnz .fail
 %endmacro
 
+; vk_choose(rcx = an instance, rdx = room for a VkPhysicalDeviceProperties) -> rax = the graphics card to
+; draw on, its properties there; 0: there is none.  Of those that Vulkan names, one with Vulkan 1.3
+; comes before the others, then one with memory of its own (a discrete one), then one that is part of
+; the processor, then what only plays a card; the first of equals.  (For the interface too:
+; ui/vulkan.asm dr_start)
+vk_choose:
+  push rbx
+  push rsi
+  push rdi
+  push r12
+  sub rsp, 40 + CARDS_MOST * 8                    ; [rsp + 32]: how many there are, + 40: they
+  mov rbx, rdx
+  mov dword [rsp + 32], CARDS_MOST
+  lea rdx, [rsp + 32]
+  lea r8, [rsp + 40]
+  call vkEnumeratePhysicalDevices                 ; (VK_INCOMPLETE, a number above 0, is fine)
+  xor edi, edi                                    ; the best so far,
+  or r12d, -1                                     ; and what it counts
+  sar eax, 31
+  not eax
+  and eax, [rsp + 32]
+  mov esi, eax
+.card:
+  dec esi
+  js .chosen
+  mov rcx, [rsp + 40 + rsi*8]
+  mov rdx, rbx
+  call vkGetPhysicalDeviceProperties
+  mov eax, [rbx + 16]                             ; VkPhysicalDeviceType: 2 discrete, 1 integrated,
+  cmp eax, 3                                      ; 3 virtual, 4 the processor itself, 0 another
+  sbb ecx, ecx
+  and eax, ecx
+  cmp dword [rbx], API_1_3
+  jb .old
+  or al, 4
+.old:
+  cmp eax, r12d
+  jl .card
+  mov r12d, eax
+  mov rdi, [rsp + 40 + rsi*8]
+  jmp .card
+.chosen:
+  mov rcx, rdi
+  test rdi, rdi
+  jz .none
+  mov rdx, rbx
+  call vkGetPhysicalDeviceProperties
+.none:
+  mov rax, rdi
+  add rsp, 40 + CARDS_MOST * 8
+  pop r12
+  pop rdi
+  pop rsi
+  pop rbx
+  ret
+
 ; u32 vk_init(): 0 = ok: what the pipes share, made once: the instance, the device, and each
 ; window's swapchain.  With a device there already, nothing: a process that keeps it from a batch
 ; run to the next (vk_dev)
@@ -1925,38 +2074,17 @@ vk_init:
   call vkCreateInstance
   CHECK
 
-  ; the physical device: the first discrete GPU, else the first one
-  mov dword [tmp], 16
-  mov rcx, [instance]
-  lea rdx, [tmp]
-  lea r8, [phys_list]
+  ; the graphics card
   STEP 3
-  call vkEnumeratePhysicalDevices
-  cmp eax, 5                                      ; VK_INCOMPLETE is fine
-  je .enum_ok
-  CHECK
-.enum_ok:
-  mov rax, [phys_list]
-  mov [phys], rax
-  xor ebx, ebx
-.pick:
-  cmp ebx, [tmp]
-  jae .picked
-  lea rcx, [phys_list]
-  mov rcx, [rcx + rbx*8]
+  mov rcx, [instance]
   lea rdx, [props]
-  call vkGetPhysicalDeviceProperties
-  cmp dword [props + 16], 2                       ; VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU
-  jne .pick_next
-  lea rax, [phys_list]
-  mov rax, [rax + rbx*8]
+  call vk_choose
   mov [phys], rax
-  jmp .picked
-.pick_next:
-  inc ebx
-  jmp .pick
-.picked:
-  mov rcx, [phys]
+  test rax, rax
+  jz .fail_null
+  cmp dword [props], API_1_3                      ; (the shaders are Vulkan 1.3's: what an older driver
+  jb .fail_null                                   ; makes of them nobody knows.  ui/vulkan.asm dr_start)
+  mov rcx, rax
   lea rdx, [memprops]
   call vkGetPhysicalDeviceMemoryProperties
 
@@ -2149,15 +2277,31 @@ make_surface:
   add rsp, 40
   ret
 
-; surface_again(rbx = a window that is another one since its surface was made: STALE_LOST) -> eax =
-; result: a surface of the new one's.  The old one's window has gone with the interface's that it lay in
-; (gfx/screen.asm win_own); it goes too, and its swapchain first
+; sc_stale(rbx = a window, eax = what Vulkan said of its surface or swapchain) -> ZF: that it can't be used
+; any more, and so the next present makes another (win_t.stale: swap_again): out of date, or the surface
+; itself is lost, which a driver may say at any time (the displays' set-up or the session has changed).
+; Without this such a window would keep its last picture for good.  Clobbers ecx
+sc_stale:
+  mov ecx, STALE_OLD
+  cmp eax, VK_OUT_OF_DATE
+  je .mark
+  mov ecx, STALE_LOST
+  cmp eax, VK_SURFACE_LOST
+  jne .ret
+.mark:
+  lock or [rbx + win_t.stale], ecx
+  cmp eax, eax
+.ret:
+  ret
+
+; surface_again(rbx = a window that is another one since its surface was made, or whose surface is lost:
+; STALE_LOST) -> eax = result: a surface of the window's as it is now.  The old one's window may have gone
+; with the interface's that it lay in (gfx/screen.asm win_own); it goes too, and its swapchain first
 surface_again:
   sub rsp, 40
-  lea rcx, [queue_lock]
-  call AcquireSRWLockExclusive
-  mov rcx, [queue]
-  call vkQueueWaitIdle
+  call queue_still
+  mov eax, VK_DEVICE_LOST
+  jnz .lost
   mov rcx, [device]
   mov rdx, [rbx + win_t.swapchain]
   xor r8d, r8d
@@ -2182,6 +2326,7 @@ surface_again:
   lea rcx, [queue_lock]
   call ReleaseSRWLockExclusive
   mov eax, [rsp + 32]
+.lost:
   add rsp, 40
   ret
 
@@ -2212,7 +2357,8 @@ sc_size:
   mov [rbx + win_t.sh], ecx
   mov eax, 1
   ret
-.none:
+.none:                                            ; (eax: the result, or 0 or a width)
+  call sc_stale
   xor eax, eax
   ret
 
@@ -2264,10 +2410,8 @@ swap_again:
   cmp eax, [rsp + 36]
   je .out
 .make:
-  lea rcx, [queue_lock]
-  call AcquireSRWLockExclusive
-  mov rcx, [queue]
-  call vkQueueWaitIdle
+  call queue_still
+  jnz .out
   mov rcx, [device]
   mov rdx, [rbx + win_t.swapchain]                ; (0: one that couldn't be made, the last time)
   xor r8d, r8d
@@ -2278,6 +2422,7 @@ swap_again:
   test eax, eax
   jz .unlock
   mov esi, -1
+  call sc_stale
   lock or dword [rbx + win_t.stale], STALE_OLD
 .unlock:
   lea rcx, [queue_lock]
@@ -2289,7 +2434,10 @@ swap_again:
   pop rsi
   ret
 .back:                                            ; (0 x 0 without being minimised, or no answer: what
-  lock or [rbx + win_t.stale], edi                ; it was marked with stays)
+  lock or [rbx + win_t.stale], edi                ; it was marked with stays; without a surface the next
+  test dword [rbx + win_t.stale], STALE_LOST      ; present is to try again)
+  jz .out
+  dec esi
   jmp .out
 
 ; make_swapchain(rbx = a window, its size and its surface's capabilities as sc_size has just left
@@ -2796,7 +2944,7 @@ vk_pipe:
   mov dword [rdx], ST_CMDBUF_AI
   mov rax, [cmdpool]
   mov [rdx + 16], rax
-  mov dword [rdx + 28], NSLOT
+  mov dword [rdx + 28], NSLOT + 1
   mov rcx, [device]
   lea r8, [cmdbufs]
   STEP 20
@@ -2945,10 +3093,11 @@ disp_format:
 .submitted:
   lea rcx, [show_lock]
   call AcquireSRWLockExclusive
-  lea rcx, [queue_lock]
-  call AcquireSRWLockExclusive
-  mov rcx, [queue]
-  call vkQueueWaitIdle
+  call queue_still
+  jz .still
+  call .sizes                                     ; (the displays have just ended)
+  jmp .shown
+.still:
   lea rcx, [queue_lock]
   call ReleaseSRWLockExclusive
   mov ebx, [g_recfg + recfg.w]                    ; what the pipelines were compiled for
@@ -2982,6 +3131,8 @@ disp_format:
   test eax, eax
   jz .shown
 .failed:
+  cmp dword [g_vk_none], 0                        ; (the displays have ended meanwhile)
+  jne .shown
   call init_failed
   xor ebx, ebx                                    ; (whatever pipelines there are: made anew)
   lea rax, [rsp + 32]
@@ -2989,8 +3140,7 @@ disp_format:
   mov rsi, rax
   jne .size                                       ; the size there was
   LOG "vk: no room for a display of any size: the machine goes on without one", NL
-  mov dword [g_vk_none], 1
-  call vt_none
+  call vk_gone
 .shown:
   lea rcx, [show_lock]
   call ReleaseSRWLockExclusive
@@ -4264,6 +4414,8 @@ win_show:
   call AcquireSRWLockExclusive
   inc edi
 .gate:
+  cmp dword [g_vk_none], 0                        ; (the displays have ended: begin_cmd has just found
+  jne .not                                        ; it out, or another pipe)
   mov ecx, esi
   call scr_gate
   test eax, eax
@@ -4304,13 +4456,11 @@ win_show:
   je .busy                                        ; from some drivers)
   cmp r12d, VK_TIMEOUT
   je .busy
-  cmp r12d, VK_OUT_OF_DATE
-  je .stale
+  mov eax, r12d
+  call sc_stale
+  je .again
   mov [sc_err], r12d
   jmp .not
-.stale:
-  lock or dword [rbx + win_t.stale], STALE_OLD
-  jmp .again
 .busy:
   inc dword [pr_skip]
 .again:
@@ -4380,6 +4530,8 @@ win_show:
   mov rcx, [sem_acq]
   mov rdx, [r12]
   call submit
+  test eax, eax                                   ; (not taken: nothing signals what the present would
+  js .shown                                       ; wait for)
   lea rcx, [queue_lock]
   call AcquireSRWLockExclusive
   lea rdx, [scratch + 1700]                       ; VkPresentInfoKHR
@@ -4403,9 +4555,9 @@ win_show:
   jz .made
   cmp r12d, VK_SUBOPTIMAL
   je .made
-  cmp r12d, VK_OUT_OF_DATE                        ; not shown: the screen marked changed again, for
-  jne .failed                                     ; the next present and its new swapchain
-  lock or dword [rbx + win_t.stale], STALE_OLD
+  mov eax, r12d                                   ; not shown: the screen marked changed again, for
+  call sc_stale                                   ; the next present and its new swapchain
+  jne .failed
   mov dword [g_vk_dirty], 1
   jmp .shown
 .failed:
@@ -5295,6 +5447,10 @@ vk_finish:
   pop rsi
   jmp .reads
 .idle:
+  call wait_last                                  ; (it has a timeout, which vkDeviceWaitIdle hasn't)
+  cmp dword [g_vk_none], 0
+  jne .reads
+  mov rcx, [device]
   call vkDeviceWaitIdle
 .reads:
   call ts_log

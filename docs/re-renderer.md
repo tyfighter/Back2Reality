@@ -19,7 +19,8 @@ is here is one pipe's; several pipes' displays, their layout and their presents 
   IRIX's desktop in any size ([window.md](window.md)); the window, the pipe and Vulkan on a thread
   each ([re-threads.md](re-threads.md)).
 - **Checked:** gfxview equals the reference model (`rerast`) pixel for pixel on every trace of the
-  corpus, and live screens equal their replays.
+  corpus, and live screens equal their replays. Another maker's card draws the same ([Other graphics
+  cards](#other-graphics-cards)).
 - **Never run live:** captures of a running machine ("Captures").
 - **Not done:** generated shaders (Ty's constraint below).
 
@@ -50,13 +51,13 @@ validation layer with BREAK, offline in `gfxview` first, and its first live run 
 
 ## Interfaces
 
-### Module API (Win64 ABI; [gfx.inc:953](../gfx/gfx.inc#L953))
+### Module API (Win64 ABI; [gfx.inc:956](../gfx/gfx.inc#L956))
 
 | Function | Contract |
 |---|---|
 | `u32 screen_init()` | Everything below that comes before drawing, for every pipe, once the pipes' video formats and RM counts are settled: where each display goes (`scr_place`), the windows (on a new UI thread), `vk_init`, and `vk_pipe` for each pipe. With `g_vk_nowin` there is no window or UI thread. 0 = ok; otherwise 1, and the log says why. [screen.asm:1371](../gfx/screen.asm#L1371) |
-| `u32 vk_init()` | What the pipes share: the Vulkan instance, the device and its queue, and a swapchain for each window (none with `g_vk_nowin`). Nothing, in a process that has a device already ([Drawing in another process](#drawing-in-another-process)). 0 = ok; on failure logs "vk: failed at step N, result R" and returns 1. [vk.asm:1895](../gfx/vk.asm#L1895) |
-| `u32 vk_pipe()` | What a pipe draws with: its images, buffers, pipelines, descriptors and frame slots, only the missing ones in a process that has kept them from the last run; fills the gamma table with IRIX's own; clears the frame buffer. Returns as `vk_init` does. [vk.asm:2645](../gfx/vk.asm#L2645) |
+| `u32 vk_init()` | What the pipes share: the Vulkan instance, the device and its queue, and a swapchain for each window (none with `g_vk_nowin`). Nothing, in a process that has a device already ([Drawing in another process](#drawing-in-another-process)). 0 = ok; on failure logs "vk: failed at step N, result R" and returns 1. [vk.asm:2044](../gfx/vk.asm#L2044) |
+| `u32 vk_pipe()` | What a pipe draws with: its images, buffers, pipelines, descriptors and frame slots, only the missing ones in a process that has kept them from the last run; fills the gamma table with IRIX's own; clears the frame buffer. Returns as `vk_init` does. [vk.asm:2793](../gfx/vk.asm#L2793) |
 | `void vk_draw()` | Records the draw list's pending entries, `g_draw_cur[0 .. g_draw_n)`, into the open frame slot (no submit), then sets `g_draw_n = 0` and `g_vk_dirty = 1`. Also called by `raster.asm` when the list is full or before a texture is decoded over one that the list draws. |
 | `void vk_send()` | `vk_draw`, if the Vulkan thread has nothing to do ([re-threads.md](re-threads.md#vulkan-on-a-thread-of-its-own)); otherwise, and without that thread, nothing. `raster.asm` `raster_put` calls it with a long list. |
 | `void vk_present(u32 flags)` | `vk_draw`, then `present.comp` (frame buffer → `disp`) and `win_show`: the displays in the pipe's window blitted to its next swapchain image, the slot submitted and presented. `flags`: `SHOW_NEW`, and `SHOW_SWAP` when the guest has swapped ([screen.inc](../gfx/screen.inc)); a window that shows two displays may be presented later instead ([re-pipes.md](re-pipes.md#when-a-window-is-presented)). Clears `g_vk_dirty`. With `g_vk_nowin` the slot is only submitted. |
@@ -66,14 +67,15 @@ validation layer with BREAK, offline in `gfxview` first, and its first live run 
 | `u32 scr_want(HWND w, u32 *want, u32 full)` | The size, w \| h << 16 a pipe, at which IRIX's desktop would fill its part of the window, or of the screen it is on (`full`), for the menu "Desktop size" ([window.md](window.md)). |
 | `u32 scr_refresh()` | The refresh rate, whole Hz, of the monitor the first window is on (`EnumDisplaySettingsW`); 0 or 1 when Windows doesn't say. [screen.asm:1615](../gfx/screen.asm#L1615) |
 | `u32 vk_dump_fb(char *path)` | `vk_draw`, copy `fb` itself to the readback buffer, wait for the slot, write `"B2R-FBUF"`, u32 width (the six bands': 7680 at 1280 x 1024), u32 height and the pixels in raster order, four u16 each (R, G, B, A: the planes as stored). 0 = ok. `-F`, `gfxview -F`; `tools/re/fbcmp.py` compares it with `raster.c`'s `fbdump`. |
-| `u32 vk_dump_bmp(char *path)` | `vk_draw`, `present.comp`, copy `disp` to the readback buffer, wait for the slot, write a 24-bit BMP of the displayed image (after gamma, cursor included). 0 = ok. [vk.asm:4927](../gfx/vk.asm#L4927) |
-| `u32 vk_dump_win(char *path)` | The first window's picture as a BMP, drawn as a present draws it, with each display in its place (`gfxview -O`). [vk.asm:4983](../gfx/vk.asm#L4983) |
+| `u32 vk_dump_bmp(char *path)` | `vk_draw`, `present.comp`, copy `disp` to the readback buffer, wait for the slot, write a 24-bit BMP of the displayed image (after gamma, cursor included). 0 = ok. [vk.asm:5079](../gfx/vk.asm#L5079) |
+| `u32 vk_dump_win(char *path)` | The first window's picture as a BMP, drawn as a present draws it, with each display in its place (`gfxview -O`). [vk.asm:5135](../gfx/vk.asm#L5135) |
 | `void vk_tex(u32 n, u32 *words, u32 count)` | Records the decode of a texture's level (`count` words) into its place at TEXR (`texdec.comp`), in order with the draws. `words` is the level's index in texture memory, its words as the CPU has them, then a bit a word: set, the word is the GPU's (a texture copy's, at TMEM). `raster.asm` `tex_decode` / `tex_stage`. |
 | `void vk_tcopy(u32 *buf, u32 runs)` | Records a texture copy (`tcopy.comp`): its words, made from the frame buffer's depth band or a colour buffer's band into texture memory's GPU copy (TMEM), in order with the draws. `buf` is a `TC_HDR`-word header (16 words: the copy's place, its kind and its source) and the runs (first word, count). `raster.asm` `tc_flush` ([re-raster.md](re-raster.md) "Frame buffer to texture memory"). |
 | `u32 *vk_read_tm()` | Texture memory as the GPU has it (TMEM, both banks) on the host: the draws pending recorded, the words copied into `rb`, the slot waited for. Only `gfxview -X` uses it (`raster_tex_dump`). |
 | `u8 *vk_read_fb(x0, y0, x1, y1, src)` | A rectangle of colour buffer src (0 / 1), of the copy buffer (2), of the depth band (3: venice HLE's `readsource(SRC_ZBUFFER)`) or of the plane words' band (4: venice HLE's overlay and underlay reads), or with `RD_SRC_RAW` (16) four rectangles one after another, colour buffers 0 and 1, the depth and the plane words (X's ReadDisplay: `raw_word`), up to date, on the host: the pending draws recorded, copied, submitted, and this slot's fence waited for. `raster_snap_pixel` serves host reads from it, reusing it while nothing is drawn ("How a list is drawn" phase 5). 0 for a rectangle not wholly inside. |
 | `u8 *vk_fb_out(u32 which)`, `void vk_fb_in(u32 which, u8 *src)` | A whole image (the frame buffer, every plane, or the copy buffer) to the host, or back from it, for a capture ("Captures"). `vk_fb_in` is the one Vulkan copy into an image (`vkCmdCopyBufferToImage`). |
-| `void vk_finish()` | `vkDeviceWaitIdle` before exit (no-op if there is no device), then logs the host reads' counts: "vk: host reads R, served from an earlier read-back H, GPU round trips T, waiting for them M ms", and the presents' pacing statistics. |
+| `VkPhysicalDevice vk_choose(VkInstance, VkPhysicalDeviceProperties *)` | The graphics card to draw on, and its properties ([Vulkan objects](#vulkan-objects)); 0 if there is none. `vk_init` and the interface ask it. |
+| `void vk_finish()` | `vkDeviceWaitIdle` before exit (not without a device, nor after a lost one), then logs the host reads' counts: "vk: host reads R, served from an earlier read-back H, GPU round trips T, waiting for them M ms", and the presents' pacing statistics. |
 
 A pipe's globals: `vk_lut` (host pointer to `disp_master`, the display tables `raster.asm`'s
 `gfx_vc` writes), `g_vk_dirty` (the frame buffer or the display tables changed since the last
@@ -140,16 +142,21 @@ list `VKS`, or the linker says that it is missing. gfxview links them through `v
 
 **Setup:**
 - **Instance:** API 1.3, extensions `VK_KHR_surface` and `VK_KHR_win32_surface`.
-- **Physical device:** the first discrete GPU, else the first enumerated device.
+- **Graphics card** (`vk_choose`, up to 16 looked at): one with Vulkan 1.3 comes before the others,
+  then a card with memory of its own before one that is part of the processor, then the rest; the
+  first of equals. So a PC whose separate card is too old draws on the other one. If the best has no
+  Vulkan 1.3, the program ends with a message that says so. The interface takes the same card
+  ([interface.md](interface.md#drawing)), and there is no option for it.
 - **Queue:** one queue from the first family with graphics + compute that can present to the
   windows' surfaces.
 - **Device extensions:** `VK_KHR_swapchain`; `VK_EXT_fragment_shader_interlock` when the device has
   it with `fragmentShaderSampleInterlock` and `fragmentStoresAndAtomics` (`gl_caps`: the GL
-  pipeline's needs; without them the venice HLE's GL records are skipped, with a log line); and
-  `VK_EXT_sample_locations` when it has 4, 8 and 16 samples a pixel at any 1/16 of it, set between
-  a pass's draws (`gl_msok`, the multisampled passes: [Per-frame behaviour](#per-frame-behaviour);
-  without it their records are drawn a fragment a pixel). The device enables `shaderInt64`, for the
-  edge functions and the depth, and `shaderInt16`, for raster.comp's lists of entries.
+  pipeline's needs; without them `b2r` goes over to venice JIT, which needs compute shaders alone,
+  with a log line: [host/b2r.asm](../host/b2r.asm)); and `VK_EXT_sample_locations` when it has 4, 8
+  and 16 samples a pixel at any 1/16 of it, set between a pass's draws (`gl_msok`, the multisampled
+  passes: [Per-frame behaviour](#per-frame-behaviour); without it their records are drawn a fragment
+  a pixel). The device enables `shaderInt64`, for the edge functions and the depth, and
+  `shaderInt16`, for raster.comp's lists of entries.
 - **Swapchain,** one a window, and another whenever the window gets another size: `B8G8R8A8_UNORM`,
   SRGB_NONLINEAR colour space (the table already did the gamma), the window's client area's size,
   `TRANSFER_DST` usage, mailbox when available else FIFO, opaque, clipped. Images: `minImageCount +
@@ -225,6 +232,7 @@ swapchain image.
 - Opening a slot (`begin_cmd`) waits only for that slot's previous submission, so the emulator
   runs up to two submissions ahead of the GPU.
 - The fence wait logs "vk: still waiting for the GPU (2 s)" every 2 s instead of hanging silently.
+  After 15 of them it takes the device for lost ([When the driver stops](#when-the-driver-stops)).
 - Every command buffer starts with a full memory barrier, and every pass is followed by one, so
   everything runs in the order recorded.
 - Opening a slot also binds the descriptor set at the compute bind point, once: every compute
@@ -342,6 +350,33 @@ records `present.comp` and the swapchain blit into the same command buffer as th
 - gfxview and getest make no host reads unless asked (`gfxview -S`), so a live comparison is what
   catches a read-back error. In a snoop session 98.6% of 844,365 reads were served from an earlier
   read-back (2026-11-03).
+
+### When the driver stops
+
+Windows resets a graphics driver when a job takes more than two seconds, whichever program's it is,
+and a driver can be replaced while B2R runs. From then on Vulkan's calls answer with errors, or a
+fence never comes (INFERRED for AMD's driver, after whose reset on 2026-12-31 a replay waited for
+good). B2R notices it as it hands over a job (`submit`) or waits for one (`wait_fence`: an error, or
+no answer in 30 s).
+
+- **The machine goes on without a display.** `vk_lost` logs "vk: the graphics driver was reset or
+  replaced: the machine goes on without a display". `vk_gone` then ends the displays: each pipe
+  drops what comes, as with `--no-display` (`vt_none`), and the windows keep their last picture. The
+  same happens when there is no memory for a display of another size (`disp_format`). From then on
+  nothing is submitted, presented or reset: what the device still holds may be in use for good.
+  Where the queue has to come to rest (another window size, another display size, the end), the last
+  job's fence is waited for first, with the same 30 s (`queue_still`): `vkQueueWaitIdle` alone has
+  no limit.
+- **The person is told** in a message box, once, on a thread of its own (`dlg_gone` in
+  [host/dialog.asm](../host/dialog.asm)), but not with `-N`.
+- **gfxview** ends with exit code 1, "gfxview: the graphics driver stopped": what it would write is
+  no picture.
+- **The device isn't made anew** ([ideas.md](ideas.md#drawing)). The interface does that for itself
+  ([interface.md](interface.md#drawing)).
+
+Checked without a graphics card ([Validation](#validation)), with a driver that loses its device at
+a chosen submission or leaves a fence without an answer: machines in a window and without one run
+on, the box comes once, and a viewer ends (2026-12-31).
 
 ## Specialized pipelines
 
@@ -467,9 +502,11 @@ The per-type semantics are in [re-raster.md](re-raster.md#the-draw-list).
    swapchain first (`swap_again`), once the queue is idle, in the size the window has then. So it is
    when the window's thread has marked it, which it does at each new size
    ([window.md](window.md#a-swapchain-for-each-size)). A minimised window can't have one, so it
-   isn't presented; restored, it is presented once even if nothing is drawn (`WM_SIZE`). What puts a
-   swapchain out of date is a present tried while its window is minimised (CONFIRMED live): with
-   nothing to present until it is restored, the old one is still good.
+   isn't presented; restored, it is presented once even if nothing is drawn (`WM_SIZE`). A surface
+   that is lost (`VK_ERROR_SURFACE_LOST_KHR`) is made anew first, and its swapchain with it
+   (`surface_again`). What puts a swapchain out of date is a present tried while its window is
+   minimised (CONFIRMED live): with nothing to present until it is restored, the old one is still
+   good.
 6. Any other result: submit the draw without presenting. The log has the last one at exit.
 
 In a window of more displays `win_draw` blits them all, the other pipes' as they last were; and
@@ -483,17 +520,17 @@ bottom-up as BGR, each padded to 4 bytes ([vk.asm:100](../gfx/vk.asm#L100)). The
 
 **The gamma table** is the DAC's primary RAM as the guest loads it (`raster.asm` `gfx_vc`): for
 each 12-bit value v its DAC entry v >> 2, a word 0x00BBGGRR, and `present.comp` takes each
-channel's byte. Until the guest loads one, `fill_lut` ([vk.asm:4927](../gfx/vk.asm#L4927)) puts
+channel's byte. Until the guest loads one, `fill_lut` ([vk.asm:5079](../gfx/vk.asm#L5079)) puts
 IRIX's own there: entry i = floor(255 (i / 1023)^(1/1.7) + 0.5) in each channel, the power as
 2^(log2(x) / 1.7) through x87 `fyl2x` / `f2xm1` / `fscale`, as `tools/re/repipe/raster.c` has it
 (`imgcmp.py --lut` compares the two tables). See [re-display.md](re-display.md#gamma).
 
 ## How the system emulator drives it
 
-([host/b2r.asm](../host/b2r.asm)) With `-G GE8prom.u` the MPG is attached and, after
-`mpg_init`, `screen_init` opens the window (failure is logged and the run continues without it;
-[b2r.asm:4502](../host/b2r.asm#L4502)); then `gfx_rates` reads the desktop's refresh rate,
-and with `-2` `vt_start` starts the Vulkan thread. The window's options
+([host/b2r.asm](../host/b2r.asm)) With `-G GE8prom.u` the MPG is attached and, after `mpg_init`,
+`screen_init` opens the window (a failure is logged, with what a graphics card has to have, and ends
+the run with exit code 2; [b2r.asm:4523](../host/b2r.asm#L4523)); then `gfx_rates` reads the
+desktop's refresh rate, and with `-2` `vt_start` starts the Vulkan thread. The window's options
 ([b2r.asm:67](../host/b2r.asm#L67)):
 
 | Option | Effect |
@@ -517,17 +554,17 @@ the venice HLE is the default for the pairs it knows and `--jit` turns it off
 ([re-hle.md](re-hle.md)).
 
 Every `IO_CYCLES` (256,000 cycles of CPU 0) the run loop's host side
-([b2r.asm:5032](../host/b2r.asm#L5032)) polls the console, flushes the output, then calls `gfx_tick`
+([b2r.asm:5066](../host/b2r.asm#L5066)) polls the console, flushes the output, then calls `gfx_tick`
 and `pace` (with `-M`, `pace_mt`), among others. The retrace and the polls of the mouse and the
 keyboard come from the device step after every round instead (`dev_due`; [system.md](system.md)
 3.5).
 
 ### `gfx_tick` and `gfx_frame`
 
-- **`gfx_tick`** ([b2r.asm:1719](../host/b2r.asm#L1719)): `scr_pump`; a closed window sets
+- **`gfx_tick`** ([b2r.asm:1723](../host/b2r.asm#L1723)): `scr_pump`; a closed window sets
   `g_quit`, which ends the run. Without a pipe thread it then runs `gfx_frame`; with one, the pipe
   thread runs `gfx_frame` between batches, holding the pipe lock. (With two pipes, each pipe's.)
-- **`gfx_frame`** ([b2r.asm:1738](../host/b2r.asm#L1738)):
+- **`gfx_frame`** ([b2r.asm:1742](../host/b2r.asm#L1742)):
   - `vk_tick_note` (the pacing statistics' gaps between checks).
   - A pending screenshot calls `shot`; a pending capture request calls `capreq`
     ("Captures").
@@ -565,13 +602,13 @@ keyboard come from the device step after every round instead (`dev_due`; [system
   it. The swaps a present covers are, with the Vulkan thread, the poster's count
   ([re-threads.md](re-threads.md#vulkan-on-a-thread-of-its-own)); `g_swaps` can already count later
   ones when `vk_present` runs.
-- **`shot`** ([b2r.asm:2553](../host/b2r.asm#L2553)): `vk_dump_bmp` to `-W`'s name with
-  `_nnn` inserted before the last `.` (appended if there is none). Without `-W` a screenshot
-  request does nothing.
-- **`pace`** ([b2r.asm:2398](../host/b2r.asm#L2398)): for 2 host seconds after any window
-  input (`g_vk_input`), guest time is held to host time so that key repeat and double clicks
-  behave. See [input.md](input.md) and [system.md](system.md).
-- **At exit** ([b2r.asm:5533](../host/b2r.asm#L5533)): the pipe and Vulkan threads stop,
+- **`shot`** ([b2r.asm:2571](../host/b2r.asm#L2571)): `vk_dump_bmp` to `-W`'s name with `_nnn`
+  inserted before the last `.` (appended if there is none). Without `-W` a screenshot request does
+  nothing.
+- **`pace`** ([b2r.asm:2416](../host/b2r.asm#L2416)): for 2 host seconds after any window input
+  (`g_vk_input`), guest time is held to host time so that key repeat and double clicks behave. See
+  [input.md](input.md) and [system.md](system.md).
+- **At exit** ([b2r.asm:5567](../host/b2r.asm#L5567)): the pipe and Vulkan threads stop,
   `mpg_finish` writes the trace, then, with the window: the venice HLE's counts, an open capture
   closed, the GE profiling files (`-j`, `-k`), `vk_dump_bmp(-W)` and `vk_dump_fb(-F)` if given,
   then `vk_finish`.
@@ -674,12 +711,11 @@ can wait, 8.3 ms at 240 Hz; the presents' limits should keep it nearer one. Only
             [--rmtype T[,T1]] [-q] [-v] [-S] [-T] [-R bands.bin] [-C capture.rcap [-K record]]
             [-n records]
 
-Draws a recorded GE output stream with the emulator's own GEF, raster and Vulkan code, with no
-CPU, CP or GE. This was the check that the Vulkan back end draws exactly what `raster.c` does,
-before any JIT existed; it is still step 1 of the README's checks. The comparison is 0 pixels on
-every trace so far (Ty's notes). `-X` writes texture memory at the end, both banks, the words
-texture copies made read back from the GPU (`vk_read_tm`); `rerast --tex` writes the model's,
-which must be equal:
+Draws a recorded GE output stream with the emulator's own GEF, raster and Vulkan code, with no CPU,
+CP or GE. It is how the Vulkan back end is checked against `raster.c`, the first of [the
+checks](tools.md#the-checks-one-by-one): no pixel differs on any trace so far. `-X` writes texture
+memory at the end, both banks, the words texture copies made read back from the GPU (`vk_read_tm`);
+`rerast --tex` writes the model's, which must be equal:
 
     build/repipe.exe prom.mpgtrace - --rast prom.rast
     build/gfxview.exe prom.rast -W vk.bmp -L lut.bin -q
@@ -723,6 +759,11 @@ little-endian records `{u32 address, u32 value}` in order:
     dropped except `MPG_VCBUS` / `MPG_VCBUS_FIFO` (0x41 / 0x42), which go to `gfx_mpg_vc` (value,
     high = address bit 2). Everything else goes to `gef_store`.
   - **HLE records** (0x0A-0x0C): into the draw list or texture memory as the HLE puts them.
+  - **A swap of the guest's buffers** (`g_swaps`, counted by `gfx_vc` and `gfx_mpg_vc`): what has
+    been drawn is handed to the card and presented, as the emulator does it, so that no job is
+    longer than a frame. When only a full draw buffer ended one, 180 frames of skyfly were a single
+    job: too long for a small graphics chip, whose driver Windows reset ([When the driver
+    stops](#when-the-driver-stops)).
   - **A cut** (0x09, N): the N-th `-F` and `-W` written now (`dump_cut`: `vk_dump_fb` and
     `vk_dump_bmp` draw what is pending first), nothing else.
 - **A second file** is a second pipe's stream: 16,384 records of one are drawn, then as many of the
@@ -975,17 +1016,52 @@ it out; the rest is what `Inline` functions and `OPT` do together):
   place, and selections where it had small branches. 15 recorded streams took 0.978 of the GPU's
   time they had taken with the shaders before (0.945 to 1.003), and each frame buffer was the same
   to the bit (MEASURED 2026-12-29 on an RTX PRO 6000; [perf-ledger.md](perf-ledger.md) section 39).
-  Other cards haven't been tried.
+  On other makers' cards the two haven't been timed.
 - A shader's push constants keep their places (`Offset`), but members that nothing reads are gone
   from the module: a tool that translates a shader has to go by the offsets.
 - Loops with constant bounds stay loops, with the hint `Unroll` for the driver. Unrolling them in
   the file would cost 45 KB.
+
+### Other graphics cards
+
+Each graphics card's driver compiles the shaders for itself. So far that is NVIDIA's, and AMD's for
+the Radeon that is part of a Ryzen 9 9950X3D (driver of April 2026, two compute units, subgroups of
+64 where the NVIDIA card has 32). On it, on 2026-12-31 and under the validation layer:
+
+- venice JIT's pictures of 12 recorded sessions were the reference model's, pixel for pixel and in
+  every plane;
+- venice HLE's of four were the model's too, and four others' had only differences of the known
+  kinds (edges, ties in depth: [re-hle.md](re-hle.md#known-differences-from-the-jit)), at most 210
+  visible pixels in a colour buffer;
+- an Onyx with four R10000s and IRIX 6.5.22 came up to its desktop in a window, with gr_osview and
+  SGI's demo atlantis.
+
+The chip has no 16 samples a pixel, so `gl_msok` is 0 and multisampled records are drawn a fragment
+a pixel, as with `gfxview -M`. That path and the regression's drawing tests haven't been tried on
+it. Its driver makes the interface's pipeline too, which hasn't drawn there yet. Intel's cards
+haven't been tried at all.
+
+**A valid shader can still stop a driver's compiler.** The one from AMD crashed (an access violation
+in `amdvlk64.dll`, while the pipeline was made; the validation layer had nothing to say) on one
+expression in raster.comp's `acc`: a 64-bit number clamped to 16 bits, made an int, and masked with
+0xFFFF for `imageStore`. In any other form that line compiles (CONFIRMED by leaving out the rest of
+the shader piece by piece). So the number is made an int first, which its range allows. For a new or
+changed shader:
+
+- a 64-bit number is made a 32-bit one as soon as its range allows, and not after the last
+  operation;
+- a change that is there only for a compiler has a comment that says so, and `spvsame.py` shows that
+  the shader does the same as before;
+- a new shader runs on another maker's card before a release, where there is one.
 
 ## GPU safety
 
 An unclipped copy for a host read once hung the whole machine (2026-11-02). The rules since:
 - every loop in the shaders is bounded by data the CPU has already clipped;
 - every copy region is clipped to its image (`vk_read_fb` refuses a rectangle not wholly inside);
+- a job ends with the guest's frame, in the emulator and in gfxview, since Windows ends one of more
+  than two seconds and resets the driver for every program ([When the driver
+  stops](#when-the-driver-stops));
 - new passes run in gfxview under validation, with synchronisation validation and BREAK, before
   any live run ("Validation").
 
@@ -1012,7 +1088,10 @@ driver of the project's own that draws nothing, only notes what goes to each win
 a Windows desktop of its own that nobody sees. Its test drags, maximises and closes that window as a
 person does, and looks in the driver's notes for the picture that has to be there. The loader ignores
 `VK_DRIVER_FILES` in a process with administrator's rights (its documentation says so), so the test
-looks each time that no card's driver is loaded.
+looks each time that no card's driver is loaded. A second driver beside it carries out the compute
+shaders and venice HLE's GL records on the processor, so that gfxview makes whole pictures with no
+card: the injected probes come out as on a card, but for a colour's last steps here and there. It
+has one sample a pixel only.
 
 New Vulkan commands are run under the layer first, in `gfxview` offline and then live: an unclipped
 copy region once hung the host (2026-11-02, [re/demos.md](re/demos.md) issue 8). Found and fixed this
@@ -1030,8 +1109,8 @@ from a stack that wasn't aligned. "Driver bug" is written only with evidence, an
 
 - **What a change of the host's display mode does** to a swapchain isn't known.
 - **`WM_CLOSE` doesn't destroy the window;** the UI thread's loop only ends with the process.
-- **A GPU hang still stops the thread that waits** at the next fence wait (it logs every 2 s; the
-  slot's memory can't be reused before the fence signals).
+- **A device that is lost isn't made anew,** and a job of a program that never swaps its buffers can
+  get long on a small graphics chip ([ideas.md](ideas.md#drawing)).
 - **How far behind the screen runs** when the swapchain queues ([Above 60 Hz](#above-60-hz)).
 
 ## Sources

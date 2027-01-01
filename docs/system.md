@@ -230,15 +230,14 @@ machines ([interface.md](interface.md)). With options it is a machine:
 
 `b2r --system NAME [--num-cpus N] [--cpu-mhz N] [--mem MIB] [options]`: the four machine options
 are section 2's. Arguments are split at spaces and tabs; a double quote toggles quoting and is
-dropped ([host/b2r.asm:743-782](../host/b2r.asm#L743); `sys_select` splits the command line
-the same way, to find the machine options first). Only the character after `-` is looked at, except
-`--`, which begins a long option: the machine options, `--hle`, `--jit`, `--vk-inline`,
-`--raw-mouse`, `--mouse-log`, `--ether`, `--mac`, `--aso`, `--sound`, `--aso-port`, `--vof`,
-`--rms`, `--rmtype`, `--pipes`, `--layout`, `--e2prom`, `--home` and `--no-display` ("every letter
-is taken"). Numbers are parsed by `parse_num` ([host/b2r.asm:716](../host/b2r.asm#L716)):
-decimal or hex digits until the first non-digit, so **hex values take no `0x` prefix**
-(`-B 0x8001d33c` parses as 0). Any unknown option or missing value prints the usage line and exits
-with code 2.
+dropped ([host/b2r.asm:747-786](../host/b2r.asm#L747); `sys_select` splits the command line the same
+way, to find the machine options first). Only the character after `-` is looked at, except `--`,
+which begins a long option: the machine options, `--hle`, `--jit`, `--vk-inline`, `--raw-mouse`,
+`--mouse-log`, `--ether`, `--mac`, `--aso`, `--sound`, `--aso-port`, `--vof`, `--rms`, `--rmtype`,
+`--pipes`, `--layout`, `--e2prom`, `--home` and `--no-display` ("every letter is taken"). Numbers
+are parsed by `parse_num` ([host/b2r.asm:720](../host/b2r.asm#L720)): decimal or hex digits until
+the first non-digit, so **hex values take no `0x` prefix** (`-B 0x8001d33c` parses as 0). Any
+unknown option or missing value prints the usage line and exits with code 2.
 
 Machine and media:
 
@@ -343,9 +342,8 @@ Debugging and tracing (all output to stderr):
 | `-X HEX` | With `-E`: stop when an exception with EPC = HEX is logged. |
 
 `-B`, `-E`, `-Q` and `-X` work on the fast core too: they look at the CPUs between rounds. The
-header comment documents most of these ([host/b2r.asm:5-283](../host/b2r.asm#L5)), and
-the usage string printed on error ([host/b2r.asm:533](../host/b2r.asm#L533)) names them
-all.
+header comment documents most of these ([host/b2r.asm:5-283](../host/b2r.asm#L5)), and the usage
+string printed on error ([host/b2r.asm:537](../host/b2r.asm#L537)) names them all.
 
 Notes on the debugging options, from the code:
 
@@ -365,20 +363,20 @@ Notes on the debugging options, from the code:
 - **stdin** feeds that channel. A console stdin is put in raw mode (`ENABLE_PROCESSED_INPUT` only,
   so Ctrl-C still works) and read as key-down events with an ASCII character. A pipe is peeked,
   then read a byte at a time; a file is read on. From a pipe or file, LF becomes CR
-  ([host/b2r.asm:2742-2744](../host/b2r.asm#L2742)). One character at a time is held until
-  `duart_rx` accepts it ([host/b2r.asm:2767-2775](../host/b2r.asm#L2767)).
+  ([host/b2r.asm:2760-2762](../host/b2r.asm#L2760)). One character at a time is held until
+  `duart_rx` accepts it ([host/b2r.asm:2785-2793](../host/b2r.asm#L2785)).
 - **stderr** is the log.
 - **A machine without a console** makes one (`con_there`): Windows gives the program none at a
   double click ([interface.md](interface.md#the-program-and-windows)), and the serial line has to be
   somewhere. One that the interface has started has a file for its log, and its serial line is in
   the interface (`page_con`, `page_key`: [host/page.asm](../host/page.asm)).
 - Ctrl-C / Ctrl-Break set `g_quit` from the console's handler thread
-  ([host/b2r.asm:1647](../host/b2r.asm#L1647)); the run loop sees it at the next host side
-  and stops normally.
+  ([host/b2r.asm:1651](../host/b2r.asm#L1651)); the run loop sees it at the next host side and stops
+  normally.
 
 ### 3.3 Start-up sequence
 
-`main` ([host/b2r.asm:4309](../host/b2r.asm#L4309)), in order:
+`main` ([host/b2r.asm:4330](../host/b2r.asm#L4330)), in order:
 
 1. `cpu_start` chooses the code for this CPU, or ends the run on one that can't run it
    ([host-cpu.md](host-cpu.md)). Without options, or with `--library`, the interface runs now
@@ -388,24 +386,25 @@ Notes on the debugging options, from the code:
    work out what follows from its clock (`host_clock`: the device step, the console poll and
    `pace`'s slack, in its cycles). Reserve the emulator's memory (`mem_start`, 3.10), and make in
    it the guest's RAM (`--mem`, zeroed) and RealityEngine pipe 0's block (`pipe_new`:
-   [re.md](re.md#a-pipes-state)) ([host/b2r.asm:4333-4347](../host/b2r.asm#L4333)).
+   [re.md](re.md#a-pipes-state)) ([host/b2r.asm:4354-4368](../host/b2r.asm#L4354)).
 3. Parse the arguments; `-D` / `-R` attach their images during parsing (`attach_image` maps the
-   file and calls `sdev_attach`, [host/b2r.asm:3659](../host/b2r.asm#L3659); for `-R` it is
+   file and calls `sdev_attach`, [host/b2r.asm:3677](../host/b2r.asm#L3677); for `-R` it is
    `media_attach`, [host/media.asm](../host/media.asm), which leaves a folder for step 9). `-a`
    then turns the fast core off and, unless `-H` was given, the pipe thread.
 4. Load the boot PROM: `-p`'s, or the board's (the IP15's on the IP7, IP13 and IP15). Exit with code
    2 if it is unreadable, not a power of 2, or larger than `PA_PROM_WINDOW` (2 MiB). Set
    `g_prom_mask = size - 1` and swap every word to host order
-   ([host/b2r.asm:4374-4401](../host/b2r.asm#L4374)). On the IP17, load the E2PROM; on the
-   IP19, its EAROM, and put right the four 32-bit ADDs of its PROM ([ip19.md](ip19.md) "The PROM");
-   the IP25 needs neither.
+   ([host/b2r.asm:4395-4422](../host/b2r.asm#L4395)). On the IP17, load the E2PROM; on the IP19, its
+   EAROM, and put right the four 32-bit ADDs of its PROM ([ip19.md](ip19.md) "The PROM"); the IP25
+   needs neither.
 5. Load the IO3 PROM (optional), or the IO4's flash.
 6. Load the GE8 (GE10) EEPROM if `-G` was given; when it loaded, make pipe 1's block (`--pipes 2`)
    and give each pipe its RM count and video format (`pipe_conf`). Call `mpg_init` (which goes to
    the FCG's own on the Onyx) for each pipe either way. Where Windows has no Vulkan, say so and end
    (code 2; also in a message box, but with `-N`). Open the window or windows (`screen_init`:
-   [gfx/screen.asm](../gfx/screen.asm)) only when the EEPROM loaded; then read the desktop's refresh
-   rate (`gfx_rates`), and start each pipe's Vulkan thread (`-2`, unless `--vk-inline`).
+   [gfx/screen.asm](../gfx/screen.asm)) only when the EEPROM loaded; a graphics card that can't draw
+   it ends the run as well (code 2). Then read the desktop's refresh rate (`gfx_rates`), and start
+   each pipe's Vulkan thread (`-2`, unless `--vk-inline`).
 7. Check `-M` (it needs the fast core and not `-g`, `-B` or `-E`; with `-G` it turns `-H` on).
    With `-H` and a RealityEngine, and not `-g`: place the process (`mt_place`), start each pipe's
    thread and, unless `-1`, its GE workers.
@@ -425,10 +424,10 @@ Notes on the debugging options, from the code:
 
 ### 3.4 Building a CPU
 
-`build_cpu` ([host/b2r.asm:2788-2792](../host/b2r.asm#L2788)) goes to the board family's.
-On the R3000 boards `build_cpu_r3k` ([host/b2r.asm:3010-3095](../host/b2r.asm#L3010))
-makes one block, `cpu3_t`, zeroed (a region of the emulator's memory: 3.10), of these parts,
-sized for the largest board's caches (the IP15's) whichever board runs:
+`build_cpu` ([host/b2r.asm:2806-2810](../host/b2r.asm#L2806)) goes to the board family's. On the
+R3000 boards `build_cpu_r3k` ([host/b2r.asm:3028-3113](../host/b2r.asm#L3028)) makes one block,
+`cpu3_t`, zeroed (a region of the emulator's memory: 3.10), of these parts, sized for the largest
+board's caches (the IP15's) whichever board runs:
 
 | part | size | note |
 |---|---|---|
@@ -460,7 +459,7 @@ Then it calls `r3k_reset`, `r3k_flush_caches`, `r3k_clear_tlb` and `node_init`. 
 initialises the 8254, the SBCC and the L2. It gives DUART0 to even CPU numbers only, DUART1 to
 all, DUART2 only if `BOARD_HAS_DUART2`, then computes the interrupt pins once.
 
-The IP17's, `build_cpu_r4k` ([host/b2r.asm:2795-3009](../host/b2r.asm#L2795)), makes such a
+The IP17's, `build_cpu_r4k` ([host/b2r.asm:2813-3027](../host/b2r.asm#L2813)), makes such a
 block, `cpu4_t`, of an `r4k_t`, its node and the cache arrays of cache mode, with the primaries' and
 the secondary's as large as they can be (16 KiB, 4 MiB; the run uses the board's primaries: 8 KiB
 with `--cpu-mhz 100`), and the decoded pages with the PROM window; it takes the Config word and the
@@ -475,15 +474,14 @@ and the memory for the caches' arrays is the R10000's ([r10k.md](r10k.md) "The c
 ### 3.5 The run loop
 
 `QUANTUM` = 4000 cycles (`QUANTUM_US` = 64 µs for a CPU that runs alone, below), `IO_CYCLES` = 256,000
-cycles of CPU 0
-([host/b2r.asm:421-443](../host/b2r.asm#L421)). One **round**
-([host/b2r.asm:4721-5096](../host/b2r.asm#L4721)) does this:
+cycles of CPU 0 ([host/b2r.asm:425-447](../host/b2r.asm#L425)). One **round**
+([host/b2r.asm:4755-5130](../host/b2r.asm#L4755)) does this:
 
 0. **The switch to the fast core** (R3000 boards, `-O`, once). While the accurate core runs, CPU 0
    is watched at every round: once it has had Status.BEV clear and its fetch PC in kseg0 for
    `FAST_ROUNDS` = 256 rounds in a row (GUESS: enough to pass over a PROM diagnostic that sets RAM
    vectors for a moment; sash and the kernel stay), `fast_switch`
-   ([host/b2r.asm:3153-3266](../host/b2r.asm#L3153)) settles every CPU on an instruction
+   ([host/b2r.asm:3171-3284](../host/b2r.asm#L3171)) settles every CPU on an instruction
    boundary, writes every L2 back and empties it (`l2_flush`, [l2.md](l2.md)), attaches every CPU to
    the shared decoded pages (with the page JIT unless `-T 0`, and the PROM's window decoded too:
    `r3k_fx_rom`), attaches the IRIX fixes, and logs
@@ -550,40 +548,39 @@ and 1.123 times as fast with 8,000, 16,000 and 40,000 cycles as with 4,000. An i
 seen within what a round took at 4,000 cycles of a Crimson's or Power Series' clock (40 to 100 µs).
 
 With `-M` the main thread becomes the system thread
-([host/b2r.asm:5098-5323](../host/b2r.asm#L5098)): holding the device lock, it moves the
-device clock (on host time), looks at what is due (`dev_due`), ticks every node, runs `io_tick`,
+([host/b2r.asm:5132-5357](../host/b2r.asm#L5132)): holding the device lock, it moves the device
+clock (on host time), looks at what is due (`dev_due`), ticks every node, runs `io_tick`,
 `mpg_service` and `mt_time` (the guest's time, `g_time`, and the idle CPUs' clocks); every
 `IO_CYCLES` of `g_time`, or at least every 2 ms of host time, it runs the host side (with `pace_mt`
 for `pace`); then it waits `SYS_WAIT` (0.25 ms), or `SYS_NAP` (1 ms) while every CPU is idle, at
-most until the next retrace (on the Onyx also the next thing its IO4 has due), or until
-a device's work ends the wait; on cycle time, with every CPU idle, nothing in flight and time moved
-on, it goes round again at once ([cpu-threads.md](cpu-threads.md) "The system thread").
+most until the next retrace (on the Onyx also the next thing its IO4 has due), or until a device's
+work ends the wait; on cycle time, with every CPU idle, nothing in flight and time moved on, it goes
+round again at once ([cpu-threads.md](cpu-threads.md) "The system thread").
 
 ### 3.6 The RealityEngine window: `gfx_tick` and screenshots
 
-`gfx_tick` ([host/b2r.asm:1719](../host/b2r.asm#L1719)) runs only when the window is up.
+`gfx_tick` ([host/b2r.asm:1723](../host/b2r.asm#L1723)) runs only when the window is up.
 `scr_pump` ([gfx/screen.asm](../gfx/screen.asm)) reports a closed window, which sets `g_quit`; the
 window itself lives on its own UI thread. The rest is `gfx_frame`
-([host/b2r.asm:1738](../host/b2r.asm#L1738)), called for each pipe from `gfx_tick` on the
-CPUs' thread, or with `-H` by the pipe's own thread between batches, holding its pipe lock. When
-something was drawn (`g_draw_n`) or the screen is dirty (`g_vk_dirty`), it presents the frame
-buffer, at most once per refresh of the Windows desktop (the window's monitor, at most 250 Hz), and
-a guest swap at once (at most every 3/4 of a refresh); a present never waits for a swapchain image,
-it is skipped and made again later. With nothing new it still presents once a refresh
-while the host's mouse moves with the window in front (its raw input, `g_vk_hmove`, which Windows
-sends only then) and a quarter of a second after: the monitor refreshes when the window presents,
-and Windows' cursor moves only when it does (Ty's test, 2026-11-29: with IRIX idle after Ctrl+Alt,
-Windows' cursor moved at 60 or 120 Hz, and smoothly with a demo running, even with windowed G-SYNC
-off; with these presents, smooth with IRIX idle too). IRIX's cursor is drawn where the kernel has it
-at each present (`gfx_rates`, `sys/irixcur.asm`: [re-renderer.md](re-renderer.md) "gfx_tick",
-[irix-cursor.md](irix-cursor.md)). With two pipes each presents its own display so; a window that
-shows both has rules of its own for when it is presented
-([re-pipes.md](re-pipes.md#when-a-window-is-presented)).
+([host/b2r.asm:1742](../host/b2r.asm#L1742)), called for each pipe from `gfx_tick` on the CPUs'
+thread, or with `-H` by the pipe's own thread between batches, holding its pipe lock. When something
+was drawn (`g_draw_n`) or the screen is dirty (`g_vk_dirty`), it presents the frame buffer, at most
+once per refresh of the Windows desktop (the window's monitor, at most 250 Hz), and a guest swap at
+once (at most every 3/4 of a refresh); a present never waits for a swapchain image, it is skipped
+and made again later. With nothing new it still presents once a refresh while the host's mouse moves
+with the window in front (its raw input, `g_vk_hmove`, which Windows sends only then) and a quarter
+of a second after: the monitor refreshes when the window presents, and Windows' cursor moves only
+when it does (Ty's test, 2026-11-29: with IRIX idle after Ctrl+Alt, Windows' cursor moved at 60 or
+120 Hz, and smoothly with a demo running, even with windowed G-SYNC off; with these presents, smooth
+with IRIX idle too). IRIX's cursor is drawn where the kernel has it at each present (`gfx_rates`,
+`sys/irixcur.asm`: [re-renderer.md](re-renderer.md) "gfx_tick", [irix-cursor.md](irix-cursor.md)).
+With two pipes each presents its own display so; a window that shows both has rules of its own for
+when it is presented ([re-pipes.md](re-pipes.md#when-a-window-is-presented)).
 
 A screenshot request (`g_vk_shot` = 1 + n, set when the window receives `WM_APP + n`, which
 `tools/drive.py`'s `shot n` posts) writes the screen to `-W`'s file name with `_nnn` inserted
-before the last `.` (`shot`, [host/b2r.asm:2553](../host/b2r.asm#L2553)). Without `-W`,
-`shot` does nothing. A capture request (`WM_APP + 1000 + code`) goes to `capreq` (`-K`,
+before the last `.` (`shot`, [host/b2r.asm:2571](../host/b2r.asm#L2571)). Without `-W`, `shot` does
+nothing. A capture request (`WM_APP + 1000 + code`) goes to `capreq` (`-K`,
 [re-renderer.md](re-renderer.md#captures)). Either is for every pipe, whichever window gets it.
 
 ### 3.7 Real time: the device clock, `dev_wait`, `pace`
@@ -608,13 +605,15 @@ the host's, so IRIX's DHCP client gave up before the router answered ([ioboard.m
 in real time ([aso.md](aso.md)). Without any of these, or with `-f`, the devices stay on
 cycle time, which is repeatable. Section 4.1 has which device reads what.
 
-- **`dev_update`** ([host/b2r.asm:1894](../host/b2r.asm#L1894)) moves the device clock
+- **`dev_update`** ([host/b2r.asm:1903](../host/b2r.asm#L1903)) moves the device clock
   (`g_dev_now`, in the run's CPU cycles, `g_cpu_hz`, since `t0`) to the host's time, at most
   `DEV_STEP` = 2 ms at a time. After a host stall it catches up over several calls, so that several
   timer periods don't become one interrupt: IRIX counts them, and lost ones would slow its clock for
-  good. With the Power Series' CPUs on threads those calls count only every 0.24 ms (`dev_gap`,
+  good. More than a minute of it (`DEV_LATE`) isn't made up: the PC has slept. The device clock goes
+  on from where it was, and IRIX's time of day stays behind by as much until the machine's next
+  start. With the Power Series' CPUs on threads those calls count only every 0.24 ms (`dev_gap`,
   [cpu-threads.md](cpu-threads.md) "Time").
-- **`dev_wait`** ([host/b2r.asm:2285](../host/b2r.asm#L2285)), once CPU 0's 8254 is on host time: if
+- **`dev_wait`** ([host/b2r.asm:2303](../host/b2r.asm#L2303)), once CPU 0's 8254 is on host time: if
   the guest stayed quiet over the last `DEV_QUIET` device steps (`g_idle_active` clear: it is set by
   `idle_after` on the accurate core when a quantum wrote something or took an exception, by
   `fxi_after` on the fast core whenever a CPU ran a quantum instead of being skipped, by
@@ -632,7 +631,7 @@ cycle time, which is repeatable. Section 4.1 has which device reads what.
   it never waits: waiting there took the boot from 89 s to 131 s (measured). The boot PROM's own
   acknowledges of timer 0 (Status.BEV set) don't put the chip there, since the PROM's timer test
   acknowledges timer 0 and wants cycles (`sys/ip17.asm t0_ack`, `sys/node.asm lr_tack`).
-- **`cpu_hold`** ([host/b2r.asm:2536](../host/b2r.asm#L2536)): while the guest waits for the flash
+- **`cpu_hold`** ([host/b2r.asm:2554](../host/b2r.asm#L2554)): while the guest waits for the flash
   of the RealityEngine's EEPROM longer than an ordinary byte takes, each quantum of the CPUs is
   given about the time that it takes on the real machine. SGI's `flashprom` times its own calls for
   the time first, to know how long to wait for the chip, and a CPU much faster than the real one
@@ -654,15 +653,15 @@ cycle time, which is repeatable. Section 4.1 has which device reads what.
 - **What it costs:** a windowed run isn't repeatable, and a guest thread's 10 ms quantum holds far
   more instructions than IRIX was built for (harmless so far). Kernel timers count real time, as on
   the real machine.
-- **The waker** (`wake_start`, [host/b2r.asm:2186](../host/b2r.asm#L2186); `-l` turns
-  it off): on host time a host thread does nothing but sleep on a
-  high-resolution waitable timer, armed 250 us (`WAKE_US`) ahead each time. It wakes about every
-  0.5 ms (1,900-2,000 times a second). The emulator's threads spend most of a frame waiting:
-  `dev_wait`'s naps, the pipe's idle wait, the GE workers' and the Vulkan thread's events, the
-  presents. On Ty's host those waits ended late. With the waker the IP17's desktop at 240 Hz
-  (`-b`) made 7-22% more frames a second, and the CPU time a frame stayed the same
-  ([ip17.md](ip17.md) "Speed on the desktop", 2026-11-25). The same thread in another process did
-  as well, from either CCD. A 0.5 ms timer resolution for the process gave only part of it.
+- **The waker** (`wake_start`, [host/b2r.asm:2204](../host/b2r.asm#L2204); `-l` turns it off): on
+  host time a host thread does nothing but sleep on a high-resolution waitable timer, armed 250 us
+  (`WAKE_US`) ahead each time. It wakes about every 0.5 ms (1,900-2,000 times a second). The
+  emulator's threads spend most of a frame waiting: `dev_wait`'s naps, the pipe's idle wait, the GE
+  workers' and the Vulkan thread's events, the presents. On Ty's host those waits ended late. With
+  the waker the IP17's desktop at 240 Hz (`-b`) made 7-22% more frames a second, and the CPU time a
+  frame stayed the same ([ip17.md](ip17.md) "Speed on the desktop", 2026-11-25). The same thread in
+  another process did as well, from either CCD. A 0.5 ms timer resolution for the process gave only
+  part of it.
   - Why the waits end late is a GUESS: wake-ups held to the next timer interrupt, some of them
     outside the process (the presents, through Windows' compositor).
   - The thread itself takes about 0.3% of a core (the idle desktop, 2026-11-26), but the host's
@@ -673,16 +672,16 @@ cycle time, which is repeatable. Section 4.1 has which device reads what.
     ([ip17.md](ip17.md) "Speed on the desktop"). The harnesses' `thr_sample.ps1` has read each
     thread's cycle count; pstat's stage times are the emulator's own.
 
-`pace` ([host/b2r.asm:2398](../host/b2r.asm#L2398)) is only for `-f`: while there has been
-a mouse or key message (`g_vk_input`) in the last `PACE_SECS` = 2 host seconds, CPU 0's cycles are
-held to host time (sleeping 1 ms at a time). The anchor moves up to now when the guest is behind,
-so a slow stretch isn't made up while input is being timed, and two seconds without input switch
-it off. With `-M`, `pace_mt` sets `g_limit`, the cycle no CPU thread passes, instead
-([input.md](input.md) "Pacing").
+`pace` ([host/b2r.asm:2416](../host/b2r.asm#L2416)) is only for `-f`: while there has been a mouse
+or key message (`g_vk_input`) in the last `PACE_SECS` = 2 host seconds, CPU 0's cycles are held to
+host time (sleeping 1 ms at a time). The anchor moves up to now when the guest is behind, so a slow
+stretch isn't made up while input is being timed, and two seconds without input switch it off. With
+`-M`, `pace_mt` sets `g_limit`, the cycle no CPU thread passes, instead ([input.md](input.md)
+"Pacing").
 
 ### 3.8 Reports
 
-- **`-P` sample** ([host/b2r.asm:5073-5092](../host/b2r.asm#L5073)):
+- **`-P` sample** ([host/b2r.asm:5107-5126](../host/b2r.asm#L5107)):
   - `pc sample:`, then `cpuN: pc XXXXXXXX  now N` for every CPU (the full register report with
     `-r`).
   - `rates: T ms host, MIPS  cpu0 A.a ...`: instructions retired per host microsecond since the
@@ -691,7 +690,7 @@ it off. With `-M`, `pace_mt` sets `g_limit`, the cycle no CPU thread passes, ins
   - On the accurate core `idle:` with, per CPU, `skip=Q wake=S/I probe=O/F why=...` and the last
     snoop's pa (section 7); on the fast core `fxidle:` (`sys/fxidle.asm`) and, with the page JIT,
     `fxjit: blocks B none N flushes F kills K stale(cpu0) S dropped D`. Not on the IP17.
-- **End of run** ([host/b2r.asm:5533-5621](../host/b2r.asm#L5533)), in order:
+- **End of run** ([host/b2r.asm:5567-5655](../host/b2r.asm#L5567)), in order:
   1. Stop the CPU threads (`-M`), each pipe's thread (`-H`: its queued stores run first) and its
      Vulkan thread (`-2`).
   2. Save the NVRAM.
@@ -708,7 +707,7 @@ it off. With `-M`, `pace_mt` sets `g_limit`, the cycle no CPU thread passes, ins
 
   A machine of the interface's (`--home`), whose log is there for a person to read, leaves out 8's
   totals, and 9 unless IRIX was still up.
-- **Full CPU report** (`report_cpu`, [host/b2r.asm:3327](../host/b2r.asm#L3327)):
+- **Full CPU report** (`report_cpu`, [host/b2r.asm:3345](../host/b2r.asm#L3345)):
   - fetch PC, cycle and `instret`;
   - Status, Cause, EPC, BadVAddr and the node's interrupt sources `isrc`;
   - r0-r31, FCR31 and f0-f31;
@@ -717,7 +716,7 @@ it off. With `-M`, `pace_mt` sets `g_limit`, the cycle no CPU thread passes, ins
   - eight D-cache entries (tag:data) from sp + 0x30, kept from debugging the PROM's isolated-stack
     cache test.
 
-  The IP17's report ([host/b2r.asm:3355](../host/b2r.asm#L3355)) is the R4000's: PC, cycle,
+  The IP17's report ([host/b2r.asm:3373](../host/b2r.asm#L3373)) is the R4000's: PC, cycle,
   instret and exceptions, Status, Cause, EPC and BadVAddr, the page JIT's counters (blocks,
   interpreted PCs, flushes, kills, loop entries, dropped pages) and the TLB's (misses, native
   refills, kept translations).
@@ -728,8 +727,11 @@ it off. With `-M`, `pace_mt` sets `g_limit`, the cycle no CPU thread passes, ins
 |---|---|
 | 0 | a normal stop (`-c`, `-e`, `-B`, `-X`, Ctrl-C, window closed) |
 | 1 | no memory for something: `mem: no memory for NAME (MiB: N)` (3.10) |
-| 2 | usage error, a missing `--system` or a machine option it can't have (section 2); PROM unreadable or a bad size; a SCSI image that can't be opened or mapped; Vulkan missing or failing, with `-G` |
-| 3 | a host exception in the emulator: `crash_handler` ([host/b2r.asm:5643](../host/b2r.asm#L5643)) logs `host: exception CODE at exe+OFFSET rsp RSP, b2r VERSION` (the offset is for the `.pdb`) for Windows' own error codes (0xc000xxxx) and exits. Others pass on: a debugger's, and those that a program throws itself, as Windows' DLLs, drivers and overlays do in this process and then catch (0xe06d7363 is a C++ one's). Also a CPU that won't settle at the switch to the fast core, and a `-M` CPU thread that can't be made; a host CPU that can't run B2R ([host-cpu.md](host-cpu.md)); and the interface, where there is no Vulkan or after an error of its own ([interface.md](interface.md#the-program-and-windows)) |
+| 2 | usage error, a missing `--system` or a machine option it can't have (section 2); PROM unreadable or a bad size; a SCSI image that can't be opened or mapped; Vulkan missing or failing, with `-G`. For an image or a CD that can't be opened the log has Windows' own reason |
+| 3 | the drive of a file of the machine's, such as its disk's image, is full or gone (Windows' in-page error 0xC0000006): the log says so, with Windows' reason. Or a host exception in the emulator: `crash_handler` ([host/b2r.asm:5679](../host/b2r.asm#L5679)) logs `host: exception CODE at exe+OFFSET rsp RSP, b2r VERSION` (the offset is for the `.pdb`) for Windows' own error codes (0xc000xxxx) and exits. Others pass on: a debugger's, and those that a program throws itself, as Windows' DLLs, drivers and overlays do in this process and then catch (0xe06d7363 is a C++ one's). Also a CPU that won't settle at the switch to the fast core, and a `-M` CPU thread that can't be made; a host CPU that can't run B2R ([host-cpu.md](host-cpu.md)); and the interface, where there is no Vulkan or after an error of its own ([interface.md](interface.md#the-program-and-windows)) |
+
+A graphics driver that stops while a machine runs doesn't end it: it goes on without a display
+([re-renderer.md](re-renderer.md#when-the-driver-stops)).
 
 The NVRAM is written only on the normal stop path. Killing the process loses NVRAM changes, and
 leaves the guest's file systems dirty: IRIX should be shut down first (Ty's notes, "B2R system
@@ -774,7 +776,7 @@ No other module asks Windows for any.
 
 | from the base | what is there |
 |---|---|
-| -16 MiB | the program, 2.4 MiB: its code, its tables, the modules' small variables |
+| -16 MiB | the program, 1.5 MiB: its code, its tables, the modules' small variables |
 | 0 | the guest's RAM, 16 GiB at most: a host address less the base is the guest's physical address |
 | 16 GiB + 2 MiB | the **regions**, what lasts a run: `MEM_GET` ([sys/mem.inc](../sys/mem.inc)) makes so many bytes of zeros, with a name |
 | 32 GiB | the **blocks**, what comes and goes: a file read, a capture, a copy's lists (`mem_take`, `mem_give`; `os_valloc` and `os_reserve` in sys/osutil.asm) |
@@ -788,7 +790,7 @@ A 4D/480 with 256 MiB has 20 regions, 1,099 MiB together:
 | the RealityEngine pipe: `pipe_t` and its arrays ([re.md](re.md#a-pipes-state)) | 271.9 |
 | the boot PROM, the IO3 PROM, the GE8 PROM's image | 0.2, 0.3, 0.3 |
 | the CP's translated code, the GEs', and the table of theirs | 4, 32, 4 |
-| the CPUs, `cpu_t` (3.4) | 8 of 2 |
+| the CPUs, `cpu3_t` (3.4) | 8 of 2 |
 | the decoded pages ([fast-core.md](fast-core.md)) | 130 |
 | the page JIT's code and its own tables | 376 |
 
@@ -864,13 +866,13 @@ cycles (`g_cpu_hz` a second):
 | CPU 0's cycles; with the CPUs on threads the device clock when that goes faster (`scsi_now`) | the WD33C93's commands: the guest doesn't read them as a clock, and a disk faster than real is welcome |
 | CPU 0's cycles, always | `-c` / `-P` / `-A`, `pace`; on the Onyx with its CPUs on threads `-c` and `-P` count the device clock (`mt19_ahead`) |
 
-Device ticks come from the clock with a 32.32 fixed-point ratio: `ticks = (clock * g_tick_mul)
->> 32`, `g_tick_mul = (DEV_XTAL_HZ << 32) / g_cpu_hz`, with `DEV_XTAL_HZ` = 3.6864 MHz for both
-the 8254's CLK2 and the 2681's X1 on the Power Series ([sys/sys.inc:171-175](../sys/sys.inc#L171);
-Ty's notes). The 8254 uses `g_pit_tick_mul`, from the board's `BOARD_PIT_HZ`, which is
-`DEV_XTAL_HZ` unless the board file sets it: 10 MHz on the IP17
-([sys/sys.inc:176-183](../sys/sys.inc#L176), [i8254.md](i8254.md)). `sys_select` works both out
-once the run's clock is known ([sys/machine.asm:551-561](../sys/machine.asm#L551)).
+Device ticks come from the clock with a 32.32 fixed-point ratio: `ticks = (clock * g_tick_mul) >>
+32`, `g_tick_mul = (DEV_XTAL_HZ << 32) / g_cpu_hz`, with `DEV_XTAL_HZ` = 3.6864 MHz for both the
+8254's CLK2 and the 2681's X1 on the Power Series ([sys/sys.inc:171-175](../sys/sys.inc#L171); Ty's
+notes). The 8254 uses `g_pit_tick_mul`, from the board's `BOARD_PIT_HZ`, which is `DEV_XTAL_HZ`
+unless the board file sets it: 10 MHz on the IP17 ([sys/sys.inc:176-183](../sys/sys.inc#L176),
+[i8254.md](i8254.md)). `sys_select` works both out once the run's clock is known
+([sys/machine.asm:551-561](../sys/machine.asm#L551)).
 
 ### 4.2 The node
 
@@ -1489,8 +1491,8 @@ secondary IO board, other graphics options, the IP5 and IP9 boards.
 | L2 policy and MESI between L2s | Inferred (ide); MESI also in the public MP Bus sources | [sys/l2.asm:5-54](../sys/l2.asm#L5) |
 | Instantaneous Sync Bus; quanta; up to a quantum of interrupt latency | Deliberate simplification | [sys/sys.inc:49-56](../sys/sys.inc#L49), [sys/sbcc.asm:14-17](../sys/sbcc.asm#L14) |
 | Idle skipping changes timing only | By construction (the skipped CPU wrote nothing; `fxidle.asm` makes the same argument); Checked by SPEC on 8 CPUs validating | [sys/idle.asm](../sys/idle.asm), [sys/fxidle.asm](../sys/fxidle.asm) |
-| The switch to the fast core after `FAST_ROUNDS` rounds out of the PROM | Guess (enough to pass over a PROM diagnostic) | [host/b2r.asm:4766-4781](../host/b2r.asm#L4766) |
-| PRId 0x230 (R3000A) and FCR0 0x0330 (R3010A) on every board | Emulator choice; IP7 has R3000 + R3010 (not A) per Ty | [host/b2r.asm:3072-3074](../host/b2r.asm#L3072) |
+| The switch to the fast core after `FAST_ROUNDS` rounds out of the PROM | Guess (enough to pass over a PROM diagnostic) | [host/b2r.asm:4800-4815](../host/b2r.asm#L4800) |
+| PRId 0x230 (R3000A) and FCR0 0x0330 (R3010A) on every board | Emulator choice; IP7 has R3000 + R3010 (not A) per Ty | [host/b2r.asm:3090-3092](../host/b2r.asm#L3090) |
 
 ---
 

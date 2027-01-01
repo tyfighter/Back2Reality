@@ -79,13 +79,13 @@ is added to every CPU-local device read and to bus-error reads; `BOARD_PROM_EXTR
 word read. The fast core uses `rd_lat` and the bus's extra latency for device reads and uncached
 fetches outside RAM, and `wr_lat` between stores outside RAM ([fast-core.md](fast-core.md)).
 
-`build_cpu_r3k` ([host/b2r.asm:3025](../host/b2r.asm#L3025)) makes one block (`cpu3_t`) of
+`build_cpu_r3k` ([host/b2r.asm:3043](../host/b2r.asm#L3043)) makes one block (`cpu3_t`) of
 the `r3k_t`, the node, the I/D cache arrays, the L2 tag and data arrays (`node_t.l2tag`, `l2data`)
 and the 64 KiB SBCC lock array ([system.md](system.md#34-building-a-cpu)); sets the core's timing
 from the board (`g_board`), `istream` = 1, `fcr0` = 0x0330 (R3010A), `fpint` = 3 ("the R3010 is on
 Int3 on every R3000 board"); and sets the core's `ram_size` to 0, since every R3000 board models
 its L2, so that every RAM access goes through the node and the L2
-([host/b2r.asm:3059](../host/b2r.asm#L3059)). The core's callbacks are the board's
+([host/b2r.asm:3077](../host/b2r.asm#L3077)). The core's callbacks are the board's
 `node_bus_read_t` / `node_bus_write_t` (`ps_node_bus_read_t`, taken from `g_board.ops`), which
 count the calls for the performance counters (pstat) and call `node_bus_read` / `node_bus_write`.
 Then `r3k_reset`, `r3k_flush_caches`, `r3k_clear_tlb`, `node_init`.
@@ -147,7 +147,7 @@ on. Unknown CPU-local addresses do not latch a bus error (absent MP Bus devices 
 Each CPU has its own PROM at this window (Ty's notes; IP5.h `EPROM_ADDR`). The emulator loads
 one image (`-p`, default `roms\ip15prom.070-040x-008.bin`) and every CPU reads the same copy.
 The image must be a power of two no larger than 2 MiB; it is byte-swapped to host-native words
-at load ([host/b2r.asm:4374-4401](../host/b2r.asm#L4374)). `lr_prom`
+at load ([host/b2r.asm:4395-4422](../host/b2r.asm#L4395)). `lr_prom`
 ([node.asm:891](../sys/node.asm#L891)) returns `prom[pa & g_prom_mask]`, so a smaller PROM is
 mirrored through the window - GUESS ([node.asm:61](../sys/node.asm#L61)). Writes are logged as
 unknown and dropped. On the fast core the PROM is also decoded and translated like RAM

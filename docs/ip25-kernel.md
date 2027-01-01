@@ -287,8 +287,8 @@ copy loop that must be finished before the interrupt is taken (section 6).
    exclusive on write, valid, **not writable**, not global); the other half is 0 (probe missed) or
    read back with TLBR (probe hit). Then either TLBWR, or, while the process still has free wired
    slots (exception struct's u_nexttlb at +0x348 < 5), TLBWI at index u_nexttlb + 1 (1..5), and a
-   copy of the entry is kept in the exception struct (+0x2D0 + 16*slot, EntryHi at +0x320 + 8*slot).
-   ERET goes back to the original instruction, which misses again and now gets its PTE.
+   copy of the entry is kept in the exception struct (`+0x2D0 + 16*slot`, EntryHi at `+0x320 +
+   8*slot`). ERET goes back to the original instruction, which misses again and now gets its PTE.
 3. offset negative: the shared table (`kmiss_overlay`), the same from the second segment table
    (utas+0x548).
 4. from 0xC0000FC600000000: `kmissnxt` (14554), a kernel address in xkseg. With more than one CPU
@@ -827,8 +827,8 @@ C, in all three users of the FIFO; each pair is the same command:
 
 `handle_intr_wgflush` (140fc) / `wgflush_start` (14148): every
 interrupt compares the user's **sp with -1775**. If equal, the user was inside a run of 16 `sd` that
-must not be split: the kernel finishes the run itself ($a2, a3, a4-a7, $12-$15, t8, t9, v0, v1, s2,
-a0 to 0..0x78 of a1, sp being AT's copy) and moves EPC to the end of it. None of the
+must not be split: the kernel finishes the run itself (a2, a3, a4-a7, `$12`-`$15`, t8, t9, v0, v1,
+s2, a0 to 0..0x78 of a1, sp being AT's copy) and moves EPC to the end of it. None of the
 RealityEngine2's files has an instruction that loads -1775 into sp (searched: libgl and libGLcore
 n32, libGLcore 64, res.so; not the o32 ones). C for the code and that search, I for who uses it.
 Nothing to emulate beyond ordinary instructions.
@@ -1070,9 +1070,9 @@ busy: 40826000 1000ffeb 00000000 ; mtc0 v0,Status: interrupts for one moment, th
 
 Only in the IP25's: bzero_pref, bcopy_pref1/2, in_cksum_pref (labels in the loops above),
 `__prefetch_load/store`, cc_clear_all_cpus_error, clear_io4_speculation, `__cache_exclusive`,
-cacheOP, cache_tag_ecc, load_double_scc, handle_intr_wgflush, wgflush_start, ecc_* (25b04-26e78),
-hwperf_* and r1nk_perf_*, madd/maddrnd helpers (22dcc, 23bc0, 29998: the software side of MIPS IV's
-MADD for denormals), ibe_isbogus, tlb_vaddr_to_pde, evc_profil, pioc*evctr*,
+cacheOP, cache_tag_ecc, load_double_scc, handle_intr_wgflush, wgflush_start, `ecc_*` (25b04-26e78),
+`hwperf_*` and `r1nk_perf_*`, madd/maddrnd helpers (22dcc, 23bc0, 29998: the software side of MIPS IV's
+MADD for denormals), ibe_isbogus, tlb_vaddr_to_pde, evc_profil, `pioc*evctr*`,
 venice_ip25_word_aligned_32. Only in the IP19's: the VCE handling (handle_vce), badva_isbogus,
 cache_sync, the kernel stack pool by colour, swizzle_SPB, call_prom_cached. C (102 and 114 names).
 

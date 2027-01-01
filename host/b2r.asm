@@ -339,6 +339,8 @@ extern mpg_vsync, mpg_vsync_due, g_fl_wait
 extern pipe_start, pipe_stop, g_pipe_frame, g_pipe_svc, g_pipe_msgs, pipe_workers
 PIPE_EXTERN g_pipe_threaded
 extern vt_start, vt_stop, g_vk_none              ; (gfx/vkthread.asm)
+extern g_vk_told, dlg_gone                       ; (gfx/vk.asm, host/dialog.asm)
+extern g_gl_ok                                   ; (gfx/vk.asm: venice HLE's GL pipeline exists)
 extern pipe_busy, pipe_awake, pipe_publish, g_pipe_pub
 extern mt_start, mt_stop, mt_lock, mt_unlock, mt_time, mt_place, mt_looks, mt_nap, mt_waits, g_time, g_limit
 extern mt_places, mt_tight, mt_ready, mt_over, mt_back
@@ -350,6 +352,7 @@ extern g_pipe_wait, mpg_vsync_hz
 extern irixcur_tick, irixcur_report, g_cur_off  ; (sys/irixcur.asm: IRIX's cursor at the host's rate)
 extern mouse_report                               ; (sys/mouse.asm: what the host's cursor did)
 extern media_attach, media_start, media_tick      ; (host/media.asm: -R, the CD-ROM drives' discs)
+extern log_why                                    ; (... Windows' words for an error)
 extern ctl_tick                                   ; (host/control.asm: what its thread asks)
 extern ctl_init, ctl_start                        ; (host/control.asm: the window's menu, requests)
 extern copy_tick                                  ; (host/copy.asm: files into IRIX and out of it)
@@ -383,6 +386,7 @@ extern GetSystemTime, CreateFileMappingA, MapViewOfFile
 extern CreateWaitableTimerExW, SetWaitableTimer, WaitForSingleObject, WaitForMultipleObjects, mpg_pending, scsi_pending, g_idle_active
 extern CreateThread, CreateEventA, SetEvent       ; wake_start, dev_start, nap_end
 extern AddVectoredExceptionHandler, SetUnhandledExceptionFilter, GetModuleHandleA, AllocConsole
+extern GetLastError, RtlNtStatusToDosError
 extern sdev_attach
 extern irixfix_attach, irixfix_tick, g_kfix_off, g_kfix_flush
 
@@ -1886,9 +1890,14 @@ gfx_rates:
 ; apart (SYS_GAP): five steps, a whole period, in less time than an idle CPU 0 takes to wake for the
 ; first one's interrupt (found by a review, 2026-12-19).  So there (dev_gap, set at .mt_go) the steps of
 ; a catch-up are a quarter of a ms apart at least, a period in over a ms.
+;   Behind by more than DEV_LATE seconds, the PC has slept.  Made up, an hour of it was a minute or more in
+; which IRIX's clock, its keys' repeats and every animation went up to 45 times too fast, and an Onyx's CPUs
+; missed their clock interrupts.  So the device clock goes on from where it was (t0), and IRIX's time of day
+; stays behind by as much.
 ;   The guest's read of the Onyx's bus clock calls it too (sys/ip19.asm local_read), on any CPU's thread
 ; with -M: holding the device lock, as the system thread does.  Clobbers the volatile registers.
 DEV_CYCLES equ 8000
+DEV_LATE equ 60
 DEV_GAP_SHIFT equ 12                              ; dev_gap = the host counter's ticks a second >> this
 ; (DEV_STEP: dev_step, g_cpu_hz / 500, host_clock below)
 dev_update:
@@ -1905,6 +1914,10 @@ dev_update:
   mov rdx, [dev_step]
   cmp rax, rdx
   jbe .move
+  mov ecx, [g_cpu_hz]
+  imul r8, rcx, DEV_LATE
+  cmp rax, r8
+  ja .slept
   mov rax, rdx
   mov rcx, [rsp + 40]
   cmp rcx, [dev_next]
@@ -1916,6 +1929,11 @@ dev_update:
 .out:
   add rsp, 56
   ret
+.slept:
+  mul qword [qpc_freq]                            ; (the host counter's ticks)
+  div rcx
+  add [t0], rax
+  jmp .out
 
 ; u64 dev_now(): the device clock as dev_update would make it now, which it stays short of: for a CPU's
 ; thread, which doesn't hold the device lock (sys/ip19.asm "The CC's own registers").  All ones if it
@@ -3732,7 +3750,10 @@ attach_image:
   xor eax, eax
   jmp .out
 .noimage:
-  LOG "b2r: cannot open the SCSI image ", STR r13, NL, FLUSH
+  call GetLastError
+  LOG "b2r: cannot open the disk image ", STR r13, NL
+  mov ecx, eax
+  call log_why
   mov ecx, 2
   call ExitProcess
 .bad:
@@ -4502,10 +4523,22 @@ main:
   call screen_init                                ; the RealityEngines' displays
   test eax, eax
   jnz .vk_fail
+  cmp dword [g_vk_quiet], 0                       ; (-N: nobody is there to read it)
+  jne .untold
+  lea rax, [dlg_gone]
+  mov [g_vk_told], rax
+.untold:
   mov dword [gfx_on], 1
   call gfx_rates                                  ; the desktop's refresh: presents, -b
   cmp dword [g_vk_none], 0
   jne .vk_done
+  cmp dword [g_gl_ok], 0                          ; venice HLE can't draw what is made of vertices on
+  jne .gl_there                                   ; this driver (the log has said so: gfx/vk.asm
+  cmp dword [g_hle], 0                            ; gl_none): venice JIT then, which takes no more
+  je .gl_there                                    ; than compute shaders
+  and dword [g_hle], 0
+  LOG "b2r: so SGI's microcode draws (--jit), which is slower", NL
+.gl_there:
   cmp dword [opt_vt], 0                           ; -2: Vulkan on a thread of its own, before
   je .vk_done                                     ; anything draws (gfx/vkthread.asm)
   EACH_PIPE vt_start
@@ -4525,7 +4558,8 @@ main:
   call ExitProcess
 .vk_fail:                                         ; (the pipes' drawing would call it all the same:
   ; until 2026-12-11 the run went on to that, and died of it)
-  LOG "b2r: Vulkan failed, and a RealityEngine (-G) needs it", NL, FLUSH
+  LOG "b2r: the graphics card or its driver can't draw a RealityEngine (-G): that takes ", \
+      "Vulkan 1.3 with 64-bit and 16-bit integers in shaders. A newer driver may help", NL, FLUSH
   mov ecx, 2
   call ExitProcess
 .vk_done:
@@ -5640,6 +5674,8 @@ core_lap:
 ; raises itself, whose codes aren't Windows' own (0xc000xxxx) - a C++ one's is 0xe06d7363.  Windows' DLLs, a
 ; driver's or an overlay's throw such in our process and catch them again (2026-12-27: Windows' text input
 ; does, on a desktop that isn't the person's), and until then each was the end of a session.
+;   A page of a mapped file that Windows can't read or write is no fault of ours, and is said in words: the
+; drive of a disk's image is full, or gone.
 crash_handler:
   push rbx
   push rsi
@@ -5659,6 +5695,15 @@ crash_handler:
   jnz .exit                                       ; (what follows has faulted itself)
   call ui_fault_log
 .say:
+  cmp dword [rbx], 0xc0000006                     ; (an in-page error)
+  jne .ours
+  LOG "b2r: Windows can't read or write a file of this machine's, such as its disk's image", NL
+  mov ecx, [rbx + 48]                             ; ExceptionInformation[2]: why, an NTSTATUS
+  call RtlNtStatusToDosError
+  mov ecx, eax
+  call log_why
+  jmp .end
+.ours:
   LOG "host: exception ", HEX32 dword [rbx], " at exe+"
   xor ecx, ecx
   call GetModuleHandleA

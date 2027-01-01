@@ -52,7 +52,7 @@ default rel
 bits 64
 
 global media_attach, media_start, media_tick, media_menu, media_shown, media_chosen, media_request
-global media_closed, media_setup, media_in, log_wide
+global media_closed, media_setup, media_in, log_wide, log_why
 
 extern sdev_attach, sdev_medium, sdev_insert, sdev_eject ; (sys/scsidev.asm)
 extern scsi_paused, s1_paused                     ; (sys/wd33c93.asm; the Onyx's: sys/s1scsi.asm)
@@ -135,7 +135,7 @@ s_in:         db "in: ", 0
 s_out:        db "out: ", 0
 s_byguest:    db "ejected by the guest: ", 0
 s_left:       db "files or folders that can't be read, and aren't on it: ", 0
-s_noopen:     db "b2r: -R: cannot open ", 0
+s_noopen:     db "b2r: cannot open the CD ", 0
 s_nofit:      db "b2r: -R: more than a CD can hold for IRIX (2 GB, 65535 folders, a million files): ", 0
 s_nowrite:    db "b2r: -R: cannot write the CD image to the temporary folder: ", 0
 
@@ -196,6 +196,19 @@ log_wide:
   lea rcx, [narrow]
   call log_str
   add rsp, 72
+  ret
+
+; log_why(ecx = an error of Windows'): its words for it, to the log: a line of their own, since the
+; interface cuts a long one off
+log_why:
+  sub rsp, 40
+  lea rdx, [werr]
+  call dlg_error
+  LOG "b2r: Windows says: "
+  mov rcx, rax
+  call log_wide
+  LOG NL, FLUSH
+  add rsp, 40
   ret
 
 ; say(rbx = a drive, rcx = text): "b2r: CD-ROM 0,4: text"
@@ -534,12 +547,12 @@ fatal:
   mov word [rbx + (SHOWN_MAX - 1) * 2], 0         ; (log_wide's room)
   mov rcx, rbx
   call log_wide
-  shr esi, 16
+  LOG NL, FLUSH
+  mov ecx, esi
+  shr ecx, 16
   jz .end
-  LOG " (Windows' error ", DEC esi, ")"
+  call log_why
 .end:
-  call log_nl
-  call log_flush
   mov ecx, 2
   call ExitProcess
 

@@ -350,20 +350,20 @@ that both had, 69 differed, none of them by a template.
   compare before it and the condition in r10b (2: it does); or, for a likely branch, a jump over the
   slot when it isn't taken (3). Only a stub that leaves the block from the slot, or asks `kj_dmiss`
   there, still has to set rbx and `ds_target`, and does it itself (`.sstate`). Test `slots`.
-- **Calls and returns on the host's return stack.** A call's end (JALR: `t_end_call_c` / `_g`; JAL's
-  direct form is below) pushes its return pc (pc + 8) and calls its own GO, so the host's return
-  stack holds the continuation after the call, and a return's end (JR $ra, `t_end_ret`) takes it
-  with RET. The continuation checks that the return went where the call comes back to, then chains
-  to the block after the call's delay slot; else (longjmp, a context switch, a return the
-  interpreter made) it goes by GO and stops RETs to the levels under it, which are out of step too.
-  The host stack: 16 bytes a level (aligned for the helpers' calls), at most `R4K_RS_MAX` (64)
-  levels (`rs_min`), a RET only below `rs_floor` - set by `r4k_run`, by `k_flush_pages` (the older
-  continuations were in the blocks it frees) and by `k_status_changed` when dprobe changes (another
-  ASID or mode may have the same return pc in another page) - and `k_exit` puts rsp back
-  (`rs_frame`). The return doesn't look whether the caller's page is still in the TLB; an exception
-  does ("What it is", the fetch goes first). `kj_link` takes the target's record from r12 (CHAIN's),
-  not the fetch window: a continuation comes back with the callee's page in the window. Returns
-  paired 98% of the time in 099.go, 85% in 147.vortex (2026-11-25).
+- **Calls and returns on the host's return stack.** A call's end (JALR: `t_end_call`; JAL's direct
+  form is below) pushes its return pc (pc + 8) and calls its own GO, so the host's return stack
+  holds the continuation after the call, and a return's end (JR $ra, `t_end_ret`) takes it with RET.
+  The continuation checks that the return went where the call comes back to, then chains to the
+  block after the call's delay slot; else (longjmp, a context switch, a return the interpreter made)
+  it goes by GO and stops RETs to the levels under it, which are out of step too. The host stack: 16
+  bytes a level (aligned for the helpers' calls), at most `R4K_RS_MAX` (64) levels (`rs_min`), a RET
+  only below `rs_floor` - set by `r4k_run`, by `k_flush_pages` (the older continuations were in the
+  blocks it frees) and by `k_status_changed` when dprobe changes (another ASID or mode may have the
+  same return pc in another page) - and `k_exit` puts rsp back (`rs_frame`). The return doesn't look
+  whether the caller's page is still in the TLB; an exception does ("What it is", the fetch goes
+  first). `kj_link` takes the target's record from r12 (CHAIN's), not the fetch window: a
+  continuation comes back with the callee's page in the window. Returns paired 98% of the time in
+  099.go, 85% in 147.vortex (2026-11-25).
 - **A JAL's direct call.** A JAL's target is known when its block is made, and so are the data
   translation cache slot its page translates through and its word in that page. Its call's end
   (`t_end_calld`) goes straight to the callee's block when the slot holds the target's key and the

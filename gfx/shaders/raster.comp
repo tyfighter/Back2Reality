@@ -223,7 +223,7 @@ bool acc(uint op, uint wt, inout uvec4 c)
                   : op == 2u ? (int64_t(l[k]) * w) >> 32
                   : op == 4u ? (int64_t(a[k]) * w) >> 20
                   : int64_t(a[k]) + (w >> 20);
-        v[k] = int(clamp(x, int64_t(-32768), int64_t(32767)));
+        v[k] = clamp(int(x), -32768, 32767);        // (|x| < 2^28.  In 64 bits, AMD's compiler of 2026-04 crashes)
     }
     aset(v);
     return false;

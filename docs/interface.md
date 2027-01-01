@@ -170,11 +170,12 @@ back.
 
 ### What a machine says or asks
 
-A machine that has something to say or to ask (a CD that can't be read, a desktop size that comes
-when X starts again, IRIX still up when its window is closed) doesn't open a message box of Windows'
-while the interface is there: its process waits, and the interface shows the question in its own
-look, over the window that the machine's screen is in. If the machine fills the monitor, that window
-comes to the front first. Without an interface it is Windows' message box, as in a run by hand.
+A machine that has something to say or to ask (a CD that can't be read, a graphics driver that was
+reset, a desktop size that comes when X starts again, IRIX still up when its window is closed)
+doesn't open a message box of Windows' while the interface is there: its process waits, and the
+interface shows the question in its own look, over the window that the machine's screen is in. If
+the machine fills the monitor, that window comes to the front first. Without an interface it is
+Windows' message box, as in a run by hand.
 
 ## Processes
 
@@ -344,8 +345,8 @@ that is there is never touched.
   submission is on its way at a time.
 - Sizes are in units of 1/96 inch and drawn at the monitor's scale; a window that is moved to
   another monitor follows.
-- The device is the first discrete graphics card, or else the first there is, the same rule as the
-  machines' (`gfx/vk.asm`).
+- It draws on the graphics card that a machine would take, by the same routine (`vk_choose`,
+  [re-renderer.md](re-renderer.md#vulkan-objects)).
 - When the device is lost, as while the graphics driver is being changed, the next paint makes
   another one with all that belongs to it. Until there is one again, that is tried once a second.
 - What Vulkan is asked for in structures that never change (the pipeline, the passes, the samplers)

@@ -18,17 +18,25 @@ files, network and sound can do. [README.md](../README.md) says what B2R is, and
 
 ## What you need
 
-**A PC** with 64-bit Windows 10 or 11 and
+**A PC** with 64-bit Windows 10 (version 1903 or later) or 11 and
 
 - a processor with AVX2, BMI2, FMA and F16C: Intel's since 2013 (Haswell), AMD's since 2017 (Zen),
   but not the Pentiums and Celerons of those years. B2R says so if yours lacks something. AVX-512 is
-  used where it is there;
-- a graphics card with a driver for Vulkan 1.3. For programs that use OpenGL or IRIS GL the driver
-  has to have the extension `VK_EXT_fragment_shader_interlock` too. Without it these programs'
-  windows stay empty, unless you choose the [slower drawing](#graphics).
+  used where it is there. There is no least number of cores: IRIX starts on a single one too, and a
+  machine may have more processors than the PC. With four or more, the emulated processors and the
+  graphics run side by side;
+- 8 GB of memory. A machine takes its own memory, 0.7 GB more, and 30 MB for each of its processors.
+  What B2R proposes for a new machine goes by the PC's processors and memory;
+- room on a drive: 0.4 to 1.3 GB for an installed IRIX, more as its disk fills, and the images of
+  its CDs;
+- a graphics card, or the graphics that are part of some processors, with a driver for Vulkan 1.3.
+  Programs that use OpenGL or IRIS GL need its extension `VK_EXT_fragment_shader_interlock` for
+  their full speed: without it B2R takes the [slower drawing](#graphics) by itself. In a PC with
+  both, B2R draws on the card, unless only the processor's graphics have Vulkan 1.3.
 
 B2R itself is one file, `b2r.exe`: there is nothing to install. So far it has run on one computer
-only, with Windows 11, an AMD Ryzen 9 9950X3D and an NVIDIA card.
+only, with Windows 11 and an AMD Ryzen 9 9950X3D, on an NVIDIA card and on the small Radeon that is
+part of the processor.
 
 **The machine's PROM files** and **IRIX on CD**, or on a disk image. Both are SGI's and don't come
 with B2R.
@@ -39,8 +47,9 @@ with B2R.
 | Crimson | 6.2 | two: "IRIX 6.2", part 1 and part 2 |
 | Onyx | 6.5.22 | seven: Installation Tools and Overlays 1, 2 and 3 of 6.5.22, its Applications (November 2003), and from the 6.5 set Foundation 1, Foundation 2 and ONC3/NFS Version 3 |
 
-A CD is an image of the whole disc (`.iso`, `.img`), as a CD drive on Windows reads it. These are
-the releases that B2R is tested with.
+A CD is an image of the whole disc (`.iso`, `.img`), as a CD drive on Windows reads it. A `.bin`
+with a `.cue` beside it is another kind, which B2R can't read: convert it to an `.iso` first. These
+are the releases that B2R is tested with.
 
 ### The PROM files
 
@@ -108,7 +117,7 @@ shows it.
 shows the "System Maintenance Menu".
 
 1. **2** and Enter: "Install System Software".
-2. "Insert the installation CD-ROM, then press <enter>:" **Enter**. The installer is copied to the
+2. "Insert the installation CD-ROM, then press \<enter>:" **Enter**. The installer is copied to the
    disk and starts.
 
 **Onyx.** It says that it is "Unable to boot".
@@ -398,12 +407,16 @@ can drive a machine with [drive.py](../tools/drive.py)
 | What you see | What it is |
 |---|---|
 | "B2R needs Vulkan 1.3" | The graphics card's driver is too old or missing |
-| Programs with 3D graphics have empty windows, and the *Log* says "GL draws are skipped" | The driver lacks `VK_EXT_fragment_shader_interlock`: choose *SGI's microcode* under *Graphics*, *Drawing* |
+| A machine ends as soon as it starts, and its *Log* says "the graphics card or its driver can't draw a RealityEngine" | The same, or the card itself is too old. A newer driver may help |
+| "The graphics driver was reset or replaced", and the picture stands still | Windows starts the driver again when it is updated, or when a program has kept the graphics card busy for more than two seconds. IRIX still runs: [shut it down](#shutting-down), then start the machine again |
+| The *Log* says "so SGI's microcode draws (--jit), which is slower" | The driver lacks `VK_EXT_fragment_shader_interlock`, which the fast drawing needs. A newer driver may have it |
 | "The files can't be copied into the library", "The machine's folder can't be made" | Windows doesn't let B2R write into its folder in *Documents*. If *Controlled folder access* is on (*Windows Security*, *Virus & threat protection*, *Manage ransomware protection*), it keeps out programs that Windows doesn't know: allow `b2r.exe` there, or choose a folder elsewhere with `b2r --library FOLDER` |
-| The PROM stops at "Press <Enter> to continue" at every start of an Onyx | Its boards aren't those it remembers: `update` in its Command Monitor |
+| The PROM stops at "Press \<Enter> to continue" at every start of an Onyx | Its boards aren't those it remembers: `update` in its Command Monitor |
 | "root and swap are on the same partition ... Do you wish to continue booting" | An installation was broken off before: **y** goes on with it |
 | "swap partition (0) is not a valid swap area" | The disk has no volume header: make it with B2R, or with [sgilabel.py](../tools/sgilabel.py) |
 | "IRIX hasn't been shut down" when you close | See [Shutting down](#shutting-down) |
+| IRIX's clock is behind after the PC has slept | The time that the PC slept doesn't count for the machine. **date** as root sets it, or the machine's next start does |
+| A machine ends, and its *Log* says "Windows can't read or write a file of this machine's" | The drive with the disk's image is full, or was taken away. A disk made with B2R takes only the room that IRIX has used, and grows: make room, then start the machine again |
 | IRIX checks its disk at the start | It was switched off while it ran. Let it finish |
 | Copies and shared folders say that IRIX doesn't answer | The disk hasn't been [set up](#setting-a-disk-up), or IRIX is still starting |
 | `inst` on an installed IRIX 5.3 with several processors stops in the middle of its exit commands | SGI's own fault ([irix-fixes.md](irix-fixes.md) "The installer's lost signal"): start it with **runon 0 inst** |

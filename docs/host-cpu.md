@@ -5,7 +5,7 @@ instructions has a version for each kind of host CPU, by macros, and which one r
 the start, from CPUID. (AVX-512 is in AMD's CPUs since Zen 4, 2022, and in Intel's server CPUs and a
 few desktop generations.)
 
-**Status (2026-12-30):** two kinds of CPU, x86-64-v3 (AVX2) and x86-64-v4 (AVX-512), in one
+**Status (2026-12-31):** two kinds of CPU, x86-64-v3 (AVX2) and x86-64-v4 (AVX-512), in one
 executable. The code without AVX-512 passes every test that the other passes ("Tests" below), on the
 CPU that the project is developed on (a Ryzen 9 9950X3D), which has both. **It has not run on a CPU
 without AVX-512 yet**, nor on any Intel CPU.
@@ -134,6 +134,10 @@ failed), and so did every unit test and SPEC CPU2000 on the four machines.
 A run in this mode shows that the code without AVX-512 is right, and that no code for AVX-512 is
 reached by way of `V4`. It can't show that no single instruction was missed: the CPU would carry it
 out. That is the assembler's check, and in the end a run on such a CPU, or in an emulator of one.
+
+The finished program was also searched for them, the mask registers' instructions included, which
+the assembler doesn't catch: `b2r.exe` has 135 instructions of AVX-512, and all of them stand in the
+first pieces of its 50 places (2026-12-31).
 
 **Which places a run reaches** says `tools/v3cover.py`: it runs a program this way under Windows'
 debugger with a breakpoint at each place's second piece, and adds up what several runs reached;

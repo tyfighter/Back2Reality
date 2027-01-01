@@ -1,14 +1,14 @@
-1,095,168 b2r.exe
-  310,275 gfx/vk data
+1,096,192 b2r.exe
+  310,383 gfx/vk data
    69,880 gfx/hlegl code
    49,683 r4k/r4kjit code
    32,418 gfx/raster code
    27,323 r3k/r3k code
    22,619 gfx/i860jit code
-   20,023 host/b2r code
-   17,989 gfx/vk code
+   20,169 host/b2r code
+   18,323 gfx/vk code
+   15,713 sys/ip19 code
    15,702 gfx/screen code
-   15,696 sys/ip19 code
    14,951 gfx/hle code
    14,187 host/copy code
    13,797 host/share code
@@ -31,14 +31,14 @@
     6,322 ui/library code
     6,292 sys/irixfix data
     6,184 sys/mt code
+    6,178 host/b2r data
     6,014 sys/io4 code
     5,996 host/link code
-    5,932 host/b2r data
     5,796 ui/tabs code
     5,640 ui/machine code
     5,615 ui/icons data
-    5,587 ui/vulkan code
     5,508 ui/menu code
+    5,488 ui/vulkan code
     5,457 r4k/r4kmmu code
     5,338 sys/ip17 code
     5,330 gfx/hle data
@@ -65,7 +65,7 @@
     3,320 sys/asoser code
     3,260 gfx/raster data
     3,224 ui/icons code
-    3,157 host/media code
+    3,203 host/media code
     3,099 gfx/cp data
     3,097 host/copyui code
     2,950 sys/ioboard code
@@ -112,7 +112,7 @@
     1,435 ui/picture code
     1,399 r10k/r10kcache code
     1,394 ui/ask data
-    1,380 host/media data
+    1,389 host/media data
     1,378 sys/wd33c93 code
     1,363 sys/idle code
     1,359 sys/mpg data
@@ -129,7 +129,7 @@
     1,005 sys/irixr10k code
       967 host/sound data
       923 host/drop data
-      893 host/dialog code
+      920 host/dialog code
       882 gfx/vof code
       882 gfx/pipe data
       876 host/sizeui data
@@ -160,6 +160,7 @@
       447 sys/irixcur data
       404 host/page data
       400 ui/steps code
+      397 host/dialog data
       384 ui/nvram code
       368 gfx/hlex data
       357 sys/ip17 data
@@ -177,7 +178,6 @@
       225 sys/sysctlr data
       225 ui/nvram data
       222 sys/mt data
-      219 host/dialog data
       217 ui/console data
       215 sys/mem data
       210 ui/steps data
@@ -196,13 +196,13 @@
       134 sys/wd33c93 data
       128 r4k/r4kcache data
       105 sys/fxidle data
+      102 Import:ntdll.dll data
        88 sys/scsidev data
        80 Import:dwmapi.dll data
        72 sys/idle data
        70 KERNEL32.dll data
        70 sys/s1scsi data
        67 sys/scn2681 data
-       62 Import:ntdll.dll data
        62 ui/tabs data
        60 sys/wtext code
        59 ui/bar data
@@ -223,10 +223,10 @@
        28 sys/kbd data
        23 sys/asoser data
        19 gfx/pipes data
+       18 Import:ntdll.dll code
        16 host/link data
        16 host/irixfile data
        15 ui/kit data
-       12 Import:ntdll.dll code
        12 Import:dwmapi.dll code
         8 sys/sbcc data
         8 ui/words data

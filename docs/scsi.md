@@ -291,7 +291,7 @@ device clock, and a command's start ends the system thread's wait (2026-12-18, `
 
 - `-D C,ID,FILE`: a disk on controller C (0/1), target ID (0-7), read/write
   ([host/b2r.asm:49-56](../host/b2r.asm#L49)). C and ID are single digits; a malformed argument
-  is a usage error ([host/b2r.asm:3657-3755](../host/b2r.asm#L3657)).
+  is a usage error ([host/b2r.asm:3675-3776](../host/b2r.asm#L3675)).
 - `-R C,ID[,PATH]`: a CD-ROM drive, read only: empty, or with PATH in it, a CD image or a folder
   ([host/b2r.asm:57-61](../host/b2r.asm#L57), [files.md](files.md#cds)).
 - An image is opened (`OPEN_EXISTING`, share-read), and mapped whole (`PAGE_READWRITE` +

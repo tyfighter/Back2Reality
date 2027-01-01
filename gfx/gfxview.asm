@@ -97,9 +97,11 @@ extern g_raster_readback, log_char, g_vk_nowin, g_vk_times, g_vk_ms1
 PIPE_EXTERN g_gef_word                            ; (gfx/gef.asm: where a raster word goes)
 extern raster_word                                ; (gfx/raster.asm)
 PIPE_EXTERN vk_lut                                ; (gfx/vk.asm: the display tables)
+PIPE_EXTERN g_swaps                               ; (gfx/raster.asm: the guest's swaps)
 extern cap_start, cap_stop, cap_load, cap_vc, cap_mpg_vc
 PIPE_EXTERN g_cap_on                              ; (gfx/capture.asm: a capture is open)
 extern vt_start, vt_stop, GetEnvironmentVariableA ; (gfx/vkthread.asm: GFXVIEW_VT=1)
+extern g_vk_none                                  ; (the same: the device was lost: vk.asm vk_gone)
 extern raster_tex_dump                            ; (-X)
 extern raster_gl_tcopy                           ; (venice HLE's copies into texture memory: 0x07, 0x0A)
 extern vof_load, recfg_rms, recfg_rmt            ; (gfx/vof.asm: --vof, --rms, --rmtype)
@@ -124,6 +126,7 @@ s_noreadfb: db "gfxview: -R: a band's read failed or its file couldn't be writte
 s_nocap:  db "gfxview: cannot write the capture", 0
 s_noread: db "gfxview: cannot read the stream file", 0
 s_novk:   db "gfxview: Vulkan initialisation failed", 0
+s_gone:   db "gfxview: the graphics driver stopped", 0
 s_nobmp:  db "gfxview: cannot write the BMP", 0
 
 DREC_MAX        equ 4096                          ; the longest 0x0C group copied (a GL record: 1024)
@@ -1055,8 +1058,10 @@ main:
   je .vc_go
   call cap_vc                                     ; (keeps ecx, edx)
 .vc_go:
+  mov eax, [g_swaps]
+  mov [rsp + 32], eax
   call gfx_vc
-  jmp .recnext
+  jmp .swapped
 .word8:                                           ; reg in 23:16, bits 47:32 in 15:0, then 31:0
   movzx eax, cx
   shl rax, 32
@@ -1103,7 +1108,15 @@ main:
   je .mpg_go
   call cap_mpg_vc                                 ; (keeps ecx, edx)
 .mpg_go:
+  mov eax, [g_swaps]
+  mov [rsp + 32], eax
   call gfx_mpg_vc
+.swapped:                                         ; the guest has swapped: the frame goes to the card, as
+  mov eax, [g_swaps]                              ; B2R sends it (host/b2r.asm gfx_frame).  Kept until the
+  cmp eax, [rsp + 32]                             ; pipe's draw buffer was full, 2.5 seconds of skyfly
+  je .recnext                                     ; were one job, too long for a small card: Windows
+  mov ecx, SHOW_NEW                               ; resets the driver after two (2026-12-31)
+  call vk_present
   jmp .recnext
 .drawn:
   call gef_flush
@@ -1215,6 +1228,9 @@ main:
 .exit:
   EACH_PIPE vt_stop
   EACH_PIPE vk_finish
+  cmp dword [g_vk_none], 0                        ; (the device lost on the way: nothing that was
+  lea rcx, [s_gone]                               ; written is a picture)
+  jne .die
   call log_flush
   xor ecx, ecx
   call ExitProcess

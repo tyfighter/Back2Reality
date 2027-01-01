@@ -4012,6 +4012,8 @@ mt19_bus_write:
 ; that memory changes (ip19_mt_poll).  IRIX's own loops park at once, above all the idle ones: the
 ; system thread runs their short wake-ups itself.
 GIVE_WAY        equ 32                            ; (a quantum takes some 30 us)
+; A time by the TSC is over, too, when it is further off than it can have been set: the counter may
+; begin anew while the PC sleeps, and what had been due would stay so for days.
 SPIN_TSC        equ 16000000                      ; TSC ticks, of some 4 a ns: 4 ms
 ct_thread:
   push rbx
@@ -4076,8 +4078,9 @@ ct_thread:
   add rcx, rax
   mov [rbx + loop_t.wend], rcx
 .waits:
-  cmp rax, rcx
-  jae .waited
+  sub rcx, rax
+  cmp rcx, SPIN_TSC
+  ja .waited
   pause
   dec dword [rsp + 44]                            ; (each time round counts: it gives way every few
   jnz .loop                                       ; us)
@@ -4988,8 +4991,10 @@ ip19_mt_poll:
   rdtsc
   shl rdx, 32
   or rax, rdx
-  cmp rax, [pass_due]
-  jae .due
+  mov rdx, [pass_due]
+  sub rdx, rax
+  cmp rdx, PASS_TSC                               ; (over, or the PC has slept: SPIN_TSC)
+  ja .due
   cmp dword [pass_soon], 0
   je .pays
   test ecx, ecx                                   ; (nobody runs who could want the device lock: now)

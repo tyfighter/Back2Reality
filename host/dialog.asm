@@ -23,7 +23,7 @@
 default rel
 bits 64
 
-global dlg_tell, dlg_error, dlg_pick, dlg_short, ole_start, ole_fn, g_ole_create
+global dlg_tell, dlg_error, dlg_pick, dlg_short, dlg_gone, ole_start, ole_fn, g_ole_create
 
 extern os_reserve, os_grow, os_vfree              ; (sys/osutil.asm)
 extern page_ask                                   ; (host/page.asm)
@@ -65,6 +65,8 @@ WSTR w_fimage2, "*.iso;*.img;*.efs;*.cdr;*.raw"
 WSTR w_fall,    "All files"
 WSTR w_fall2,   "*.*"
 WSTR w_nodlg,   "Windows' file dialog doesn't open."
+WSTR w_gone,    "The graphics driver was reset or replaced, or has no memory left. The picture stands ", \
+                "still from here on, but the machine is still running. To see it again, switch it off and on."
 WSTR w_error,   "error %u"
 WSTR w_dots,    "..."
 
@@ -141,6 +143,16 @@ dlg_tell:
   call MessageBoxW
 .out:
   BACK 32, rbx, rsi, rdi
+
+; DWORD dlg_gone(rcx = the window): the displays have ended, a thread of its own (gfx/vk.asm vk_gone)
+dlg_gone:
+  sub rsp, 40
+  lea rdx, [w_gone]
+  mov r8d, 0x30                                   ; MB_ICONWARNING
+  call dlg_tell
+  xor eax, eax
+  add rsp, 40
+  ret
 
 ; rax = dlg_error(ecx = an error of Windows', rdx = room for DLG_WORDS units): its words for it, there
 dlg_error:

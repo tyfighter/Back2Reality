@@ -128,8 +128,8 @@ offsets that are multiples of 8 in this range are the Ethernet DRAM (`ETMEM_ADDR
 
 Host: `-i FILE`, default `roms\io3bprom.070-035x-010.bin`, loaded raw (not byte-swapped) into
 `g_ioprom` / `g_ioprom_size`; a missing file is reported and the run continues without it
-([host/b2r.asm:4436-4452](../host/b2r.asm#L4436)). **Checked**: the CPU PROM's "Loading
-Monitor ... Done!" and the IO3 monitor's System Maintenance Menu (Ty's notes).
+([host/b2r.asm:4457-4473](../host/b2r.asm#L4457)). **Checked**: the CPU PROM's "Loading Monitor ...
+Done!" and the IO3 monitor's System Maintenance Menu (Ty's notes).
 
 ### A24 / DMA mapper (8K entries)
 
@@ -253,8 +253,8 @@ writes store the merged word's low 12 bits (`DESTID_MASK` 0x0f00 = destination C
    SBCC fintpending (bit L for levels 1-7, bit 0 for level 0 and levels 8-10; the bit-0 mapping
    beyond what ide io 10 shows is a **GUESS** in [sys/sbcc.asm:191-206](../sys/sbcc.asm#L191)), and
    idintpending bit F ([sbcc.md](sbcc.md)). The destination is always taken as a CPU number: ids
-   >= `g_ncpus` are dropped, and clover2.h's group destinations (`GROUP0` 0x4, `GROUP1` 0x8) are
-   not interpreted (4 reaches CPU 4 if the build has one).
+   from `g_ncpus` on are dropped, and clover2.h's group destinations (`GROUP0` 0x4, `GROUP1` 0x8)
+   are not interpreted (4 reaches CPU 4 if the build has one).
 
 Edge triggering per source is a **GUESS** ([sys/ioboard.asm:84-86](../sys/ioboard.asm#L84)): the
 PROM resets SCSI0 while SCSI1 still has an interrupt pending, and level 0 must fire again.
@@ -571,7 +571,7 @@ stale), on every board.
 | `u64 io_vme_read(node_t *, u32 pa)`, `void io_vme_write(...)` | VME A24/A32 loopback | node.asm, pa 0x12-0x13xxxxxx and 0x20-0x3fxxxxxx |
 | `void io_berr(node_t *, u32 pa, u32 type)` | MPBERR capture (type: the MPSR BET, or 1 for the IP17's DMA-class read); preserves all but rax, r8 | node.asm `bus_error`, sys/ip17.asm |
 | `void io_update_irq()` | deliver rising enabled requests | this module, `io_tick` |
-| `void io_tick()` | `scsi_tick`, `lance_tick` (with `BOARD_LANCE`), `io_update_irq()` | host run loop after every round ([host/b2r.asm:4961](../host/b2r.asm#L4961)), the system thread when the CPUs have their own |
+| `void io_tick()` | `scsi_tick`, `lance_tick` (with `BOARD_LANCE`), `io_update_irq()` | host run loop after every round ([host/b2r.asm:4995](../host/b2r.asm#L4995)), the system thread when the CPUs have their own |
 | `void io_scsi_dma(u32 ctl, u8 *buf, u32 bytes, u32 into_memory)` | SCSI DMA through the mapper | wd33c93.asm |
 | `g_ioprom`, `g_ioprom_size` | the PROM image | host (`-i`) |
 | `g_switch` | switch register value | host (`-s`) |

@@ -187,7 +187,7 @@ unconnected.
 [sys/log.asm:165-174](../sys/log.asm#L165); the buffer is flushed to stdout when nearly full, every
 `IO_CYCLES` (256,000 cycles of CPU 0), and at exit. The log (stderr) is a separate stream.
 
-**Input** (`poll_input`, [host/b2r.asm:2698-2785](../host/b2r.asm#L2698)), called every
+**Input** (`poll_input`, [host/b2r.asm:2716-2803](../host/b2r.asm#L2716)), called every
 `IO_CYCLES` of CPU 0, offers at most one character to CPU 0's DUART1 channel A:
 
 - stdin a console: `input_init` sets `ENABLE_PROCESSED_INPUT` only (raw keys, Ctrl-C still stops the
@@ -205,8 +205,8 @@ never loses input, at a rate of at most one character per poll.
 | Symbol | Contract | Called by |
 |---|---|---|
 | `void duart_init(node_t *, u32 index)` | power-up state, `present` = 1, `ip` = 0x3f, line connections | `node_init` |
-| `u32 duart_read(node_t *, u32 index, u32 pa)` | register `(pa >> 4) & 15`; byte in bits 31:24 | node.asm `lr_duartN` |
-| `void duart_write(node_t *, u32 index, u32 pa, u32 data, u32 be)` | ignored without `BE_LANE3` | node.asm `lw_duartN` |
+| `u32 duart_read(node_t *, u32 index, u32 pa)` | register `(pa >> 4) & 15`; byte in bits 31:24 | node.asm `lr_duart` |
+| `void duart_write(node_t *, u32 index, u32 pa, u32 data, u32 be)` | ignored without `BE_LANE3` | node.asm `lw_duart` |
 | `void duart_tick(node_t *, u32 index)` | C/T catch-up and interrupt | `node_tick` |
 | `u32 duart_rx(node_t *, u32 index, u32 channel, u32 byte)` | a byte arrives on a line; 1 = taken, 0 = refused (keep it and offer again) | `poll_input`, `kbd_poll`, `mouse_poll` |
 
