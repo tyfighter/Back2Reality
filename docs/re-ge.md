@@ -531,7 +531,7 @@ lowest address; then PM shifts right by the pixel count). Written after MAME's i
 
 ### Interface
 
-From [gfx.inc:878](../gfx/gfx.inc#L878) (Win64 ABI):
+From [gfx.inc:881](../gfx/gfx.inc#L881) (Win64 ABI):
 
 | Symbol | Contract |
 |---|---|
@@ -645,6 +645,7 @@ worker) and the texture-copy fields (`tc_arm`, `tc_jmp`, `tc_save`). Writes to r
   (`fcmd`): a command that is a `br` or a `call` (the packet-buffer programs' 0x6800001F,
   0x68000027) runs without a translation, any other is translated afresh each time, as is a
   block that read `GEF_PBCMD` or `GEF_PBNOP`. A pc outside DRAM and the window halts.
+
 ### Invalidation
 
 ([i860jit.asm:88](../gfx/i860jit.asm#L88)) Translating a unit marks its 4 KiB page in every
@@ -658,6 +659,7 @@ gets the same ucode ([i860jit.asm:92](../gfx/i860jit.asm#L92)). Two pipes' share
 one's ucode and then the other's. MPG RESET (`ge_init`) also drops everything. With the GEs on
 threads of their own, a flush waits until no other worker is inside `ge_run` (`gw_flush_begin`,
 [re-threads.md](re-threads.md#the-ges-on-workers)).
+
 ### Texture copies skipped
 
 With IRIX 6.2's 1998 ge.u and `-J` (off by default), the translator puts two hooks into the 0x220

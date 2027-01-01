@@ -109,7 +109,7 @@ From [cpdis.py:34](../tools/re/cpdis.py#L34). The syntax `[g][hl]` prints regist
 | 0x1c | PBCONTINUE | Where an unpacked row or a full column goes on (GUESS) |
 | 0x1d | STATE | Dispatch state |
 | 0x68 | [3][08] (PBCOL) | Columns - 1, POPped by X's text handler; counts down a column at a time, and the handler's `WR.D [00], OUT, [3][08]` sends it (GUESS). |
-| 0x2a | SWMODE | Reads `SWSEL << 8 | SWBYTE << 4 | SWEN` (ide Special Unpacking); a MOV or POP of it sets all three (cp.u's image handlers u.hi 96 / 97 / 26, u.lo FF POP it) |
+| 0x2a | SWMODE | Reads `SWSEL << 8 \| SWBYTE << 4 \| SWEN` (ide Special Unpacking); a MOV or POP of it sets all three (cp.u's image handlers u.hi 96 / 97 / 26, u.lo FF POP it) |
 | 0x2d | | The restore's scratch: it POPs the packet's stream entries here before its last `WR.D.26 [08]` ([The context switch](#the-context-switch)) |
 | 0x38 | PC | The interrupted handler's POP (GUESS); in the emulator also the branch it is in the delay slot of ([What a caught handler takes along](#what-a-caught-handler-takes-along)) |
 | 0x39 | RESTART | The kernel's `cp_restart` flag: 3 while a handler is suspended, 0 from the next dispatch on. `MOV RESTART, 3` and `POP RESTART` (p.hi FD) resume the handler at PC (GUESS; [The context switch](#the-context-switch)) |
@@ -329,7 +329,7 @@ normalised, 12:11 the part or the scale.
 | 111 | 13: the word as it is (`raw`) | | |
 | 111 | 14: a single, denormals flushed (`f32`) | | |
 | 111 | 12: a double, high word first: 11 clear keeps the word (the handler latches it), 11 set takes it as the low word and outputs the single (`f64.hi` / `f64.lo`) | | |
-| 111 | 14 + 13: the low 16 bits by 12:11: as they are, << 16, ORed into the latch, sign-extended (`h16`, `h16<<16`, `h16|L`, `h16s`) | | |
+| 111 | 14 + 13: the low 16 bits by 12:11: as they are, << 16, ORed into the latch, sign-extended (`h16`, `h16<<16`, `h16\|L`, `h16s`) | | |
 
 Arithmetic ([cp.c](../tools/re/repipe/cp.c)):
 
@@ -447,12 +447,12 @@ The raster reads whole 10-pixel leaps: the rectangle is aligned out, 640..669 fo
 647. The GE's u.hi 83 gives (leaps - 1, x mod 10), which the handler puts in registers 0x22 /
 0x24, and u.hi 86-89 end with width - 1, which goes in 0x25 (u.hi 89's words are width, height,
 source x and y, destination x and y, height - 1, width - 1). A row starts [0x24] pixels into its
-first leap and is [0x25] + 1 pixels long. With x0 > x1 it goes leftwards, from that leap's left end
-+ [0x24] down ([re-raster.md](re-raster.md#the-readback-path), read directions). INFERRED
-2026-11-05: no loop in `cp.u` reads any of the three registers (only the context save does), so
-they would program the read-back hardware. Checked on `build/re/td_drag.mpgtrace` (no longer
-kept), windows dragged in every direction, against each u.hi 89: all 6,028,565 references of its
-132 copies name the right source pixel, and every row has the right length.
+first leap and is [0x25] + 1 pixels long. With x0 > x1 it goes leftwards, from that leap's left
+end + [0x24] down ([re-raster.md](re-raster.md#the-readback-path), read directions). INFERRED
+2026-11-05: no loop in `cp.u` reads any of the three registers (only the context save does), so they
+would program the read-back hardware. Checked on `build/re/td_drag.mpgtrace` (no longer kept),
+windows dragged in every direction, against each u.hi 89: all 6,028,565 references of its 132 copies
+name the right source pixel, and every row has the right length.
 
 The length matters because of the chunks. A row ends in one more send (`WR.I.NEXT.END` at PBEND), so
 a row of n entries is floor(n / 16) + 1 chunks, and `ge.u` starts the next row after floor(width /
@@ -1057,7 +1057,7 @@ happens once after the ping (Ty's notes).
 [gfx/cp.asm](../gfx/cp.asm) is a copy-and-patch JIT like [gfx/i860jit.asm](../gfx/i860jit.asm)
 (see [re-ge.md](re-ge.md)).
 
-**Interface** ([gfx.inc:914](../gfx/gfx.inc#L914)), Win64 ABI, all called from
+**Interface** ([gfx.inc:917](../gfx/gfx.inc#L917)), Win64 ABI, all called from
 [gfx/pipe.asm](../gfx/pipe.asm) on the pipe's thread (the pipe thread by default, else the CPUs'
 thread: [re-mpg.md](re-mpg.md) "Exports and contracts"):
 

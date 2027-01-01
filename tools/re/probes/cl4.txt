@@ -1,0 +1,34 @@
+# cl4, cl5: IRIS GL's clear() under a pattern (setpattern, u.hi 7B and 7A) on IRIX 5.3 and 6.2, in the whole window and under
+# scrmask, and with the z-buffer and blending on, which it doesn't look at: the pattern's 1 bits alone take the color, from
+# the window's lower left on (until 2026-12-31 the default mode cleared every pixel; SGI's demo bongo fades its trails so)
+8B 1
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+132 0
+141 1 0
+143 3
+100 FFFFFFFF
+13E 0 0 0 0 0
+17A 0
+1E 0.1 0.2 0.4 1.0
+85 3 0 0
+17B 88888888 0 0 0 88888888 0 0 0 88888888 0 0 0 88888888 0 0 0 88888888 0 0 0 88888888 0 0 0 88888888 0 0 0 88888888 0 0 0
+17A 1
+1E 1.0 1.0 1.0 1.0
+85 3 0 0
+12F 23 31 EB 9D
+17B 8000000F 4000000F 2000000F 1000000F 8000000 4000000 2000000 1000000 800000 400000 200000 100000 80000 40000 20000 10000 8000 4000 2000 1000 800 400 200 100 80 40 20 10 8 4 2 1
+17A 1
+1E 1.0 0.3 0.1 0.5
+85 3 0 0
+13E 20 0 0 0 0
+141 4 5
+12F 40 A0 C7 C5
+1E 0.2 1.0 0.1 0.25
+85 3 0 0
+13E 0 0 0 0 0
+141 1 0
+17A 0
+12F 100 20 120 50
+85 3 0 0

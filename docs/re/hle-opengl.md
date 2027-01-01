@@ -19,7 +19,7 @@ hardware.
 
 ## Status
 
-As of 2026-12-30.
+As of 2026-12-31.
 - **Carried out**:
   - immediate mode, display lists (the in-band records) and vertex arrays, whose attributes
     libGLcore sends as the ordinary commands in 3-way blocks (CONFIRMED on the Crimson, 2026-12-11;
@@ -28,12 +28,13 @@ As of 2026-12-30.
     GEs assemble each mode](#how-the-ges-assemble-each-mode)); vertices, glColor, glIndex, glNormal
     and glTexCoord in every form, converted as the GEs convert them ([Colours](#colours)); glRect
     ([u.lo F9, FA](#glrect-ulo-f9-fa)); [the evaluators](#evaluators-uhi-b9-0e-f2-ulo-76-39);
-  - the matrices, with GL's normal rule, IRIX 6.2's colour matrix kept
-    ([glMatrixMode](#ulo-8b-1-word-glmatrixmode)); glViewport, glDepthRange, glScissor, clip planes;
-    lighting, two-sided, with [COLOR_MATERIAL](#color_material-ulo-56-and-ulo-98-0x0b57), lit once
-    at the provoking vertex under [flat shading](#flat-shading-under-lighting), a directional light
-    never a spot ([The equation](#the-equation)), in colour index by [the GEs' table
-    rule](#colour-index-lighting) (the powers pow, the exponents the GEs' integers);
+  - the matrices, the [normal matrix](#normals-the-normal-matrix) as the GEs keep it, IRIX 6.2's
+    colour matrix kept ([glMatrixMode](#ulo-8b-1-word-glmatrixmode)); glViewport, glDepthRange,
+    glScissor, clip planes; lighting, two-sided, with
+    [COLOR_MATERIAL](#color_material-ulo-56-and-ulo-98-0x0b57), lit once at the provoking vertex
+    under [flat shading](#flat-shading-under-lighting), a directional light never a spot ([The
+    equation](#the-equation)), in colour index by [the GEs' table rule](#colour-index-lighting) (the
+    powers pow, the exponents the GEs' integers);
   - the depth, stencil and alpha tests, the masks (glIndexMask too), blending with its equations and
     colour, glLogicOp and GL_COLOR_LOGIC_OP, [fog](#glfog-ulo-a7-a8) in RGB and colour index,
     culling, glPolygonStipple, [glLineStipple](#gllogicop-ulo-a1-and-gllinestipple-ulo-9e),
@@ -323,24 +324,23 @@ GEs split along q0-q2 was drawn the other way (ev2: vis=339 of 2204).
   both axes, and ten others): each window coordinate goes to **(floor(16 v + 3/128) + 1/2) / 16**: a
   value on a 1/16 line goes to the cell above (640.0 -> 640.03125, 494.5 -> 494.53125, 739.75 ->
   739.78125), and so does one within 3/2048 pixel below a line; others to their cell's middle
-  (643.1172 -> 643.09375). The 3/128 is CONFIRMED 2026-12-06 by injection into GLperf's detail state
-  (gt6 172:522: triangles with one vertex 0.00130 to 0.00170 pixel below a line, in x and in y, read
-  from the planes and edges venice JIT's GEs send): 0.001461 below went to the cell above and
-  0.001469 didn't (3/2048 = 0.0014648, the margin glBitmap's and the images' placement have:
-  [glBitmap](#glrasterpos-and-glbitmap)); of GLperf's own tex 32's 720 vertex coordinates, the 18
-  there all went up and none of the other 702 (the largest fraction floored 0.9746 of a cell, the
-  least moved up 0.9766). gl.vert has it since (`GL_SNAP_UP`); venice HLE had floored them, which
-  turned 7 of tex 32's 120 triangles, drawn at one texel a pixel, from magnified to minified or back
-  (re-raster.md "Sharpen and detail"), and GLperf's texture tests (gt6's cuts 457-575) went from
-  9,243 pixels 16 / 4095 or more from venice JIT's to 656. IRIS GL's grid has no such margin
-  (subpixel(1) in igl's texmag cell, 172:80: 0.0013 to 0.0017 above or below a line kept its own
-  cell). The context is in subpixel mode 1 (u.hi 3A {1} changed nothing; {0} snapped to the pixel
-  centre minus 1/1024, as IRIS GL's subpixel(0)). **IRIS GL's rounds the other way on a grid line**
-  (ep4's state, the IRIS GL agent's `exp_subpix.py` run again: 640.0 -> 639.96875, 640.25 ->
-  640.21875, 640.75 -> 640.71875), as hle-irisgl.md says. Why isn't known (GUESS: the two viewport
-  paths' arithmetic, not the snap). It matters wherever integer coordinates meet an orthographic
-  projection. gl.vert has both: an OpenGL record carries the flag `GL_F_GLSNAP` (gfx.inc) and takes
-  this rule.
+  (643.1172 -> 643.09375). The 3/128 is CONFIRMED by injection, in x and in y: into GLperf's detail
+  state on 6.2 (2026-12-06, gt6 172:522: triangles with one vertex 0.00130 to 0.00170 pixel below a
+  line, read from the planes and edges venice JIT's GEs send), where 0.001461 below went to the cell
+  above and 0.001469 didn't (3/2048 = 0.0014648), and for 400 line ends under u.hi 3A {1} and {0}
+  and 600 points fed back (2026-12-31, probe vg2). It decides about pixels: of the 720 vertex
+  coordinates of GLperf's tex 32, 18 lie that near below a line, and with a plain floor 7 of its 120
+  triangles, drawn at one texel a pixel, turn from magnified to minified or back (re-raster.md
+  "Sharpen and detail"). The raster position is on the same grid
+  ([glRasterPos](#glrasterpos-and-glbitmap)). The context is in subpixel mode 1 (u.hi 3A {1} changed
+  nothing; {0} snapped to the pixel centre minus 1/1024, as IRIS GL's subpixel(0)). **IRIS GL's
+  rounds the other way on a grid line** (640.0 -> 639.96875, 640.25 -> 640.21875, 640.75 ->
+  640.71875), its margin 1/2048 pixel above the line
+  ([hle-irisgl.md](hle-irisgl.md#uhi-2e-7-words-the-viewport-and-the-depth-range)). INFERRED: both
+  paths round a place to 1/1024 pixel, OpenGL's from a viewport's centre 1/1024 too high, IRIS GL's
+  from one 1/1024 too low. It matters wherever integer coordinates meet an orthographic projection.
+  gl.vert has both (`GL_MARGIN`): an OpenGL record carries the flag `GL_F_GLSNAP` (gfx.inc) and
+  takes this rule.
 - **Lines** (CONFIRMED, width 1): the pixels whose centre's major coordinate lies between the snapped
   ends, in the column (row) containing the line, as hle-irisgl.md's rule; with OpenGL's snap a
   vertex at a pixel centre lands 1/32 above it, so (500.5, 300.5)-(540.5, 300.5) drew x 501-540: the
@@ -349,7 +349,7 @@ GEs split along q0-q2 was drawn the other way (ev2: vis=339 of 2204).
 - **45 degrees** (2026-12-05, probe wl1, venice JIT's raster words): the GEs take |dx| = |dy| as
   x-major (E3 along x, all four directions), so a wide line's band is rows. gl.vert's segments come
   through NDC, which can make a tie a hair y-major: `x_major` counts |dx| within 1/64 pixel of |dy|
-  as x-major (wl1's (240.5, 80.5)-(200.5, 120.5) had its end pixels swapped before).
+  as x-major, without which wl1's (240.5, 80.5)-(200.5, 120.5) has its end pixels swapped.
 - **Ties** (2026-12-05, probe wl5): where a band's side passes exactly through pixel centres, the
   GEs' E1 / E2 there come out a few units of 2^-19 off zero either way (-7 to +12 in wl5's 34
   ties; CONFIRMED from venice JIT's raster words: E1 = -4 where the exact value is 0), and that
@@ -466,11 +466,10 @@ stay current across primitives (bt2's floor: one normal before 20 strips).
 | u.lo 7A | sign-extended shorts | glNormal3s | c / 32767 |
 | u.lo 7B | sign-extended bytes | glNormal3b | c / 127 (64 -> 0.5039; GL: 0.5059) |
 
-The HLE converts them so (`hgl_n3i`, `hgl_n3s`, `hgl_n3b`; before, they were
-dropped and the vertices kept the last float normal). CONFIRMED by injection into bt2's state: one
-quad each lit by a directional light, the normal (0.6, 0, 0.8) as floats and as bytes (76, 0,
-102), shorts (19660, 0, 26214) and ints (0x4CCCCCCC, 0, 0x66666666) drew the same colours in
-venice JIT and the HLE.
+The HLE converts them so (`hgl_n3i`, `hgl_n3s`, `hgl_n3b`). CONFIRMED by injection into bt2's state:
+one quad each lit by a directional light, the normal (0.6, 0, 0.8) as floats and as bytes (76, 0,
+102), shorts (19660, 0, 26214) and ints (0x4CCCCCCC, 0, 0x66666666) drew the same colours in venice
+JIT and the HLE.
 
 ### Texture coordinates
 
@@ -568,27 +567,29 @@ values pass 1):
 So OpenGL's normals follow GL (the inverse transpose of the modelview, renormalised only under
 GL_NORMALIZE), where IRIS GL's renormalise and ignore uniform scales (hle-irisgl.md), except for
 **glScalef**, which follows ge.u's u.lo 8D handler (GE command 0xA8, `GE_SCALE`; read in IDA,
-0xFFE7005C, matrix mode 2):
+0xFFE7005C, matrix mode 2; CONFIRMED by 1,200 random scale commands each on 5.3 and 6.5.22):
 - it **skips** the normal matrix when the scale is uniform and positive and the context word at
   `ctx + 0x6BC0` is 0 (IRIS GL's contexts: hle-irisgl.md's "a uniform scale leaves normals alone";
   in bt2's OpenGL context the word is set, so uniform scales go on);
 - it **skips** when `(sx & sy & sz) << 1 == 0` on the floats' bit patterns, meant for a zero factor
   but also true for scale(2, 1, 1) and scale(1, 1, 2) (2.0 is 0x40000000, 1.0 0x3F800000: no common
   bit) (CONFIRMED by injection: both lit as the identity);
-- otherwise it multiplies the normal matrix by diag(1/sx, 1/sy, 1/sz), from `frcp` and one Newton
-  step against GE word 0x3444 (0xFFE700E8-0xFFE70144). **In the JIT that step comes out 15 / s**
-  (scale(1, 1, 1) multiplied every normal by 15). GUESS: a reference-model fault in the dual
-  operations of that sequence (`mr2p1` / `m12apm`), not ge.u's, since IRIS GL runs the same code
-  and renormalises after it: in ep4's state scale(.5, 1, 1), (.5, .25, .25) and (4, 2, 2) gave GL's
-  directions at unit length. Under GL_NORMALIZE only the direction counts, and it is GL's: bt2 draws
-  its cones under glScalef(0.25, 0.15, 0.15) with GL_NORMALIZE on.
-- **A correction to hle-irisgl.md**: IRIS GL's scale command does change the normal matrix when its
-  factors' bit patterns share a bit and the scale isn't uniform (the three ep4 cases above; on 6.2
-  too, probe nm1). The HLE follows ge.u's rule for IRIS GL (`hgl_scale`).
+- otherwise it multiplies the normal matrix by diag(1/sx, 1/sy, 1/sz), from `frcp` and two Newton
+  steps against GE word 0x3444, 2.0 (0xFFE700E8-0xFFE70144). **They come out 15 / s** (scale(1,
+  1, 1) multiplies every normal by 15), and that is SGI's own slip: the step x (2 - s x) is written
+  with `mr2p1`, which adds, where `mr2s1` was meant, so each step gives 3 and 5 for 1. CONFIRMED
+  from the code: the same step elsewhere in ge.u has `mr2s1` (0xFFE63D44, 0xFFE6E8F4), and all 223
+  microcode files looked at, from IRIX 5.1.1 (1993) to 6.5.30 (2006), have the plus here. An object
+  scaled by glScalef without GL_NORMALIZE is thus lit 15 times too brightly, on the boards too
+  (INFERRED: they run this code). Under GL_NORMALIZE only the direction counts, and it is GL's: bt2
+  draws its cones under glScalef(0.25, 0.15, 0.15) with GL_NORMALIZE on; IRIS GL renormalises after
+  any such command.
+- **IRIS GL's scale command** goes through the same code, so it changes the normal matrix too when
+  its factors' bit patterns share a bit and the scale isn't uniform (the three ep4 cases above; on
+  6.2 too, probe nm1).
 
-**HLE:** keep GL's rule: N = the inverse transpose of the modelview's upper 3 x 3 (glScalef included),
-renormalise only under GL_NORMALIZE. It departs from the JIT for scales the AND test skips and for
-unnormalised normals under a glScalef (x 15 / s there).
+**HLE:** the same, both rules of glScalef included (`hgl_scale`); `n_rule` says when a normal is
+made of unit length.
 
 ### u.lo 91 (4 words): glViewport
 
@@ -639,10 +640,15 @@ buffer's depth band): z_ndc -1, -0.5, 0, 0.5, 0.999 -> -2147479552, -1075835904,
   clipping, not a scissor: a 9-pixel point whose centre was just outside drew nothing, one just
   inside drew its whole square past the viewport's edge; a wide line stopped at the edge. **IRIS
   GL's aren't** (hle-irisgl.md: only the scissor bounds them). gl.vert maps NDC to raster itself
-  over a whole-screen Vulkan viewport, so the HLE takes the viewport into an OpenGL record's
-  screen mask instead (`glsc_apply`: the viewport, and within it the scissor box while the scissor
-  test is on). That bounds the pixels as the clip does, but wide lines and points at the
-  viewport's edge aren't cut as the GEs' geometric clip cuts them.
+  over a whole-screen Vulkan viewport, so the HLE cuts the box of an OpenGL record of vertices to
+  the viewport (`placed_c`). That bounds the pixels as the clip does, but wide lines and points at
+  the viewport's edge aren't cut as the GEs' geometric clip cuts them.
+- **What a raster position places isn't clipped to the viewport:** bitmaps, images (u.hi 8B and 8A)
+  and copies (u.hi 89) go on past its edge, to the window's, as GL has it; only the scissor box cuts
+  them, while the scissor test is on (CONFIRMED by injection 2026-12-31, probes rq2 to rq4: 32
+  pixels from x 190 of a viewport that ends at 199 filled 190 to 221, and with a scissor box to 194,
+  190 to 194). glClear goes by the window and the scissor box too, and so does glAccum (INFERRED
+  from GL's rule, not measured).
 - z is clipped to -w..w (INFERRED: IRIS GL's rule, the same code; z_ndc 0.999 drew).
 
 ### u.lo C8 (4 words): glScissor
@@ -737,17 +743,16 @@ two), and any other cap records GL_INVALID_ENUM, as the GEs do.
   versions"). **IRIX 5.3's divides every value by 2^31 - 1**, colour or not; **from patch 918 on
   (IRIX 6.2's too) every value is taken as it is**, colours too. GL's rule (colours c / (2^31 - 1),
   everything else as it is) is neither. CONFIRMED by injection, venice JIT against the HLE, one
-  quad each under a directional light: in bt2's state (5.3) glMaterialiv DIFFUSE (1, 0, 0, 2^31 -
-  1) drew black; glMateriali SHININESS 64 a full specular term (shininess about 0); glLighti
-  SPOT_CUTOFF 60 a cone of about 0 degrees (black), CONSTANT_ATTENUATION 2 a saturated white
-  (1 / (2 / (2^31 - 1))), and glLightModeliv AMBIENT 0x33333333 0.4. In qt3's (6.2) the same
-  DIFFUSE lit red as the float 1.0 does (2838 / 4095 at N.L 0.69); SHININESS 64, SPOT_CUTOFF 60
-  and CONSTANT_ATTENUATION 2 drew what the floats draw; AMBIENT 0x33333333 a saturated white.
-  POSITION (1, 2, 3, 0) is the same direction either way. **The HLE converts as the release's
-  `cp.u` does**
-  (`gl_icv`, by the pair's `VF_918`): a program sees what the RealityEngine
-  drew. bt1 and bt2 send glLightModeli(TWO_SIDE, 1), which is on either way. u.lo 81 takes any of
-  the light model's pnames (AMBIENT 0x0B53 too) as u.lo 80 does.
+  quad each under a directional light: in bt2's state (5.3) glMaterialiv DIFFUSE (1, 0, 0, 2^31 - 1)
+  drew black; glMateriali SHININESS 64 a full specular term (shininess about 0); glLighti
+  SPOT_CUTOFF 60 a cone of about 0 degrees (black), CONSTANT_ATTENUATION 2 a saturated white (1 / (2
+  / (2^31 - 1))), and glLightModeliv AMBIENT 0x33333333 0.4. In qt3's (6.2) the same DIFFUSE lit red
+  as the float 1.0 does (2838 / 4095 at N.L 0.69); SHININESS 64, SPOT_CUTOFF 60 and
+  CONSTANT_ATTENUATION 2 drew what the floats draw; AMBIENT 0x33333333 a saturated white. POSITION
+  (1, 2, 3, 0) is the same direction either way. **The HLE converts as the release's `cp.u` does**
+  (`gl_icv`, by the pair's `VF_918`): a program sees what the RealityEngine drew. bt1 and bt2 send
+  glLightModeli(TWO_SIDE, 1), which is on either way. u.lo 81 takes any of the light model's pnames
+  (AMBIENT 0x0B53 too) as u.lo 80 does.
 - bt2's set-up (16495-16548): positions and spot directions of lights 0-2 under identity matrices,
   their colours (diffuse red, green, blue; ambient and specular 0), spot exponent 4 and cutoff 90,
   light 3 ambient 0.25 (enabled there and never disabled: every lit vertex of bt2 gets it), light 4
@@ -762,20 +767,24 @@ viewer at +z unless LOCAL_VIEWER). Matched to four places unless said (CONFIRMED
             ( a_m a_l  +  att spot ( d_m d_l max(N.L, 0)  +  s_m s_l spec(N.H, sh) [N.L > 0] ) )
     alpha = the diffuse material's alpha;  each channel clamped to [0, 1]
 
-- **The light's ambient term is neither attenuated nor spotted** (a light ambient of 1 lit 1.0 at
-  distance 2 with k1 = 1, and outside a 10-degree cone), where GL puts it inside att and spot.
-  **IRIS GL's is the same** (ep4's state: 1.0 with ATTENUATION (0, 1) at distance 2, and outside a
-  spread; diffuse 0.5 there). gl.vert puts it outside for both APIs. It shows only
-  where a light with ambient is positional or a spot (bt2's lights with ambient, 3 and 4, are
-  directional and not spots, so its frame doesn't show it).
+- **The light's ambient term** goes whole into the material's ambient sum, where GL puts it inside
+  att and spot. In an OpenGL context the GEs take the part too much back a vertex at a time, but
+  only where they made the product for it: [The ambient of a near
+  light](#the-ambient-of-a-near-light). IRIS GL's stays whole (ep4's state: 1.0 with ATTENUATION
+  (0, 1) at distance 2, and outside a spread; diffuse 0.5 there). It shows only where a light with
+  ambient is positional (bt2's lights with ambient, 3 and 4, are directional, so its frame doesn't
+  show it).
 - **att** = 1 / (k0 + k1 d + k2 d^2) for a positional light (w != 0, the position divided by w), per
   light (OpenGL's; IRIS GL's attenuation is the lighting model's); 1 for a direction (6 cases, and
   (4, 0, 0, 2) at distance 2).
 - **spot** = (cos of the angle between the spot direction and light -> vertex) ^ exponent, 0 outside
-  the cutoff (degrees; 180 = none, but only with exponent 0). The direction is normalised by the
-  GE ((0, 0, -2), (0, 0, -0.5) gave (0, 0, -1)'s). The power is the GE's table, the exponent
-  rounded (hle-irisgl.md "The GEs' powers"; IRIS GL's truncated): exponent 4 at 26.6 degrees
-  0.5726 (pow: 0.5724), 128 at 5.7 degrees 0.5279 (0.5263), both the table's (N.L included).
+  the cutoff (degrees; 180 = none, but only with exponent 0) and where the cosine is below the
+  table's start, the larger of cos(cutoff) and 0.002^(1/n): so a cutoff past 90 degrees with
+  exponent 0 ends at 90 (CONFIRMED by 1,200 random lights with cutoffs of 80 to 180 degrees). The
+  direction is normalised by the GE ((0, 0, -2), (0, 0, -0.5) gave (0, 0, -1)'s). The power is the
+  GE's table, the exponent rounded (hle-irisgl.md "The GEs' powers"; IRIS GL's truncated): exponent
+  4 at 26.6 degrees 0.5726 (pow: 0.5724), 128 at 5.7 degrees 0.5279 (0.5263), both the table's (N.L
+  included).
 - **Only a positional light is a spot** (or attenuated). GE_LIGHT's position routine (ge.u
   sub_FFEA2308, read 2026-12-03) clears the light's local, spot and attenuation flags (bits 1-3 of
   its word 0x90) when w is 0 and sets the local one otherwise; the spot routine (sub_FFEA1370) and
@@ -790,8 +799,9 @@ viewer at +z unless LOCAL_VIEWER). Matched to four places unless said (CONFIRMED
   (shininess 10 at angle 0: 0.982; hle-irisgl.md's table). **Shininess 0 gives a full specular
   term** (1 wherever N.H >= 0) where the table is built ([Colour-index
   lighting](#colour-index-lighting)): IRIS GL's shininess 0 turns it off. Nothing when N.L <= 0.
-  The HLE takes pow of the rounded shininess and spot exponent (gl.vert `gexp`; Ty kept pow,
-  re-hle.md "The GEs' powers").
+  A normal longer than 1 can bring N.H past 1, and then the GEs read on behind the table:
+  [hle-irisgl.md](hle-irisgl.md#past-the-tables-end). The HLE takes pow of the rounded shininess and
+  spot exponent (gl.vert `gexp`; Ty kept pow, re-hle.md "The GEs' powers").
 - **Separate light colours**: the diffuse term takes the light's DIFFUSE, the specular its SPECULAR
   (a specular (0.5, 0, 0) and diffuse (0, 0.25, 0) light lit (0.5, 0.25, 0)). IRIS GL has one LCOLOR.
 - **H** = normalize(L + V): V = (0, 0, 1), or towards the eye under LOCAL_VIEWER (a vertex at (0.5,
@@ -803,12 +813,76 @@ viewer at +z unless LOCAL_VIEWER). Matched to four places unless said (CONFIRMED
   and N negated (front ambient red, back green: the clockwise triangle came out green, and red with
   two-sided off; a +z normal lit by a +z light came out 1 front, 0 back, a -z normal the other way
   round). bt2's cones use it (back ambient red / green / blue, front 0.75).
-- **Light positions and spot directions are transformed by the modelview current at the call**
-  (POSITION (1, 0, 0, 0) under rotatez(90) lit +y normals afterwards under the identity; a spot
-  direction likewise; a positional light under translate(2, 0, 0) was at distance 2). A direction
-  (w = 0) goes through the upper 3 x 3 (INFERRED: as IRIS GL's, hle-irisgl.md).
+- **Light positions and spot directions are transformed at the call** (CONFIRMED from ge.u's
+  sub_FFEA2308 and sub_FFEA2580 and by what glGetLight answers, probe glm1): a position by the
+  modelview, then divided by its w; a direction (w = 0) by the modelview's upper 3 x 3, then made of
+  unit length; **a spot direction by the normal matrix**, then made of unit length.
 - **Defaults** (bt2's state, never set by bt2): the model ambient (0.2, 0.2, 0.2); an untouched
   light's diffuse and specular 0 and position (0, 0, 1, 0); shininess 0 (GL's).
+
+**Checked** (2026-12-31): the lit colours of random points and triangles, their matrices, materials,
+lights and models random too, venice JIT against gl.vert run on the processor, on IRIX 5.3's, 6.2's
+and 6.5.22's microcode. All of 1,200 points agree within 16 / 4095 but the power tables' steps and
+what the sections here name as kept.
+
+### The ambient of a near light
+
+GL attenuates a light's ambient term and lets its cone cut it. The GEs do that in two steps, and the
+second has slips of SGI's in it (CONFIRMED from IRIX 5.3's ge.u and by injection on 5.3, 6.2 and
+6.5.22: 41 single commands, then 1,600 random points and 600 triangles). "Near" is a light at a
+place (w != 0) with an attenuation other than (1, 0, 0) or a spot.
+- **The sum** (sub_FFEA1A00): the material's emission + its ambient x (the model's + every enabled
+  light's), nothing attenuated. The front's and the back's are made there.
+- **The product** P = the material's ambient x the light's, one a light and material (block + 0x80 +
+  0x30 a light), is made at the same time, but only for the lights that have an attenuation then.
+  Another light's P keeps its old value, 0 in a new context: so a spot without attenuation has the
+  P it had when it was last attenuated.
+- **When both are made anew:** at a light's AMBIENT, DIFFUSE or SPECULAR while it is on; when any
+  light goes on or off; at a material's EMISSION, AMBIENT or AMBIENT_AND_DIFFUSE; at every light
+  model; at u.hi 37 in RGB mode; when COLOR_MATERIAL stops tracking the ambient, with the last
+  colour; and at a pop of ENABLE or LIGHTING ([below](#glpushattrib-and-glpopattrib-ulo-9f-a0)).
+  **Not** at a light's POSITION, spot or attenuation.
+- **The loop** (0xFFE6A880-0xFFE6A90C) then takes, for a near light, (u - att spot) P off the
+  colour. u should be 1 and is what a register holds: 1 outside the cone; inside it the fraction of
+  the spot table's index; and -d.y, d the unit spot direction in eye space, for a light that is
+  attenuated and no spot: 0 for the direction nobody set, so such a light's ambient counts 1 + att
+  times.
+- **The front material alone**: for a back face the result is dropped (0xFFE6A8E4 branches the wrong
+  way). One-sided, only where N.L >= 0, since a light behind the surface is passed over; two-sided,
+  always.
+
+**HLE:** the same: `lt_sum` makes the products, a light's words 21-23, at those commands; gl.vert's
+`light_at` gives u, `lit` takes the part off.
+
+**Under COLOR_MATERIAL** with AMBIENT or AMBIENT_AND_DIFFUSE the sum and the products are made anew
+at every vertex, for every light that is on. Of the four routines only the one for one face's
+AMBIENT stores the products it made. The others have `ia1p2` where `mim1p2` was meant, which stores
+what is left over in the adder: for the first near light the last three results of the code run
+before, 0 for every other. SGI corrected the one for one face's AMBIENT_AND_DIFFUSE in IRIX 6.2's
+patch 1442 (microcode of September 1996); the two for both faces, OpenGL's default, have the slip in
+all 223 files looked at, 1993 to 2006.
+- **HLE:** P = the vertex's colour x the light's ambient where the routine stores it (the front
+  tracked alone, by AMBIENT, or by AMBIENT_AND_DIFFUSE on a release with the correction: `VF_CMAD`),
+  and 0 elsewhere, which leaves the ambient whole.
+- **What is left over isn't followed** (a difference kept): on 5.3 it is 0 but for the first vertex
+  of a batch of about twelve; on 6.5.22 mostly (1, 0, 0), a tint of red, INFERRED from the code run
+  before. Nor is what each GE keeps for itself: a tracked vertex goes to one of the 8 or 12, and
+  the product it leaves behind stays in that one.
+
+### The one-light path
+
+With one light on, at infinity, no local viewer, one-sided lighting and COLOR_MATERIAL not tracking
+both faces, the GEs light by a shorter routine (5.3's sub_FFEA1628 chooses it, at 0xFFE69958 on;
+CONFIRMED from the code and by injection on 5.3 and 6.5.22). In colour-index mode the viewer and the
+sides don't count. It differs in three things:
+- **The front takes COLOR_MATERIAL's colour whichever face is named**, GL_BACK too. The HLE does the
+  same (`light_block`: the lighting block's word 29, bit 9 with bit 30).
+- **Its specular lookup** cuts the table's index off where the general one rounds it, and reads past
+  the table's end at half the speed ([hle-irisgl.md](hle-irisgl.md#past-the-tables-end)). So does
+  gl.vert.
+- **It lights three vertices at a time.** Where the light is behind the surface, the first of the
+  three gets no specular term, the second and third the table's first entry: 1 for shininess 0, a
+  full highlight, and 0.002 otherwise. A difference kept: the HLE gives none to any of them, as GL.
 
 ### Colour-index lighting
 
@@ -831,10 +905,10 @@ So a context set to colour-index mode at its start and lit without a GL_SHININES
 never built: gt5's ogl ci_light (the reference model read 0.0 there, no specular term) against
 bt2's RGB contexts (built at their u.hi 37 for exponent 0: every entry 1, a full specular term).
 The table lives in the GEs' DRAM, 4 KB a context at 0x03400000; what a board's DRAM holds there
-before it is built (zeros in our emulation, or a former context's table) is a GUESS: venice HLE
-takes no specular term (hlegl.asm `hgl_colormode`, `hgl_glmat`: gls.gtab, the lighting block's
-word 29 bits 12 and 13). ogl's ci_light in gt5 is the JIT's pixel for pixel
-(1,682 indexes before).
+before it is built (zeros in B2R, or a former context's table) is a GUESS: venice HLE takes no
+specular term (hlegl.asm `hgl_colormode`, `hgl_glmat`: gls.gtab, the lighting block's word 29 bits
+28 and 29). ogl's ci_light in gt5 is the JIT's pixel for pixel, and 1,200 random points each on
+5.3's and 6.5.22's microcode come within 1.4 indexes of the JIT's, of 4,095.
 
 ### COLOR_MATERIAL: u.lo 56 and u.lo 98 {0x0B57}
 
@@ -850,15 +924,30 @@ the colour (0.8, 0.4, 0.2, 0.5) (CONFIRMED, every row):
 | EMISSION | 0.925, 0.525, 0.325 | the emission |
 | SPECULAR | 0.525, 0.325, 0.225 (shininess 1, specular light 0.5) | the specular |
 
-- **Face:** COLOR_MATERIAL(FRONT, DIFFUSE) left a two-sided back face's material alone.
+- **Face:** COLOR_MATERIAL(FRONT, DIFFUSE) left a two-sided back face's material alone. On [the
+  one-light path](#the-one-light-path) the front takes the colour whichever face is named.
+- **glGetMaterial** answers what glMaterial set last, never the tracked colour (u.lo 7D:
+  [Readbacks](#readbacks-not-in-bt2)).
 - **When:** a colour sent before glEnable(COLOR_MATERIAL) took effect at the enable; a glMaterial of
   the tracked parameter after the colour was overridden by the colour while tracking; the colour
   stayed in the material after glDisable (all GL's rules). The HLE puts the colour back into what
   it tracks after each glMaterial (`lmc_put`), so the parameter keeps it when the
   mode changes: gt6's GLperf light 25 sends glMaterial(SPECULAR, 1) under light 24's
   COLOR_MATERIAL(FRONT, SPECULAR), then AMBIENT_AND_DIFFUSE, and venice JIT lights it with light
-  24's last colour as the specular (33,335 pixels past 16 / 4095 before, 165 after: the specular
-  table's).
+  24's last colour as the specular. The HLE's picture is the JIT's but for 165 pixels past 16 /
+  4095, the specular table's.
+- **EMISSION on the back of a two-sided triangle** comes out wrong on the GEs; the HLE has GL's rule
+  (a difference kept). CONFIRMED by injection of 200 random triangles a case on 5.3, 6.2 and 6.5.22
+  (2026-12-31), no front of which is off. With GL_FRONT_AND_BACK every back is: from 5.3's ge.u
+  (0xFFE6B0C8-0xFFE6B0E0), its red is subtracted where it should be added, and its green and blue
+  come from other registers than theirs. With GL_BACK nearly every back is (99 of 102, 90 of 93 and
+  96 of 102): the back's sum isn't made anew with the front's (0xFFEA1CE8), so the back material's
+  own emission stays in beside the colour (single triangles on 5.3 and 6.5.22 are off by exactly
+  that).
+- **In colour-index mode** it changes the lit index on the GEs, in every one of its modes, on 5.3,
+  6.2 and 6.5.22 (CONFIRMED by injection, 2026-12-31: 125 to 199 of 200 random triangles by more
+  than 4 indexes; INFERRED: the tracked products go into the index's sums there too). GL gives it no
+  effect on an index, and the HLE follows GL (a difference kept).
 - **Unclamped** ([Colours](#colours)): bt2's pools rely on it only through the saturation:
   COLOR_MATERIAL(FRONT_AND_BACK, AMBIENT), diffuse and specular materials 0 (alpha 1), lights 0-2 off,
   light 4 on (ambient 1) and light 3 still on from the set-up (ambient 0.25; bt2 never disables it):
@@ -872,19 +961,23 @@ gl.vert's lighting block (`gfx/gfx.inc` DRAW_GL: `GL_LB_BASE` 74 words, then `GL
 light) carries both APIs' lighting:
 - each light's **separate** ambient, diffuse and specular colours and its **own** k0, k1, k2 (a
   light: ambient 3, diffuse colour 3, position 4 in eye space, spot exponent, the cosine of the
-  cutoff (below -1: no spot), spot direction 3, one unused, specular colour 3, attenuation 3, two
-  unused); IRIS GL's lights carry their one colour and the model's attenuation there (hlegl.asm
-  `light_block`);
-- the light's ambient term **outside** att x spot, for both APIs;
+  cutoff (below -1: no spot), spot direction 3, specular colour 3, attenuation 3, the product of
+  its ambient and the front material's 3); IRIS GL's lights carry their one colour and the model's
+  attenuation there (hlegl.asm `light_block`);
+- the light's ambient term **outside** att x spot, for both APIs, less OpenGL's correction ([The
+  ambient of a near light](#the-ambient-of-a-near-light));
 - att and spot only for a positional light (w != 0), as GE_LIGHT keeps them
   ([The equation](#the-equation)), for both APIs;
 - the lmcolor word's bit 8 for OpenGL's rules: shininess 0 a **full** specular term, and
   COLOR_MATERIAL's colour **unclamped** (gl.vert clamps it for IRIS GL); bits 9 and 10 the faces
-  the mode applies to (glColorMaterial's face), its modes lmcolor's codes (EMISSION 1, AMBIENT 2,
-  DIFFUSE 3, SPECULAR 4, AMBIENT_AND_DIFFUSE 5: the same set);
+  the mode applies to (glColorMaterial's face; IRIS GL: the front, and the back while it has no
+  material of its own), its modes lmcolor's codes (EMISSION 1, AMBIENT 2, DIFFUSE 3, SPECULAR 4,
+  AMBIENT_AND_DIFFUSE 5: the same set); bit 11 the products follow the vertex's colour; bits 28 and
+  29 the front's and the back's specular table built; bit 30 [the one-light
+  path](#the-one-light-path);
 - the exponents as the GEs take them, OpenGL's rounded (`gexp`), the powers pow;
-- the normal matrix as the modelview's inverse transpose, renormalised only for GL_NORMALIZE (no
-  uniform scale taken out on the CPU);
+- the normal matrix as [the GEs keep it](#normals-the-normal-matrix), renormalised only for
+  GL_NORMALIZE (no uniform scale taken out on the CPU);
 - word 11 (the IRIS GL "unlit" bit) always 0;
 - and outside the lighting: OpenGL's vertex grid (`GL_F_GLSNAP`), the viewport as the screen mask
   ([Clipping](#clipping)), and GL_POLYGON's first-vertex flat colour (put on by the CPU).
@@ -898,10 +991,11 @@ first: [How the GEs assemble each mode](#how-the-ges-assemble-each-mode)), with 
 normal and colour **and its place**, and draw the result on the whole primitive. CONFIRMED by
 injection into bt2's state, 2026-12-02 (GL_TRIANGLES, GL_POLYGON, GL_QUADS and a strip, flat, lit
 under bt2's lights as its frame leaves them, whose lighting depends on the place): the JIT's
-primitives are flat. The HLE copied the provoking vertex's colour and normal to the others but lit
-each vertex at its own place, so those lights made gradients (78,027 pixels 16 or more apart in
-that test); it lights them at the provoking vertex's place, and the test's
-primitives are the JIT's (none 16 or more apart where they draw; smooth shading unchanged).
+primitives are flat. The place matters: with the provoking vertex's colour and normal alone, each
+vertex lit at its own place, those lights make gradients (78,027 pixels 16 / 4095 or more apart in
+that test). With its place the HLE's primitives are the JIT's. In colour-index mode it is the same,
+in both APIs (CONFIRMED by injection of random triangles into the five states of
+[vertchk.py](../re-tests.md#random-vertices), 2026-12-31).
 
 - **The HLE** (`put_vertex`, `hgl_end`, `rec_flush`; gl.vert): a vertex's lighting place is its own
   object coordinates or, flat-shaded and lit, its provoking vertex's. A record whose vertices are
@@ -910,7 +1004,7 @@ primitives are the JIT's (none 16 or more apart where they draw; smooth shading 
   then `REC_VMAXL` vertices a record at most), and gl.vert lights each vertex at its place.
 - IRIS GL's flat primitives take their last vertex's lit colour as well ([hle-irisgl.md "Flat
   shading"](hle-irisgl.md#flat-shading-which-vertex-colours-a-primitive)); the same places draw them
-  (INFERRED: the injections were OpenGL's).
+  (CONFIRMED by the same triangles).
 
 ## Per-fragment state
 
@@ -950,8 +1044,7 @@ under glPolygonMode (CONFIRMED 2026-12-23, `omf st` on the Crimson through SGI's
 
 The HLE (`hgl_poffset`, the fragment block's [5] and [6]: gfx.inc) moves a filled polygon's depth
 so, its slope gl.frag's derivative of the fragment's depth (within a few hundred units of the GEs'
-at 40M a pixel; before, it kept u.hi 2B and drew no offset, and GLQuake's offset surfaces were
-86,000 units nearer than the JIT's, with no visible difference found).
+at 40M a pixel).
 
 **glGet and glPushAttrib**. libGLcore sends glGet of POLYGON_OFFSET_EXT (0x8037,
 an integer), POLYGON_OFFSET_FACTOR_EXT (0x8038) and POLYGON_OFFSET_BIAS_EXT (0x8039, floats) to
@@ -1147,6 +1240,13 @@ hardware's precision). bt2 sends glAlphaFunc(ALWAYS, 0) at make-current and neve
 - **The stencil** of a multisampled window gets stray bits from ge.u
   ([re-raster.md](../re-raster.md#the-stencil-clears-stray-bits)): under venice JIT the reflections
   in SGI's demo Smoke & Mirrors spill over its walls. The HLE clears to glClearStencil's value.
+- **In an overlay visual's context** (u.lo BD's draw mode 0x40: [Make-current](#make-current)) COLOR
+  puts glClearIndex's index, held to u.hi 50's planes, into the overlay's planes under glIndexMask,
+  as IRIS GL's `clear` does in OVERDRAW
+  ([hle-irisgl.md](hle-irisgl.md#the-draw-modes-pupdraw-overdraw-underdraw)); with DEPTH too, under
+  every bit. From 918 on such a visual has no depth or stencil and the window's stay; 5.3's GEs
+  clear the window's (CONFIRMED by injection, probe ov1 for 6.2).
+- **No pattern:** glClear doesn't look at the polygon stipple (CONFIRMED from 5.3's `sub_FFEEA730`).
 - bt2: glClear(COLOR | DEPTH) at its frame's start with the defaults (black, depth 0x7F800000:
   CONFIRMED from the frame buffer after it); glClear(STENCIL) before its reflection.
 - `glTagSampleBufferSGIX`, the multisampled programs' quick clear, isn't a glClear: it is u.lo 85's
@@ -1180,10 +1280,10 @@ ge.u sub_FFE7BAC0) (CONFIRMED, code):
   sends neither**: the size is u.lo BD's word 8 (gt3's 12, GLQuake's 0; CONFIRMED by injection into
   GLQuake's state, 2026-12-04: 12 there gave venice JIT's GEs a buffer that
   glClear(GL_ACCUM_BUFFER_BIT) filled, word 16 alone didn't), and the HLE takes it there
-  (`hgl_glcfg`; before, glAccum did nothing in a 6.2 OpenGL context: gt3's accum cell, probe ac1).
-  IRIS GL's `gconfig` still sends u.hi 4E in 6.2 (recc2). A 12-bit buffer's routine is sub_FFE7DC48;
-  a 24-bit buffer's (6.2's sub_FFE7CA20, 5.3's sub_FFE7BBA0) has its own programs and weights, which
-  both raster models and the HLE carry out ([re-raster.md](../re-raster.md#the-24-bit-buffer)).
+  (`hgl_glcfg`: gt3's accum cell, probe ac1). IRIS GL's `gconfig` still sends u.hi 4E in 6.2
+  (recc2). A 12-bit buffer's routine is sub_FFE7DC48; a 24-bit buffer's (6.2's sub_FFE7CA20, 5.3's
+  sub_FFE7BBA0) has its own programs and weights, which both raster models and the HLE carry out
+  ([re-raster.md](../re-raster.md#the-24-bit-buffer)).
 - **In an OpenGL context** (ge.u's ctx + 0x6BC0, set by GE_INIT_CONTEXT when p.hi 13's word 1 is
   0) the operation becomes (op & 15) + 1, IRIS GL's: GL_ACCUM 1 accumulate, GL_LOAD 2
   clear-accumulate, GL_RETURN 3, GL_MULT 4, GL_ADD 5; in selection or feedback (the GEs' 0x32D0 &
@@ -1311,9 +1411,12 @@ fadeflip {32, 892, 0}: their viewports' corners), which 0918's `cp.u` broadcasts
 bank}** (GE 0x698, a command newer than SGI's `gecmds.h`: no name), before each activation and
 after each swap: tex_cube's {0, 0}, then {1, 1} after its first swap (with p.hi 1F {1}) and {0, 0}
 after its second; fadeflip's {0, 0} as it starts, {1, 1} after its swap. fadeflip drew BACK into
-bank 1 (the JIT) while bank 0 was on display. **HLE** (hgl_glbank): p.hi 39's word 0, and a 3-word
-p.hi 37's word 2 (GUESS: 0 in both of rec9's, a p.hi 39 straight after). Read as 5.3's, p.hi 37's
-word 0 was the window's x: tex_cube's 11 gave bank 1 by chance, fadeflip's 32 bank 0.
+bank 1 (the JIT) while bank 0 was on display. The third word of a 3-word p.hi 37 isn't the bank on
+display but the hidden buffer that reads and copies take, 0 for a window's (CONFIRMED from 6.5.22's
+`fcg_ge.u`, 0xFFE8B370, and from SGI's demo Brush, whose pixel buffer sends 0x38 there and in p.hi
+1D's word 3). **HLE** (hgl_glbank): p.hi 39's word 0, and that third word's lowest bit, 0 for
+Brush's too, until the p.hi 39 that follows brings the right one. Read as 5.3's, p.hi 37's word 0
+was the window's x: tex_cube's 11 gave bank 1 by chance, fadeflip's 32 bank 0.
 
 **A copy's read starts at that origin** (CONFIRMED on IRIX 6.2's ge.u, 2026-12-10: with a window's
 place moved in a trace, its copies read the old place until p.hi 37 is moved as well as p.hi 1D,
@@ -1349,6 +1452,15 @@ the two together with one corner, and venice HLE takes p.hi 1D's for both.
 | u.lo 9A, 95, A4 | {ALWAYS, 0.0}, {1}, {1, 1, 1, 1} | glAlphaFunc(ALWAYS, 0), glDepthFunc(LESS), glColorMask(1, 1, 1, 1) |
 | u.lo 91, C8 | {0, 0, 798, 763} each | `__glVenice_InitViewportScissor`: glViewport and glScissor to the window |
 
+**An overlay visual's context** (SGI's Inventor draws its logo in one, perfly and clipfly their
+text, drop its whole help) sends u.hi 37 {0}, u.hi 50 {2^planes - 1} and u.lo BD with the draw mode
+0x40 (UNDERDRAW 0x80, PUPDRAW 0x20): word 1 of 5.3's 4, word 2 of 918's. The GEs (GE_OPENGL_CONFIG,
+5.3's `sub_FFEF5B20`, 6.5.22's 0xFFED6578) take the mode's number of planes from that index, in
+place of IRIS GL's u.hi 4B, and make the plane masks when the draw buffers are set (CONFIRMED from
+both codes and by injection, probe ov1). The HLE (`hgl_glcfg`, `gldraw_apply`) the same: everything
+such a context draws goes into [the mode's
+planes](hle-irisgl.md#the-draw-modes-pupdraw-overdraw-underdraw).
+
 **A new context starts from GL's defaults** (INFERRED, recc1: the Crimson, IRIX 6.2). The kernel makes
 contexts in the GE's banks, and an IRIS GL context keeps much of what the bank's last one left
 (hle-irisgl.md "Defaults"); libGLcore doesn't send GL's initial state. ideas_ogl's context came in
@@ -1358,8 +1470,8 @@ backdrop smooth. So the HLE marks a bank not OpenGL's at a new context (p.hi 16 
 defaults (`ogl`): besides the materials, lights, tests and colours it always set, smooth shading,
 widths 1, depth writes, NORMALIZE, texturing, texgen, the stencil test, fog, the pattern, select
 mode and COLOR_MATERIAL off, no colour mask or polygon offset, the clear colour 0, the polygon
-stipple all ones, the matrices the identity with MODELVIEW current. Before, a bank stayed OpenGL's
-for good: shad and perfly (IRIS GL) after ideas_ogl in its bank were drawn by OpenGL's rules.
+stipple all ones, the matrices the identity with MODELVIEW current. An IRIS GL program that comes
+into the bank after it (shad and perfly after ideas_ogl) is drawn by IRIS GL's rules.
 
 ### Readbacks (not in bt2)
 
@@ -1381,8 +1493,8 @@ reads ([below](#glreadpixels-uhi-87-86-ff)). The HLE answers every one (`gfx/hle
 | u.hi E8 | 0xDBDBDBDB | glGetError | word 2, the error | the first u.lo AD since glGetError last asked, then none (GL's rule: GUESS that the GEs keep it so) |
 | u.hi E7 | pname | glGetBooleanv / Integerv / Floatv / Doublev of the GEs' pnames (below) | from word 2, as libGLcore's table types them | `glget_tab` (below) |
 | u.hi EE | 0xBABEFEED | `venice_get_current`: glGet's CURRENT_* and EDGE_FLAG | 28 floats from word 2 (below) | as the GEs answer (CONFIRMED by injection 2026-12-07, probes gcu1-gcu3: venice JIT's words, 0 apart but z's last bit in 13 of gcu3's 96): word 1 the count, 28; the current colour, index (the colour's red in RGB mode, the colour's red the index in colour-index mode: [Colours](#colours)), normal and texture coordinate; the raster's colour, index and texture coordinate as glRasterPos took them, its position the window's x and y on the vertex grid's corners, floor(16 v + 3/128) / 16, z and the clip w ([glRasterPos](#glrasterpos-and-glbitmap)), valid, distance 0 (GL's is the eye's); the edge flag glEdgeFlag's |
-| u.lo 7C | light, pname, 0 | glGetLightfv / iv | word 1 the count, then floats | the light as kept: colours (alpha 1), POSITION and SPOT_DIRECTION in eye space (as GL returns them), SPOT_CUTOFF back in degrees from the cosine kept (180: none), the attenuations |
-| u.lo 7D | face, pname, 0 | glGetMaterialfv / iv | word 1 the count, then floats | the front or back material as kept (alpha 1 but the diffuse's) |
+| u.lo 7C | the light's index 0-7, pname, 0 | glGetLightfv / iv (`__glvenim_GetLightfv` takes 0x4000 off the light first, on every release) | word 1 the count, then floats | the light as given (`gls.given`), alphas too, but POSITION and SPOT_DIRECTION as they were taken to eye space ([The equation](#the-equation)): the position's w 1 or 0, the direction of unit length. CONFIRMED by injection on 5.3, 6.2 and 6.5.22 (probe glm1) |
+| u.lo 7D | face (0x404, 0x405), pname, 0 | glGetMaterialfv / iv | word 1 the count, then floats | what glMaterial set last, alphas too; COLOR_MATERIAL's colour doesn't show in it (CONFIRMED, probe glm1) |
 | u.lo 7E | coord, pname, 0 | glGetTexGendv / fv / iv (libGLcore checks the coord and pname: INVALID_ENUM, nothing sent) | word 1 the count, then floats | what GE_OPENGL_GET_TEX_GEN answers. IRIX 5.3's (ge.u sub_FFEF0060): its set-up block (the context's 0x7284), GL's defaults whatever glTexGen set: MODE EYE_LINEAR (count 1), OBJECT_PLANE and EYE_PLANE S (1, 0, 0, 0), T (0, 1, 0, 0), R and Q 0 (count 4). CONFIRMED by injection, 2026-12-03 ([glTexGen](#gltexgen-ulo-ab-ac)). IRIX 6.2's (the 6.2 CD's ge.u's sub_FFEED9E0: a block at ctx + 0x7460, 0x24 bytes a coordinate, CONFIRMED from its code): what glTexGen set, the mode as GL's enum, the object plane as given, the eye plane as the GEs keep it, GL's times \|det M\| (CONFIRMED by injection, probe tg62, 2026-12-08; the code that fills the block not found); its set-up's as 5.3's but EYE_LINEAR for all four. venice HLE answers by the release (`VF_TGGET`; live in vl8, within a float's last bit of the GEs': rule 9). Patch 918's ge.u reads the block 6.2's does (sub_FFEEDA20); with no recorded 918 OpenGL context to test, the HLE answers 5.3's there (not known) |
 | u.hi E2 | i (0-5: libGLcore sends the index, not CLIP_PLANE0 + i) | glGetClipPlane | 4 floats from word 2, which libGLcore makes doubles | the plane in eye space as glClipPlane left it (`hgl_clipdef`), as the GEs answer: CONFIRMED by injection (probes gcp1, gcp2, both releases: a plane defined under a translate and a scale comes back as GL's eye-space plane); (0, 0, 0, 0) for one never defined |
 | u.hi ED | 0xBABECAFE | glGetPolygonStipple | 32 words from word 2 (libGLcore copies 128 bytes) | the rows u.lo B3 last sent, as the GEs answer them (CONFIRMED by injection, probes gst1, gst2: 5.3's ge.u and 6.2's); a new context's all ones |
@@ -1532,17 +1644,16 @@ word and four lists of nibbles, copied to registers 0x35 and 0x2A-0x2D (0xFFEB1F
 same bytes and shorts, and the ints above. GL_ALPHA's shorts and ints take their lowest nibble from
 red's field instead of alpha's, where u.hi A4 has put alpha too (INFERRED: so nothing is lost). The
 HLE packs every format so (`hx_read` RDK_GL, RDK_RGBA, RDK_ABGR); alpha is the alpha planes' 12 bits
-(all ones before, when neither model kept them:
-[re-raster.md](../re-raster.md#destination-alpha)).
+([re-raster.md](../re-raster.md#destination-alpha)).
 
 **GL_STENCIL_INDEX:** the depth band's 8 stencil bits (ge.u: Comp 1, TruncPad 2; venice JIT's CP
-gives the GEs the stencil, the colour before:
-[re-raster.md](../re-raster.md#depth-and-stencil-reads)). Read as bytes on the Onyx they come out as
-(S & 15) x 16: the GEs' stage hands the packer S << 4, as for the MPG, and the table's list for the
-stencil's bytes takes nibbles 1 and 0, where the colour index's list takes 2 and 1 after the same
-shift. (CONFIRMED from the code, alike in every `fcg_ge.u` at hand, of 1994 to 2006; that it is
-SGI's slip is INFERRED.) The HLE answers S. As GL_SHORT or GL_INT ge.u cuts a stencil to 7 bits,
-like GL_BYTE's; the HLE keeps all 8. 5.3's microcode answers GL_BYTE with an error message.
+gives the GEs the stencil: [re-raster.md](../re-raster.md#depth-and-stencil-reads)). Read as bytes
+on the Onyx they come out as (S & 15) x 16: the GEs' stage hands the packer S << 4, as for the MPG,
+and the table's list for the stencil's bytes takes nibbles 1 and 0, where the colour index's list
+takes 2 and 1 after the same shift. (CONFIRMED from the code, alike in every `fcg_ge.u` at hand, of
+1994 to 2006; that it is SGI's slip is INFERRED.) The HLE answers S. As GL_SHORT or GL_INT ge.u cuts
+a stencil to 7 bits, like GL_BYTE's; the HLE keeps all 8. 5.3's microcode answers GL_BYTE with an
+error message.
 
 **GL_COLOR_INDEX:** the index as stored, packed by the type as GL packs it: 8 bits for
 GL_UNSIGNED_BYTE, 7 for GL_BYTE, the whole index for the wider types (ogl's colour-index cells read
@@ -1562,13 +1673,12 @@ signed, as ge.u makes GL's float of it: b + s D in single precision, each step r
 = 0x2F804028 and b = 0x3F004018 (1 / (D1 - D0) and -D0 / (D1 - D0), D0 = 0x80001000 and D1 =
 0x7F800000 the depths of glDepthRange's 0 and 1), nothing clamped (`RDK_DEPTHF`; CONFIRMED
 2026-12-08 from 6.2's ge.u, the master's `sub_FFEB6C68`, and equal to venice JIT's floats in every
-word offline: [re-raster.md](../re-raster.md#depth-and-stencil-reads); (D - D0) / (D1 - D0) in
-doubles, clamped to [0, 1], before, an ulp above on a few words in 100, and venice JIT's floats
-ge.u's of the pixel references, by x alone; ogl's copydepth: [u.hi 8A](#uhi-8a-the-float-path)). The
-integer types have that float's 12 bits (the table above). DEPTH_SCALE and DEPTH_BIAS aren't the
-GEs': glPixelTransferf keeps them and sends neither, only setting the context's flag 0x200 at ctx +
-0xB578 while the pair isn't 1 and 0 (`sub_DB32560`, CONFIRMED from its code), which makes 5.3's
-libGLcore choose u.hi 86 (above).
+word offline: [re-raster.md](../re-raster.md#depth-and-stencil-reads). (D - D0) / (D1 - D0) worked
+out in doubles is an ulp above it on a few words in 100. ogl's copydepth reads them: [u.hi
+8A](#uhi-8a-the-float-path)). The integer types have that float's 12 bits (the table above).
+DEPTH_SCALE and DEPTH_BIAS aren't the GEs': glPixelTransferf keeps them and sends neither, only
+setting the context's flag 0x200 at ctx + 0xB578 while the pair isn't 1 and 0 (`sub_DB32560`,
+CONFIRMED from its code), which makes 5.3's libGLcore choose u.hi 86 (above).
 
 **u.hi 86, the float path** (`hx_read` RDK_FLOAT, 2026-12-04). Each 12-bit channel c becomes the
 float c x 4097 / 2^24 exactly, alpha the alpha planes' 12 bits alike (INFERRED: ge.u's own floats
@@ -1602,7 +1712,7 @@ under SGI's OpenGL Multipipe, none in a format that isn't modelled
 
 | Tag | Words | Call |
 |---|---|---|
-| u.lo A7 / A8 | pname (0x0B61-0x0B66: INDEX, DENSITY, START, END, MODE, COLOR), 4 floats / ints | glFogf(v) / glFogi(v) (the scalar forms pad with zeros); glFogiv's colour c / (2^31 - 1) |
+| u.lo A7 / A8 | pname (0x0B61-0x0B66: INDEX, DENSITY, START, END, MODE, COLOR), 4 floats / ints | glFogf(v) / glFogi(v) (the scalar forms pad with zeros); glFogiv's colour as it is: 1 is full, not GL's 2^31 - 1 (CONFIRMED by injection on 5.3, 6.2 and 6.5.22, glGet's answer and the picture) |
 | u.lo 98 / 99 {0x0B60} | | glEnable / glDisable(GL_FOG) |
 
 From libGLcore's code (CONFIRMED words). The RE fogs each fragment by a table of 512 factors the
@@ -1724,7 +1834,7 @@ GL_SET 0x150F) is the GEs' 4-bit code; in RGBA the op is drawn only under
 glBlendEquationEXT(GL_LOGIC_OP 0x0BF1) with BLEND on (EXT_blend_logic_op: ge.u, injected into
 backtrace's state, writes the logic program then and only then; glEnable(LOGIC_OP) and GL 1.1's
 COLOR_LOGIC_OP change nothing there), in colour index under LOGIC_OP's enable (GUESS: GL 1.0's
-rule). While the equation is LOGIC_OP the op takes blending's place: no blending (`blend_apply`), so
+rule). While the equation is LOGIC_OP the op takes blending's place: no blending (`frag_blend`), so
 GL_COPY is a plain write (gt6's GLperf frag 54: glBlendEquationEXT(GL_LOGIC_OP),
 glLogicOp(GL_COPY)). Its pixels are the JIT's. glGet(LOGIC_OP_MODE) answers the op.
 glLineStipple(factor, pattern) with LINE_STIPPLE on: the count starts at 0 at each glBegin and, for
@@ -1737,11 +1847,11 @@ snapped ends (`ls_seg`), on the grid with its 3/2048 margin ([The
 grid](#pixels-the-vertex-grid-lines-points)). Checked by injection into ws1's state (gt6 172:144:
 stippled strips whose middle vertex lies 0.00140 to 0.00178 pixel below a line through pixel
 centres, 20 a sweep): x-major, the GEs' boundary is 3/2048 exactly and venice HLE equal on every
-strip, where it had differed on each within the margin; y-major, the GEs' boundary moves from strip
-to strip, by 0.00004 or more about 3/2048 (at window y 100.5 they took 0.00146 below down and
-0.00148 up, and 0.0015 up at x 223.5 but down at x 76.5; at 60.5 0.00146 down; GUESS: their y-major
-count comes from arithmetic that rounds there), and venice HLE differs on those strips (72 or 92
-pixels each, the second segment's dashes a pixel along).
+strip; y-major, the GEs' boundary moves from strip to strip, by 0.00004 or more about 3/2048 (at
+window y 100.5 they took 0.00146 below down and 0.00148 up, and 0.0015 up at x 223.5 but down at x
+76.5; at 60.5 0.00146 down; GUESS: their y-major count comes from arithmetic that rounds there), and
+venice HLE differs on those strips (72 or 92 pixels each, the second segment's dashes a pixel
+along).
 
 ### The logic op (OpenGL 1.1, IRIX 6.5.22)
 
@@ -1841,6 +1951,15 @@ in two places:
   only when ENABLE wasn't pushed too. It shows in two places: the logic op's and blending's switches
   come after their values ([The logic op](#the-logic-op-opengl-11-irix-6522)), and a polygon mode
   put back takes GL_POLYGON_OFFSET_LINE's and _POINT's switches as they were before the pop.
+- **What lights after a pop** of LIGHTING or ENABLE isn't all GL's (CONFIRMED by injection on 5.3,
+  6.2 and 6.5.22, probes pa2 and pa3). The GEs put the materials back as glMaterial set them,
+  without the colour that COLOR_MATERIAL had left there, and then run glEnable's and glDisable's
+  routines for COLOR_MATERIAL and the lights. So what COLOR_MATERIAL followed until the pop takes
+  the current colour as it was last kept: at glPushAttrib, glColorMaterial, glDisable and
+  glRasterPos, not at glEnable, glMaterial, glLight or a vertex. The [near lights' ambient
+  products](#the-ambient-of-a-near-light) are made again. With COLOR_MATERIAL on before and after
+  the pop and another face or mode in between, 5.3's GEs go on with the one in between; 6.2's and
+  6.5.22's take the one put back. The HLE (`hgl_glpopa`, `col_keep`) does as 6.2's.
 - **Who calls them:** 8 programs on the 6.2 disks (the keyboard, monitor and mouse panels,
   moviemaker, movieplayer, perfly_ogl, presenter, webspace), none on 5.3's; no trace.
 
@@ -1852,18 +1971,21 @@ calls, white, into the back buffer.
 - **u.lo F3-F8** (2, 3 or 4 floats / integers: F3 / F4 2, F5 / F6 3, F7 / F8 4): glRasterPos. The
   GEs send the position through their vertex code (GE_OPENGL_RASTER_POS 0x568, ge.u's 0xFFEF49A0,
   calls the context's vertex routine). The HLE (`rasterpos`): (x, y, z, w), z 0 and w 1 when not
-  given, through the matrices and the viewport, kept as floats; outside the clip volume the position
-  is invalid, and bitmaps then draw nothing and don't move it. The raster colour (RGB mode) or
-  index (colour-index mode, the nearest, a half up: 17.5 becomes 18) and the raster texture
-  coordinate are the current ones at the call, the other mode's kept as it was (CONFIRMED by
-  injection 2026-12-07, glGet's answers: probes gcu1, gcu2), unlit (GUESS: text is drawn with
-  lighting off). The GEs keep the position's x and y on the vertex grid's corners, floor(16 v +
-  3/128) / 16 (CONFIRMED by injection: glGet's answers to 96 positions, gcu3, six of them with 16
-  v's fraction from 0.9775 up, which plain floor would put a step lower), the grid the vertices
-  take, less their half cell ([Pixels](#pixels-the-vertex-grid-lines-points)). The bitmaps'
-  e below is that rule's 3/128 sixteenths: the HLE keeps the exact position, answers glGet on the
-  grid, and adds e for a bitmap; with a fractional glBitmap origin the two can differ by a pixel
-  (OPEN: not measured).
+  given, through the matrices and the viewport. The raster colour (RGB mode) or index (colour-index
+  mode, the nearest, a half up: 17.5 becomes 18) and the raster texture coordinate are the current
+  ones at the call, the other mode's kept as it was (CONFIRMED by injection 2026-12-07, glGet's
+  answers: probes gcu1, gcu2), unlit (GUESS: text is drawn with lighting off).
+- **When it is valid** (CONFIRMED by injection 2026-12-31: probe rq1, and 300 values of z at or near
+  w): where w + x and w - x have one sign, and so for y and z: within -w .. w, and for a w below 0
+  between w and -w, where GL has it invalid. An invalid one keeps the former x and y, and bitmaps
+  then draw nothing and don't move it.
+- **Its place P** (CONFIRMED by injection: gcu3 and rq1): the middle of the vertex grid's cell,
+  floor(16 v + 3/128) / 16 + 1/32 ([Pixels](#pixels-the-vertex-grid-lines-points)), kept to 1/1024
+  pixel. A glBitmap's move is added to it, and each sum rounded to 1/1024. glGet and feedback's u.lo
+  BC answer P less 1/32: the cell's corner while nothing has moved it; feedback's w is 1 always,
+  glGet's the clip w. A later glViewport leaves P where it is (IRIS GL's character position goes
+  with the viewport). A new context begins at P = 1/32, glGet's 0. The HLE does the same
+  (`rasterpos`, `ras_vtx`, `vgrid`, `rp_move`).
 - **glBitmap** (libGLcore `__glvenRenderBitmap`, CONFIRMED from its code): **u.lo B0** {0}; then the
   bitmap in tiles of up to 32 x 28 (`sub_DB39C74`), each **u.lo AE**, 32 words: width, height, the
   tile's lower left from the raster position as floats (-xorig + 32 i, -yorig + 28 j), then 28 rows,
@@ -1872,14 +1994,12 @@ calls, white, into the back buffer.
   flag at +0x178 bit 2 is clear: 38 words, the tile with six more words after the offsets (three context
   words, a raster setup word 0x2461111, 0x1B, 0), then the rows, taken through the CP's swap modes,
   some two words a row (GLperf's in gt5: [re-cp.md](../re-cp.md#ulo-afs-two-word-rows-glbitmap)).
-- **Where the GEs put a bitmap** (INFERRED: measured through the JIT, 1 x 1 bitmaps at raster
-  positions spliced into rec9 at window coordinates 40 + f and 100 + f, in x and in y): at
-  **floor(p + offset + e), e between 0.00145 and 0.0015**: 40.9985 draws at 40 and 40.99855 at 41,
-  100.9985 at 100 and 100.99855 at 101, the same in y; .99, .5 and .0005 floor. No constant near it
-  in ge.u's data: the arithmetic behind it wasn't found. The HLE takes e = 3/2048. It matters for
-  integer positions that float arithmetic leaves a hair short: tex_cube's is 12.9999984 (1/66 in
-  float32 is a little large), and its "L" (xorig -1) lands at 14 as the JIT draws it; a plain floor
-  put it one pixel left.
+- **Where the GEs put a bitmap** (CONFIRMED by injection 2026-12-31: one value at a time swept
+  across a pixel's border, x and y; probe rq3): its lower left at **floor(P + offset)**, the sum
+  rounded to 1/1024. So a position on a whole pixel, or up to 3/2048 below one, gives that pixel
+  (tex_cube's is 12.9999984, 1/66 in float32 being a little large, and its "L", xorig -1, lands at
+  14), while an offset or a move takes the bitmap to the next pixel from 1/32 below it on: it
+  matters for the letters of a font whose widths aren't whole pixels.
 - **Past the window's right edge** (CONFIRMED 2026-12-22 from 6.5.22's ge.u, 0xFFE81D14 to
   0xFFE81D68, in the routine that ends a glBitmap; other releases not looked at): once a move has
   taken the raster position's x past the edge ([0x3284]) the GEs set a flag (0x3310, bit 16), and
@@ -1918,13 +2038,12 @@ calls, white, into the back buffer.
 
 ## glDrawPixels and glPixelZoom (u.hi 8B, 8A, 84)
 
-u.hi 8B carried out (`hgl_lrect`'s OpenGL branch; the format from u.hi 7C,
-`hgl_pixmode`); u.hi 8A ([below](#uhi-8a-the-float-path)). No trace has an
-OpenGL image (every trace's u.hi 8B and 8A headers scanned, 2026-12-02: X's PutImage and IRIS
-GL's `lrectwrite` alone), so this is libGLcore's code and injections into bt2's state. Callers:
-fadeflip, insight, sgihelp and tex_cube on 5.3's disks; on 6.2's 11 (annotator, dmconvert,
-fadeflip, insight, moviemaker, movieplayer, nsmovieplayer, sgihelp, tex_cube, videoin, webspace);
-glPixelZoom 2 and 8.
+u.hi 8B is carried out (`hgl_lrect`'s OpenGL branch; the format from u.hi 7C, `hgl_pixmode`), and
+so is u.hi 8A ([below](#uhi-8a-the-float-path)). What follows is from libGLcore's code and from
+injections into bt2's state, and the RealityEngine tests in gt3 and GLperf in gt6 agree; bt2 itself
+draws no image. Callers: fadeflip, insight, sgihelp and tex_cube on 5.3's disks; on 6.2's 11
+(annotator, dmconvert, fadeflip, insight, moviemaker, movieplayer, nsmovieplayer, sgihelp, tex_cube,
+videoin, webspace); glPixelZoom 2 and 8.
 
 - **The sequence** (`__glvenim_DrawPixels`, CONFIRMED from its code): u.hi 7C {0x0B, the format},
   {0x0D, 0} and {0x0C, the type} (`sub_DB346CC(format, type, 1)`; it sends u.hi A4 only for
@@ -2002,17 +2121,18 @@ and 0x54303, and 0x4633 and 0x4033. Its BGR entries are zeros. 5.3's LUMINANCE_A
 is in [re-cp.md](../re-cp.md) "The unpacker".
 
 - **Where** (the JIT, CONFIRMED by injection into bt2's state, 2026-12-02: 8 x 4 images, each row
-  and column its own colour, at 18 raster positions with fractions from 0 to 2045/2048 in x and
-  y): the image's lower left is the raster position's **floor(p + 1/2 + 3/2048)**, x and y alike
-  (it goes up at a fraction of 1/2 - 3/2048 and stays at 1/2 - 3.06/2048: glBitmap's 3/2048 again,
-  [above](#glrasterpos-and-glbitmap), where a bitmap floors). Nothing is drawn while the raster
-  position is invalid. Words 2, 3 and 6 don't matter: images with x, y = 20, 20 or word 6 = 1
-  drew at the raster position all the same.
+  and column its own colour, at 18 raster positions with fractions from 0 to 2045/2048 in x and y):
+  the image's lower left is the raster position's **floor(P + 1/2)**, x and y alike, P the middle of
+  its cell ([above](#glrasterpos-and-glbitmap)): it goes up at a fraction of 1/2 - 3/2048 and stays
+  at 1/2 - 3.06/2048, but after a glBitmap's move goes up from 1/2 - 1/32 on (CONFIRMED the same way
+  2026-12-31, u.hi 8A and 89 alike: probes rq2, rq3). Nothing is drawn while the raster position is
+  invalid. Words 2, 3 and 6 don't matter: images with x, y = 20, 20 or word 6 = 1 drew at the raster
+  position all the same.
 - **Indexes in an RGBA window are black** in the JIT: GL's default maps (I_TO_R .. I_TO_A, one
   entry, 0) send every index to 0; the HLE's float path doesn't take indexes, so it carries out
   only the colour maps ([glPixelMap](#glpixelmap-and-map_color-ulo-b5-uhi-95)). In a colour-index
-  window the HLE draws the indexes as they are (GUESS: not injected); an RGBA image never comes
-  there (libGLcore's error).
+  window they are drawn as indexes ([below](#colour-index-images)); an RGBA image never comes there
+  (libGLcore's error).
 - **The JIT's unpacker** (`tools/re/repipe/cp.c`, `gfx/cp.asm`) reads register 0x61's order word and
   takes word 15's pad after each row ([re-cp.md](../re-cp.md) "The unpacker"; INFERRED from these
   tables): R, G, B and A are the unpacker's slots 0-3, slot j from 4 x nibble 4 + j bits after the
@@ -2048,12 +2168,11 @@ is in [re-cp.md](../re-cp.md) "The unpacker".
   = 0 (glStencilMask's mask: CONFIRMED by injection, probe ds1: 5 -> 0x00005000), the indexes in the
   Load Data words' field 0 ([re-raster.md](../re-raster.md#stencil-images)). Both raster models
   write field 0's low 8 bits into the stencil through that mask (an Image record of kind 3,
-  `IMAGE_STENCIL`); before, the JIT drew them as colour (0-3/4095 in gt3) and the HLE nothing. The
-  HLE draws the same records from the image's own words (ir_fmt 1, the index) with GL's state:
-  glStencilMask's mask, the scissor and the window's clip ID, whatever the draw buffer (GL's rule:
-  only the ownership and scissor tests and the write mask apply). Checked by gt3's drawstencil cut
-  (both models GL's values, its quads through the stencil test) and probe ds1 (unsigned bytes under
-  a mask of 5, unsigned shorts' low 8 bits), not live.
+  `IMAGE_STENCIL`). The HLE draws the same records from the image's own words (ir_fmt 1, the index)
+  with GL's state: glStencilMask's mask, the scissor and the window's clip ID, whatever the draw
+  buffer (GL's rule: only the ownership and scissor tests and the write mask apply). Checked by
+  gt3's drawstencil cut (both models GL's values, its quads through the stencil test) and probe ds1
+  (unsigned bytes under a mask of 5, unsigned shorts' low 8 bits), not live.
 - <a id="colour-index-images"></a>**Colour-index images** (u.hi 8B in a colour-index window; gt5's
   ci_drawpixels): indexes come as u.hi 8B under any pixel transfer (above), INDEX_SHIFT and
   INDEX_OFFSET as u.hi 7C {0, shift} and {6, offset} (glPixelTransfer), the I_TO_I map as u.lo B5
@@ -2080,15 +2199,18 @@ is in [re-cp.md](../re-cp.md) "The unpacker".
   the colour mask and nothing else (INFERRED: GL's results); and under the GEs' own ALPHA_TEST,
   DEPTH_TEST, FOG or TEXTURE_1D / 2D flags (u.lo 98; ge.u's 59C, 5B0, 5B8, 5E8 / 5EC) one-pixel
   points through the whole fragment stage instead, at the raster position's depth, with texture
-  planes under a bound texture. libGLcore never sends TEXTURE_1D / 2D through u.lo 98 (6.2's
-  glEnable takes them to `__glvenim_TextureEnableDisable`, past its u.lo 98 store at 0x0DAEA4A4:
-  CONFIRMED from its code; the [table](#glenable--gldisable-ulo-98--99-1-word)), so with a texture
-  bound and enabled an image goes as u.hi 8A (bit 1 above) and the GEs draw it as spans, untextured
-  (GLQuake's in qt3: probe dp2). The HLE (`ir_frag`, `ir_pchk`, `ir_points`): each Image record of
-  an OpenGL or IRIS GL image or copy carries the context's stencil test (its ops, zpass when it
-  passes), blending, logic op and colour mask (gfx.inc `DRAW_IMAGE` [11], [12], [18], [22..26]; the
-  source alpha the pixel's own, a reference's 1.0: GUESS), and an OpenGL image under the alpha test
-  (not ALWAYS), the depth test, fog or the GEs' texture flags (`gls.gtex`, which glEnable's u.lo 98
+  planes under a bound texture. IRIX 5.3's start an unzoomed colour image's points at floor(P), as a
+  bitmap's, not at floor(P + 1/2); 6.2's and 6.5.22's don't, nor 5.3's a zoomed or a depth image's
+  (CONFIRMED by injection 2026-12-31, positions 1/16 pixel apart: probe rq4 has two; patch 918's
+  INFERRED to be as 6.2's). libGLcore never sends TEXTURE_1D / 2D through u.lo 98 (6.2's glEnable
+  takes them to `__glvenim_TextureEnableDisable`, past its u.lo 98 store at 0x0DAEA4A4: CONFIRMED
+  from its code; the [table](#glenable--gldisable-ulo-98--99-1-word)), so with a texture bound and
+  enabled an image goes as u.hi 8A (bit 1 above) and the GEs draw it as spans, untextured (GLQuake's
+  in qt3: probe dp2). The HLE (`ir_frag`, `ir_pchk`, `ir_points`): each Image record of an OpenGL or
+  IRIS GL image or copy carries the context's stencil test (its ops, zpass when it passes),
+  blending, logic op and colour mask (gfx.inc `DRAW_IMAGE` [11], [12], [18], [22..26]; the source
+  alpha the pixel's own, a reference's 1.0: GUESS), and an OpenGL image under the alpha test (not
+  ALWAYS), the depth test, fog or the GEs' texture flags (`gls.gtex`, which glEnable's u.lo 98
   {0x0DE0 / 0x0DE1} alone sets) is a point at each screen pixel it fills instead (one pixel,
   `rec_glyph` 2, as `af_dpts`' depth points): the pixel's colour, each 12-bit field / 4095 (GUESS:
   the GEs' conversion not read), the raster position's depth, unlit, at its texture coordinate
@@ -2101,20 +2223,24 @@ is in [re-cp.md](../re-cp.md) "The unpacker".
   apart and 72 depths (the half-slot quads' planes, up to 51 units).
 - **glPixelZoom** sends u.hi 84 {x, y} (IRIS GL's `rectzoom` too: [hle-irisgl.md "u.hi
   84"](hle-irisgl.md#uhi-84-rectzoom)); the HLE keeps it in the bank (`hgl_rectzoom`), with what
-  every image and copy reads of it worked out there once (`zoom_set`: unzoomed, zoomed, or x or y 0
-  or NaN; x and y in double for GL's rule). libGLcore keeps ZOOM_X / Y itself and sends them again
-  after glPopAttrib. The float path has its own rule ([below](#uhi-8a-the-float-path)). IRIX 6.2's
+  every image and copy reads of it worked out there once (`zoom_set`: whether it is 1, and x and y
+  in double). libGLcore keeps ZOOM_X / Y itself and sends them again after glPopAttrib. IRIX 6.2's
   libGLcore sends u.hi 8B zoomed too (gt6's GLperf pix 53-60; the 5.3 code above sends a zoom other
-  than 1 as u.hi 8A), and the GEs place it by GL's rule (`oz_zoom`; INFERRED from venice JIT's
-  raster words for probes pz1, pz2 and pz4): b(i) = floor(s + z i) from the raster position s (+ 1/2
-  + 3/2048, as the float path's), pixel or row i filling b(i) .. b(i + 1) - 1 (a negative zoom b(i +
-  1) .. b(i) - 1, mirrored about s); the data's rows from the bottom, h of them. A row w pixels wide
-  whose w is a multiple of 16 is stepped w + 1 pixels (IRIS GL's `lrectwrite` too), the word of the
-  pixel past it the GEs' ring's: a pixel of this row or an earlier one, or the ring's own word
-  (`oz_ring`, `oz_span`; probe pz4, 16 to 128 wide, 9 rows). A zoom of 0 or NaN draws nothing. Under
-  a positive x zoom the pixel past the row shows only where b(w) and the span's width, trunc(w x +
-  0.5), round apart ([re-raster.md](../re-raster.md#images-xy_image--load-data), the span's last
-  column).
+  than 1 as u.hi 8A).
+- <a id="the-zooms-rule"></a>**The zoom's rule** is GL's, the same for u.hi 8B, u.hi 8A and a copy
+  (u.hi 89) (`zm_draw`; CONFIRMED by injection 2026-12-31: 1,550 random images and copies on 6.2, 1
+  to 64 pixels wide, zooms from -4 to 4, every column and row; u.hi 8A on 5.3 by probe rq3): with s
+  = P + 1/2 and b(i) = floor(s + z i), pixel i of a row, and row i from the bottom, fills b(i) ..
+  b(i + 1) - 1, or b(i + 1) .. b(i) - 1 under a negative zoom, and nothing where the two are equal.
+  So a negative zoom mirrors an image (a copy keeps its order:
+  [glCopyPixels](#uhi-89-glcopypixels)), 0.5 keeps every other pixel, and a zoom of 0 or NaN draws
+  nothing. When w is a multiple of 16 the GEs step a pixel past each row, but the span ends before
+  it (its last column isn't filled: [re-raster.md](../re-raster.md#images-xy_image--load-data)), so
+  it never shows.
+- **Where s is a whole number** the GEs round their own way (the same measurement: 77 of 100 images
+  3 to 5 pixels wide differ from GL's rule there): the columns of a positive zoom are those of an s
+  just below it, begun one further right, a negative zoom's end one short. P's fraction would have
+  to be exactly 1/2, which only fractional moves of glBitmap can add up to; the HLE keeps GL's rule.
 - **EXT_histogram and EXT_minmax** (IRIX 6.2, the sinks, the tables: [EXT_histogram and
   EXT_minmax](#ext_histogram-and-ext_minmax)): with HISTOGRAM_EXT or MINMAX_EXT on (glEnable 0x8024,
   0x802E) and its sink, an RGBA image goes no further than the operation (GL's rule; `pix_sink`):
@@ -2124,12 +2250,12 @@ is in [re-cp.md](../re-cp.md) "The unpacker".
 
 ### u.hi 8A: the float path
 
-Carried out (`hgl_lrectf`, `af_row`, `af_zoom`). The CP hands the GEs each
-component as a float and the GEs do the arithmetic per component, so this is the path for every
-image u.hi 8B doesn't carry (above): GL_RGB, the luminance and one-channel formats, every type but
-unsigned bytes and shorts, and any image under glPixelZoom, glPixelTransfer or a fragment operation,
-when the GEs know of it ([below](#the-ges-path-and-texturing-alone)). Its words
-(`__glvenim_DrawPixels`, CONFIRMED from its code; the CP's registers: [hle-irisgl.md "u.hi
+Carried out (`hgl_lrectf`, `af_row`; a zoomed one `zm_draw`). The CP hands the GEs each component as
+a float and the GEs do the arithmetic per component, so this is the path for every image u.hi 8B
+doesn't carry (above): GL_RGB, the luminance and one-channel formats, every type but unsigned bytes
+and shorts, and any image under glPixelZoom, glPixelTransfer or a fragment operation, when the GEs
+know of it ([below](#the-ges-path-and-texturing-alone)). Its words (`__glvenim_DrawPixels`,
+CONFIRMED from its code; the CP's registers: [hle-irisgl.md "u.hi
 8A"](hle-irisgl.md#uhi-8a-the-float-path)):
 
 | Word | Meaning |
@@ -2165,9 +2291,9 @@ when the GEs know of it ([below](#the-ges-path-and-texturing-alone)). Its words
 - **u.hi F6 {mode}: GL_UNPACK_SWAP_BYTES** (`sub_DB31F94`, from glPixelStore and before each
   glDrawPixels): 0x201 under GL_UNPACK_SWAP_BYTES, else 0 (CONFIRMED from its code), whatever the
   type. The CP reverses each data word's four bytes for it (SGI's ide, CONFIRMED:
-  [re-cp.md](../re-cp.md) "The unpacker"), and so does the HLE (before, GL's
-  rule): GL's result for 32-bit components; unsigned and signed shorts each take its neighbour's
-  value, byte-swapped, and bytes a word's the other way round (INFERRED: the hardware's).
+  [re-cp.md](../re-cp.md) "The unpacker"), and so does the HLE: GL's result for 32-bit components;
+  unsigned and signed shorts each take its neighbour's value, byte-swapped, and bytes a word's the
+  other way round (INFERRED: the hardware's).
 - **A component's value**, in three steps:
   1. The CP's conversion (`tools/re/repipe/cp.c`, fitted to the ide's conversion tests): an
      unsigned field x / (2^n - 1), a signed one x / (2^(n-1) - 1), each cut to 24 fraction bits
@@ -2188,16 +2314,10 @@ when the GEs know of it ([below](#the-ges-path-and-texturing-alone)). Its words
   0x00202020). For ABGR_EXT it sets the CP's flip, word 7, which turns each pixel's components round
   (CONFIRMED 2026-12-31 from 6.2's and 6.5.22's code, 0x0DB0BA3C and 0x0D96EAD4, and by injection:
   bytes and shorts, every pixel venice JIT's and the HLE's).
-- **Where and the zoom** (the JIT, CONFIRMED by injection into bt2's state, 2026-12-03): an
-  unzoomed image's lower left is the raster position's floor(p + 1/2 + 3/2048), as u.hi 8B's. A
-  zoomed one has its own rule, not u.hi 8B's ([hle-irisgl.md "u.hi
-  84"](hle-irisgl.md#uhi-84-rectzoom)): with s = p + 1/2 + 3/2048 (a single-precision sum) and
-  b(i) = floor(s + z i) in double, pixel
-  (or row) i fills b(i) .. b(i + 1) - 1, or b(i + 1) .. b(i) - 1 under a negative zoom, and
-  nothing where the two are equal. So a negative zoom mirrors the image from one left of (or
-  below) s and fills whole -z pixels (-2 is two wide, unlike u.hi 8B's one), and 0.5 keeps every
-  other pixel. No pixel past the row (u.hi 8B's widths that are multiples of 16 step one more):
-  16 wide at 2 is 32 columns.
+- **Where and the zoom** (the JIT, CONFIRMED by injection into bt2's state, 2026-12-03): an unzoomed
+  image's lower left is the raster position's floor(P + 1/2), as u.hi 8B's, and a zoomed one goes by
+  [the zoom's rule](#the-zooms-rule). 5.3's GEs send a zoomed one as a rectangle a pixel (Edge
+  primitives), 6.2's as Image records.
 - **MAP_COLOR**: each channel through its map, R_TO_R .. A_TO_A, after the scale
   and bias ([glPixelMap](#glpixelmap-and-map_color-ulo-b5-uhi-95), below).
 - **GL_RGB floats' fourth field** (2026-12-04): libGLcore sends GL_RGB floats with [3][05] =
@@ -2296,14 +2416,14 @@ when the GEs know of it ([below](#the-ges-path-and-texturing-alone)). Its words
   fixed 2026-12-04: the GEF's colour codes 0x1C-0x1F each write one field, not 1-4 copies from bit
   0 ([re-gef.md](../re-gef.md) "Colours"), and the CP's 0-bit field (above). gt3's drawfloat (GL_RGB
   floats under RED_SCALE 0.5 and GREEN_BIAS 0.25, unzoomed and zoomed 1.5 x 2) and pixelmap are
-  now the HLE's in venice JIT, pixel for pixel. The injections' unzoomed images without a
-  transfer, which the JIT drew as the CP's floats read as packed pixels (green near 0x3F0 from the
-  floats' exponents; bt2's state on 2026-12-03, gt3's at 172:3, 13, 15 and 19 on 2026-12-05), are
-  what ge.u itself does with them, not a model's fault ([next](#the-ges-path-and-texturing-alone)).
-  Still OPEN: GL_LUMINANCE bytes injected into bt2's state drew four luminances to a pixel and
-  half the rows. 5.3's ge.u takes them down the float path (its format test, next) and converts
-  them right, so the injection's unpacker words are the likely cause (libGLcore 5.3's table entry
-  at 0xDB10840 + format x 0x90 + type x 24 is not in the disassembly we have).
+  the HLE's in venice JIT, pixel for pixel. The injections' unzoomed images without a transfer,
+  which the JIT drew as the CP's floats read as packed pixels (green near 0x3F0 from the floats'
+  exponents; bt2's state on 2026-12-03, gt3's at 172:3, 13, 15 and 19 on 2026-12-05), are what ge.u
+  itself does with them, not a model's fault ([next](#the-ges-path-and-texturing-alone)). Still
+  OPEN: GL_LUMINANCE bytes injected into bt2's state drew four luminances to a pixel and half the
+  rows. 5.3's ge.u takes them down the float path (its format test, next) and converts them right,
+  so the injection's unpacker words are the likely cause (libGLcore 5.3's table entry at 0xDB10840 +
+  format x 0x90 + type x 24 isn't in the disassembly this was read from).
 - <a id="the-ges-path-and-texturing-alone"></a>**Which path the GEs take, and texturing alone**
   (2026-12-05; INFERRED, every step from SGI's code, the results measured in venice JIT). The CP
   sends u.hi 8A's components as floats whatever the GEs will do with them: GE_LRECTWRITE (0x288)
@@ -2478,8 +2598,7 @@ Carried out for IRIX 6.2 (`hgl_hist`, `hgl_minmax`, `af_hm`, `hm_px`,
 | u.hi 89 | w, h, x, y, 0, 0, h - 1, w - 1 | glCopyPixels(x, y, w, h, GL_COLOR) (SGI's `cp_rectcopy_p`, [re-cp.md](../re-cp.md)); x and y the window's |
 | u.hi FF | | the copy goes, as a read does ([glReadPixels](#glreadpixels-uhi-87-86-ff)) |
 
-Carried out (`hgl_copy`, `hgl_cpzoom`, `hgl_cpgo`, `cp_refs`); before, a GL
-context's copy went through X's (`hx_copy`) with X's state. Between u.hi 2A and u.hi 89 gt3's
+Carried out (`hgl_copy`, `hgl_cpzoom`, `hgl_cpgo`, `cp_refs`). Between u.hi 2A and u.hi 89 gt3's
 libGLcore sends u.hi 7C {0x0B, 0} and {0x0D, 0}, the draw's and the read's format words. Not this
 command: glCopyPixels' depth and stencil, which libGLcore does as a glReadPixels and a glDrawPixels
 (u.hi 87, u.hi 8A: gt3's copydepth); u.hi 88 (`cp_rectcopy_f`, a copy through the float path: {w,
@@ -2493,25 +2612,18 @@ window's copy under the imaging extensions (gc + 0x76DC & 0x1E0) or a pixel tran
 the rectangle, plus the window's origin, back through the CP as X's copies are read
 ([re-raster.md](../re-raster.md) "The readback path"), and write it at the raster position as
 Image records of references to the source's pixels, a record a row:
-- **Where**: as the float path places an image ([u.hi 8A](#uhi-8a-the-float-path)): s = p + 1/2 +
-  3/2048 (single precision) plus the window's origin, step i filling floor(s + z i) .. floor(s + z
-  (i + 1)) - 1, z glPixelZoom's, so 1 gives floor(s); a negative zoom places the copy leftwards
-  (downwards) from s, as GL does. INFERRED for the 3/2048: the positions checked (fractions 0 and
-  0.8, the probes' 0, 0.6 and 0.68) are far from the tie.
+- **Where**: as an image, by [the zoom's rule](#the-zooms-rule); a negative zoom places the copy
+  leftwards (downwards) from s, as GL does (CONFIRMED 2026-12-31: 550 of the random ones were
+  copies).
 - **Not mirrored**: GL's step i takes source pixel i, so a negative zoom mirrors the copy; the GEs'
   takes pixel w - 1 - i (row h - 1 - j), so the copy keeps the source's order whichever way the
   zoom goes. Unlike the float path's images, which a negative zoom does mirror. 6.5.22's GEs do the
   same (CONFIRMED 2026-12-23: a copy and an image under glPixelZoom(-1, 1), recorded on the R10000 Onyx
   and replayed through its `fcg_ge.u`: the image mirrored, the copy not). A program that counts on GL's
   rule gets another picture from SGI's own microcode, in every release looked at.
-- **After each zoomed row** the GEs send a word that venice JIT draws as one black pixel just past
-  the row's end, where the span reaches it (OPEN: a register write the raster stage may take for a
-  pixel). Under a positive zoom that is only where the rounding leaves it inside the span
-  ([re-raster.md](../re-raster.md#images-xy_image--load-data), the span's last column). gt3's zoomed
-  copy puts it on the cell's black clear and zc1-zc3's falls outside the cell's scissor, so neither
-  shows it. IRIS GL's copies get it only when the row is 16 pixels long, as `lrectwrite`'s widths
-  that are a multiple of 16 do ([hle-irisgl.md](hle-irisgl.md#uhi-89-then-uhi-ff-rectcopy), probe
-  rc1); these copies' sources were all 16 wide (INFERRED: the same step).
+- **After a zoomed row** whose width is a multiple of 16 the GEs send one word more, which the span
+  never reaches (above). IRIS GL's copies show it under a zoom of -1 or less
+  ([hle-irisgl.md](hle-irisgl.md#uhi-89-then-uhi-ff-rectcopy), probe rc1).
 
 **The HLE** waits for u.hi FF, then keeps the source, cut to the screen, by a Snap (so an
 overlapping copy comes out right), out of GL's read buffer as glReadPixels takes it (`hgl_rdmode`:
@@ -2519,8 +2631,7 @@ glReadBuffer's, FRONT the bank on display, BACK the other). Each destination row
 of references to the Snap's pixels (field 0 the x, 0 for the popup planes; field 1 the y; field 2
 the x; field 3 0xFFE, as the GEs send them), its pixels repeated over the row's rows, through the
 screen mask, the screen, the draw buffers and the clip test. Nothing with an invalid raster position
-(GL); a source pixel off the screen (GL: undefined) takes the nearest the Snap kept. Not drawn: the
-JIT's black pixel past each zoomed row.
+(GL); a source pixel off the screen (GL: undefined) takes the nearest the Snap kept.
 
 **Not carried out: the colour-index transfer on a copy.** IRIX 6.2's libGLcore sends a colour-index
 window's copy as u.hi 89 whatever INDEX_SHIFT, INDEX_OFFSET and MAP_COLOR are (CONFIRMED from its
@@ -2573,12 +2684,12 @@ word 2 is 0 when the zoomed copy's destination overlaps its source in a bank bot
 else 1:
 - the source: s0 = x + o, s1 = s0 + w - 1 in single precision, o the window's origin (the
   context's + 0x6CA4, a float of its short); y the same;
-- the destination: d0 = the raster position (+ 0x5980) + the window's origin (0x32B0, a float),
-  rounded half away from zero (1/2 added or taken in double, then truncated); k = trunc(w |zx| -
-  1/2), the product in single precision, the 1/2 taken in double; d0 .. d0 + k, or d0 - k - 1 ..
-  d0 - 1 for zx < 0 (GE_RECTZOOM keeps |zx| at + 0x5840 and the sign at + 0x57D8 in an OpenGL
-  context); y the same with h m for w, m 2 under glEnable(GL_INTERLACE_SGIX) (0x8094; + 0x1484),
-  else 1;
+- the destination: d0 = the raster position's place P (+ 0x5980; probe cz3, after moves) + the
+  window's origin (0x32B0, a float), rounded half away from zero (1/2 added or taken in double, then
+  truncated); k = trunc(w |zx| - 1/2), the product in single precision, the 1/2 taken in double; d0
+  .. d0 + k, or d0 - k - 1 .. d0 - 1 for zx < 0 (GE_RECTZOOM keeps |zx| at + 0x5840 and the sign
+  at + 0x57D8 in an OpenGL context); y the same with h m for w, m 2 under
+  glEnable(GL_INTERLACE_SGIX) (0x8094; + 0x1484), else 1;
 - 1 when s0 > d1 or d0 > s1 in x or in y; 1 as well when no drawn bank (0x338C of them in 0x33A4)
   is the read bank (0x33D0).
 
@@ -2661,11 +2772,11 @@ and makes it a 32-bit value by its order word, `[3][01 + k]`
 **The flip** (word 27; CONFIRMED 2026-12-31): 1 for GL_ABGR_EXT, whose last component comes first in
 memory. The CP then turns round every four values it hands the GEs, or every three of three
 components ([re-cp.md](../re-cp.md#opengls-texture-load-uhi-5f)), so with one or two components
-texels change places too. The HLE does the same a texel at a time (`nc_fp`, `nc_fx`). Until that day
-it passed over the word, and the movie in SGI's demo Smoke & Mirrors had red and blue exchanged.
-Checked against ge.u by [texloadchk.py](../../tools/re/texloadchk.py) for every kind of texel, and
-on a recording of the demo: its 226 pictures go to the host word for word as SGI's microcode sends
-them.
+texels change places too. The HLE does the same a texel at a time (`nc_fp`, `nc_fx`). SGI's demo
+Smoke & Mirrors shows it: the movie it plays is GL_ABGR_EXT, and without the word its red and blue
+change places. Checked against ge.u by [texloadchk.py](../../tools/re/texloadchk.py) for every kind
+of texel, and on a recording of the demo: its 226 pictures go to the host word for word as SGI's
+microcode sends them.
 
 Those are the texel kinds libGLcore asks for in every trace: **word 9's low byte** (`DST_TEXEL_*`)
 is 7 (RGBA_8) for three and four components, 2 (I_12A_4) for one and 3 (IA_8) for two. The GEs make
@@ -2925,8 +3036,7 @@ side, the layout and the lookup are [re-raster.md](../re-raster.md#texture-looku
   takes bits 5:4 out while it is off, so a texture bound under the table carries its mode.
 
 glColorTableParameterSGI (the scales and biases) and the glGet forms write nothing to the pipe
-themselves (CONFIRMED: no FIFO write in their code). **The HLE** (u.hi 62 and 63
-were logged and dropped before, u.hi 9D 0x0E and 0x33 ignored) keeps the table as for IRIS GL
+themselves (CONFIRMED: no FIFO write in their code). **The HLE** keeps the table as for IRIS GL
 (`hgl_tlwords`, `hgl_tlsend`:
 [hle-irisgl.md](hle-irisgl.md#uhi-5d-1-word-texturing-off-uhi-9d-64-66) "u.hi 62"), and
 `hgl_texreg` takes 0x0E as the texture's type and 0x33 as its no-alpha bit from the next
@@ -2968,6 +3078,16 @@ IRIS GL's ([hle-irisgl.md](hle-irisgl.md#uhi-69-6a-texgen)) under GL's names, on
   GEs reject.
 - **IRIS GL's planes are OpenGL's**: TG_LINEAR writes the object plane and TG_CONTOUR the eye plane
   (GE_TEXGEN_DEF), each in its place, so a mode set by either API takes the plane last given for it.
+- **SPHERE_MAP's normal** is lighting's: N n as it is, 15 / s times as long after a glScalef
+  ([Normals](#normals-the-normal-matrix)), and of unit length under GL_NORMALIZE. **But the GEs make
+  only those normals of unit length that they would light**: a vertex goes into that list by a table
+  (0x330C; 0xFFE6C684) which lighting's being switched on sets by the shade model, every vertex
+  under GL_SMOOTH, the one that is lit under GL_FLAT (glShadeModel sets it too while lighting is
+  on), and which stays when lighting goes off and when another context comes. CONFIRMED from the
+  code and by injection of 120 triangles a state: before any program had switched lighting on, the
+  sphere map took unlit normals as they were (6.2 and 6.5.22); after it was on once, of unit length;
+  and under GL_FLAT only the last vertex's. The HLE makes every one of unit length, as GL and as a
+  machine that has lit something smooth does (a difference kept).
 - IRIX 5.3's glGetTexGen doesn't read this state; 6.2's does ([Readbacks](#readbacks-not-in-bt2)).
 
 **The HLE** (`hgl_gltexgen`, `tg_eye`, `tgen` in `gfx/hlegl.asm`) does the same on
@@ -2979,14 +3099,18 @@ out a pixel at a time ([Texture coordinates](#texture-coordinates)).
 **Checked** by injection into qt3's (GLQuake's) state, a textured quad each, venice JIT against the
 HLE under the validation layer (every log empty): GL's defaults (s = x_eye, t = y_eye),
 OBJECT_LINEAR (s = 2x + 1, t = 2y), OBJECT_LINEAR under a translated modelview, SPHERE_MAP with
-normals leaning out, texgen's q (Q OBJECT_LINEAR (0, 0, 0, 2)); eye planes given under scale(2, 2,
-1) (det 4: GL's s and t four times over in both), a translate and that scale, scale(-1, 1, 1),
-rotate(30) and scale(-0.5, 1, 1), a projective modelview, a singular one (det 0: the adjugate,
-where GL has no inverse), scale(0.5, 0.5, 0.5) (det 1/8) and a plane drawn under a later translate;
-the errors (R and Q SPHERE_MAP, modes 0x2403 and 1, coordinate 0x2004, pname 0x2503: nothing
-changed in either). Every quad is the JIT's within 33 / 4095, texture-coordinate precision: a
-quad given texgen's default coordinates by glTexCoord2f differs from the JIT's exactly as much as
-the generated one (2,455 pixels 16 / 4095 or more, at most 32).
+normals leaning out, texgen's q (Q OBJECT_LINEAR (0, 0, 0, 2)); eye planes given under scale(2,
+2, 1) (det 4: GL's s and t four times over in both), a translate and that scale, scale(-1, 1, 1),
+rotate(30) and scale(-0.5, 1, 1), a projective modelview, a singular one (det 0: the adjugate, where
+GL has no inverse), scale(0.5, 0.5, 0.5) (det 1/8) and a plane drawn under a later translate; the
+errors (R and Q SPHERE_MAP, modes 0x2403 and 1, coordinate 0x2004, pname 0x2503: nothing changed in
+either). Every quad is the JIT's within 33 / 4095, texture-coordinate precision: a quad given
+texgen's default coordinates by glTexCoord2f differs from the JIT's exactly as much as the generated
+one (2,455 pixels 16 / 4095 or more, at most 32). And the coordinates at the corners of random
+triangles, taken from the planes venice JIT sends the rasterizer (2026-12-31, on 5.3, 6.2 and
+6.5.22, 200 each of SPHERE_MAP, eye planes and object planes under random matrices, and as many
+after glScalef): within 1/32 of the texture, as glTexCoord's own are, but for a few thin triangles,
+which the vertex grid moves by more.
 
 ## Evaluators: u.hi B9, 0E, F2, u.lo 76, 39
 
@@ -3008,10 +3132,9 @@ RGBA mode, INDEX in colour-index mode), 3 the normal. A surface's points come wi
 point (i, j), i along u and j along v, is the (j + v order x i)th sent (CONFIRMED by injection: a
 2 x 3 patch over [0, 1] x [-1, 1] drew on that order's points and on none of the other three's).
 
-**What the GEs do, and the HLE** (`hgl_evdef1`, `hgl_evdef`, `hgl_evdis`,
-`hgl_evpt1`-`4`, `ev_eval`, `ev_attrs`, `ev_save`, `ev_restore`, `hgl_evc1`, `hgl_evc2`; before, u.hi
-B9, BF, F2 and u.lo 76 were tags the HLE didn't know, and u.hi 0E and u.lo 39 IRIS GL's NURBS alone:
-the vertex and texture maps, the normal always the cross product):
+**What the GEs do, and the HLE** (`hgl_evdef1`, `hgl_evdef`, `hgl_evdis`, `hgl_evpt1`-`4`,
+`ev_eval`, `ev_attrs`, `ev_save`, `ev_restore`, `hgl_evc1`, `hgl_evc2`; u.hi 0E and u.lo 39 are IRIS
+GL's NURBS' too):
 - **A curve** is kept as a surface of v order 1 over v 0 .. 1, so both evaluate the same way: the
   Bernstein basis of the order's degree at ((u - u1) / (u2 - u1), (v - v1) / (v2 - v1)), with its
   derivatives for the partials. Orders past 8 aren't kept (8 x 8 points: `EV_MAXP`; GL's limit on
@@ -3043,7 +3166,7 @@ D7, DA, F2, F3-F8, F9 / FA, u.hi 4A, 62 / 63 and u.hi 8B ([Status](#status)):
 | Tag | Words | Call |
 |---|---|---|
 | u.lo 93 | plane, a, b, c, d (floats from the doubles) | glClipPlane (plane 0x3000-0x3005); IRIS GL's `clipplane` sends the same with 0-5, and the GEs fix it in eye space at once (CONFIRMED for IRIS GL: hle-irisgl.md "User clip planes"); the HLE makes both |
-| u.lo A7 / A8 | pname (0x0B61-0x0B66: INDEX, DENSITY, START, END, MODE, COLOR), 4 floats / ints | glFogf(v) / glFogi(v) (the scalar forms pad with zeros); the HLE draws fog with GL's equations, as hle-irisgl.md "Fog" (glEnable(FOG) 0x0B60; glFogiv's colour c / (2^31 - 1)): [glFog](#glfog-ulo-a7-a8) |
+| u.lo A7 / A8 | pname (0x0B61-0x0B66: INDEX, DENSITY, START, END, MODE, COLOR), 4 floats / ints | glFogf(v) / glFogi(v) (the scalar forms pad with zeros); the HLE draws fog with GL's equations, as hle-irisgl.md "Fog" (glEnable(FOG) 0x0B60): [glFog](#glfog-ulo-a7-a8) |
 | u.lo AB / AC | coord (0x2000-0x2003 S, T, R, Q), pname (0x2500 MODE, 0x2501 OBJECT_PLANE, 0x2502 EYE_PLANE), 4 floats / coord, MODE, value | glTexGenfv / glTexGenf: [below](#gltexgen-ulo-ab-ac) |
 | u.lo 9D | face, mode (0x1B00 POINT, 0x1B01 LINE, 0x1B02 FILL) | glPolygonMode: [above](#glpolygonmode-ulo-9d) |
 | u.lo 9E | factor, pattern & 0xFFFF | glLineStipple |
@@ -3115,16 +3238,17 @@ shadow maps").
 
 INFERRED from the injections; each is marked in its section. The HLE takes GL's side but where
 said:
-1. **glScalef and normals**: the JIT leaves the normal matrix alone for scale(2, 1, 1)-like factors
-   and scales normals by 15 / s otherwise (unnormalised). The HLE takes GL's rule.
+1. **glScalef and normals**: the GEs leave the normal matrix alone for scale(2, 1, 1)-like factors
+   and scale normals by 15 / s otherwise, a slip of SGI's
+   ([Normals](#normals-the-normal-matrix)). The HLE does the same.
 2. **glDrawBuffer(FRONT_AND_BACK)** draws the front buffer only. The HLE draws both, as GL.
 3. **Specular and spot powers** are the GE's tables, within 0.02 (specular) and 0.3% (spot) of
    pow (hle-irisgl.md "The GEs' powers"); the HLE keeps GL's pow, of the GEs' integer exponents,
    and a cutoff of 180 is no spot only with an exponent of 0, as the GEs' (Ty, 2026-11-28:
    re-hle.md "The GEs' powers").
-4. **Colour conversions** of glColor b / s and glNormal b: c / 127 and c / 32767 where GL says (2c +
-   1) / (2^n - 1); negative colours aren't clamped. Here the HLE takes the GEs' side (`hgl_glcolx`,
-   `hgl_n3i`), and clamps negative colours at the end, as GL.
+4. **Colour conversions** of glColor b / s and glNormal b: c / 127 and c / 32767 where GL says
+   (2c + 1) / (2^n - 1); negative colours aren't clamped. Here the HLE takes the GEs' side
+   (`hgl_glcolx`, `hgl_n3i`), and clamps negative colours at the end, as GL.
 5. **glRect under GL_FLAT with lighting** is unlit in the JIT, though the same GL_POLYGON is lit
    ([glRect](#glrect-ulo-f9-fa)). The HLE lights it.
 6. **glDrawPixels under GL_UNPACK_SWAP_BYTES**: both draw the CP's swap, each word's bytes reversed,
@@ -3160,21 +3284,24 @@ Three in feedback mode, where the HLE takes GL's side
 Two in copies and accumulation, where the HLE takes the GEs' side:
 
 14. **glCopyPixels under a negative zoom** is placed as GL places it but not mirrored: the GEs take
-    source pixel w - 1 - i at step i ([u.hi 89](#uhi-89-glcopypixels)). The JIT also draws one black
-    pixel past each zoomed row where the span reaches it (OPEN), which the HLE doesn't; under a
-    positive zoom only where the rounding leaves it inside the span.
+    source pixel w - 1 - i at step i ([u.hi 89](#uhi-89-glcopypixels)).
 15. **glAccum's negative values** are 0 to the GEs, so GL_ADD of -0.05 does nothing
     ([glAccum](#glaccum-ulo-86)).
 
-Two of the microcode's own, where the HLE takes GL's side:
+Three of the microcode's own, where the HLE takes GL's side:
 
 16. **Bitmaps after the raster position has passed the window's right edge** aren't drawn until the
     next glRasterPos ([glBitmap](#glrasterpos-and-glbitmap)).
 17. **The stencil read as bytes** is (S & 15) x 16 on the Onyx, and as GL_SHORT or GL_INT loses its
     top bit on every machine ([glReadPixels](#glreadpixels-uhi-87-86-ff)).
+18. **COLOR_MATERIAL** in colour-index mode, and its EMISSION on the back of a two-sided triangle
+    ([COLOR_MATERIAL](#color_material-ulo-56-and-ulo-98-0x0b57)).
 
 What the HLE must not "fix", because the GEs do it on purpose (or GL says so):
-- the light's ambient term outside attenuation and spot (both APIs);
+- the light's ambient term: IRIS GL's outside attenuation and spot, OpenGL's put right in part ([The
+  ambient of a near light](#the-ambient-of-a-near-light));
+- glScalef's normals, 15 times too long ([Normals](#normals-the-normal-matrix));
+- glFogiv's colour, whose 1 is full ([glFog](#glfog-ulo-a7-a8));
 - OpenGL's x / y clipping and vertex grid (each differing from IRIS GL's);
 - GL_POLYGON's flat colour from v0, a quad strip's from v(2i + 3) on both triangles;
 - shininess 0 = full specular (OpenGL), COLOR_MATERIAL's unclamped colour;
@@ -3199,9 +3326,6 @@ What the HLE must not "fix", because the GEs do it on purpose (or GL says so):
 
 ## Open questions
 
-- **The vertex grid's direction**: why OpenGL's exact values round up and IRIS GL's down.
-- **glScalef's 15 / s** in the JIT: the model's dual operations (0xFFE70104-0xFFE70144) or ge.u's
-  constant at GE 0x3444; the hardware's result without GL_NORMALIZE.
 - **The readbacks' values as the GEs send them** (no trace has an OpenGL readback; the HLE's
   layouts are libGLcore's, [Readbacks](#readbacks-not-in-bt2)): whether glFinish's answer carries
   more than the flag, the GEs' stencil and index masks (all ones, or the planes' bits), and the
@@ -3242,29 +3366,19 @@ What the HLE must not "fix", because the GEs do it on purpose (or GL says so):
   model take an entry alone (re-raster.md "Fog"), so the JIT's fog steps where the HLE's is smooth.
   Which the hardware does with a fragment between two entries is open; the model and the JIT keep an
   entry alone (Ty, 2026-12-04: no fitted interpolation in them).
-- **GL_POLYGON_SMOOTH under glBlendFunc(GL_SRC_ALPHA_SATURATE, GL_ONE)** (gt3's polysmooth_fastest
-  and _nicest, cells cleared with alpha 1): resolved 2026-12-04. Both draw GL's result with a
-  destination alpha of 1 (min(As, 1 - Ad) = 0: nothing; the cells' clear alpha is 1, so the alpha
-  planes, kept, give the same). venice JIT had drawn the triangle as if
-  unblended: the raster models looked for saturate's entry 0x0E01 alone, and buffer 0's programs
-  carry 0x0E00, bit 0 being the buffer (re-raster.md "Blending").
 - **glDrawPixels**: whether the hardware's unpacker reads the order word (register 0x61, u.hi 8B's
   word 10) and word 15's pad as re-cp.md's INFERRED rules do (they give every format of libGLcore's
   tables as GL defines it), and whether a swapped image of shorts or bytes really comes out with its
   components moved, as the CP's swap mode and libGLcore's code say ([re-cp.md](../re-cp.md) "The
-  unpacker"). Also open: u.hi 8A's GE state (hle-irisgl.md "u.hi 8A": wanting a recording of a
-  program that sends it, a zoomed or GL_RGB glDrawPixels; gt3's drawfloat and pixelmap are such, and
-  agree; which path the GEs take is decoded, [above](#the-ges-path-and-texturing-alone), and venice
-  HLE keeps the image's colours under texturing alone); u.hi 88, glCopyPixels' float path (gt6's pix
+  unpacker"). Also open: u.hi 88, glCopyPixels' float path (gt6's pix
   77 has 8; not carried out); a depth image's depths under a glDepthRange other than (0, 1)
   ([above](#uhi-8a-the-float-path)).
 - **glReadPixels**: whether MAP_COLOR applies to reads as to draws, and the order of the
   transfer's scale and bias against the conversion ([glReadPixels](#glreadpixels-uhi-87-86-ff);
   ge.u's depth floats and venice JIT's depth and stencil reads settled 2026-12-08:
   [re-raster.md](../re-raster.md#depth-and-stencil-reads)).
-- **glPushAttrib / glPopAttrib**: which fields ge.u copies for each group (its tests were read, its
-  copies not), and the JIT with a stack base the kernel set (a recording of a program that pushes:
-  the 6.2 desktop's panels).
+- **glPushAttrib / glPopAttrib**: what is drawn under a stack more than one deep (no recording of a
+  program that pushes: the 6.2 desktop's panels do).
 - **glRect under flat lighting**: whether the hardware's GEs light GE 0x168's vertices.
 - **GL_POLYGON past 12 vertices** under glPolygonMode LINE: which more edges the GEs hide.
 - **glIndex past u.hi 50's clamp**: the third vertex of each three, which ge.u gives [0x351C]
@@ -3328,5 +3442,5 @@ commands, Appendix B for the GE commands, both INFERRED), and IRIX 6.0 `gl_dev`'
    (primitives), `snap.py`, `snap2.py` (the grid), `colour.py`, `attr.py`, `attr2.py` (attributes),
    `depth.py`, `frag1.py`-`frag4.py`, `clip2.py`, `bd.py` (viewport, clipping, scissor, clears, draw
    buffers, p.hi 37, alpha test, masks, u.lo BD), `olight.py` and `l1.py`-`l9.py` (lighting),
-   `irisscale.py`, `irisamb.py` (the same two questions in ep4's IRIS GL state, through the IRIS GL
-   agent's `build/re/hle/gl/scripts/hinj.py`).
+   `irisscale.py`, `irisamb.py` (the same two questions in ep4's IRIS GL state, through
+   `build/re/hle/gl/scripts/hinj.py`).

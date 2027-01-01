@@ -14,8 +14,8 @@
 //
 // x and y aren't clipped to the viewport on the RE (hle-irisgl.md "u.hi 2E"): only the scissor
 // bounds them.  So the shader maps NDC to raster pixels itself, the RE's way (x = vx + (ndc + 1)
-// vw / 2), puts the vertex on the RE's grid (subpixel(1): (ceil(16 v) - 1/2) / 16, the middle of
-// its 1/16-pixel cell), and hands Vulkan clip coordinates over the whole screen (vk.asm's viewport
+// vw / 2), puts the vertex on the RE's grid (subpixel(1): the middle of its 1/16-pixel cell: snap),
+// and hands Vulkan clip coordinates over the whole screen (vk.asm's viewport
 // is the screen), w kept so the texture coordinates stay perspective-correct.  The colours go
 // across a primitive linearly in screen space (noperspective), as the RE's raster takes a
 // triangle's colour slopes from the GEs (INFERRED: with perspective correction bt2's floor and
@@ -31,11 +31,12 @@
 // k0, k1, k2), the front material and the back one (18 each, lmdef's order: emission 3, ambient 3,
 // diffuse 3, alpha, specular 3, -, shininess, indexes 3), then each bound light (GL_LB_LIGHT, 24:
 // ambient 3, diffuse colour 3, position 4 in eye space, spot exponent, cos of the spread (below -1:
-// no spot), spot direction 3 in eye space, -, specular colour 3, attenuation k0, k1, k2, 2 unused:
-// IRIS GL's lights have the colour and the model's attenuation there, hlegl.asm light_block).
+// no spot), spot direction 3 in eye space, specular colour 3, attenuation k0, k1, k2, light_at's
+// product 3: IRIS GL's lights have the colour and the model's attenuation there, hlegl.asm
+// light_block).
 // c = emission + ambient ambient_model + sum of (ambient ambient_light + att spot (diffuse colour
-// max(N.L, 0) + specular specular_light (N.H)^shininess where N.L > 0)), each channel clamped (the
-// light's ambient outside att and spot: docs/re/hle-opengl.md "The equation", both APIs);
+// max(N.L, 0) + specular specular_light (N.H)^shininess where N.L > 0 and N.H >= 0)), each channel
+// clamped (the light's ambient outside att and spot in IRIS GL; OpenGL's: light_at);
 // Both exponents are the GEs' integers, 0..128: IRIS GL's truncated, OpenGL's rounded
 // (hle-irisgl.md "The GEs' powers", CONFIRMED from ge.u's code; chess's SHININESS 0.2 is 0, and
 // the GEs light its board with no specular: rec10).  IRIS GL's shininess 0 has no specular term,
@@ -100,14 +101,15 @@ layout(location = 11) flat out vec4 msb;            // centre (twice), in raster
 #include "layout.glsl"
 #define W float(FB_W)                               // the frame buffer image's size (a band's)
 #define H float(FB_H)
-// OpenGL's vertex grid: 16 v + 3/128 floored, so a window coordinate within 3/2048 pixel below a
-// 1/16 line goes to the cell above (CONFIRMED 2026-12-06 by injection into GLperf's detail state,
-// gt6 172:522, read from the planes and edges venice JIT's GEs send: 0.001461 below a line went up
-// and 0.001469 didn't, in x and in y; GLperf's 1:1 triangles have 18 of their 720 vertex
-// coordinates there, and the texture slopes they give decide magnification: docs/re-raster.md
-// "Sharpen and detail").  IRIS GL's grid has none (subpixel(1): 0.0013 above or below a line kept
-// its cell).  float32 rounds 16 v + 3/128 by at most 2^-10 of a cell (16 v below 2^15)
-const float GL_SNAP_UP = 3.0 / 128.0;
+// The vertex grid's margins, in pixels.  A window coordinate up to 1/2048 pixel past a line of IRIS GL's
+// grid goes to the cell below it, one within 3/2048 below a line of OpenGL's to the cell above
+// (CONFIRMED by injection, read from the planes and edges venice JIT's GEs send: OpenGL's 2026-12-06 in
+// GLperf's detail state, gt6 172:522, whose 1:1 triangles have 18 of their 720 vertex coordinates
+// there, and the texture slopes they give decide magnification: docs/re-raster.md "Sharpen and
+// detail"; both 2026-12-31, lines and triangles, subpixel on and off).  So a coordinate that lies on
+// a line but for a rounding, as whole ones under ortho2 do, takes the same cell however it is rounded
+const float GL_MARGIN = 3.0 / 2048.0;
+const float IRIS_MARGIN = -1.0 / 2048.0;
 const float HAIR = 1.0 / 256.0;                     // subpixel(FALSE) triangles' vertices: this far
                                                     // below and left of the centre (snap)
 const float END_HAIR = 1.0 / 1024.0;                // subpixel(FALSE) smooth lines' ends, for their fade:
@@ -165,41 +167,77 @@ mat4 m4(uint w)                                     // (16 floats, column-major)
 // a specular or spot exponent as the GEs take it: IRIS GL's truncated, OpenGL's rounded, 0..128
 float gexp(float x, bool ogl) { return clamp(trunc(ogl ? x + 0.5 : x), 0.0, 128.0); }
 
+// x0(n): where the GEs' specular table for exponent n starts, the cosine whose nth power is 0.002:
+// 0.002^(1/n) (ge.u's table at 0xFFEFC258 is this to 6 decimals, within 5e-7 for 1-128: CONFIRMED),
+// OpenGL's and a spot's 0 for n 0
+float spec_x0(float n) { return n > 0.0 ? exp2(log2(0.002) / n) : 0.0; }
+
+// entry j of the specular table for exponent n: 0 at x0, 255 at the cosine 1
+float spec_at(float n, float j)
+{
+    float x0 = spec_x0(n);
+    return pow(max(x0 + j * (1.0 - x0) / 255.0, 1e-20), n);
+}
+
+// A normal longer than 1 (a scaled object's, without GL_NORMALIZE) can take the cosine c = N.H past
+// 1, and the GEs' lookup (lit_ci's "spec") past the 256 entries of its table, to entry j > 255, into
+// what their memory holds behind it: the back's table behind the front's, behind that the spots' (0
+// here, as before the first spot).  The one-light path (bit 30: hlegl.asm light_block) takes its
+// entry from a float's bits: at half speed from 256 on (CONFIRMED by injection into IRIX 5.3's and
+// 6.5.22's contexts, in colour-index mode too; there a back material builds no table of its own
+// behind the front's: an older one of the front's or none, OPEN)
+float spec_past(uint b, uint mo, float j, bool ogl)
+{
+    j = floor((d[b + GL_LB_LMC] & 0x40000000u) != 0u ? (j - 256.0) * 0.5 : j - 255.5);
+    if (j < 0.0) return 1.0;
+    float n = gexp(f(b + GL_LB_BACK + GL_MT_SHINE), ogl);
+    return j > 255.0 || mo != GL_LB_FRONT || (d[b + GL_LB_LMC] & 0x20000000u) == 0u || (n == 0.0 && !ogl) ? 0.0 : spec_at(n, j);
+}
+
 // Light l's direction from the eye-space vertex e (L, of unit length) -> its attenuation times its
 // spot factor.  Only a positional light (w != 0) is attenuated or a spot: GE_LIGHT's sub_FFEA2308
 // clears both flags at w 0, and its spot set-up, sub_FFEA1370, sets the spot's for local lights
-// only (hle-opengl.md "The equation"); a cutoff of 180 with an exponent is a spot.
-float light_at(uint l, vec3 e, bool ogl, out vec3 L)
+// only (hle-opengl.md "The equation"); a cutoff of 180 with an exponent is a spot.  The GEs look a
+// spot's factor up between 32 entries from x0, the cone's edge or where the power falls to 0.002,
+// to 1, and give 0 below x0.
+// cor: OpenGL's correction of the light's ambient, in parts of its product with the material's
+// (lit).  The GEs add every light's ambient whole and take (1 - factor) back where it is attenuated
+// or a spot; but instead of the 1 the register holds a spot's place between its two entries, or, for
+// a light that is no spot, the opposite of its spot direction's y (ge.u's 0xFFE6A764, 0xFFE6A854 and
+// 0xFFE6A880, IRIX 5.3's, 6.2's and 6.5.22's: CONFIRMED from the code and by random lights)
+float light_at(uint l, vec3 e, bool ogl, out vec3 L, out float cor)
 {
     vec4 pos = vec4(v3(l + GL_LT_POS), f(l + GL_LT_POS + 3u));
     L = normalize(pos.xyz);
-    float att = 1.0, spot = 1.0;
-    if (pos.w != 0.0) {
-        vec3 dv = pos.xyz / pos.w - e;
-        float dist = length(dv);
-        L = dist > 0.0 ? dv / dist : vec3(0.0, 0.0, 1.0);
-        att = 1.0 / max(f(l + GL_LT_ATT) + f(l + GL_LT_ATT + 1u) * dist + f(l + GL_LT_ATT + 2u) * dist * dist, 1e-20);
-        float se = gexp(f(l + GL_LT_SPOTE), ogl);
-        if (f(l + GL_LT_SPOTC) >= -1.0 || se > 0.0) {   // a spot: the cosine to its direction
-            float ca = dot(normalize(v3(l + GL_LT_SPOTD)), -L);
-            spot = ca < f(l + GL_LT_SPOTC) ? 0.0 : (se > 0.0 ? pow(max(ca, 0.0), se) : 1.0);
-        }
+    cor = 0.0;
+    if (pos.w == 0.0) return 1.0;
+    vec3 dv = pos.xyz / pos.w - e, k = v3(l + GL_LT_ATT), sd = v3(l + GL_LT_SPOTD);
+    float dist = length(dv), as = 1.0 / max(k.x + k.y * dist + k.z * dist * dist, 1e-20);
+    L = dist > 0.0 ? dv / dist : vec3(0.0, 0.0, 1.0);
+    float se = gexp(f(l + GL_LT_SPOTE), ogl), co = f(l + GL_LT_SPOTC), u = -sd.y;
+    bool spot = co >= -1.0 || se > 0.0;
+    if (spot) {                                         // the cosine to its direction
+        float ca = dot(sd, -L), x0 = min(max(co, spec_x0(se)), 0.9999);
+        as *= ca < x0 ? 0.0 : se > 0.0 ? pow(ca, se) : 1.0;
+        u = ca < x0 ? 1.0 : fract((ca - x0) / (1.0 - x0) * 0.9999 * 31.0);
     }
-    return att * spot;
+    if (spot || k != vec3(1.0, 0.0, 0.0)) cor = as - u;
+    return as;
 }
 
 vec4 lit(uint b, uint nl, vec3 e, vec3 n, vec4 vc, uint mo)
 {
-    // the lmcolor word: the mode (bits 7:0), OpenGL's rules (bit 8), the faces the mode applies to
-    // (bit 9 the front material at word 38, bit 10 the back at 56: IRIS GL both, OpenGL
-    // glColorMaterial's face); OpenGL: bits 12 / 13 the front's / back's specular table built (by
-    // u.hi 37 in RGB mode or a GL_SHININESS: hlegl.asm hgl_colormode), else no specular term
+    // the lmcolor word (hlegl.asm light_block): the mode (bits 7:0), OpenGL's rules (bit 8), the
+    // faces the mode applies to (bit 9 the front material at word 38, bit 10 the back at 56), the
+    // lights' ambient products made of the vertex's colour (bit 11: below); bits 28 / 29 OpenGL's
+    // front's / back's specular table built (by u.hi 37 in RGB mode or a GL_SHININESS: hlegl.asm
+    // hgl_colormode), else no specular term; bit 30 the one-light path (spec_past)
     uint lw = d[b + GL_LB_LMC];
     bool ogl = (lw & 0x100u) != 0u;
-    bool tab = !ogl || (lw & (mo == GL_LB_FRONT ? 0x1000u : 0x2000u)) != 0u;
     uint lmc = (lw & (mo == GL_LB_FRONT ? 0x200u : 0x400u)) != 0u ? lw & 0xffu : 0u;
     vec3 em = v3(b + mo + GL_MT_EM), am = v3(b + mo + GL_MT_AM), df = v3(b + mo + GL_MT_DF), sp = v3(b + mo + GL_MT_SP);
     float alpha = f(b + mo + GL_MT_ALPHA), sh = gexp(f(b + mo + GL_MT_SHINE), ogl);
+    bool tab = ogl ? (lw & (mo == GL_LB_FRONT ? 0x10000000u : 0x20000000u)) != 0u : sh > 0.0;
     if (lmc == 1u) em = vc.rgb;                         // lmcolor: the colour replaces one
     else if (lmc == 2u) am = vc.rgb;
     else if (lmc == 3u) { df = vc.rgb; alpha = vc.a; }
@@ -210,14 +248,22 @@ vec4 lit(uint b, uint nl, vec3 e, vec3 n, vec4 vc, uint mo)
     for (uint i = 0u; i < nl; i++) {
         uint l = b + GL_LB_BASE + GL_LB_LIGHT * i;
         vec3 L;
-        float as = light_at(l, e, ogl, L);
+        float cor, as = light_at(l, e, ogl, L, cor);
         float nd = dot(n, L);
-        vec3 lc = v3(l + GL_LT_DIFF), ls = v3(l + GL_LT_SPEC);
+        vec3 la = am * v3(l + GL_LT_AMB), lc = v3(l + GL_LT_DIFF), ls = v3(l + GL_LT_SPEC);
         vec3 t = df * lc * max(nd, 0.0);
-        if ((sh > 0.0 || ogl) && tab && nd > 0.0)
-            t += sp * ls * (sh > 0.0 ? pow(max(dot(n, normalize(L + V)), 0.0), sh) : 1.0);
-        c += am * v3(l + GL_LT_AMB) + as * t;           // (the light's ambient: neither attenuated
-                                                        // nor spotted, hle-opengl.md: both APIs)
+        if (tab && nd > 0.0) {                          // (OpenGL's shininess 0: all of it)
+            float nh = dot(n, normalize(L + V)), x0 = spec_x0(sh);
+            if (nh >= 0.0) t += sp * ls * (nh > 1.0 ? spec_past(b, mo, (nh - x0) * 255.0 / (1.0 - x0), ogl) : pow(max(nh, 1e-20), sh));
+        }
+        c += la + as * t;
+        // the product: as last made (hlegl.asm lt_sum); under COLOR_MATERIAL's ambient the vertex's
+        // own (bit 11) or 0.  The back face's sum is never corrected, the front's in one-sided
+        // lighting only on the lit side
+        if (ogl && mo == GL_LB_FRONT && (nd >= 0.0 || f(b + GL_LB_LOCAL + 1u) != 0.0)) {
+            if ((lw & 0x800u) == 0u) la = lmc == 2u || lmc == 5u ? vec3(0.0) : v3(l + GL_LT_PROD);
+            c += cor * la;
+        }
     }
     return vec4(clamp(c, 0.0, 1.0), clamp(alpha, 0.0, 1.0));
 }
@@ -230,11 +276,6 @@ float lum(vec3 c)
     precise float s = g + r;
     return b + s;
 }
-
-// x0(n): where the GEs' specular table for exponent n starts, the cosine whose nth power is 0.002:
-// 0.002^(1/n) (ge.u's table at 0xFFEFC258 is this to 6 decimals, within 5e-7 for 1-128: CONFIRMED);
-// IRIS GL's exponent 0 builds no table and scales by 1.01 and 500, below every cosine (sub_FFE9A370)
-float spec_x0(float n) { return n > 0.0 ? exp2(log2(0.002) / n) : 1.01; }
 
 // Colour-index lighting (IRIS GL's COLORINDEXES; OpenGL's GL_COLOR_INDEXES) as the GEs light in
 // colour-index mode (IRIX 6.2's 1998 ge.u, docs/re/hle-irisgl.md "Colour-index lighting"):
@@ -268,7 +309,8 @@ float spec_x0(float n) { return n > 0.0 ? exp2(log2(0.002) / n) : 1.01; }
 // takes x0 and M from where its scale was last made: at GE_LIGHT, GE_UNBIND_LIGHT and GE_LMODEL
 // (u.hi 34, 35, 36), or an RGB material, never a colour-index material (sub_FFE9C380 and
 // sub_FFE9B828; the table itself is the material's own, built again at each one but for exponent 0,
-// which keeps the last).  So a colour-index material sent after the light keeps the exponent the
+// which keeps the last and scales by 1.01 and 500, above every cosine of a unit normal:
+// sub_FFE9A370).  So a colour-index material sent after the light keeps the exponent the
 // light found: hlegl.asm keeps both (the lighting block's word 29, bits 19:12 the table's, 27:20
 // the scale's), and j = (c - x0') M' reads the table's power (probe cl2; CONFIRMED by the JIT's
 // images).  OpenGL's material makes the scale again only on the one-light path (sub_FFEDADC8 calls
@@ -276,7 +318,7 @@ float spec_x0(float n) { return n > 0.0 ? exp2(log2(0.002) / n) : 1.01; }
 // HLE takes the material's own).  OpenGL's table is built by a GL_SHININESS and by u.hi 37 in RGB
 // mode, not in colour-index mode, so a new context lit in colour-index mode without one has none,
 // no specular term (ogl's ci_light; CONFIRMED in the reference model: hlegl.asm hgl_colormode; bits
-// 12 and 13 of word 29).
+// 28 and 29 of word 29).
 float lit_ci(uint b, uint nl, vec3 e, vec3 n, bool ogl)
 {
     const uint mo = GL_LB_FRONT;
@@ -284,26 +326,23 @@ float lit_ci(uint b, uint nl, vec3 e, vec3 n, bool ogl)
     if (ogl) { da -= a; sa -= a; }                      // (OpenGL's words: the indexes, hgl_glmat)
     float sh = gexp(f(b + mo + GL_MT_SHINE), ogl);
     uint lw = d[b + GL_LB_LMC];
-    bool one = nl == 1u && f(b + GL_LB_BASE + GL_LT_POS + 3u) == 0.0;   // (the one-light path)
+    bool one = (lw & 0x40000000u) != 0u;                // (the one-light path)
     float tn = float((lw >> 12u) & 0xffu);              // (IRIS GL: the table's exponent and the
     float sn = (!ogl && one) ? float((lw >> 20u) & 0xffu) : sh;
-    float x0 = spec_x0(sn), M = sn > 0.0 ? 255.0 / (1.0 - x0) : 500.0;   // scale's)
-    float t0 = spec_x0(tn);
+    float x0 = spec_x0(sn), M = 255.0 / (1.0 - x0);     // scale's)
+    if (sn == 0.0 && !ogl) { x0 = 1.01; M = 500.0; }
+    bool tab = ogl ? (lw & 0x10000000u) != 0u : tn > 0.0;   // (OpenGL: none before it is built)
     float dl = 0.0, sl = 0.0, il = 0.0;
     for (uint i = 0u; i < nl; i++) {
         uint l = b + GL_LB_BASE + GL_LB_LIGHT * i;
         vec3 L;
-        float as = light_at(l, e, ogl, L);
+        float cor, as = light_at(l, e, ogl, L, cor);
         float nd = dot(n, L), dn = as * max(nd, 0.0), t = 0.0;
         dl += dn * (ogl ? lum(v3(l + GL_LT_DIFF)) : 1.0);
-        if (nd > 0.0) {
-            float c = dot(n, normalize(L + vec3(0.0, 0.0, 1.0)));
-            if (ogl)                                    // (OpenGL: none without a table)
-                t = (lw & 0x1000u) == 0u ? 0.0 : sh > 0.0 ? (c < x0 ? 0.0 : pow(c, sh)) : 1.0;
-            else {
-                float j = (c - x0) * M;
-                t = j < 0.0 || tn == 0.0 ? 0.0 : pow(t0 + min(j, 255.0) * (1.0 - t0) / 255.0, tn);
-            }
+        if (tab && nd > 0.0) {
+            float c = dot(n, normalize(L + vec3(0.0, 0.0, 1.0))), j = (c - x0) * M;
+            if (j >= 0.0)
+                t = j > 255.0 ? spec_past(b, mo, j, ogl) : ogl ? pow(max(c, 1e-20), sh) : spec_at(tn, j);
             sl += as * (ogl ? lum(v3(l + GL_LT_SPEC)) : 1.0) * t;
         }
         il += dn * (1.0 - t);                           // (IRIS GL: each light's own 1 - T)
@@ -443,10 +482,9 @@ vec2 win_xy(vec4 p, float lo) { return (p.xy / max(p.w, lo) + 1.0) * 0.5 * vec2(
 // Window pixels q -> clip x and y at w (win_xy's inverse)
 vec2 clip_xy(vec2 q, float w) { return (2.0 * q / vec2(W, H) - 1.0) * w; }
 
-// the RE's vertex grid ([7] bit 1), in raster pixels: IRIS GL's (ceil(16 v) - 1/2) / 16, OpenGL's
-// (floor(16 v + 3/128) + 1/2) / 16 (bit 10; hle-opengl.md: a value within 3/2048 pixel below a line
-// goes to the cell above it, GL_SNAP_UP), the middle of a 1/16-pixel cell; IRIS GL's
-// subpixel(FALSE) (bit 15): the centre of the vertex's pixel, ceil(v) - 1/2 (the 1/16 grid's rule a
+// the RE's vertex grid ([7] bit 1), in raster pixels: with OpenGL's margin (bit 10) or IRIS GL's added,
+// the middle of the 1/16-pixel cell, (floor(16 v) + 1/2) / 16; under subpixel(FALSE), IRIS GL's
+// (bit 15), the centre of the vertex's pixel, floor(v) + 1/2 (the 1/16 grid's rule a
 // pixel wide: a vertex on a pixel's edge goes to the pixel below it; the GEs' edges, probes
 // 2026-12-02: docs/re-raster.md "Line stipple").  The GEs put it a hair below and left of the
 // centre (640.0 -> 639.499: hle-irisgl.md "The vertex grid"), so no pixel centre is on an edge
@@ -467,22 +505,19 @@ vec2 clip_xy(vec2 q, float w) { return (2.0 * q / vec2(W, H) - 1.0) * w; }
 // exact where the GEs' are, so a vertex on a grid line goes the GEs' way.  The screen's NDC take vw /
 // W, which isn't exact for most widths (64 / 1280): gt3's 64-pixel cells had vertices on a pixel's
 // edge snapped 1/16 pixel the wrong way, their depth planes tilted (poffset: 2^21 at a corner) and
-// texels on a boundary a step off (detail), against venice JIT's (2026-12-04).  x_ndc + 1 first (as
-// hle-irisgl.md's formula): a decimal x_ndc's excess over a grid line survives it (-0.9 under a
-// 1280 viewport is 64.000015, x_ndc vw / 2 + 640 rounds to 64.0; probe qdi1)
+// texels on a boundary a step off (detail), against venice JIT's (2026-12-04)
 vec4 snap(V v, uint flags)
 {
     vec4 p = v.pos;
     if ((flags & (GL_F_SNAP | GL_F_CENTRE)) != 0u && p.w > 1e-6) {
         uint h = pc.base;
         vec4 vp = vec4(f(h + GL_VIEW), f(h + GL_VIEW + 1u), f(h + GL_VIEW + 2u), f(h + GL_VIEW + 3u));
-        precise vec2 r = (v.cxy / p.w + 1.0) * (0.5 * vp.zw) + vp.xy;
+        precise vec2 r = (v.cxy / p.w + 1.0) * (0.5 * vp.zw) + vp.xy + ((flags & GL_F_GLSNAP) != 0u ? GL_MARGIN : IRIS_MARGIN);
         uint kd = d[pc.base + GL_KIND];                 // (the hair for the device's tie rule: not
         bool hair = (kd == 0u && (flags & GL_F_MS) == 0u) || kd == 2u || kd == 4u || kd == 6u;       // a
                                                         // multisampled triangle's, whose samples
                                                         // gl.frag tests by the model's rule)
-        r = (flags & GL_F_CENTRE) != 0u ? ceil(r) - 0.5 - (hair ? HAIR : 0.0)
-          : (flags & GL_F_GLSNAP) != 0u ? (floor(16.0 * r + GL_SNAP_UP) + 0.5) / 16.0 : (ceil(16.0 * r) - 0.5) / 16.0;
+        r = (flags & GL_F_CENTRE) != 0u ? floor(r) + 0.5 - (hair ? HAIR : 0.0) : (floor(16.0 * r) + 0.5) / 16.0;
         p.xy = (2.0 * r / vec2(W, H) - 1.0) * p.w;      // (clip_xy written out: r is precise and made
                                                         // from p.w, so p is too, and this is NoContraction)
     }
@@ -1003,8 +1038,8 @@ void ms_seg(V a, V b, uint flags)
 // OpenGL's grid and both of IRIS GL's):
 //   D = 2: F = floor(c - 1/2), the place (floor(6 (c - 1/2 - F))) in 6 x 6;
 //   D = 3, 5: F = floor(c) - (D - 1) / 2, the place (7 - floor(8 fract(c))) in 8 x 8,
-// y the place's row.  Under subpixel(FALSE) the GEs' centre is a hair low, ceil(v) - 1/2 - 1/1024
-// (their biased floats' step), where snap leaves kind 12 on the centre: 1/1024 off c here, which
+// y the place's row.  Under subpixel(FALSE) the GEs' centre is a hair low, 1/1024 (their biased
+// floats' step), where snap leaves kind 12 on the centre: 1/1024 off c here, which
 // picks the place below and left of the centre's
 void ms_point(V a, uint flags)
 {

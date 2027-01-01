@@ -1,0 +1,52 @@
+# fb4: OpenGL's integer forms and its rarer ones in feedback, 4D_COLOR_TEXTURE, in bt2's context, as
+# fb1: points by glVertex2i, 3i and 4i with glTexCoord1i, 2i and 4i (u.lo 0C, 11, 16, 38, 33, 29);
+# raster positions of each form (u.lo F3-F8), each told by a bitmap's token (u.lo BC), one of them
+# outside the clip volume; and a curve whose texture coordinate has one component (u.hi B9, BF)
+8B 1
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+99 B50
+99 B44
+BB 604
+E5 1C01
+27 0.25 0.5 0.75 1.0
+57 0
+38 3
+0C 0 0
+33 FFFFFFFE 5
+11 1 0 FFFFFFFF
+29 1 FFFFFFFD 3 4
+16 1 FFFFFFFF 1 2
+16 FFFFFFFF 1 0 4
+08 0
+F4 0 1
+BC 0 2.0 3.0
+F6 FFFFFFFF 0 1
+BC 0 2.0 3.0
+F7 0.5 -0.25 0.25 1.0
+BC 0 2.0 3.0
+F7 0.5 -0.25 0.25 -1.0
+BC 0 2.0 3.0
+F8 1 FFFFFFFF 1 2
+BC 1 0 0
+F3 0.125 0.375
+BC 2 0 0
+F5 -0.125 0.375 0.5
+BC 0 0 0
+1B9 1 1 3 0.0 1.0
+1BF 0.25
+1BF 2.0
+1BF 0.75
+1B9 0 3 2 0.0 1.0
+110 -0.5 0 0
+110 0.5 0.25 0
+57 0
+76 0.0
+76 0.5
+76 1.0
+08 0
+1F2 1 1
+1F2 1 0
+E5 1C00
+172 1

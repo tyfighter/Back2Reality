@@ -1,0 +1,82 @@
+# gm1: IRIS GL's relative moves and draws (docs/re/hle-irisgl.md "u.hi 13-1E"), rmv, rdr, rpmv and
+# rpdr as floats and as integers, beside the absolute ones, in feedback mode (u.hi 48), in powerflip's
+# context (rec8): each draw and each polygon is fed back, so the position that every command leaves is
+# seen in the next one's words.  With a translate between a move and what is relative to it, too
+8B 1
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+8B 2
+6B 0.01 0 0 0 0 0.01 0 0 0 0 0.01 0 0 0 0 1.0
+1E 0.25 0.5 0.75 0.125
+148 1
+# move, draw, rdr, rmv, rdr
+113 -50.0 -40.0 10.0
+115 20.0 -30.0 20.0
+119 10.0 35.0 -5.0
+117 -60.0 5.0 2.0
+119 15.0 15.0 3.0
+# the same as integers: movei, drawi, rdri, rmvi, rdri
+114 FFFFFFCE FFFFFFD8 A
+116 14 FFFFFFE2 14
+11A A 23 FFFFFFFB
+118 FFFFFFC4 5 2
+11A F F 3
+# polygons: pmv, pdr, pdr, pclos, then a rdr from where that leaves the position
+11B -50.0 -40.0 10.0
+4E 60.0 -30.0 20.0
+4E 5.0 70.0 -10.0
+52 0
+119 7.0 -9.0 1.0
+# pmv, rpdr, rpdr, pclos, rdr
+11B -50.0 -40.0 10.0
+50 110.0 10.0 10.0
+50 -55.0 100.0 -30.0
+52 0
+119 7.0 -9.0 1.0
+# move, rpmv, rpdr, rpdr, pclos, rdr
+113 -20.0 -10.0 5.0
+11D -30.0 -30.0 5.0
+50 110.0 10.0 10.0
+50 -55.0 100.0 -30.0
+52 0
+119 7.0 -9.0 1.0
+# the same as integers: movei, rpmvi, rpdri, pdri, pclos, rdri
+114 FFFFFFEC FFFFFFF6 5
+11E FFFFFFE2 FFFFFFE2 5
+51 6E A A
+4F 5 46 FFFFFFF6
+52 0
+11A 7 FFFFFFF7 1
+# pmvi, pdri, rpdri, pclos
+11C FFFFFFCE FFFFFFD8 A
+4F 3C FFFFFFE2 14
+51 FFFFFFC9 64 FFFFFFE2
+52 0
+# a translate between: move, translate, rdr, draw; rmv under it, rdr
+113 -50.0 -40.0 10.0
+8C 8.0 -16.0 4.0
+119 10.0 35.0 -5.0
+115 3.0 5.0 7.0
+117 -60.0 5.0 2.0
+119 15.0 15.0 3.0
+# a scale between: move, scale, rdr, draw
+113 -50.0 -40.0 10.0
+8D 0.5 2.0 1.0
+119 10.0 35.0 -5.0
+115 3.0 5.0 7.0
+# a translate and a rotation between a move and the relative polygon that starts from it; rdr, draw
+113 -20.0 -10.0 5.0
+8C 8.0 -4.0 4.0
+11D -30.0 -8.0 5.0
+50 110.0 10.0 10.0
+50 -55.0 50.0 -30.0
+52 0
+119 7.0 -9.0 1.0
+115 3.0 5.0 7.0
+114 FFFFFFEC FFFFFFF6 5
+129 0.6 0.8
+11E FFFFFFE2 FFFFFFF8 5
+51 6E A A
+51 FFFFFFC9 32 FFFFFFE2
+52 0
+11A 7 FFFFFFF7 1
+148 0

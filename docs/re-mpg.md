@@ -479,7 +479,7 @@ from the guest's microcode running on the translated CP and GE.
 ### Vertical retrace
 
 [`mpg_vsync`](../sys/mpg.asm#L1815) runs after every round of the run loop, on either clock
-(`dev_due`, [host/b2r.asm:2054](../host/b2r.asm#L2054)), and `dev_wait`'s nap ends at the
+(`dev_due`, [host/b2r.asm:2072](../host/b2r.asm#L2072)), and `dev_wait`'s nap ends at the
 retrace (`mpg_vsync_due`), so a retrace comes within a round of its time. When the device clock
 ([system.md](system.md) 4.1: CPU 0's cycle, or host time with the window) passes `next_vsync`, the
 next one is set `vsync_period` after the one that was due, keeping the phase, or `vsync_period`
@@ -852,10 +852,10 @@ own the feed comes through the merge, in the serial order; `gw_feedcp_check` log
 a send the CP had already dealt past, whose order could differ from a one-thread run's
 ([re-threads.md](re-threads.md#the-ges-on-workers)).
 
-This is a GUESS. `ge.u`'s screen copies feed the CP u.hi 83 this way: 0x183, width in 10-pixel leaps
-- 1, 0, 0, 0, then (rows - 1) >> 8. SGI's
-names fit it (INFERRED, the microcode report's Appendices A and B): u.hi 83 is `cp_do_read`, and
-the CP's u.hi FF, `cp_feed_cp_from_gef`, sends the GEs `GE_FEED_CP_FROM_GEF` (0x058).
+This is a GUESS. `ge.u`'s screen copies feed the CP u.hi 83 this way: 0x183, width in 10-pixel
+leaps - 1, 0, 0, 0, then (rows - 1) >> 8. SGI's names fit it (INFERRED, the microcode report's
+Appendices A and B): u.hi 83 is `cp_do_read`, and the CP's u.hi FF, `cp_feed_cp_from_gef`, sends the
+GEs `GE_FEED_CP_FROM_GEF` (0x058).
 
 ### Raster readback
 
@@ -911,10 +911,10 @@ The other RealityEngine options (`-K`, `-L`, `-f`, `-l`, `-N`, `-m`, `-J`, `-j`,
 in the header of [host/b2r.asm](../host/b2r.asm) and in the documents they name.
 
 The host calls each of these for every pipe: `mpg_init` once, after setting `g_ge8prom` /
-`g_ge8prom_size` / `g_mpg_trace` ([:4463-4493](../host/b2r.asm#L4463)), `mpg_vsync` and
+`g_ge8prom_size` / `g_mpg_trace` ([:4484-4514](../host/b2r.asm#L4484)), `mpg_vsync` and
 `mpg_service` after every round (the retrace once it is due; the end of the GE's hold, and with
 the pipe thread its queued stores), and `mpg_finish` at exit, which flushes and closes the trace
-([:5555](../host/b2r.asm#L5555)).
+([:5589](../host/b2r.asm#L5589)).
 
 ### The MPG trace
 

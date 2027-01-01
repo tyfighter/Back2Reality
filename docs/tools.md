@@ -116,6 +116,7 @@ What it produces:
 | `build/rastcmp.exe` | Compares two raster streams word for word, whichever form each is in ([below](#from-a-trace-to-a-picture-fast)). |
 | `build/getest_chk.exe`, `tools/re/texchk.py` | With `build.ps1 -Check`: a replay that checks each textured draw's texture and the plane table's kept decode, and the script that runs traces through it ([re-raster.md](re-raster.md#which-textures-stay-decoded)). No graphics card. |
 | `tools/re/texloadchk.py` | OpenGL's texture loads (u.hi 5F), random whole levels, parts, 3D textures and levels with a side of 512 to 4096, of every texel kind, through venice JIT (SGI's ge.u) and venice HLE: the same words in texture memory and to the host; then, with `build/getest_chk.exe`, draws between partial loads ([re/hle-opengl.md](re/hle-opengl.md#part-of-a-level-gltexsubimage2d)). No graphics card; 10 s with `--jobs 8`. |
+| `tools/re/vertchk.py` | Random vertices: triangles with matrices, lights, materials and texgen of their own in IRIS GL's and OpenGL's states of each IRIX, through venice JIT (SGI's ge.u) and venice HLE, whose `gl.vert` runs on the processor as C++ (`spvsame.py`; clang-cl): the same places, colours and texture coordinates at the corners ([re-tests.md](re-tests.md#random-vertices)). No graphics card; some 10 s; `regress.py` runs it. |
 | `build/primhash.exe`, `tools/re/joinchk.py` | What venice HLE's draw records draw, as a hash that doesn't depend on how many primitives share a record, and the script that compares traces and random streams drawn both ways ([re-hle.md](re-hle.md#primitives-that-follow-each-other)). No graphics card. |
 | `build/inproc/*.dll` | `getest`, `gfxview`, `repipe`, `rerast`, `tracescan` and the two `r3ktest`s a second time, for the regression's one process, and `native.dll` for its Python ([below](#one-process)). |
 | `build/b2r.exe`, `build/b2r.map` | The emulator, every machine: `--system` chooses the board or the model, `--num-cpus`, `--cpu-mhz` and `--mem` its size ([system.md](system.md) section 2). The IRIS Crimson's IP17 and the Onyx's IP19 have the R4000's core ([ip17.md](ip17.md), [ip19.md](ip19.md), [r4k.md](r4k.md)), which is also the R10000's of the Onyx's IP25 ([ip25.md](ip25.md), [r10k.md](r10k.md)) and the R3000's of the Power Series' IP7, IP13 and IP15 ([fast-core.md](fast-core.md)); those have the accurate R3000 core beside it, its invalidating build ([r3k.md](r3k.md)). What makes the file small: [size.md](size.md). The linker map is for `tools/r4kprof.py`. |
@@ -616,15 +617,22 @@ With no NAME given, also:
   JIT on GL commands spliced into recorded programs' states, each probe against its approved
   result, 20 at once ([re-tests.md](re-tests.md) "Injected probes"; a probe whose trace isn't
   here is skipped).
+- **Random vertices** (`--no-pipe` skips them): `vertchk.py`'s ten checks of venice HLE's vertices
+  against SGI's microcode ([re-tests.md](re-tests.md#random-vertices); a check whose trace isn't
+  here is skipped).
+- **What a trace alone doesn't show**: the answers to host reads, images drawn at their last word,
+  the video formats, two and four RMs, an RM5, two pipes, multisampling, stereo, round points, fast
+  spheres. [re-tests.md](re-tests.md#checking) has each by the name that it prints.
 
 Unless `--no-capture` or `--no-screen`: **captures**, `capcheck.py` on `promG`'s and `click6`'s
 replay streams, each once its trace's replay is there (done, or found in the cache), its drawings
 at once as far as each waits on another's capture.
 
-A full run, 291 checks (2026-12-29), takes some 46 s with everything kept: the probes and the two
-pipes' displays set the pace. The first run after a change to `raster.c` draws the model's screens
-again and replays the injected checks' runs: 89 s (2026-12-10). After a change to the rest of
-`tools/re/repipe` every trace is replayed, as with `--fresh`: 233 s, all of it ideas3's.
+A full run of 291 checks took some 46 s with everything kept (2026-12-29; there are 316 now): the
+probes and the two pipes' displays set the pace. The first run after a change to `raster.c` draws
+the model's screens again and replays the injected checks' runs: 89 s (2026-12-10). After a change
+to the rest of `tools/re/repipe` every trace is replayed, as with `--fresh`: 233 s, all of it
+ideas3's.
 
 #### One process
 

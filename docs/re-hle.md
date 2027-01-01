@@ -27,7 +27,7 @@ designed to be fast."
 
 ## Status
 
-As of 2026-12-30. Venice HLE has run IRIX 5.3 on the POWER Series, 6.2 on the Crimson and 6.5.22 on
+As of 2026-12-31. Venice HLE has run IRIX 5.3 on the POWER Series, 6.2 on the Crimson and 6.5.22 on
 both Onyxes, from `gfxinit` to the shutdown: with RM4s and RM5s, on one to three pipes, single and
 multisampled, in every video format. The programs tried draw as venice JIT draws them but for
 [the differences below](#known-differences-from-the-jit). It is checked against venice JIT, which
@@ -47,49 +47,15 @@ pictures that SGI made on the hardware.
   write-backs, the kernel's DMA reads) ([The host protocol](#the-host-protocol)).
 - **The X server's drawing** (`gfx/hlex.asm`): everything the desktop traces send, as the JIT
   renderer's draw records ([re/hle-x.md](re/hle-x.md) "Status").
-- **IRIS GL** (`gfx/hlegl.asm`): matrices and the normal matrix; every primitive with the GEs'
-  splits and flat-shading vertex; colour index and RGB; lighting, two-sided, with lmcolor and the
-  rule for which vertices are lit; the depth test, blending, the alpha test, the polygon pattern,
-  the RGB write mask and the stencil; textures (downloads, binds, texgen, clamps, W x H, the
-  environment colour, shadow textures, the depth copies into texture memory, `displacepolygon`);
-  fog; `polymode`; user clip planes; evaluated (NURBS) surfaces; text, `writeRGB`, `writepixels` and
-  `lrectwrite` (zoomed by `rectzoom`; in every format, type and size of `pixmode`'s but a few, and
-  under `pixeltransfer`; through `pixelmap`'s tables); move and draw; the draw modes PUPDRAW,
-  OVERDRAW and UNDERDRAW, each in its own planes, with ge.u's plane masks and clears
-  ([re/hle-irisgl.md](re/hle-irisgl.md#the-draw-modes-pupdraw-overdraw-underdraw)); the accumulation
-  buffer; picking (select mode); feedback mode, `passthrough` and libgl's `bbox2` (u.hi 48, 98, 08,
-  09: [re-pick.md](re-pick.md#feedback-and-opengls-selection-2026-12-03)); the readbacks of GL
-  state, and `getscrbox`, `readpixels` and `readRGB` ([re/hle-irisgl.md](re/hle-irisgl.md)
-  "Status").
-- **OpenGL** (`gfx/hlegl.asm`'s OpenGL section): immediate mode and display lists, glBegin's ten
-  modes, lighting with COLOR_MATERIAL, the stencil test, colour masks, blending, the alpha test,
-  draw buffers and the bank on display, clears, glDepthRange, culling, fog, clip planes,
-  glPolygonStipple, glPolygonMode, glLogicOp, glLineStipple, glRasterPos and glBitmap, a new
-  context's GL defaults, every readback libGLcore waits for, patch 0918's texture loads (u.hi 5F,
-  RGBA bytes), and glRect, glIndex, glPushAttrib and glPopAttrib, flat shading
-  under lighting (lit once, at the provoking vertex) and glDrawPixels' u.hi 8B at the raster
-  position, glTexEnv, glTexParameter and glTexImage2D of a texture not mipmapped
-  (u.lo D4, D7, DA) between binds and glDrawPixels' float path (u.hi 8A: every colour format and
-  type, zoomed by its own rule, with glPixelTransfer's scales and biases, u.hi 8F, and
-  GL_UNPACK_SWAP_BYTES, u.hi F6), glAccum, glClearAccum and glClear's accumulation buffer
-  (u.lo 86, 88, 87), glTexGen (u.lo AB, AC, the eye planes as the GEs make them), glReadBuffer
-  (u.lo F2), glMateriali, glLighti and glLightModeli (u.lo 78, 7F, 81, converted as the release's
-  `cp.u` converts them), glNormal3i, 3s and 3b, glVertex4i and glTexCoord4 (q), and selection and
-  feedback (glRenderMode, glFeedbackBuffer, glPassThrough, the name stack: u.lo E5, BB, B6, B7-BA,
-  BC), and glDrawPixels' u.hi 8B in every format of libGLcore's tables (the unpacker's order word:
-  GL_RGBA's and GL_ABGR_EXT's 64-bit unsigned shorts, GL_LUMINANCE_ALPHA, GL_LUMINANCE, 6.2's
-  GL_RGB and one-component formats) and GL_UNPACK_SWAP_BYTES as the CP swaps;
-  glCopyPixels' colour copy (u.hi 89, 2A), the evaluators (glMap1, glMap2, glEvalCoord1 and 2,
-  AUTO_NORMAL: u.hi B9, 0E, F2, u.lo 76, 39), glPixelMap and MAP_COLOR (u.lo B5, u.hi 95),
-  glReadPixels in every format and type gt3 reads (u.hi 87 as ge.u sets the packer, u.hi 86 through
-  the GEs' float path, the depth as GL's floats), quads split by their normals as ge.u splits
-  them, glClear under glColorMask, u.hi 5F's other unsigned RGB and RGBA texels, and glAccum in
-  IRIX 6.2's contexts (the buffer's size from u.lo BD's word 8); every texel kind
-  u.hi 5F's word 9 names, as ge.u makes them ([re/hle-opengl.md](re/hle-opengl.md) "Status"), and
-  clears under glIndexMask and IRIS GL's `wmpack` and `writemask`, with ge.u's czclear rule:
-  glClear(COLOR | DEPTH) and `czclear` write every bit whatever the masks
-  ([re-raster.md](re-raster.md#masked-writes-glclear-under-glcolormask)); IRIX
-  5.3's texture levels whose data the kernel's IDMAs bring after the u.hi 5F (p.hi FC {1}s).
+- **IRIS GL** (`gfx/hlegl.asm`): every primitive and NURBS surfaces, lighting, textures, blending
+  and the tests of a fragment, fog, text, images, copies and reads, the accumulation buffer, the
+  popup, overlay and underlay planes, picking and feedback. What is carried out, and the few
+  commands that aren't: [re/hle-irisgl.md](re/hle-irisgl.md#status) "Status".
+- **OpenGL** (`gfx/hlegl.asm`'s OpenGL section): immediate mode, display lists and vertex arrays,
+  lighting, the evaluators, textures and SGI's extensions to them, the tests, blending and the logic
+  op, images, copies and reads, the accumulation buffer, selection and feedback, and every answer
+  that libGLcore waits for, as the release's own microcode gives it. What is carried out, and what
+  isn't: [re/hle-opengl.md](re/hle-opengl.md#status) "Status".
 - **The GL pipeline**: GL records drawn onto the `fb` image inside a fragment-shader-interlock
   critical section ([GL draws](#gl-draws)).
 
@@ -98,21 +64,24 @@ pictures that SGI made on the hardware.
 The HLE's frame against the JIT's frame of the same trace, at the last check of each, counted as
 that check counted: "visible" is `tools/re/hlevis.py`'s 16 / 4095 (one 8-bit display step) or more
 ([Fidelity](#fidelity-what-has-to-match)); "differ" counts every pixel, with the spread in 8-bit
-steps where the check gave it. Most were made before venice JIT drew lines and characters through
-its fragment stage (2026-12-04) and before both kept alpha planes (2026-12-06); regress.py compares
-the same traces at each run by the probes and planes that it names
-([re-tests.md](re-tests.md#checking)).
+steps where the check gave it. Those of 2026-12-31 were drawn on the Radeon of a Ryzen
+([re-renderer.md](re-renderer.md#other-graphics-cards)) and compared with the reference model's
+planes, which are the JIT's. Those of November were made before venice JIT drew lines and characters
+through its fragment stage (2026-12-04) and before both kept alpha planes (2026-12-06), and some
+faults that they show are mended since; regress.py compares the same traces at each run by the
+probes and planes that it names ([re-tests.md](re-tests.md#checking)).
 
 | Trace | Result | Checked |
 |---|---|---|
-| wm1, xt5, ov3, ov5 | the JIT's frame exactly in every plane; the displayed image (colormaps, gamma, the cursor) byte for byte | 2026-11-27, unchanged since |
+| wm1, xt5, ov3, ov5 | the JIT's frame exactly in every plane; the displayed image (colormaps, gamma, the cursor) byte for byte | 2026-11-27; the planes of the first three 2026-12-31 |
+| promG | the JIT's frame exactly in every plane | 2026-12-31 |
 | ov2 | its colour buffers the JIT's | 2026-12-02 |
 | shad62 | nothing visible; the depth differs in the 4,080 pixels of its maps' borders ([Lines' depth](#lines-depth)) | 2026-11-28; the depth 2026-11-27 |
-| bt2 | 173 visible of 424,146 differing; the stencil plane exactly the JIT's; the depth precision (16,228 pixels, all within 4,096 of 2^32) | 2026-11-28 |
-| click6 | 449 visible of 218,615 differing | 2026-11-28 |
+| bt2 | 1 visible; the stencil plane exactly the JIT's; the depth within 4,096 of 2^32 | 2026-12-31; stencil and depth 2026-11-28 |
+| click6 | 210 visible in one colour buffer, none in the other | 2026-12-31 |
 | ideas1 | 12,104 visible (the highlights: pow against the GEs' tables) | 2026-11-28 |
-| ep4 | 1,254 visible (edge pixels) | 2026-11-28 |
-| shadow62 | 14,872 visible (the floor's edges and the third shadow's) | 2026-11-28 |
+| ep4 | 16 visible | 2026-12-31 |
+| shadow62 | nothing visible | 2026-12-31 |
 | td_sf | 3,027 visible | 2026-11-28 |
 | rec6 (perfly) | 9,131 visible, most on the far road (filtering's rounding) | 2026-11-28 |
 | rec9 | fadeflip the JIT's pixel for pixel; tex_cube 1,449 differing, 1,391 by one or two 8-bit steps (the faces' texels and blending), 33 by 16 or more on the box's inner edges | 2026-11-28 |
@@ -123,6 +92,7 @@ the same traces at each run by the probes and planes that it names
 | recc1 (Crimson) | ep 556 and atlantis 168 pixels a colour buffer; skyfly the fog the HLE draws; ideas_ogl 2,166, 2,141 of them under 16 / 4095 (its backdrop's Gouraud steps) and 25 at edges; perfly's car the JIT's, its background not ([Known differences](#known-differences-from-the-jit)); shad 1,537 (its map borders); the mix 17 a display step or more, in one small patch | 2026-11-28; the mix 2026-12-02 |
 | recc2 (Crimson) | projtex 52,034  (one left-wall triangle a buffer: the JIT's fault then, [re-raster.md](re-raster.md#large-texture-coordinates)); powerflip's NURBS 1,310 in its window, all by under 8 / 255 but one edge pixel; mandel's displayed frame the JIT's byte for byte | 2026-11-28 |
 | recc3 (Crimson, recorded with the HLE) | at a window's move (byte 83,886,080): colour buffer 0 the JIT's, colour buffer 1 1,210,320 pixels apart. Those are buttonfly's last frame, left in bank 1 after it exited (X redraws only buffer 0), and they part where buttonfly first clears, byte 79,628,800. The JIT's replay is no reference for its GL windows ([Checks](#checks)): the HLE draws buttonfly as the JIT draws click6's | 2026-11-30 |
+| SGI's 157 recorded demos, two places each, both modes drawn on the processor and on an NVIDIA card | 142 equal, or apart only at edges or by rounding (projtex most: 454 pixels 16 of 255 or more apart); 13 by a known difference: mirrors' reflections, skyfly's fog, i3dm's smooth lines, flight's lit bezels, and space's panel, which venice JIT draws into one of two buffers; 2 by Brush's canvas, a pixel buffer ([Known differences](#known-differences-from-the-jit)) | 2026-12-31 |
 
 The decoder gives the CP's commands exactly on every trace, and the host stores and DG2 writes are
 the GEs' ([The host protocol](#the-host-protocol)).
@@ -194,7 +164,7 @@ display step (16 / 4095) or more apart, colour buffers 0 and 1, 2026-12-02:
 | drip, ipaint, newton | 0 / 0 | |
 | i3dm | 898 / 0 | three of its grid's smooth lines on a coverage entry's edge |
 | blast | 91 / 0 | the planet's specular (pow, not the GEs' table: [Decisions](#decisions)); three stars |
-| bongo | 1,184 / 1,184 | its lines, which venice JIT drew flat then |
+| bongo | 1,184 / 1,184 | its clears under a fill pattern, which the HLE made whole then |
 | xcol, seahaven | 0 / 761 | bongo's frame, in buffer 1 |
 
 ### The host's cost
@@ -236,6 +206,12 @@ Where the HLE departs from the JIT, each on purpose or within
   fixed point: probe lut1, 2 pixels 16 / 4095 or more apart (one table step), in its linear cell.
 - **The powers are pow**, the GEs' are tables ([Decisions](#decisions)): the highlights of ideas1
   and click6, bt2's spotlit floor (about 2 / 4095 darker) and chess's purple pieces differ.
+- **Lighting's odd corners.** gl.vert does the GEs' arithmetic, the microcode's own slips included
+  (the ambient of OpenGL's near lights, glScalef's normals, what lies behind the specular tables:
+  [re/hle-opengl.md](re/hle-opengl.md#lighting)), but for what hangs on how vertices fall into the
+  GEs' threes and batches, or on what a former command left in one of the GEs: a full highlight on
+  two of three vertices facing away from a single distant light at shininess 0, the ambient of near
+  lights under COLOR_MATERIAL on both faces, and which normals a sphere map finds of unit length.
 - **Rounding below a display step**: smooth shading interpolates whole vertex colours where the GE
   iterates a start and slopes (1 or 2 levels), and the depth is float32 (shadow62's and bt2's depth
   bands, and the tip of the wedge in SGI's gold frame of ras, where two glasses' nearly coincident
@@ -251,12 +227,17 @@ Where the HLE departs from the JIT, each on purpose or within
   SGI's ge.u can clear it to bits the program didn't ask for. The HLE clears it to glClearStencil's
   value, and keeps 8 bits where the window has one. So it draws the mirrors of SGI's demo Smoke &
   Mirrors as they are meant, where the JIT's reflections spill over the walls.
+- **User clip planes in a multisampled window cut whole pixels.** gl.frag drops a pixel whose middle
+  is behind a plane, where the GEs clip the polygon and its samples smooth the cut. So the far rim
+  of the light in SGI's demo projtex has small steps on the Crimson: 454 pixels are 16 / 255 or more
+  apart, 68 at most (INFERRED: in a window without samples both modes have the same steps). The
+  sample mask could be cut by the distance at each sample's place instead (dFdx, dFdy).
 - **A primitive at or behind the eye plane is clipped** as GL says: Meteor_Blast's planet in td_sf,
   which the JIT draws as a huge textured triangle with its depths at the near value (INFERRED: the
   GEs project it instead of clipping; the camera's matrix wasn't traced to prove it).
-- **OpenGL takes GL's side** for glDrawBuffer(FRONT_AND_BACK) (both buffers), glScalef's normals,
-  negative colours and glRect under flat lighting (lit) ([re/hle-opengl.md](re/hle-opengl.md)
-  "Differences between the JIT and OpenGL").
+- **OpenGL takes GL's side** for glDrawBuffer(FRONT_AND_BACK) (both buffers), negative colours and
+  glRect under flat lighting (lit) ([re/hle-opengl.md](re/hle-opengl.md) "Differences between the
+  JIT and OpenGL").
 - **Copies onto themselves from another buffer**
   ([re-raster.md](re-raster.md#copies-onto-themselves)): IRIX 6.2's GEs make them by an in-place
   program of their own, which adds under SUBTRACT and REVERSE_SUBTRACT, gives each part of a
@@ -603,8 +584,8 @@ bank, every light save in the corpus goes where the GEs' went.
   bank's state, so it goes on in a new record when its context comes back, of its own kind: the
   record's kind (`rec_prim`, `rec_hol`, `rec_pmb`) is kept with the bank (`gls.rprim`, `rhol`,
   `rpmb`). The 3D load's trace (build/perf/load3d.mpgtrace) switches inside a primitive 42 times, 10
-  of them with another kind drawn between, and cut just after three of those primitives venice HLE
-  drew 20, 0 and 17 pixels differently from before, each now venice JIT's.
+  of them with another kind drawn between, and cut just after three of those primitives venice HLE's
+  pictures are venice JIT's.
 - A new program's context is reset first: the kernel's p.hi 13 (`cp_init_context`, `hgl_initctx`)
   has the GEs clear the context block and set its defaults, IRIS GL's `subpixel(FALSE)` among them
   ([re/hle-irisgl.md](re/hle-irisgl.md#a-new-programs-context)). A new context without it (p.hi 16
@@ -919,16 +900,17 @@ OpenGL's polygon offset: 7), fog (12) and clip planes (25). `gfx.inc` has the la
 - **The pipeline** (`gfx/vk.asm`): `gl_caps` finds fragmentStoresAndAtomics,
   `VK_EXT_fragment_shader_interlock` with the sample-ordered interlock, wide lines, large points,
   fillModeNonSolid and `VK_EXT_sample_locations`, and the device is made with them (without the
-  first two the GL records are skipped); `gl_setup` makes a pipeline a primitive (triangles,
-  lines, points, `polymode`'s triangles drawn as their edges or vertices, and the multisampled
-  passes' triangles, lines and points: [Multisampling](#multisampling)), with no vertex input,
-  the viewport, scissor, line width and culling dynamic (the device culls triangles, gl.frag the
-  rest by the same rule), and a render pass with no attachments over a framebuffer the screen's
+  first two `b2r` goes over to venice JIT by itself:
+  [re-renderer.md](re-renderer.md#vulkan-objects)); `gl_setup` makes a pipeline a primitive
+  (triangles, lines, points, `polymode`'s triangles drawn as their edges or vertices, and the
+  multisampled passes' triangles, lines and points: [Multisampling](#multisampling)), with no vertex
+  input, the viewport, scissor, line width and culling dynamic (the device culls triangles, gl.frag
+  the rest by the same rule), and a render pass with no attachments over a framebuffer the screen's
   size; one push constant word, the record's place. `vk_draw` cuts its compute batches at a GL
-  record, and `gl_run` draws the run of GL records in render passes between full barriers, a new
-  one where a record needs another kind of pass (`gl_pass`), checking first that everything a
-  record names lies inside it. What a record needs set (the pipeline, the scissor, the culling,
-  the line width, the samples' places) is set where it differs from the record before's.
+  record, and `gl_run` draws the run of GL records in render passes between full barriers, a new one
+  where a record needs another kind of pass (`gl_pass`), checking first that everything a record
+  names lies inside it. What a record needs set (the pipeline, the scissor, the culling, the line
+  width, the samples' places) is set where it differs from the record before's.
 - **gl.vert** reads its vertex and the matrix from the draw buffer by index (no vertex buffers),
   maps NDC to raster pixels the RE's way over a whole-screen Vulkan viewport (x and y aren't
   clipped to the viewport), puts the vertex on the RE's 1/16-pixel grid (IRIS GL's or OpenGL's),
@@ -1001,8 +983,8 @@ OpenGL's polygon offset: 7), fog (12) and clip planes (25). `gfx.inc` has the la
 Neighbouring primitives share a record. A record is a draw of its own for the graphics card, with a
 header, a matrix and its blocks, and a game's walls, models and text are thousands of primitives of
 3 to 10 vertices between two changes of state. The recording of one game's two scenes has 19.1
-million triangles and lines in 6.75 million primitives: one record each before, 300,508 now, some
-1,240 a frame where there were 27,900.
+million triangles and lines in 6.75 million primitives, and makes 300,508 records of them: some
+1,240 a frame instead of 27,900.
 
 - **What joins**: at END (`hgl_end_r`) filled triangles, lines without a stipple and points stay in the
   record (`rec_held` counts their vertices), and the next primitive's vertices go after them when it
@@ -1109,11 +1091,8 @@ from ge.u and by injection, the coverage by the hardware's frames):
   modes and four widths spliced into ep4 and drawn by both modes: 98.9% of their pixels the same
   as the JIT's, 81 of 7,096 a display step or more apart (a coverage entry apart where the two
   geometries straddle an entry's boundary, a pixel at a line's end, and pixels over ep4's squares,
-  which the HLE's depth test hides and the JIT's raster doesn't); the corpus traces' HLE frames
-  as before (wm1, xt5, ov2, ov3, ov5, ep4, click6, ideas1, bt2, shad62, shadow62) but td_sf, whose
-  LINE_FAST planes ([hle-irisgl.md](re/hle-irisgl.md) "polymode") are filled now, no longer
-  fattened by edges: of its 728 changed pixels 491 moved toward the JIT's (188 of them onto it),
-  218 away (the planes' edges, where fill and edge lines covered different pixels).
+  which the HLE's depth test hides and the JIT's raster doesn't); td_sf's LINE_FAST planes
+  ([hle-irisgl.md](re/hle-irisgl.md) "polymode") are filled, not fattened by edges.
 - **Checked offline, points and polygons** (2026-12-01, under the validation layer, logs empty):
   smooth points spliced into ep4, 98.4% of their pixels the same in both modes; smooth polygons
   (smoothinject.py's four, IRIS GL's PYSM_ON) where the two modes' frames agree before the
@@ -1354,9 +1333,7 @@ the pixel:
 
 Measured by `tools/re/hlevis.py` (the JIT's frames against the HLE's: pixels off by 16 and by 64,
 indexes, RGB / colour-index flags); `run.sh`'s plane-by-plane counts stay a tripwire between HLE
-builds. The numbers, trace by trace, are in [Results offline](#results-offline): on 2026-11-28
-nothing visible in wm1, xt5, ov3, ov5 and shad62, and the most in shadow62 (14,872) and ideas1
-(12,104).
+builds. The numbers, trace by trace, are in [Results offline](#results-offline).
 
 ## Checks
 
@@ -1401,6 +1378,9 @@ nothing visible in wm1, xt5, ov3, ov5 and shad62, and the most in shadow62 (14,8
   what a load makes stale ([re/hle-opengl.md](re/hle-opengl.md#part-of-a-level-gltexsubimage2d)): it
   catches what no trace has, such as loads of a part of a level and 3D textures that go back to the
   program.
+- `tools/re/vertchk.py` after a change to gl.vert's vertices or to `hlegl.asm`'s matrices, lighting
+  or texgen, with more triangles and another seed than the regression's
+  ([re-tests.md](re-tests.md#random-vertices)).
 - `tools/re/hleswitch.py TRACE`, context switches put into an Onyx's recording, after a change to
   the decoder or to what a context keeps ([What was checked](#what-was-checked)).
 - `tools/re/hleprobe.py`, the injected probes (regress.py runs them): GL commands no trace has,
@@ -1497,10 +1477,12 @@ Used: the integer conversions of u.lo 78, 7F and 81 (above). Used: the OpenGL 1.
 6.5's `ge.u` alone knows (`VF_GL11`: COLOR_LOGIC_OP and the polygon offset of lines and points,
 [re/hle-opengl.md](re/hle-opengl.md#glenable--gldisable-ulo-98--99-1-word)). Used: the largest
 viewport, 2048 x 2048 in 5.3's and 2560 x 2048 in the other two's (`VF_VP2560`,
-[re/hle-opengl.md](re/hle-opengl.md#ulo-91-4-words-glviewport)). Not used yet: the other differences
-between the releases (u.hi 4A, u.hi 83's order, u.lo A0's GE packet), which don't change what
-reaches the screen. Patch 918's p.hi 37 keeps its reading by count (3 words: word 2, then p.hi 39),
-which is still a GUESS.
+[re/hle-opengl.md](re/hle-opengl.md#ulo-91-4-words-glviewport)). Used: SGI's correction of
+glColorMaterial(GL_FRONT, GL_AMBIENT_AND_DIFFUSE), which 6.2's patch 1442 brought (`VF_CMAD`,
+[re/hle-opengl.md](re/hle-opengl.md#the-ambient-of-a-near-light)). Not used yet: the other
+differences between the releases (u.hi 4A, u.hi 83's order, u.lo A0's GE packet), which don't change
+what reaches the screen. Patch 918's p.hi 37 keeps its reading by count (3 words: word 2, then p.hi
+39), which is still a GUESS.
 
 **SGI's names.** The RealityEngine documents use SGI's names (Ty: "use the
 appropriate SGI naming conventions"), with the name used before at each one's first mention in a
@@ -1524,15 +1506,17 @@ name where they had one of their own.
   them is INFERRED from X's ReadDisplay compositor, not seen on a real screen
   ([re-display.md](re-display.md#overlay-and-underlay)); a patterned plane clear is drawn
   unpatterned by the HLE; the overlay's and underlay's clip IDs are kept, not tested.
-- **glBitmap's placement**: floor(p + offset + e), e between 0.00145 and 0.0015 (INFERRED by
-  splicing; ge.u's arithmetic for it wasn't found; the HLE takes 3/2048: re/hle-opengl.md
-  "glRasterPos and glBitmap"). The vertex grid's margin is 3/2048 too (between 0.001461 and
-  0.001469, CONFIRMED 2026-12-06: re/hle-opengl.md "Pixels: the vertex grid, lines, points"), and
-  the HLE's line stipple count takes it on a strip's ends too, but the GEs' y-major count moves its
-  boundary from strip to strip by 0.00004 or more about 3/2048, so a y-major strip whose vertex lies
-  there can have its next segment's dashes a pixel along (re/hle-opengl.md "glLogicOp (u.lo A1) and
-  glLineStipple (u.lo 9E)").
-- **u.hi 5F's scale, bias and swap modes**: taken as none (GUESS: no trace has one).
+- **Pixel buffers** (GLX_SGIX_pbuffer, IRIX 6.5.22: SGI's demo Brush paints in one): the HLE draws
+  nothing of them, and a copy out of one takes what is on the screen in its place, as p.hi 37, the
+  drawable that reads and copies take, is skipped. So Brush's canvas stays grey
+  ([re-raster.md](re-raster.md#clip-ids-obscured-gl-windows), [ideas.md](ideas.md#drawing)).
+- **The stipple count of a y-major line strip**: in an x-major one the GEs count from segment to
+  segment on the vertex grid, whose margin is 3/2048 pixel, and so does the HLE. In a y-major one
+  their boundary moves from strip to strip by 0.00004 pixel or more about that, so a strip whose
+  vertex lies there can have its next segment's dashes a pixel along (GUESS: their arithmetic rounds
+  there; re/hle-opengl.md "glLogicOp (u.lo A1) and glLineStipple (u.lo 9E)").
+- **u.hi 5F's scale and bias**, and any swap mode but GL_UNPACK_SWAP_BYTES': taken as none (GUESS:
+  no trace has one).
 - **The GEs' answers no trace has**: glFinish's (the flag alone, GUESS) and OpenGL's readbacks'
   values ([Readbacks](#readbacks)).
 

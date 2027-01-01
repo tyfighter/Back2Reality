@@ -1,0 +1,23 @@
+# vg2: which cell of the vertex grid a point near a line of it belongs to (docs/re/hle-opengl.md
+# "Pixels: the vertex grid, lines, points"), in feedback mode, in backtrace's context (bt2: a
+# viewport of 798 x 763): points -1.58, -1.42, -0.06, 0 and 0.06 thousandths (1/1024) of a pixel
+# past a line of the 1/16 grid in x and in y.  The border is 3/2048 before the line
+8B 1
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+BB 600
+E5 1C01
+57 0
+0F -0.6239074 -0.68512857 0
+0F -0.50564295 -0.60305125 0
+0F -0.38737816 -0.5209735 0
+0F -0.26911375 -0.43889618 0
+0F -0.150846 -0.35681537 0
+0F -0.0325816 -0.27473804 0
+0F 0.08568296 -0.19266056 0
+0F 0.20394737 -0.11058322 0
+0F 0.32221192 -0.028505744 0
+0F 0.44047633 0.05357158 0
+08 0
+E5 1C00

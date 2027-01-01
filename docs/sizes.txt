@@ -1,6 +1,6 @@
-1,096,192 b2r.exe
-  310,383 gfx/vk data
-   69,880 gfx/hlegl code
+1,095,680 b2r.exe
+  312,175 gfx/vk data
+   67,673 gfx/hlegl code
    49,683 r4k/r4kjit code
    32,418 gfx/raster code
    27,323 r3k/r3k code
@@ -21,7 +21,7 @@
    10,012 gfx/i860jit data
     9,263 sys/mpg code
     8,685 ui/vulkan data
-    7,818 gfx/hlegl data
+    7,850 gfx/hlegl data
     7,585 host/copyui data
     6,903 host/drop code
     6,764 ui/process code

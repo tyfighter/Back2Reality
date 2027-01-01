@@ -301,8 +301,8 @@ align 8
 ucode_vers:                                       ; (the report's names for the images; the traces)
   VER s_v53,  25940, 225450, 0xc27eb3bb36fd52f1, 0x41b96a1ca8862f31,  4, 1, 0, 28   ; cp10, ge12 (bt2)
   VER s_v918, 26045, 221724, 0x835804626ffdef32, 0x4f262b14df70949a, 18, 3, VF_918, 29  ; cp13, ge19 (rec9)
-  VER s_v62,  26042, 197604, 0xeb98d7c33decb7e1, 0x2b8ccdb9ab54a796, 18, 3, VF_918 | VF_TGGET | VF_HGRAM | VF_VP2560, 49  ; cp15, ge23 (shad62)
-  VER s_v65,  26000, 199512, 0xe4fc95bd045befd5, 0xe871161f91d158b7, 18, 3, VF_918 | VF_TGGET | VF_HGRAM | VF_VP2560 | VF_GL11, 48  ; the Onyx's (gr5)
+  VER s_v62,  26042, 197604, 0xeb98d7c33decb7e1, 0x2b8ccdb9ab54a796, 18, 3, VF_918 | VF_TGGET | VF_HGRAM | VF_VP2560 | VF_CMAD, 49  ; cp15, ge23 (shad62)
+  VER s_v65,  26000, 199512, 0xe4fc95bd045befd5, 0xe871161f91d158b7, 18, 3, VF_918 | VF_TGGET | VF_HGRAM | VF_VP2560 | VF_CMAD | VF_GL11, 48  ; the Onyx's (gr5)
 ucode_vers_end:
 s_region:   db "u.lou.hip.lop.hi"                  ; 4 characters a region (tag >> 8)
 

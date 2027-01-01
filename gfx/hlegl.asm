@@ -222,8 +222,6 @@ PM_WORDS        equ 10 * 4096                     ; a bank's pixel map words (pm
 GDB_BACK        equ 1                             ; gls.gldb, an OpenGL window's buffers (hgl_glcfg):
 GDB_RIGHT       equ 2                             ; double buffered; stereo; and how many auxiliary
 GDB_AUX         equ 4                             ; buffers, times GDB_AUX
-ZM_ON           equ 1                             ; gls.zcls (zoom_set): zoomed; 0 unzoomed
-ZM_NONE         equ 2                             ; x or y 0 or NaN
 
 struc gls
   .mmode:    resd 1                               ; 0: single (the viewing stack alone), else viewing
@@ -371,7 +369,7 @@ struc gls
   .zoomy:    resd 1                               ; the two words in this order): lrectwrite's
                                                   ; factors, floats (1.0 at first)
   .zcls:     resd 1                               ; and from them (zoom_set): the class, 0 (x and
-  .zd:       resq 2                               ; y 1.0), ZM_ON or ZM_NONE, and x, y in double
+  .zd:       resq 2                               ; y 1.0) or 1, and x, y in double
   .ptsb:     resd 8                               ; glPixelTransfer's scales and biases, u.hi 8F's
                                                   ; keys 1-8 (R scale, R bias, G .., A bias: floats,
                                                   ; the scales 1.0 at first), and key 0's MAP_COLOR
@@ -545,6 +543,9 @@ struc gls
   .msen:     resd 1                               ; 0x809D-0x80A0 (MULTISAMPLE_SGIS bit 0 ..
   .msval:    resd 1                               ; SAMPLE_MASK_SGIS bit 3), glSampleMaskSGIS's
   .msinv:    resd 1                               ; value (a float) and invert (u.lo 97)
+  .given:    resd LT_WORDS * (8 + 2)              ; OpenGL's lights' and materials' (front, back)
+                                                  ; settings as glGet answers them (ml_put)
+  .colk:     resd 4                               ; the current colour as last kept (col_keep)
   alignb 64                                       ; (glst's banks one after another: .v0 aligned)
 endstruc
 
@@ -1098,7 +1099,7 @@ GC_SIZE     equ 12
   %endif
 %endmacro
 gc_tab:
-  GC 0x4000, 8, GC_BIT, gls.lmask, 0              ; LIGHT0-7: a light on or off
+  GC 0x4000, 8, GC_BIT, gls.lmask, lt_sum         ; LIGHT0-7: a light on or off
   GC 0x0B71, 1, GC_SET, gls.zon, 0                ; DEPTH_TEST
   GC 0x809D, 4, GC_BIT, gls.msen, 0               ; MULTISAMPLE_SGIS, SAMPLE_ALPHA_TO_MASK_SGIS,
                                                   ; SAMPLE_ALPHA_TO_ONE_SGIS, SAMPLE_MASK_SGIS: bits
@@ -1137,44 +1138,40 @@ gc_tab:
   GC 0x3000, 6, GC_RUN, 0, gc_clip                ; CLIP_PLANE0-5
   GC 0, 0, 0, 0, 0
 
-; mt_tab and lt_tab (glMaterial and glLight, and their glGets: hgl_glmat, hgl_gllight, hgl_glmget,
-; hgl_gllget): per pname, 8 bytes: dw the pname; db the material's or light's word, the words kept
-; from the command's four values, the words answered (past the kept ones 1.0, the alpha GL
-; answers), a rule of its own (MLR_*); dw 0.  A pname may have more entries, each kept
-; (AMBIENT_AND_DIFFUSE); one not listed changes nothing and answers no words
-MLR_SHINE   equ 1                                 ; SHININESS: the specular table (gls.gtab)
-MLR_POS     equ 2                                 ; POSITION: M p (a direction M's 3 x 3 d, w 0)
-MLR_DIR     equ 3                                 ; SPOT_DIRECTION: M's 3 x 3 d
-MLR_CUT     equ 4                                 ; SPOT_CUTOFF: its cosine (-2 for 180), and its
-                                                  ; degrees answered
-ML_SIZE     equ 8
-%macro ML 5
+; mt_tab and lt_tab (glMaterial and glLight, and their glGets: hgl_glmat, hgl_gllight, ml_ask), a
+; row a pname: dw the pname; db the word of the material or light that the shader reads (gls.mat,
+; gls.lights) and how many of a command's four values it takes from there on; db the same of what
+; glGet answers (gls.given); dw 0; db a new context's four values, in fifths
+ML_SIZE     equ 12
+%macro ML 9
   dw %1
   db %2, %3, %4, %5
   dw 0
+  db %6, %7, %8, %9
 %endmacro
 mt_tab:                                           ; (gls.mat, gls.bmat: lmdef's order, gl.vert)
-  ML 0x1200, 3, 3, 4, 0                           ; AMBIENT
-  ML 0x1201, 6, 4, 4, 0                           ; DIFFUSE (and the alpha)
-  ML 0x1202, 10, 3, 4, 0                          ; SPECULAR
-  ML 0x1600, 0, 3, 4, 0                           ; EMISSION
-  ML 0x1601, 14, 1, 1, MLR_SHINE                  ; SHININESS
-  ML 0x1602, 3, 3, 0, 0                           ; AMBIENT_AND_DIFFUSE: both (glGetMaterial
-  ML 0x1602, 6, 4, 0, 0                           ; answers neither)
-  ML 0x1603, 15, 3, 3, 0                          ; COLOR_INDEXES
+  ML 0x1200, 3, 3, 0, 4, 1, 1, 1, 5               ; AMBIENT
+  ML 0x1201, 6, 4, 4, 4, 4, 4, 4, 5               ; DIFFUSE (and the alpha)
+  ML 0x1202, 10, 3, 8, 4, 0, 0, 0, 5              ; SPECULAR
+  ML 0x1600, 0, 3, 12, 4, 0, 0, 0, 5              ; EMISSION
+  ML 0x1601, 14, 1, 16, 1, 0, 0, 0, 0             ; SHININESS
+  ML 0x1603, 15, 3, 17, 3, 0, 5, 5, 0             ; COLOR_INDEXES
   dw 0
 lt_tab:                                           ; (gls.lights: LT_WORDS a light, gl.vert)
-  ML 0x1200, 0, 3, 4, 0                           ; AMBIENT
-  ML 0x1201, 3, 3, 4, 0                           ; DIFFUSE
-  ML 0x1202, 16, 3, 4, 0                          ; SPECULAR
-  ML 0x1203, 6, 4, 4, MLR_POS                     ; POSITION
-  ML 0x1204, 12, 3, 3, MLR_DIR                    ; SPOT_DIRECTION
-  ML 0x1205, 10, 1, 1, 0                          ; SPOT_EXPONENT
-  ML 0x1206, 11, 1, 1, MLR_CUT                    ; SPOT_CUTOFF
-  ML 0x1207, 19, 1, 1, 0                          ; CONSTANT_, LINEAR_ and QUADRATIC_ATTENUATION
-  ML 0x1208, 20, 1, 1, 0
-  ML 0x1209, 21, 1, 1, 0
+  ML 0x1200, 0, 3, 0, 4, 0, 0, 0, 5               ; AMBIENT
+  ML 0x1201, 3, 3, 4, 4, 0, 0, 0, 5               ; DIFFUSE (light 0's white: ogl)
+  ML 0x1202, 15, 3, 8, 4, 0, 0, 0, 5              ; SPECULAR (as DIFFUSE)
+  ML 0x1203, 6, 4, 12, 4, 0, 0, 5, 0              ; POSITION
+  ML 0x1204, 12, 3, 16, 3, 0, 0, -5, 0            ; SPOT_DIRECTION
+  ML 0x1205, 10, 1, 19, 1, 0, 0, 0, 0             ; SPOT_EXPONENT
+  ML 0x1206, 11, 1, 20, 1, -10, 0, 0, 0           ; SPOT_CUTOFF (-2, no spot; answered 180: ogl)
+  ML 0x1207, 18, 1, 21, 1, 5, 0, 0, 0             ; CONSTANT_, LINEAR_ and QUADRATIC_ATTENUATION
+  ML 0x1208, 19, 1, 22, 1, 0, 0, 0, 0
+  ML 0x1209, 20, 1, 23, 1, 0, 0, 0, 0
   dw 0
+align 4
+f_fifth:    dd 0.2
+ml_lanes:   dd -1, -1, -1, -1, 0, 0, 0            ; (ml_put's masks: the last n of the ones first)
 align 8
 d_dr_base:  dq -2147479552.0                     ; (glDepthRange: 0 and 1 onto 0x80001000 ..
 d_dr_span:  dq 4286574592.0                      ; 0x7F800000)
@@ -1182,9 +1179,6 @@ d_half:     dq 0.5
 d_tzf:      dq 0.8                                ; (lr_zoom: PM_TTOB's rows under a negative zoom,
 d_negz:     dq 0.65                               ; and the rows' places without it: INFERRED)
 d_one:      dq 1.0
-d_16:       dq 16.0
-d_16th:     dq 0.0625
-d_snapup:   dq 0.0234375                           ; (3/128: gl.vert GL_SNAP_UP)
 glcx_k:     dd 0.007874015748031496, 0.007874015748031496   ; (the integer colours' scales:
             dd 4.656612875245797e-10, 4.656612875245797e-10 ; b, i, ui, s, us, then ub)
             dd 2.3283064370807974e-10, 2.3283064370807974e-10
@@ -1205,7 +1199,6 @@ gl_beq:     db 0, 3, 4, 0xff, 1, 2                  ; (glBlendEquationEXT 0x8006
 cc_pa:      db 0, 0, 0, 1, 1, 2, 0                  ; cc_end's planes (x, y), (x, z), (x, w), (y, z),
 cc_pb:      db 1, 2, 3, 2, 3, 3, 3                  ; (y, w), (z, w) and none's (x, w): a, b
 f_tiny:     dd 1.0e-20
-f_eps:      dd 1.0e-3
 f_180:      dd 180.0
 f_ms4:      dd 4.0                                ; (ms_block: four masks)
 align 16
@@ -1216,7 +1209,7 @@ fc_pl1:     dd 0, 0, 1.0, 1.0,  0, 0, -1.0, 1.0   ; fb_clip's planes (a, b, c, d
 fc_pl2:     dd 0, 0, 1.0, 1.0,  0, 0, -1.0, 1.0   ; select's, x and y to 1.000375 w ([0x32B8],
             dd 1.0, 0, 0, 1.000375,  -1.0, 0, 0, 1.000375   ; ge.u's 0xFFF13BC4)
             dd 0, 1.0, 0, 1.000375,  0, -1.0, 0, 1.000375
-f4_fbiris:  times 4 dd 0.46875                    ; (IRIS GL's feedback x, y: ge.u's 0xFFF13BD8)
+f4_fbiris:  times 4 dd 0.46875                    ; (IRIS GL's feedback x, y: ge.u's)
 fb_gltok:   dd 1793.0, 1794.0, 1795.0             ; OpenGL's POINT, LINE, POLYGON_TOKEN
 fb_irtok:   dd 95.0, 11.0, 113.0, 22.0, 72.0, 33.0   ; IRIS GL's point, line, polygon words
 fbt_tab:    dd 0, 0x40, 0x140, 0x540, 0x5C0       ; (glFeedbackBuffer's 2D .. 4D_COLOR_TEXTURE)
@@ -1224,15 +1217,14 @@ d_z32:      dq 4294967295.0                       ; (z32: ge.u's 0xFFF13BC8)
 d_pick:     dq 0x3ff0018940000000                 ; (pk_clip: 1.000375 as a single)
 fb_dotok:   dd 1796.0, 1797.0, 1798.0             ; (BITMAP, DRAW_PIXEL, COPY_PIXEL_TOKEN)
 f_two:      dd 2.0                                ; (rcp_nr)
+f_15:       dd 15.0                               ; (hgl_scale)
 hol_pass:   dd RK_EDGES, 0x01019487, 1            ; hol_draw's passes: the record's primitive, the
             dd 0, 0x0101924A, 0                   ; stencil word (the raster's 0x8003), 1: the
             dd RK_EDGES, 0x0101924A, 1            ; edges' (NEVER, write mask bit 0, width 2)
 rp_min:     times 4 dd -1048576.0                 ; (-RP_LIM, RP_LIM)
 rp_max:     times 4 dd 1048576.0
-f4_rpeps:   times 4 dd 0.00146484375              ; (3/2048: hgl_bitmap's rounding)
 f4_bmtc:    dd 0.25, 0.25, 0.25, 1.0              ; (a bitmap's texels: glyph_frag)
 f4_4095:    times 4 dd 4095.0                     ; (an image's points' colours: ir_points)
-f4_rphalf:  times 4 dd 0.50146484375              ; (1/2 + 3/2048: hgl_lrect's OpenGL images)
 s_af_fmt:   db "hle: u.hi 8A: an image not modelled, not drawn (u.hi 7C 0x0B's format, "
             db "word 5's type): ", 0
 ; hgl_lrectf's types, by libGLcore's codes (0 BITMAP, 1 BYTE, 2 UBYTE, 3 / 4 the 12-bit ones, 5
@@ -1311,12 +1303,11 @@ f_ls_max:   dd 65536.0                            ; (ls_seg: a segment's length 
 f4_inv16:   times 4 dd 0.0625
 f4_gebias:  times 4 dd 12032.0                    ; (the GEs' raster coordinates: hgl_cmov)
 f4_2m10:    times 4 dd 0.0009765625               ; (1/1024, their last bit)
-i4_snap16:  times 4 dd ~0x3F                      ; (and a sixteenth, 1/32, a pixel, 511/1024 in it)
+i4_snap16:  times 4 dd ~0x3F                      ; (and a sixteenth, 1/32: vgrid)
 i4_snap32:  times 4 dd 0x20
-i4_snap1:   times 4 dd ~0x3FF
-i4_snap2:   times 4 dd 0x1FF
-f4_snapup:  times 4 dd 0.0234375                  ; 3/128: OpenGL's grid margin (gl.vert GL_SNAP_UP)
-f4_inv2p31: times 4 dd 4.656612875245797e-10     ; 1 / (2^31 - 1): glFogiv's colour
+f4_inv32:   times 4 dd 0.03125
+f4_511:     times 4 dd 0.4990234375               ; (511/1024: subpixel(FALSE)'s character position)
+gl_nosc:    dd 0, 0, 0x7fffffff, 0x7fffffff       ; (glsc_apply: no scissor test)
 fg_modes:   db 2, 1, 2, 1, 3, 3                   ; fogvertex's modes 2-7 as the fog block's
 align 4
 fg_kexp:    dd 5.5, 2.3452078799117149            ; IRIS GL's density scale: EXP's 5.5, EXP2's sqrt 5.5
@@ -1422,7 +1413,7 @@ alignb 32
 pk_m:       resq 16                               ; pick_rec: the matrix in doubles (column-major),
 pk_a:       resq 16 * 4                           ; and Sutherland-Hodgman's two polygons, x y z w
 pk_b:       resq 16 * 4                           ; doubles a vertex
-it_a:       resd 4                                ; (invt3, light_block)
+it_a:       resd 4                                ; (invt3)
 it_b:       resd 4
 it_c:       resd 4
 it3:        resd 12
@@ -1469,8 +1460,6 @@ ir_ord:     resd 1                                ; reversed; format 2's order w
                                                   ; last (hgl_lrect)
 ir_c0:      resd 1                                ; formats 5 and 6: PM_EXPAND's values for a 0
 ir_c1:      resd 1                                ; bit and a 1 bit (hgl_lrect)
-ir_xw:      resd 2                                ; the record words of ir_map's -1 (oz_zoom: the
-                                                  ; GEs' word past a row)
 ir_pts:     resd 1                                ; 1: the rows go as points (ir_pchk, ir_points)
 ir_rows:    resd 1                                ; the rows each pixel fills (0: 1), and the
 alignb 8                                          ; source pixel of each column drawn (0: none,
@@ -1484,10 +1473,9 @@ cp_zero:    resd 1                                ; source's references: cp_zrow
 lz_rb:      resd 1                                ; hgl_rectw: a row's bits (w x 16; 0: rows of
 lz_sk:      resd 1                                ; whole words, from word 16) and the bits
                                                   ; skipped before the first row's
-oz_words:   resq 1                                ; oz_rows' image (oz_zoom): its words, how many,
-oz_n:       resd 1                                ; a row's bits, and 0 for an image's rows, 1 for
-oz_rbits:   resd 1                                ; a copy's (hgl_cpgo)
-oz_kind:    resd 1
+oz_words:   resq 1                                ; zs_img's image: its words, how many, and a
+oz_n:       resd 1                                ; row's bits
+oz_rbits:   resd 1
 alignb 16
 af_s0:      resq 2                                ; af_at: the start (x, y) on the screen, in double
 af_c:       resd 4                                ; hgl_lrectf / af_row: a pixel's components
@@ -1548,8 +1536,6 @@ rect_v:     resd 4                               ; glRect's x1, y1, x2, y2 (glre
 tg_c:       resd 4                                ; a vertex's (s, t, r, q) before the texture
 tg_e:       resd 4                                ; matrix; its eye vertex (tgen); the sphere
 tg_sph:     resd 4                                ; map's s, t (tgen)
-tg_nr:      resd 1                                ; (tgen's sphere map: n_uni's answer, N's
-tg_ns:      resd 1                                ; uniform scale)
 PIPE_STATE_END
 
 ; hgl_init(): every bank's state reset, bank 0 selected; picking's sequence number 1 (ge.u's data
@@ -1890,7 +1876,11 @@ tl_table:
 ; ID and word 3's high half says it is obscured (the kernel's VenValidateClip; ge.u puts them in
 ; the raster's 0x8000, bits 29:24 and 1:0): obscured (bit 0), every record it draws touches only
 ; the pixels X gave that clip ID (raster.asm pmode's clipchk: [18] = 0x400 | ID << 24), so a GL
-; window under another doesn't draw over it
+; window under another doesn't draw over it.  Word 3's top byte isn't 0 for a pixel buffer
+; (GLX_SGIX_pbuffer, IRIX 6.5.22): what the GEs add to the five fields of the pixels' layout, so that
+; its colours lie in a part of the frame buffer that no window shows (CONFIRMED from
+; GE_VALIDATECLIP's code and SGI's demo Brush).  The HLE has no such part: it puts the window far off
+; the screen, where nothing is drawn
 hgl_window:
   cmp edx, 3
   jb .out
@@ -1906,6 +1896,10 @@ hgl_window:
   xor eax, eax
   cmp edx, 4
   jb .clip
+  cmp byte [rcx + 15], 0                          ; (a pixel buffer's)
+  je .seen
+  mov dword [r8 + gls.wx], -8192
+.seen:
   test dword [rcx + 12], 1 << 16
   jz .clip
   mov eax, [rcx]
@@ -2287,67 +2281,52 @@ hgl_translate:
 .out:
   ret
 
-; u.lo 8D (3 floats): scale: the first three columns scaled.  The viewing matrix's normal matrix N
-; too, its columns over the factors (the inverse transpose): OpenGL's always (GL's rule, kept by the
-; HLE: hle-opengl.md "Normals"); IRIS GL's as ge.u's GE_SCALE (0xFFE7005C) does it, which leaves N
-; when the scale is uniform and positive (ctx + 0x6BC0 is 0 in IRIS GL's contexts) or when the
-; factors' bit patterns share no bit below the sign ((sx & sy & sz) << 1 == 0: meant for a zero
-; factor, but scale(2, 1, 1) too).  igl's nmode test (gt5, 6.2): scale(0.5, 1.6, 1.0) changes N,
-; and its dome is lit as a stripe (light_block renormalises N's non-uniform scale)
+; u.lo 8D (3 floats): scale: the first three columns scaled, and with the viewing matrix its normal
+; matrix N, as ge.u's GE_SCALE (0xFFE7005C) does it: its columns by 15 over the factors, where the
+; inverse transpose is 1 over them (SGI's slip: a Newton step x (2 + s x), twice, for x (2 - s x)).
+; So OpenGL's normals are 15 times too long after glScalef without GL_NORMALIZE; IRIS GL's have
+; their length taken out (n_rule).  N stays when the factors' bit patterns share no bit below
+; the sign (meant for a zero factor, but scale(2, 1, 1) too), and IRIS GL's when the scale is
+; uniform and positive (hle-opengl.md "Normals"; igl's nmode test in gt5: scale(0.5, 1.6, 1.0)
+; changes N, and its dome is lit as a stripe)
 hgl_scale:
   cmp edx, 3
   jb .out
   mov r8, rcx
   call top
-  vbroadcastss xmm0, [r8]
-  vmulps xmm0, xmm0, [rax]
-  vmovups [rax], xmm0
-  vbroadcastss xmm0, [r8 + 4]
-  vmulps xmm0, xmm0, [rax + 16]
-  vmovups [rax + 16], xmm0
-  vbroadcastss xmm0, [r8 + 8]
-  vmulps xmm0, xmm0, [rax + 32]
-  vmovups [rax + 32], xmm0
+  vmovups xmm1, [r8]
+  call .cols
   mov r9, [gcur]
   cmp dword [r9 + gls.mcur], 0                    ; (N goes with the viewing matrix)
   jne .out
-  cmp dword [r9 + gls.ogl], 0
-  jne .nz
-  mov eax, [r8]                                   ; IRIS GL: the factors' common bits
-  and eax, [r8 + 4]
-  and eax, [r8 + 8]
-  add eax, eax
+  mov ecx, [r8]
+  and ecx, [r8 + 4]
+  and ecx, [r8 + 8]
+  add ecx, ecx
   jz .out
-  vmovss xmm0, [r8]                               ; a uniform, positive scale
-  vucomiss xmm0, [r8 + 4]
-  jne .nz
-  vucomiss xmm0, [r8 + 8]
-  jne .nz
-  vxorps xmm1, xmm1, xmm1
-  vucomiss xmm0, xmm1
-  ja .out
-.nz:
-  vxorps xmm1, xmm1, xmm1
-  vucomiss xmm1, [r8]                             ; (a zero factor: left as it is)
-  je .out
-  vucomiss xmm1, [r8 + 4]
-  je .out
-  vucomiss xmm1, [r8 + 8]
-  je .out
   call ntop
-  vmovss xmm0, [f_one]
-  vdivss xmm0, xmm0, [r8]
-  vbroadcastss xmm0, xmm0
+  cmp dword [r9 + gls.ogl], 0
+  jne .n
+  mov ecx, [r8 + 4]
+  cmp ecx, [r8]
+  jne .i
+  cmp ecx, [r8 + 8]
+  jne .i
+  test ecx, ecx
+  jns .out
+.i:
+  mov dword [rax + 12], __float32__(1.0e9)        ; (lane 3: IRIS GL's normals renormalised from
+.n:                                               ; now on, n_rule, as ge.u's sub_FFEA6358 marks)
+  vbroadcastss xmm1, [f_15]
+  vdivps xmm1, xmm1, [r8]
+.cols:                                            ; rax's first three columns times xmm1's three
+  vshufps xmm0, xmm1, xmm1, 0
   vmulps xmm0, xmm0, [rax]
   vmovups [rax], xmm0
-  vmovss xmm0, [f_one]
-  vdivss xmm0, xmm0, [r8 + 4]
-  vbroadcastss xmm0, xmm0
+  vshufps xmm0, xmm1, xmm1, 01010101b
   vmulps xmm0, xmm0, [rax + 16]
   vmovups [rax + 16], xmm0
-  vmovss xmm0, [f_one]
-  vdivss xmm0, xmm0, [r8 + 8]
-  vbroadcastss xmm0, xmm0
+  vshufps xmm0, xmm1, xmm1, 10101010b
   vmulps xmm0, xmm0, [rax + 32]
   vmovups [rax + 32], xmm0
 .out:
@@ -2512,8 +2491,9 @@ hgl_rotz:
 ; ── normals and lighting (hle-irisgl.md "Normals", "Lighting") ─────────────────────────────────
 ; The normal matrix N (3 columns of 4 floats) goes with the viewing / single stack: loadmatrix and
 ; multmatrix make it the inverse transpose of the modelview's upper 3 x 3, the rotations multiply
-; it by their own, scale and translate leave it alone (CONFIRMED by injection: ideas1 lights tubes
-; drawn under scale(0.1) with unit normals).  That multmatrix takes the product's 3 x 3 is
+; it by their own, scale changes it as ge.u's does (hgl_scale: a uniform one not, CONFIRMED by
+; injection: ideas1 lights tubes drawn under scale(0.1) with unit normals), translate leaves it
+; alone; n_rule says what lighting makes of it.  That multmatrix takes the product's 3 x 3 is
 ; INFERRED from click6: buttonfly draws its buttons under a projective multmatrix (55236: w' = -z,
 ; between translates) that flattens them onto z = 0.125, whose product has the 3 x 3 diag(1.125,
 ; 1.125, -0.125); the GEs' lit bevels match that matrix's inverse transpose to three places, and
@@ -2741,7 +2721,7 @@ hgl_lmcolor:
 ; colour (AD ambient and diffuse; DIFFUSE and AD the alpha too), and stays there when the mode goes
 ; back to COLOR: at each colour command, at lmcolor and after a material is sent (hle-irisgl.md
 ; "The equation", CONFIRMED; shad sets its knot's specular and diffuse colours so).  IRIS GL's front
-; material; OpenGL's front and back (GL keeps COLOR_MATERIAL's colour too; both faces: GUESS).
+; material; OpenGL's faces as glColorMaterial names them (CONFIRMED by injection).
 ; Clobbers rax, r8, r9, xmm0
 lmc_put:
   mov r8, [gcur]
@@ -2795,6 +2775,15 @@ lmc_put:
   vextractps [r9 + 8*4], xmm0, 2
   vextractps [r9 + 9*4], xmm0, 3
 .r:
+  ret
+
+; col_keep(r8 = the GL state): the current colour where the GEs' C code keeps it: at glDisable,
+; glColorMaterial, glPushAttrib and glRasterPos, not at glEnable, glMaterial, glLight or a vertex
+; (CONFIRMED by injection on 5.3, 6.2 and 6.5.22).  A glPopAttrib that turns COLOR_MATERIAL off
+; takes it from there.  Clobbers xmm0
+col_keep:
+  vmovups xmm0, [r8 + gls.col]
+  vmovups [r8 + gls.colk], xmm0
   ret
 
 ; u.lo 4B / 4C (18 words): the front / back material (emission 3, ambient 3, diffuse 3, alpha,
@@ -2881,19 +2870,95 @@ hgl_unbindlight:
 .out:
   ret
 
+; lt_pos(rdx = a light's position) -> xmm0: it in eye space, by the modelview current now: M p; a
+; direction (w = 0) by M's 3 x 3 and still a direction: buttonfly binds its light (-1.5, 2, 0.4, 0)
+; under a projective matrix (click6 55238, w' = -z), and the GEs light its bevels from the direction
+; (-1.6875, 2.25, -0.05), not from the point M p would make (INFERRED from their colours; a
+; positional light under a projective matrix: GUESS, M p).  Clobbers rax, rcx, xmm1
+lt_pos:
+  call vtop
+  MV 3, xmm0, xmm1, rdx, rax
+  test dword [rdx + 12], 0x7fffffff
+  jz .dir
+  vbroadcastss xmm1, [rdx + 12]
+  vmulps xmm1, xmm1, [rax + 48]
+  vaddps xmm0, xmm0, xmm1
+  ret
+.dir:
+  vinsertps xmm0, xmm0, xmm0, 1000b               ; (w = 0)
+  ret
+
+; lt_dir(rdx = a spot's direction) -> xmm0: it in eye space by the normal matrix, as a normal goes
+; there: so the GEs turn both libraries' (ge.u's sub_FFEA2580 on GE word 0x31B0, from GE_LIGHT and
+; from GE_OPENGL_LIGHT), which shows under a stretch (CONFIRMED by injection: probe glm1), and of
+; unit length.  Clobbers rax, rcx, xmm1, xmm2
+lt_dir:
+  call ntop
+  MV 3, xmm0, xmm1, rdx, rax
+; v_unit(xmm0) -> xmm0: of unit length, or 0.  Clobbers xmm1, xmm2
+v_unit:
+  vdpps xmm1, xmm0, xmm0, 01111111b
+  vsqrtps xmm1, xmm1
+  vbroadcastss xmm2, [f_tiny]
+  vmaxps xmm1, xmm1, xmm2
+  vdivps xmm0, xmm0, xmm1
+  ret
+
+; lt_sum(r8 = the gls): OpenGL's GEs add the ambients of the material, the model and the lights up
+; (ge.u's sub_FFEA1A00: at a light turned on or off, a colour of a light, the light model, a
+; material's ambient or emission, u.hi 37), and keep the product of the front material's with each
+; light's that is attenuated now: GL_LT_PROD, by which gl.vert's lit corrects the sum.  Another
+; light's stays as it was, 0 in a new context.  Clobbers rax, ecx, edx, xmm2
+lt_sum:
+  mov ecx, 7
+  lea rax, [r8 + gls.lights + 7 * LT_WORDS * 4]
+.light:
+  bt [r8 + gls.lmask], ecx
+  jnc .next
+  test dword [rax + (GL_LT_POS + 3) * 4], 0x7fffffff   ; (a direction never is: GE_LIGHT's rule)
+  jz .next
+  vmovss xmm2, [f_one]                            ; (k0, k1, k2 not 1, 0, 0)
+  vcmpneqps xmm2, xmm2, [rax + GL_LT_ATT * 4]
+  vmovmskps edx, xmm2
+  test dl, 7
+  jz .next
+  vmovups xmm2, [rax + GL_LT_AMB * 4]
+  vmulps xmm2, xmm2, [r8 + gls.mat + GL_MT_AM * 4]
+  vmovlps [rax + GL_LT_PROD * 4], xmm2
+  vextractps [rax + GL_LT_PROD * 4 + 8], xmm2, 2
+.next:
+  sub rax, LT_WORDS * 4
+  dec ecx
+  jns .light
+  ret
+
+; lt_cut(rdx = a spot's spread or cutoff in degrees) -> eax = what the shader takes: its cosine, or
+; -2.0 for 180 and over (no spot unless the exponent is 1 or more, gl.vert).  Clobbers xmm0
+lt_cut:
+  mov eax, 0xc0000000
+  vmovss xmm0, [rdx]
+  vucomiss xmm0, [f_180]
+  jae .out
+  fld dword [rdx]
+  fmul qword [d_rad]
+  fcos
+  fstp dword [rsp + 8]                            ; (the caller's home space)
+  mov eax, [rsp + 8]
+.out:
+  ret
+
 ; u.hi 34 (17 words): bind or redefine light n (word 0): ambient 1-3 and colour 4-6 (word 16 bit
 ; 0), position 7-10 (bit 1), spot exponent and spread in degrees 11-12 (bit 3), spot direction
-; 13-15 (bit 2).  The position and direction are taken into eye space by the modelview current now
+; 13-15 (bit 2).  The position and direction are taken into eye space by the matrices current now
 ; (CONFIRMED by injection).  Kept as the shader reads it: ambient 3, colour 3, position 4,
-; exponent, cos(spread) (-2 for a spread of 180 or more: no spot unless the exponent is 1 or more,
-; gl.vert), direction 3, one unused.  Each one makes the GEs' one-light specular scale again
-; (sn_note), as u.hi 35 and 36 do
+; exponent, cos(spread), direction 3.  Each one makes the GEs' one-light specular scale
+; again (sn_note), as u.hi 35 and 36 do
 hgl_light:
+  cmp edx, 17
+  jb .short
   push rbx
   push rsi
   sub rsp, 40
-  cmp edx, 17
-  jb .short
   mov rsi, rcx
   mov r8, [gcur]
   mov ecx, [rsi]
@@ -2903,63 +2968,35 @@ hgl_light:
   or [r8 + gls.lmask], eax
   imul ecx, ecx, LT_WORDS * 4
   lea rbx, [r8 + gls.lights + rcx]                ; the light's words
-  mov eax, [rsi + 64]                             ; the fields
-  mov [rsp + 32], eax
-  test eax, 1
+  test byte [rsi + 64], 1                         ; the fields
   jz .np
   COPYD rbx, rsi + 4, 6                           ; ambient, colour
 .np:
-  call vtop                                       ; rax: the modelview
-  test dword [rsp + 32], 2
+  test byte [rsi + 64], 2
   jz .nd
-  MV 3, xmm0, xmm1, rsi + 28, rax                 ; the position: M p; a direction (w = 0) by
-                                                  ; M's 3 x 3 and still a direction: buttonfly
-                                                  ; binds its light (-1.5, 2, 0.4, 0) under a
-                                                  ; projective matrix (click6 55238, w' = -z),
-                                                  ; and the GEs light its bevels from the
-                                                  ; direction (-1.6875, 2.25, -0.05), not from
-                                                  ; the point M p would make (INFERRED from
-                                                  ; their colours; a positional light under a
-  test dword [rsi + 40], 0x7fffffff               ; projective matrix: GUESS, M p)
-  jz .dir
-  vbroadcastss xmm1, [rsi + 40]
-  vmulps xmm1, xmm1, [rax + 48]
-  vaddps xmm0, xmm0, xmm1
-  jmp .pos
-.dir:
-  vxorps xmm1, xmm1, xmm1
-  vblendps xmm0, xmm0, xmm1, 1000b                ; (w = 0)
-.pos:
+  lea rdx, [rsi + 28]
+  call lt_pos
   vmovups [rbx + 24], xmm0
 .nd:
-  test dword [rsp + 32], 4
+  test byte [rsi + 64], 4
   jz .ns
-  MV 3, xmm0, xmm1, rsi + 52, rax                 ; the direction: M's 3 x 3 d (words 12-14;
-                                                  ; lane 3 lands in the unused word 15)
-  vmovups [rbx + 48], xmm0
+  lea rdx, [rsi + 52]
+  call lt_dir
+  vmovups [rbx + 48], xmm0                        ; (lane 3: light_block writes that word)
 .ns:
-  test dword [rsp + 32], 8
+  test byte [rsi + 64], 8
   jz .out
   mov eax, [rsi + 44]                             ; the exponent
   mov [rbx + 40], eax
-  vmovss xmm0, [rsi + 48]                         ; the spread: its cosine, or -2 for 180 and over
-  vucomiss xmm0, [f_180]
-  jae .nospot
-  vcvtss2sd xmm0, xmm0, xmm0
-  vmulsd xmm0, xmm0, [d_rad]
-  vmovsd [rsp + 24], xmm0
-  fld qword [rsp + 24]
-  fcos
-  fstp dword [rbx + 44]
-  jmp .out
-.nospot:
-  mov dword [rbx + 44], 0xc0000000                ; (-2.0)
+  lea rdx, [rsi + 48]                             ; the spread
+  call lt_cut
+  mov [rbx + 44], eax
 .out:
   call sn_note                                    ; (sub_FFE9D0B0's sub_FFE9C380)
-.short:
   add rsp, 40
   pop rsi
   pop rbx
+.short:
   ret
 
 ; light_block(rsi = the record, edi = the word it starts at) -> eax = its words: the modelview,
@@ -2969,109 +3006,62 @@ hgl_light:
 light_block:
   push rbx
   push r12
-  push r13
-  sub rsp, 32
   mov rbx, [gcur]
   lea r12, [rsi + rdi*4]                          ; the block
   call vtop
   COPYD r12, rax, 16                              ; the modelview
-  call ntop                                       ; the normal matrix: a uniform scale of a
-  vmovups xmm0, [rax]                             ; rotation has its scale taken out; anything
-  vmovaps [it_a], xmm0                            ; else (or nmode 1) renormalises
-  vmovups xmm0, [rax + 16]
-  vmovaps [it_b], xmm0
-  vmovups xmm0, [rax + 32]
-  vmovaps [it_c], xmm0
-  mov r13d, 1                                     ; (1: renormalise)
-  cmp dword [rbx + gls.ogl], 0                    ; OpenGL: N as it is (GL's inverse transpose),
-  je .igl                                         ; renormalised only under GL_NORMALIZE
-  xor r13d, r13d                                  ; (hle-opengl.md "Normals")
-  jmp .norm
-.igl:
-  vmovaps xmm0, [it_a]
-  vdpps xmm5, xmm0, xmm0, 01110001b               ; |a|^2
-  vmulss xmm4, xmm5, [f_eps]                      ; the tolerance: 1e-3 |a|^2
-  vmovaps xmm1, [it_b]
-  vdpps xmm2, xmm1, xmm1, 01110001b               ; |b|^2 - |a|^2
-  vsubss xmm2, xmm2, xmm5
-  vandps xmm2, xmm2, [abs_mask]
-  vucomiss xmm2, xmm4
-  ja .norm
-  vmovaps xmm1, [it_c]
-  vdpps xmm2, xmm1, xmm1, 01110001b               ; |c|^2 - |a|^2
-  vsubss xmm2, xmm2, xmm5
-  vandps xmm2, xmm2, [abs_mask]
-  vucomiss xmm2, xmm4
-  ja .norm
-  vdpps xmm2, xmm0, [it_b], 01110001b             ; a.b, a.c, b.c
-  vandps xmm2, xmm2, [abs_mask]
-  vucomiss xmm2, xmm4
-  ja .norm
-  vdpps xmm2, xmm0, [it_c], 01110001b
-  vandps xmm2, xmm2, [abs_mask]
-  vucomiss xmm2, xmm4
-  ja .norm
-  vmovaps xmm1, [it_b]
-  vdpps xmm2, xmm1, [it_c], 01110001b
-  vandps xmm2, xmm2, [abs_mask]
-  vucomiss xmm2, xmm4
-  ja .norm
-  vucomiss xmm5, [f_tiny]
-  jbe .norm
-  xor r13d, r13d                                  ; uniform: divided by its scale
-  vsqrtss xmm5, xmm5, xmm5
-  vbroadcastss xmm5, xmm5
-  vmovaps xmm0, [it_a]
-  vdivps xmm0, xmm0, xmm5
-  vmovaps [it_a], xmm0
-  vmovaps xmm0, [it_b]
-  vdivps xmm0, xmm0, xmm5
-  vmovaps [it_b], xmm0
-  vmovaps xmm0, [it_c]
-  vdivps xmm0, xmm0, xmm5
-  vmovaps [it_c], xmm0
-.norm:
-  cmp dword [rbx + gls.nmode], 0
-  je .nm
-  mov r13d, 1
-.nm:
-  vmovaps xmm0, [it_a]
-  vmovups [r12 + 64], xmm0
-  vmovaps xmm0, [it_b]
-  vmovups [r12 + 80], xmm0
-  vmovaps xmm0, [it_c]
-  vmovups [r12 + 96], xmm0
-  vcvtsi2ss xmm0, xmm0, r13d
-  vmovss [r12 + 28*4], xmm0                       ; renormalise (1.0) or not
+  call n_rule                                     ; the normal matrix, over its uniform scale,
+  vcvtsi2ss xmm1, xmm0, ecx                       ; and renormalise (1.0) or not
+  vmovups xmm2, [rax]
+  vdivps xmm2, xmm2, xmm0
+  vmovups [r12 + 64], xmm2
+  vmovups xmm2, [rax + 16]
+  vdivps xmm2, xmm2, xmm0
+  vmovups [r12 + 80], xmm2
+  vmovups xmm2, [rax + 32]
+  vdivps xmm2, xmm2, xmm0
+  vmovups [r12 + 96], xmm2
+  vmovss [r12 + 28*4], xmm1
   movzx eax, byte [rbx + gls.lmc]                 ; lmcolor's mode; bit 8 OpenGL's rules, bits 9 /
-  cmp dword [rbx + gls.ogl], 0                    ; 10 the faces it applies to (gl.vert): IRIS GL
-  jne .lmo                                        ; both, OpenGL glColorMaterial's; IRIS GL's
-  or eax, 0x600                                   ; specular exponents, the GEs' table's in bits
-  mov ecx, [rbx + gls.tsn]                        ; 19:12 and their one-light scale's in 27:20
-  shl ecx, 12                                     ; (gl.vert lit_ci)
+  cmp dword [rbx + gls.ogl], 0                    ; 10 the faces it applies to (gl.vert): IRIS GL's
+  jne .lmo                                        ; the front material, the back's too while it has
+  or eax, 0x600                                   ; none of its own; IRIS GL's specular exponents,
+  mov ecx, [rbx + gls.tsn]                        ; the GEs' table's in bits 19:12 and their
+  shl ecx, 12                                     ; one-light scale's in 27:20 (gl.vert lit_ci)
   or eax, ecx
   mov ecx, [rbx + gls.spn]
   shl ecx, 20
   or eax, ecx
-  jmp .lmc
-.lmo:
-  or eax, 0x100
-  mov ecx, [rbx + gls.gtab]                       ; OpenGL's specular tables built, the front's
-  shl ecx, 12                                     ; in bit 12, the back's in 13 (gl.vert lit,
-  or eax, ecx                                     ; lit_ci)
-  mov ecx, [rbx + gls.glcmface]
-  cmp ecx, 0x404
-  je .lmf
-  cmp ecx, 0x405
-  je .lmb
-  or eax, 0x600
-  jmp .lmc
-.lmf:
-  or eax, 0x200
-  jmp .lmc
+  mov ecx, [rbx + gls.bmon]
+  mov edx, ecx
+  shl edx, 10
+  xor eax, edx
+  add ecx, ecx                                    ; (the back's own specular table: its own
+  jmp .tab                                        ; material's)
+.lmo:                                             ; OpenGL: glColorMaterial's faces, and bit 11
+  or eax, 0x300                                   ; where the lights' ambient products follow the
+  mov ecx, [rbx + gls.glcmface]                   ; vertex's colour (gl.vert lit): the front alone
+  cmp ecx, 0x404                                  ; under AMBIENT, and AMBIENT_AND_DIFFUSE in the
+  jne .lmb                                        ; ge.u's that do it right (VF_CMAD)
+  cmp al, 2
+  je .lmp
+  cmp al, 5
+  jne .lmf
+  test byte [g_hle_vf], VF_CMAD
+  jz .lmf
+.lmp:
+  or ah, 8
+  jmp .lmf
 .lmb:
-  or eax, 0x400
-.lmc:
+  xor ah, 6
+  cmp ecx, 0x405
+  je .lmf
+  or ah, 2
+.lmf:
+  mov ecx, [rbx + gls.gtab]
+.tab:                                             ; the specular tables built: OpenGL's front's in
+  shl ecx, 28                                     ; bit 28, the back's in 29 (gl.vert)
+  or eax, ecx
   mov [r12 + 29*4], eax
   COPYD r12 + 30*4, rbx + gls.lmodel, 8           ; the model: words 30-37
   lea r8, [rbx + gls.bmat]                        ; the back material: its own, or the front's
@@ -3091,21 +3081,11 @@ light_block:
   lea r8, [rbx + gls.lights + r8]
   imul r9d, edx, LT_WORDS * 4
   lea r9, [r12 + 74*4 + r9]
-  COPYD r9, r8, 24
+  COPYD r9, r8, LT_WORDS
   cmp dword [rbx + gls.ogl], 0                    ; IRIS GL's light: its colour the specular too,
   jne .own                                        ; the model's attenuation
-  mov eax, [r8 + 3*4]
-  mov [r9 + 16*4], eax
-  mov eax, [r8 + 4*4]
-  mov [r9 + 17*4], eax
-  mov eax, [r8 + 5*4]
-  mov [r9 + 18*4], eax
-  mov eax, [rbx + gls.lmodel + 5*4]
-  mov [r9 + 19*4], eax
-  mov eax, [rbx + gls.lmodel + 6*4]
-  mov [r9 + 20*4], eax
-  mov eax, [rbx + gls.lmodel + 7*4]
-  mov [r9 + 21*4], eax
+  COPYD r9 + GL_LT_SPEC*4, r8 + GL_LT_DIFF*4, 3
+  COPYD r9 + GL_LT_ATT*4, rbx + gls.lmodel + 5*4, 3
 .own:
   inc edx
 .lt_next:
@@ -3114,10 +3094,23 @@ light_block:
   jb .lt
   mov [rsi + 25*4], edi
   mov [rsi + 26*4], edx
+  dec edx                                         ; the GEs' one-light path (ge.u's sub_FFEA1628):
+  mov eax, [rbx + gls.lmodel + 3*4]               ; one light, far away, no local viewer, one-sided
+  or eax, [rbx + gls.lmodel + 4*4]                ; (colour-index mode never asks for these two),
+  imul eax, [rbx + gls.rgb]                       ; and COLOR_MATERIAL not at both faces: bit 30.
+  or eax, [r12 + (GL_LB_BASE + GL_LT_POS + 3) * 4]    ; It takes the vertex's colour for the front
+  add eax, eax                                    ; whichever face is named: bit 9
+  or eax, edx
+  jnz .many
+  mov eax, [r12 + GL_LB_LMC * 4]
+  and eax, 0x7ff
+  cmp eax, 0x700
+  ja .many
+  or dword [r12 + GL_LB_LMC * 4], 0x40000200
+.many:
+  inc edx
   imul eax, edx, LT_WORDS                         ; 74 + 24 n words
   add eax, GL_LB_BASE
-  add rsp, 32
-  pop r13
   pop r12
   pop rbx
   ret
@@ -3229,6 +3222,7 @@ hgl_colormode:
   or eax, [r8 + gls.ogl]                          ; HLE met OpenGL's commands in)
   jz .out
   mov dword [r8 + gls.gtab], 3
+  jmp lt_sum
 .out:
   ret
 
@@ -3602,19 +3596,27 @@ hgl_cpack:
 .out:
   ret
 
-; u.lo 23 (1 word): color: the index & 0xFFFF
+; u.lo 23 (1 word) / 24 (1 float): color, the index & 0xFFFF; colorf, the index f, stored rounded
+; (gl.frag adds 1/2).  In colour-index mode a colour since the last normal, as an RGB one is in RGB
+; mode (gls.cbit: a vertex unlit under lmcolor COLOR; CONFIRMED by injection)
 hgl_color:
   test edx, edx
-  jz .out
-  mov r8, [gcur]
+  jz cidx_out
   movzx eax, word [rcx]
   vcvtsi2ss xmm0, xmm0, eax
+  jmp cidx_put
+hgl_colorf:
+  test edx, edx
+  jz cidx_out
+  vmovss xmm0, [rcx]
+cidx_put:
+  mov r8, [gcur]
   vmovss [r8 + gls.cidx], xmm0
-.out:
+  mov eax, [r8 + gls.rgb]                         ; (0 or 1)
+  xor eax, 1
+  or [r8 + gls.cbit], eax
+cidx_out:
   ret
-
-; u.lo 24 (1 float): colorf: the index f, stored rounded (gl.frag adds 1/2)
-SETF hgl_colorf, gls.cidx, IS
 
 ; ── primitives (hle-irisgl.md "Primitives", "Flat shading") ──────────────────────────────────────
 
@@ -3862,12 +3864,10 @@ hgl_end:
   mov ecx, [rbx + gls.pstart]                     ; the polygon's vertices in the record
   mov rdx, [grec_ptr]
   lea rdx, [rdx + REC_VW * 4 + 16]
-  vmovups xmm0, [rbx + gls.va + 16]               ; its last vertex's colour and normal, and lit
-  vmovups xmm1, [rbx + gls.va + 32]               ; (RGB), when the places fit (REC_VMAXL), its
-  xor r8d, r8d                                    ; lighting place (put_vertex)
+  vmovups xmm0, [rbx + gls.va + 16]               ; its last vertex's colour and normal, and lit,
+  vmovups xmm1, [rbx + gls.va + 32]               ; when the places fit (REC_VMAXL), its lighting
+  xor r8d, r8d                                    ; place (put_vertex)
   cmp dword [rbx + gls.lit], 0
-  je .fc
-  cmp dword [rbx + gls.rgb], 0
   je .fc
   cmp dword [rec_n], REC_VMAXL
   ja .fc
@@ -4274,7 +4274,7 @@ vertex:
   vmovups [cv + 16], xmm0
   vmovups xmm0, [rbx + gls.nrm]                   ; the normal
   xor eax, eax                                    ; word 11: 1.0 when the vertex goes unlit under
-  cmp dword [rbx + gls.cbit], 0                   ; lighting: lmcolor COLOR and an RGB colour
+  cmp dword [rbx + gls.cbit], 0                   ; lighting: lmcolor COLOR and a colour
   je .lit                                         ; command since the last normal (the GEs':
   cmp dword [rbx + gls.lmc], 0                    ; hle-irisgl.md "Which vertices are lit",
   jne .lit                                        ; CONFIRMED; SolidView's X-ray polygons)
@@ -5574,9 +5574,9 @@ cc_qok:
 ; flat-shaded vertex's: its words 4-11, rdx - 16 its place), or 0): into the open record (a full
 ; one goes out first: a record holds whole triangles and segments, REC_VMAX and REC_VMAXL multiples
 ; of 6).  Its lighting place into lpos: its own, but lit and flat-shaded its provoking vertex's (the
-; GEs light a flat primitive once, at that vertex: docs/re/hle-opengl.md "Flat shading under
-; lighting"); the first that differs from its vertex makes the record keep them (rec_lpos), from
-; then on REC_VMAXL vertices at most
+; GEs light a flat primitive once, at that vertex, in colour-index mode too: docs/re/hle-opengl.md
+; "Flat shading under lighting"); the first that differs from its vertex makes the record keep them
+; (rec_lpos), from then on REC_VMAXL vertices at most
 put_vertex:
   V4
   mov eax, [rec_n]
@@ -5611,8 +5611,6 @@ put_vertex:
   vmovdqu32 zmm16{k1}, [rdx - 16]
   mov r8, [gcur]
   cmp dword [r8 + gls.lit], 0
-  je .put
-  cmp dword [r8 + gls.rgb], 0
   je .put
   vpcmpeqd k1, xmm17, [rdx - 16]                  ; the provoking vertex's place
   kmovb r8d, k1
@@ -5667,8 +5665,6 @@ put_vertex:
   mov r9, [gcur]
   cmp dword [r9 + gls.lit], 0
   je .place3
-  cmp dword [r9 + gls.rgb], 0
-  je .place3
   vpcmpeqd xmm5, xmm4, [rdx - 16]
   vpmovmskb r9d, xmm5
   cmp r9d, 0xffff
@@ -5720,7 +5716,7 @@ put_vertex:
 ; put): line stipple (gls.lson, a line record).  The count at the segment's first DRAWN pixel goes
 ; into ls_n for the record's segment (rec_n - 2) / 2 (gl.vert ls_first finds that pixel), then the
 ; count goes on by the pixels the segment draws along its major axis: the centres from its start
-; (on it) to its end (not), both ends on the RE's 1/16 grid as gl.vert snaps them.  That is the
+; (on it) to its end (not), both ends on the RE's 1/16 grid (vgrid, as gl.vert's snap).  That is the
 ; GEs' rule (probes 2026-12-02, docs/re-raster.md "Line stipple": StippleInit is this count, less 1
 ; where the pixel at the segment's start isn't drawn; from 0 at each line and each draw).  Both
 ; vertices through the record's matrix and the viewport (hgl_cmov's transform; a draw's record: the
@@ -5752,64 +5748,28 @@ ls_seg:
   mov rcx, rdi
   call ls_win
   seta r11b
-  cmp dword [rbx + gls.snap], 0                   ; both ends on the RE's grid, as gl.vert snap:
-  jne .grid                                       ; IRIS GL's (ceil(16 v) - 1/2) / 16, OpenGL's
-  cmp dword [rbx + gls.ogl], 0                    ; (floor(16 v + 3/128) + 1/2) / 16 (the margin
-                                                  ; since 2026-12-06: docs/re/hle-opengl.md
-                                                  ; "Pixels: the vertex grid, lines, points")
-  jne .ns
-  vroundps xmm4, xmm4, 2                          ; subpixel(FALSE): the ends at their pixels'
-  vroundps xmm0, xmm0, 2                          ; centres (ceil(v) - 1/2: gl.vert snap), both end
-                                                  ; pixels drawn; the count goes
-  vsubps xmm1, xmm0, xmm4                         ; on by their distance along the major axis
-  vandps xmm1, xmm1, [abs_mask]                   ; (the pixels drawn less the shared end: the
-  vshufps xmm2, xmm1, xmm1, 0x55                  ; GEs', probes 2026-12-02)
-  vmaxss xmm0, xmm1, xmm2
-  jmp .cnt
-.grid:
-  vmulps xmm4, xmm4, [f4_16]
-  vmulps xmm0, xmm0, [f4_16]
-  cmp dword [rbx + gls.ogl], 0
-  jne .gsn
-  vroundps xmm4, xmm4, 2
-  vroundps xmm0, xmm0, 2
-  vsubps xmm4, xmm4, [f4_half]
-  vsubps xmm0, xmm0, [f4_half]
-  jmp .sn
-.gsn:
-  vaddps xmm4, xmm4, [f4_snapup]                  ; (a value within 3/2048 pixel below a 1/16
-  vaddps xmm0, xmm0, [f4_snapup]                  ; line goes to the cell above)
-  vroundps xmm4, xmm4, 1
-  vroundps xmm0, xmm0, 1
-  vaddps xmm4, xmm4, [f4_half]
-  vaddps xmm0, xmm0, [f4_half]
-.sn:
-  vmulps xmm4, xmm4, [f4_inv16]
-  vmulps xmm0, xmm0, [f4_inv16]
-.ns:
-  vsubps xmm1, xmm0, xmm4                         ; the major axis (|dx| >= |dy|: x) into lane 0
-  vandps xmm2, xmm1, [abs_mask]
-  vshufps xmm3, xmm2, xmm2, 0x55
-  vcomiss xmm2, xmm3
+  mov edx, [rbx + gls.snap]
+  test edx, edx
+  jnz .grid
+  vroundps xmm4, xmm4, 1                          ; subpixel(FALSE): the ends' pixels, both drawn: the
+  vroundps xmm0, xmm0, 1                          ; count goes on by their distance (the pixels
+.grid:                                            ; drawn less the shared end: the GEs', probes
+  vsubps xmm1, xmm0, xmm4                         ; 2026-12-02)
+  vandps xmm1, xmm1, [abs_mask]                   ; the major axis (|dx| >= |dy|: x) into lane 0
+  vmovshdup xmm3, xmm1
+  vcomiss xmm1, xmm3
   jae .xm
-  vshufps xmm4, xmm4, xmm4, 0x55
-  vshufps xmm0, xmm0, xmm0, 0x55
-  vshufps xmm1, xmm1, xmm1, 0x55
+  vmovshdup xmm4, xmm4
+  vmovshdup xmm0, xmm0
 .xm:
   vsubss xmm4, xmm4, [f_half]                     ; the pixels drawn along it, the centres from the
-  vsubss xmm0, xmm0, [f_half]                     ; start (on it) to the end (not): gl.vert ls_len
-  vxorps xmm2, xmm2, xmm2
-  vcomiss xmm1, xmm2
-  jb .neg
-  vroundss xmm0, xmm0, xmm0, 2                    ; ceil(e - 1/2) - ceil(s - 1/2)
-  vroundss xmm4, xmm4, xmm4, 2
-  vsubss xmm0, xmm0, xmm4
-  jmp .gcnt
-.neg:
-  vroundss xmm0, xmm0, xmm0, 1                    ; floor(s - 1/2) - floor(e - 1/2)
-  vroundss xmm4, xmm4, xmm4, 1
-  vsubss xmm0, xmm4, xmm0
-.gcnt:
+  vsubss xmm0, xmm0, [f_half]                     ; start (on it) to the end (not): gl.vert ls_len's,
+  vroundss xmm4, xmm4, xmm4, 1                    ; whose ends are the middles of these cells, so no
+  vroundss xmm0, xmm0, xmm0, 1                    ; centre lies between a cell's corner and its end
+  vsubss xmm0, xmm0, xmm4                         ; and floor counts them either way
+  vandps xmm0, xmm0, [abs_mask]
+  test edx, edx
+  jz .cnt
   cmp dword [rbx + gls.rgb], 0                    ; a smooth line (kind 5: rec_flush): a pixel less
   je .cnt                                         ; (its band takes both end pixels; the GEs'
   cmp dword [rbx + gls.lsm], 0                    ; StippleInits of random smooth polylines, width
@@ -5847,74 +5807,84 @@ ls_seg:
 .ret:
   ret
 
-; ls_win(rcx = a position (x, y, z, w), rax = a matrix (column-major), rbx = gls) -> xmm0 = its
-; window (x, y) (the viewport's: vx + (x / w + 1) vw / 2), flags "above" when w > 0.  Keeps rax;
-; clobbers xmm1-xmm3.
+; ls_win(rcx = a position (x, y, z, w), rax = a matrix (column-major)) -> xmm0 = vgrid's of it, flags
+; "above" when w > 0.  Keeps rax; clobbers rdx, r8, xmm1-xmm3.
 ls_win:
   MV 4, xmm0, xmm1, rcx, rax
   vshufps xmm1, xmm0, xmm0, 0xff                  ; w
   vdivps xmm0, xmm0, xmm1
-  vbroadcastss xmm2, [f_one]
-  vaddps xmm0, xmm0, xmm2
-  vmovsd xmm2, [rbx + gls.vp + 8]                 ; (w, h)
-  vmulps xmm0, xmm0, xmm2
-  vmulps xmm0, xmm0, [f4_half]
-  vmovsd xmm3, [rbx + gls.vp]                     ; (x, y)
-  vaddps xmm0, xmm0, xmm3
+  call vgrid
   vxorps xmm2, xmm2, xmm2
   vucomiss xmm1, xmm2
   ret
 
-; placed(rsi = a record's header) -> eax = 1 if the scissor holds pixels: its [8..11] scissor (the
-; screen mask at the window's origin, clamped to the window) and [12..15] viewport (at the window's
-; origin)
-placed:
+; vgrid(xmm0 = a vertex's x / w and y / w) -> xmm0 = its place in the window as the GEs have it: the
+; middle of its cell of the vertex grid, a sixteenth of a pixel wide.  Their arithmetic, in single
+; precision: x / w times half the viewport, and to it the viewport's centre (gls.rpc: 1/1024 too low
+; in IRIS GL, too high in OpenGL), counted from 12032 before the last even pixel not past it, which
+; leaves ten bits of fraction; the lower six of them then the middle of the cell.  So a vertex up to
+; 1/2048 pixel past a line of the grid is before it in IRIS GL, and one from 3/2048 before a line on
+; is past it in OpenGL (CONFIRMED 2026-12-31: 800 line ends and 800 corners of triangles within
+; 3/1024 pixel of a line, from venice JIT's draw records; gl.vert's snap has these two margins).
+; Whole coordinates under ortho2 lie on the lines but for a rounding, which this takes out.
+; r8 = [gcur]; clobbers xmm2, xmm3
+vgrid:
   mov r8, [gcur]
-  mov eax, [r8 + gls.sc]                          ; x0, x1
-  mov ecx, [r8 + gls.sc + 8]
-  xor edx, edx
-  cmp eax, edx
-  cmovl eax, edx
-  mov edx, [r8 + gls.ww]
-  dec edx
-  cmp ecx, edx
-  cmovg ecx, edx
-  add eax, [r8 + gls.wx]
-  add ecx, [r8 + gls.wx]
-  mov [rsi + 8*4], eax
-  mov [rsi + 10*4], ecx
-  mov eax, [r8 + gls.sc + 4]                      ; y0, y1
-  mov ecx, [r8 + gls.sc + 12]
-  xor edx, edx
-  cmp eax, edx
-  cmovl eax, edx
-  mov edx, [r8 + gls.wh]
-  dec edx
-  cmp ecx, edx
-  cmovg ecx, edx
-  add eax, [r8 + gls.wy]
-  add ecx, [r8 + gls.wy]
-  mov [rsi + 9*4], eax
-  mov [rsi + 11*4], ecx
-  vcvtsi2ss xmm1, xmm1, dword [r8 + gls.wx]
-  vaddss xmm0, xmm1, [r8 + gls.vp]
-  vmovss [rsi + 12*4], xmm0
-  vcvtsi2ss xmm1, xmm1, dword [r8 + gls.wy]
-  vaddss xmm0, xmm1, [r8 + gls.vp + 4]
-  vmovss [rsi + 13*4], xmm0
-  mov eax, [r8 + gls.vp + 8]
-  mov [rsi + 14*4], eax
-  mov eax, [r8 + gls.vp + 12]
-  mov [rsi + 15*4], eax
+  vmovsd xmm2, [r8 + gls.vp + 8]                  ; (w, h; the lanes above are nobody's)
+  vmulps xmm2, xmm2, [f4_half]
+  vmulps xmm0, xmm0, xmm2
+  vmovsd xmm2, [r8 + gls.rpc]
+  vmulps xmm3, xmm2, [f4_half]                    ; (the even pixel)
+  vroundps xmm3, xmm3, 1
+  vaddps xmm3, xmm3, xmm3
+  vsubps xmm2, xmm2, xmm3
+  vaddps xmm2, xmm2, [f4_gebias]
+  vaddps xmm0, xmm0, xmm2
+  vandps xmm0, xmm0, [i4_snap16]
+  vorps xmm0, xmm0, [i4_snap32]
+  vsubps xmm0, xmm0, [f4_gebias]
+  vaddps xmm0, xmm0, xmm3
+  ret
+
+; placed(rsi = a record's header) -> eax = 1 if the scissor holds pixels: its [8..11] scissor (the
+; screen mask, OpenGL's scissor box, cut to the window, at the window's origin) and [12..15] viewport
+; (at the window's origin).  placed_c: with ecx = 1 the scissor is cut to the viewport too: for what
+; OpenGL's vertices draw, whose x and y the GEs clip to it; its bitmaps, images, copies and
+; accumulation go past its edge (CONFIRMED by injection 2026-12-31: probe rq2; hle-opengl.md
+; "Clipping").  Clobbers rax, rcx, r8, xmm0-xmm5
+placed:
+  xor ecx, ecx
+placed_c:
+  mov r8, [gcur]
+  vpcmpeqd xmm4, xmm4, xmm4                       ; (-1)
+  vpxor xmm2, xmm2, xmm2                          ; the first pixel: from the window's on (the lanes
+  vpmaxsd xmm2, xmm2, [r8 + gls.sc]               ; above are nobody's)
+  vmovq xmm3, [r8 + gls.ww]                       ; the last: up to the window's
+  vpaddd xmm3, xmm3, xmm4
+  vpminsd xmm3, xmm3, [r8 + gls.sc + 8]
+  vmovups xmm5, [r8 + gls.vp]                     ; the viewport: x, y, w, h
+  test ecx, ecx
+  jz .win
+  vcvttps2dq xmm0, xmm5
+  vpmaxsd xmm2, xmm2, xmm0
+  vpshufd xmm1, xmm0, 0xEE
+  vpaddd xmm1, xmm1, xmm0
+  vpaddd xmm1, xmm1, xmm4
+  vpminsd xmm3, xmm3, xmm1
+.win:
+  vmovq xmm1, [r8 + gls.wx]                       ; the window's origin (and 0, 0)
+  vpaddd xmm2, xmm2, xmm1
+  vpaddd xmm3, xmm3, xmm1
+  vpunpcklqdq xmm0, xmm2, xmm3
+  vmovdqu [rsi + 8*4], xmm0
+  vcvtdq2ps xmm1, xmm1
+  vaddps xmm1, xmm1, xmm5
+  vmovups [rsi + 12*4], xmm1
+  vpcmpgtd xmm2, xmm2, xmm3                       ; (a first past its last: none)
+  vmovq rcx, xmm2
   xor eax, eax
-  mov ecx, [rsi + 8*4]
-  cmp ecx, [rsi + 10*4]
-  jg .out
-  mov ecx, [rsi + 9*4]
-  cmp ecx, [rsi + 11*4]
-  jg .out
-  mov eax, 1
-.out:
+  test rcx, rcx
+  sete al
   ret
 
 ; buffers() -> eax: what the draw buffers are, as a record's [19] (0 / 1 one bank, 2 both, 3 none),
@@ -6790,8 +6760,8 @@ hgl_fogdef:
 
 ; u.lo A7 (5 words: pname, 4 floats) / u.lo A8 (5 words: pname, 4 ints): glFog.  MODE 0x0B65
 ; (LINEAR 0x2601, EXP 0x0800, EXP2 0x0801), DENSITY 0x0B62, START 0x0B63, END 0x0B64, COLOR 0x0B66
-; (the ints of glFogiv's colour as GL maps them: c / (2^31 - 1)), INDEX 0x0B61 (colour-index fog:
-; fog_block, gl.vert)
+; (glFogiv's ints as they are, not as GL maps them: 1 is full, CONFIRMED by injection on 5.3, 6.2 and
+; 6.5.22, whose libraries send them so), INDEX 0x0B61 (colour-index fog: fog_block, gl.vert)
 hgl_glfogf:
   cmp edx, 5
   jb gfog_out
@@ -6808,10 +6778,7 @@ hgl_glfogi:
   mov r9d, [rcx + 4]                              ; (MODE: the enum)
   cmp eax, 0x0B65
   je gfog_mode
-  vcvtdq2ps xmm0, [rcx + 4]                       ; the ints as floats; the colour's normalised
-  cmp eax, 0x0B66
-  jne gfog_set
-  vmulps xmm0, xmm0, [f4_inv2p31]
+  vcvtdq2ps xmm0, [rcx + 4]                       ; the ints as floats
 gfog_set:
   mov r8, [gcur]
   cmp eax, 0x0B61
@@ -7413,14 +7380,18 @@ rec_flush:
   cmp dword [rbx + gls.ogl], 0                    ; (OpenGL's vertex grid: hle-opengl.md)
   je .igs
   or eax, F_GLSNAP
-  jmp .gsd
 .igs:
-  cmp dword [rbx + gls.snap], 0                   ; (IRIS GL's subpixel(FALSE): pixel centres)
+  cmp dword [rbx + gls.snap], 0                   ; (subpixel(FALSE), IRIS GL's: pixel centres)
   jne .gsd
   or eax, F_CENTRE
 .gsd:
   mov [rsi + 7*4], eax
-  call placed
+  mov ecx, [rbx + gls.ogl]                        ; (OpenGL's viewport cuts what its vertices draw,
+  cmp dword [rec_glyph], 0                        ; not a bitmap's or an image's points)
+  je .geo
+  xor ecx, ecx
+.geo:
+  call placed_c
   test eax, eax
   jz .empty                                       ; (no pixel in the scissor)
   xor eax, eax                                    ; the blocks at REC_V0, the vertices right past
@@ -8967,7 +8938,10 @@ hgl_glpmode:
 ; back the fields of the groups pushed (attr_tab) and remakes what's made from them.  Which fields
 ; each group holds is GL 1.1's (6.2's tables): CONFIRMED for 6.5.22's 2026-12-23 (every glGet value
 ; and enable set, each group pushed and popped alone: the same ones back as SGI's microcode puts
-; back), INFERRED for the others
+; back), INFERRED for the others.  What lights after a pop of LIGHTING or ENABLE isn't all GL's: the
+; materials come back as glMaterial set them, not with a colour COLOR_MATERIAL left in them, and what
+; COLOR_MATERIAL followed until the pop takes the colour kept last (col_keep), where glDisable
+; leaves the current one (CONFIRMED by injection on 5.3, 6.2 and 6.5.22)
 hgl_glpusha:
   test edx, edx
   jz .out
@@ -8978,6 +8952,8 @@ hgl_glpusha:
   mov ebx, [rcx]
   call ogl
   mov rsi, [gcur]
+  mov r8, rsi
+  call col_keep
   mov eax, [rsi + gls.asp]
   cmp eax, AT_DEPTH
   jae .done
@@ -9027,6 +9003,8 @@ hgl_glpopa:
   mov r8, rbx
   call pm_off
 .tab:
+  mov eax, [rbx + gls.glcmface]                   ; (the face COLOR_MATERIAL has followed until now)
+  mov [rsp + 32], eax
   lea rdi, [attr_tab]
 .t:
   test [rdi + 8], r12d
@@ -9044,6 +9022,36 @@ hgl_glpopa:
   lea rax, [attr_end]
   cmp rdi, rax
   jb .t
+  test r12d, 0x40 | 0x2000
+  jz .sums
+  test r12d, 0x40                                 ; LIGHTING's materials are glMaterial's again,
+  jz .cm                                          ; without the colour COLOR_MATERIAL had put in
+  lea rcx, [rbx + gls.mat]
+  lea rdx, [rbx + gls.given + LT_WORDS * 8 * 4]
+  call ml_all
+  lea rcx, [rbx + gls.bmat]
+  add rdx, LT_WORDS * 4
+  call ml_all
+.cm:
+  vmovups xmm1, [rbx + gls.col]                   ; what COLOR_MATERIAL followed until now takes the
+  mov ecx, [rbx + gls.glcmface]                   ; colour kept last (col_keep)
+  vmovups xmm0, [rbx + gls.colk]
+  mov eax, [rsp + 32]
+  vmovups [rbx + gls.col], xmm0
+  mov [rbx + gls.glcmface], eax
+  call lmc_put
+  vmovups [rbx + gls.col], xmm1
+  mov [rbx + gls.glcmface], ecx
+  xor eax, eax                                    ; on, it follows the current colour by the mode put
+  cmp dword [rbx + gls.glcmon], eax               ; back (5.3's GEs: by the one set since the push,
+  je .off                                         ; if it was on before the pop too)
+  mov eax, [rbx + gls.glcmf]
+.off:
+  mov [rbx + gls.lmc], eax
+  call lmc_put
+  mov r8, rbx
+  call lt_sum
+.sums:
   test r12d, 0x4000 | 0x2000                      ; BLEND, LOGIC_OP and COLOR_LOGIC_OP turned as
   jz .made                                        ; glEnable and glDisable would, last and in ge.u's
   mov rdi, rsi                                    ; order, those on whatever they were
@@ -9065,12 +9073,6 @@ hgl_glpopa:
   call cull_set
   mov r8, rbx
   call lsm_gl
-  xor eax, eax
-  cmp dword [rbx + gls.glcmon], 0
-  je .cm
-  mov eax, [rbx + gls.glcmf]
-.cm:
-  mov [rbx + gls.lmc], eax
 .done:
   add rsp, 40
   pop r12
@@ -9133,6 +9135,7 @@ attr_tab:
   dd gls.lmodel, 8, 0x40
   dd gls.mat, 36, 0x40                            ; (mat, bmat)
   dd gls.lights, LT_WORDS * 8, 0x40
+  dd gls.given, LT_WORDS * (8 + 2), 0x40
   dd gls.glcmon, 1, 0x40 | 0x2000
   dd gls.glcmf, 1, 0x40
   dd gls.glcmface, 1, 0x40
@@ -9145,6 +9148,7 @@ attr_tab:
   dd gls.son, 1, 0x400 | 0x2000                   ; STENCIL_BUFFER
   dd gls.sword, 3, 0x400                          ; (sword, swm, sclr)
   dd gls.vp, 4, 0x800                             ; VIEWPORT
+  dd gls.rpc, 2, 0x800                            ; (its centre)
   dd gls.zw5, 2, 0x800                            ; (zw5, zw6)
   dd gls.gldr, 2, 0x800
   dd gls.mcur, 1, 0x1000                          ; TRANSFORM
@@ -9739,67 +9743,61 @@ hgl_cmov:
   call hgl_end
   jmp .out
 .render:
-  call cur_mvp
-  vmovups xmm0, [rbx]                             ; clip = mvp (x, y, z, w)
-  call xform
-  mov r8, [gcur]
-  mov dword [r8 + gls.rpv], 0
-  vshufps xmm1, xmm0, xmm0, 0xff                  ; w > 0 (and not NaN)
-  vxorps xmm2, xmm2, xmm2
+  call ras_vtx
+  jne .out
+  vxorps xmm2, xmm2, xmm2                         ; (w > 0: OpenGL's needn't be)
   vucomiss xmm1, xmm2
   jbe .out
-  vandps xmm2, xmm0, [abs_mask]                   ; |x|, |y|, |z| <= w
-  vcmpleps xmm3, xmm2, xmm1
-  vmovmskps eax, xmm3
-  and eax, 7
-  cmp eax, 7
-  jne .out
-  vshufps xmm2, xmm1, xmm1, 0                     ; x and y: (x / w) vw / 2, in single precision ...
-  vdivps xmm2, xmm0, xmm2
-  vmovsd xmm3, [r8 + gls.vp + 8]
-  vmulps xmm3, xmm3, [f4_half]
-  vmulps xmm2, xmm2, xmm3
-  vmovsd xmm4, [r8 + gls.vp]                      ; ... and to it the viewport's centre less 1/1024,
-  vaddps xmm3, xmm3, xmm4                         ; its distance from the even pixel below it on
-  vsubps xmm3, xmm3, [f4_2m10]                    ; top of 12032: the sum has ten bits of fraction
-  vmulps xmm5, xmm3, [f4_half]                    ; (hle-irisgl.md "The character position")
-  vroundps xmm5, xmm5, 1
-  vaddps xmm5, xmm5, xmm5                         ; (xmm5: that pixel)
-  vsubps xmm3, xmm3, xmm5
-  vaddps xmm3, xmm3, [f4_gebias]
-  vaddps xmm2, xmm2, xmm3
-  vshufps xmm3, xmm0, xmm0, 0xaa                  ; (z / w: glyph_frag's depth)
-  vdivss xmm3, xmm3, xmm1
-  vmovss [r8 + gls.rpz], xmm3
-  vcvtss2sd xmm3, xmm3, xmm3                      ; (and getcpos's: the viewport's, truncated)
+  vcvtss2sd xmm3, xmm3, [r8 + gls.rpz]            ; getcpos's depth: the viewport's, truncated
   vcvtss2sd xmm4, xmm4, [r8 + gls.zw5]
   vmulsd xmm3, xmm3, xmm4
   vcvtss2sd xmm4, xmm4, [r8 + gls.zw6]
   vaddsd xmm3, xmm3, xmm4
   vcvttsd2si rax, xmm3
   mov [r8 + gls.rpq + 8], eax
-  vandps xmm2, xmm2, [i4_snap16]                  ; the vertex grid: the middle of its sixteenth of
-  vorps xmm2, xmm2, [i4_snap32]                   ; a pixel, by the sum's bits
-  cmp dword [r8 + gls.snap], 0
+  vroundps xmm2, xmm0, 1                          ; its pixel, and what the floor leaves of the
+  vsubps xmm0, xmm0, xmm2                         ; place (getcpos): under subpixel(FALSE) the
+  cmp dword [r8 + gls.snap], 0                    ; middle of the pixel, less 1/1024
   jne .placed
-  vandps xmm2, xmm2, [i4_snap1]                   ; subpixel(FALSE): the middle of its pixel, less
-  vorps xmm2, xmm2, [i4_snap2]                    ; 1/1024
+  vmovups xmm0, [f4_511]
 .placed:
-  vsubps xmm2, xmm2, [f4_gebias]                  ; (back in the window)
-  vaddps xmm2, xmm2, xmm5
-  vmovaps xmm3, xmm2
-  vroundps xmm2, xmm2, 1                          ; (floor)
-  vsubps xmm3, xmm3, xmm2                         ; (what it leaves: getcpos)
-  vmovlps [r8 + gls.rpq], xmm3
+  vmovlps [r8 + gls.rpq], xmm0
   vmaxps xmm2, xmm2, [rp_min]                     ; (within +-2^20: the glyph's sums stay small)
   vminps xmm2, xmm2, [rp_max]
   vcvttps2dq xmm2, xmm2
-  vmovd [r8 + gls.rpx], xmm2
-  vpextrd [r8 + gls.rpy], xmm2, 1
+  vmovlps [r8 + gls.rpx], xmm2
   mov dword [r8 + gls.rpv], 1
 .out:
   add rsp, 32
   pop rbx
+  ret
+
+; ras_vtx(rbx = a position's x, y, z, w, floats): IRIS GL's character position or OpenGL's raster
+; position goes through the matrix and the viewport as a vertex -> xmm0 = its place in the window
+; (vgrid), xmm1 = its clip w, gls.rpz its z / w (the depth of a glyph's fragments), and flags "equal";
+; or, outside the clip volume, nothing but gls.rpv = 0.  Inside is where w + x and w - x have one
+; sign, and so for y and z: -w .. w, and for a w below 0 between the two (the GEs' rule for OpenGL's,
+; CONFIRMED by injection 2026-12-31: 300 z at or near w, probe rq1).  r8 = [gcur]
+ras_vtx:
+  call cur_mvp
+  vmovups xmm0, [rbx]
+  call xform
+  mov r8, [gcur]
+  mov dword [r8 + gls.rpv], 0
+  vshufps xmm1, xmm0, xmm0, 0xff
+  vaddps xmm2, xmm1, xmm0
+  vsubps xmm3, xmm1, xmm0
+  vxorps xmm2, xmm2, xmm3
+  vmovmskps eax, xmm2
+  and eax, 7
+  jnz .out
+  vbroadcastss xmm2, [f_one]                      ; (times 1 / w: the last bits of the depth that
+  vdivps xmm2, xmm2, xmm1                         ; glGet answers)
+  vmulps xmm0, xmm0, xmm2
+  vextractps [r8 + gls.rpz], xmm0, 2
+  call vgrid
+  xor eax, eax
+.out:
   ret
 
 ; u.hi 76 (1 word, 0xDEADBEEF): a string begins.  Nothing to do: each character says where it goes
@@ -9855,10 +9853,11 @@ hgl_strend:
 ; ── OpenGL's raster position and bitmaps (hle-opengl.md "glRasterPos and glBitmap") ───────────────
 
 ; u.lo F3 / F5 / F7 (2, 3, 4 floats) and F4 / F6 / F8 (2, 3, 4 integers): glRasterPos: (x, y, z, w),
-; z 0 and w 1 when not given, through the matrix and the viewport into the window's coordinates, kept
-; as floats (hgl_bitmap rounds them as the GEs do); with the current colour or index as the raster
-; colour (unlit: GUESS, text is drawn with lighting off).  Outside the clip volume the position is
-; invalid (gls.rpv 0): bitmaps then draw nothing and don't move it
+; z 0 and w 1 when not given, through the matrix and the viewport as a vertex: the GEs keep its place
+; on the vertex grid (vgrid: the middle of the cell, gls.rpfx), to which glBitmap's moves add
+; (rp_move); with the current colour or index as the raster colour (unlit: GUESS, text is drawn with
+; lighting off).  Outside the clip volume (ras_vtx) the position is invalid (gls.rpv 0): bitmaps then
+; draw nothing and don't move it (hle-opengl.md "glRasterPos and glBitmap")
 hgl_rp2f:
   mov eax, 2
   xor r8d, r8d
@@ -9903,41 +9902,17 @@ rasterpos:                                        ; (rcx: the words, edx: their 
   inc r9d
   cmp r9d, eax
   jb .c
-  call cur_mvp
-  vmovups xmm0, [rsp + 32]                        ; clip = mvp (x, y, z, w)
-  call xform
   mov r8, [gcur]
-  mov dword [r8 + gls.rpv], 0
-  vshufps xmm1, xmm0, xmm0, 0xff                  ; w > 0 (and not NaN)
-  vxorps xmm2, xmm2, xmm2
-  vucomiss xmm1, xmm2
-  jbe .out
-  vandps xmm2, xmm0, [abs_mask]                   ; |x|, |y|, |z| <= w
-  vcmpleps xmm3, xmm2, xmm1
-  vmovmskps eax, xmm3
-  and eax, 7
-  cmp eax, 7
+  call col_keep
+  lea rbx, [rsp + 32]
+  call ras_vtx
   jne .out
-  vdivss xmm2, xmm0, xmm1                         ; x: vx + (x / w + 1) vw / 2
-  vaddss xmm2, xmm2, [f_one]
-  vmulss xmm2, xmm2, [r8 + gls.vp + 8]
-  vmulss xmm2, xmm2, [f_half]
-  vaddss xmm2, xmm2, [r8 + gls.vp]
-  vmovss [r8 + gls.rpfx], xmm2
-  vshufps xmm3, xmm0, xmm0, 0x55                  ; y the same way
-  vdivss xmm3, xmm3, xmm1
-  vaddss xmm3, xmm3, [f_one]
-  vmulss xmm3, xmm3, [r8 + gls.vp + 12]
+  vmovlps [r8 + gls.rpfx], xmm0                   ; x and y
+  vmovss [r8 + gls.rpfw], xmm1                    ; w, and z / 2 + 1/2 (glGet; feedback's vertex for
+  vmovss xmm3, [r8 + gls.rpz]                     ; u.lo BC: hgl_gldrawother)
   vmulss xmm3, xmm3, [f_half]
-  vaddss xmm3, xmm3, [r8 + gls.vp + 4]
-  vmovss [r8 + gls.rpfy], xmm3
-  vshufps xmm3, xmm0, xmm0, 0xaa                  ; (z / w) / 2 + 1/2, w and the texture coordinate
-  vdivss xmm3, xmm3, xmm1                         ; as they came: feedback's vertex for u.lo BC
-  vmovss [r8 + gls.rpz], xmm3                     ; (z / w itself: a bitmap's fragments' depth)
-  vmulss xmm3, xmm3, [f_half]                     ; (hgl_gldrawother; fb2's BITMAP_TOKEN after
-  vaddss xmm3, xmm3, [f_half]                     ; glRasterPos3f(0.5, 0.25, 0.5), the texture
-  vmovss [r8 + gls.rpfz], xmm3                    ; coordinate the last glTexCoord's)
-  vmovss [r8 + gls.rpfw], xmm1
+  vaddss xmm3, xmm3, [f_half]
+  vmovss [r8 + gls.rpfz], xmm3
   vmovups xmm3, [r8 + gls.tc]
   vmovups [r8 + gls.rptc], xmm3
   cmp dword [r8 + gls.rgb], 0                     ; the raster colour in RGB mode, the raster index
@@ -9962,19 +9937,29 @@ rasterpos:                                        ; (rcx: the words, edx: their 
 ; its lower left from the raster position (floats: -xorig and -yorig, plus 32 and 28 a tile), then
 ; 28 rows, bottom first, bit 31 the leftmost pixel (0 past the height).  Drawn as IRIS GL's
 ; characters are (glyph_draw), in the raster colour (under texturing, fog, blending or a test its
-; fragments, at the raster position's depth and texture coordinate: glyph_frag), its lower left at
-; floor(position + offset + 3/2048) in x and y: the GEs move a bitmap to the next pixel once the
-; window coordinate is within 0.00145 to 0.0015 of it (INFERRED, measured through the JIT: raster
-; positions spliced into rec9 at 40 and 100 plus fractions, x and y alike; ge.u's constant or
-; arithmetic behind it not found).  So tex_cube's glRasterPos2i(-53, 38) under scale(1/66),
-; 12.9999984 in float32, draws its "L" at 14 (with xorig -1), as the GEs do.  A width or height of
-; 0 draws nothing (a space)
+; fragments, at the raster position's depth and texture coordinate: glyph_frag), its lower left the
+; pixel of the place + the offset (rp_move; CONFIRMED by injection 2026-12-31: 2,400 bitmaps at
+; positions, offsets and after moves near the borders).  So tex_cube's glRasterPos2i(-53, 38) under
+; scale(1/66), 12.9999984 in float32, draws its "L" at 14 (with xorig -1), as the GEs do.  A width
+; or height of 0 draws nothing (a space)
 hgl_bitmap:
   cmp edx, 32
   jb .out
   lea r9, [rcx + 16]
   jmp bm_draw
 .out:
+  ret
+
+; rp_move(rcx = (dx, dy), floats) -> xmm0 = OpenGL's raster position moved by it, in the window: to
+; 1/1024 pixel, the last bit of the GEs' sum (12032 on top of a place: vgrid).  r8 = [gcur]; clobbers
+; xmm1
+rp_move:
+  mov r8, [gcur]
+  vmovsd xmm0, [r8 + gls.rpfx]
+  vaddps xmm0, xmm0, [f4_gebias]
+  vmovsd xmm1, [rcx]
+  vaddps xmm0, xmm0, xmm1
+  vsubps xmm0, xmm0, [f4_gebias]
   ret
 
 ; bm_draw(rcx = a tile's words 0-3, u.lo AE's: width, height, the two offsets; r9 = its 28 rows,
@@ -9999,12 +9984,8 @@ bm_draw:
   mov [rdi + 12], eax
   mov [rdi + 16], eax
   COPYD rdi + 20, r9, 28
-  vmovss xmm0, [rbx + gls.rpfx]                   ; the lower left: floor(position + offset)
-  vaddss xmm0, xmm0, [rcx + 8]
-  vmovss xmm1, [rbx + gls.rpfy]
-  vaddss xmm1, xmm1, [rcx + 12]
-  vinsertps xmm0, xmm0, xmm1, 0x10
-  vaddps xmm0, xmm0, [f4_rpeps]
+  add rcx, 8                                      ; the lower left: floor(place + offset)
+  call rp_move
   vroundps xmm0, xmm0, 1
   vmaxps xmm0, xmm0, [rp_min]                     ; (within +-2^20, NaN to the lower bound)
   vminps xmm0, xmm0, [rp_max]
@@ -10028,12 +10009,8 @@ hgl_bmend:
   mov r8, [gcur]
   cmp dword [r8 + gls.rpv], 0
   je .out
-  vmovss xmm0, [r8 + gls.rpfx]
-  vaddss xmm0, xmm0, [rcx]
-  vmovss [r8 + gls.rpfx], xmm0
-  vmovss xmm0, [r8 + gls.rpfy]
-  vaddss xmm0, xmm0, [rcx + 4]
-  vmovss [r8 + gls.rpfy], xmm0
+  call rp_move
+  vmovlps [r8 + gls.rpfx], xmm0
 .out:
   ret
 
@@ -10180,29 +10157,23 @@ hgl_char:
 ; coordinates, eax = its colour: 0 the current colour (IRIS GL's characters), 1 the raster colour
 ; (OpenGL's bitmaps)): its 1 bits in that colour (as a clear's: RGB rounded, or the index; PUPDRAW
 ; / OVERDRAW the popup planes), through the screen mask, in the draw buffers: an Edge record with
-; the glyph flag, as X's glyphs are (gfx.inc; hlex.asm edge_put).  OpenGL's bitmap under texturing,
-; fog, blending, a logic op, a colour mask, or the depth, stencil or alpha test: its fragments
-; instead (glyph_frag), as the GEs send it (probe bt1)
+; the glyph flag, as X's glyphs are (gfx.inc; hlex.asm edge_put).  Under texturing, fog, blending, a
+; logic op, a colour mask or an index's write mask, or the depth, stencil or alpha test, and a lit
+; character: its fragments instead (glyph_frag), as the GEs send it (a bitmap: probe bt1; IRIS GL's
+; character: CONFIRMED by injection, the same glyph with the test's or the mask's fragment words, in
+; RGB and in colour-index mode)
 glyph_draw:
   mov r8, [gcur]
-  test eax, eax                                   ; IRIS GL's character under texturing, fog,
-  jnz .bm                                         ; blending or a logic op, or lit (RGB, not the
-  cmp dword [r8 + gls.rgb], 0                     ; popup planes): its fragments (glyph_frag)
-  je .edge
-  cmp dword [r8 + gls.dmode], 0x10                ; (NORMALDRAW)
+  test eax, eax
+  jnz .bm
+  cmp dword [r8 + gls.dmode], 0x10                ; (the popup planes: none of them)
   jne .edge
-  mov ecx, [r8 + gls.ton]
-  or ecx, [r8 + gls.fogon]
-  or ecx, [r8 + gls.blend]
-  or ecx, [r8 + gls.lop]
-  jnz glyph_frag
-  cmp dword [r8 + gls.lit], 0                     ; lit as a vertex is: lighting on, unless
-  je .edge                                        ; lmcolor is COLOR and an RGB colour came after
+  cmp dword [r8 + gls.lit], 0                     ; a character is lit as a vertex is: lighting on,
+  je .bm                                          ; unless lmcolor is COLOR and a colour came after
   cmp dword [r8 + gls.cbit], 0                    ; the last normal (glyph_frag)
   je glyph_frag
   cmp dword [r8 + gls.lmc], 0
   jne glyph_frag
-  jmp .edge
 .bm:
   mov ecx, [r8 + gls.ton]
   or ecx, [r8 + gls.fogon]
@@ -10214,6 +10185,13 @@ glyph_draw:
   jnz glyph_frag
   cmp dword [r8 + gls.afunc], 7                   ; (ALWAYS: no alpha test)
   jne glyph_frag
+  cmp dword [r8 + gls.rgb], ecx                   ; (0)
+  jne .edge
+  mov ecx, eax                                    ; an index's write mask without one of the
+  call ci_top                                     ; window's planes (an 8-bit window's 0xFF has all)
+  test [r8 + gls.imaskn], eax
+  mov eax, ecx
+  jnz glyph_frag
 .edge:
   push rbx
   push rsi
@@ -10430,8 +10408,8 @@ rp_texc:
   ret
 
 ; glyph_frag(rdi = a glyph in u.hi 75's layouts, r12d / r13d = its lower left in the window's
-; coordinates): IRIS GL's character as the RE draws it under texturing, fog, blending or a logic op,
-; or lit, its fragments a triangle's (docs/re-raster.md "Glyphs", INFERRED from SGI's images of
+; coordinates): IRIS GL's character as the RE draws it when glyph_draw's record isn't enough, its
+; fragments a triangle's (docs/re-raster.md "Glyphs", INFERRED from SGI's images of
 ; newtoy's labels: lit, textured at the texture coordinate the GEs send, S = T = 0, fogged and
 ; depth-tested at the raster position's depth, blended, under the logic op; raster.c glyph): a point
 ; record (kind 2, a pixel each, an identity matrix: rec_glyph) with a point at each 1 bit's pixel
@@ -10715,8 +10693,8 @@ gp_draw:
   jmp gp_line
 
 ; gp_rel(xmm0 = (dx, dy, dz, -)) -> xmm0 = the position plus the delta through the matrix as a
-; direction (rmv / rdr: under a translate sent after the move, a delta isn't moved: INFERRED);
-; the object point moves by it too
+; direction (under a translate sent after the move, a delta isn't moved: CONFIRMED, probe gm1); the
+; object point moves by it too
 gp_rel:
   push rbx
   sub rsp, 48
@@ -10775,19 +10753,44 @@ gp_pmove:
   add rsp, 56
   jmp gp_pvert
 
-; the relative polygon forms: the object point plus the delta (GUESS: rpmv / rpdr weren't tried)
+; the relative polygon forms: the place is gp_rel's as a line's is (CONFIRMED 2026-12-31 by injection,
+; probe gm1: after a translate or a rotation between the move and the rpmv too)
 gp_rpmove:
-  mov rax, [gcur]
-  vxorps xmm1, xmm1, xmm1
-  vblendps xmm0, xmm0, xmm1, 1000b
-  vaddps xmm0, xmm0, [rax + gls.gobj]
+  sub rsp, 40
+  call gp_robj
+  add rsp, 40
   jmp gp_pmove
 gp_rpdraw:
-  mov rax, [gcur]
-  vxorps xmm1, xmm1, xmm1
-  vblendps xmm0, xmm0, xmm1, 1000b
-  vaddps xmm0, xmm0, [rax + gls.gobj]
+  sub rsp, 40
+  call gp_robj
+  add rsp, 40
   jmp gp_pvert
+
+; gp_robj(xmm0 = (dx, dy, dz, -)) -> xmm0 = the object point which the matrix now, M, takes to gp_rel's
+; place p: a polygon's vertices are object points.  gls.gobj, o, is it but for what M has changed
+; since o was new, so o + N (p - M o), N the inverse of M's 3 x 3: both have w 1 (INFERRED for a
+; changed projection: x, y and z are p's then, w isn't)
+gp_robj:
+  sub rsp, 56
+  call gp_rel
+  vmovups [rsp + 32], xmm0
+  mov rax, [gcur]                                 ; (what follows keeps rax)
+  vmovups xmm0, [rax + gls.gobj]
+  call xform
+  vmovups xmm1, [rsp + 32]
+  vsubps xmm0, xmm1, xmm0
+  vmovups [rsp + 32], xmm0
+  lea rdx, [mvp]
+  call invt3
+  vmovups xmm0, [rsp + 32]
+  vdpps xmm1, xmm0, [it3 + 16], 0x72
+  vdpps xmm2, xmm0, [it3 + 32], 0x74
+  vdpps xmm0, xmm0, [it3], 0x71
+  vaddps xmm0, xmm0, xmm1
+  vaddps xmm0, xmm0, xmm2
+  vaddps xmm0, xmm0, [rax + gls.gobj]
+  add rsp, 56
+  ret
 
 ; the commands: u.hi 13 / 14 move, 15 / 16 draw, 17 / 18 rmv, 19 / 1A rdr, 1B / 1C pmv, 1D / 1E
 ; rpmv; u.lo 4E / 4F pdr, 50 / 51 rpdr: 3 words each, floats / integers.  pclos is u.lo 52 while
@@ -11163,103 +11166,71 @@ tgen:
   cmp dword [tg_sph], 0
   jne .sdone
   mov dword [tg_sph], 1
-  call ntop                                       ; n = N n
-  mov rdx, rax
-  call n_uni
-  mov [tg_nr], eax
-  vmovss [tg_ns], xmm0
-  mov rax, rdx
-  MV 3, xmm3, xmm1, cv + 32, rax                  ; xmm3 = n (lane 3: 0)
-  vxorps xmm5, xmm5, xmm5
-  cmp dword [rbx + gls.nmode], 0                  ; the eye normal as lighting's (light_block):
-  jne .snorm                                      ; nmode / GL_NORMALIZE renormalise it; OpenGL's
-  cmp dword [rbx + gls.ogl], 0                    ; as it is; IRIS GL's over N's uniform scale,
-  jne .sn                                         ; or renormalised when N isn't one (igl's
-  cmp dword [tg_nr], 0                            ; texgen test, gt5: its dome under scale(0.9,
-  jne .snorm                                      ; 0.45, 1.0); INFERRED: one eye normal for both)
-  vbroadcastss xmm1, [tg_ns]
-  vdivps xmm3, xmm3, xmm1
-  jmp .sn
-.snorm:
-  vdpps xmm1, xmm3, xmm3, 01110001b
-  vsqrtss xmm1, xmm1, xmm1
-  vucomiss xmm1, xmm5
-  jbe .sn
-  vbroadcastss xmm1, xmm1
-  vdivps xmm3, xmm3, xmm1
+  call n_rule                                     ; n = N n, the eye normal as lighting's (igl's
+  vmovaps xmm5, xmm0                              ; texgen test, gt5: its dome under scale(0.9,
+  MV 3, xmm0, xmm1, cv + 32, rax                  ; 0.45, 1.0)).  The GEs renormalise only the
+  test ecx, ecx                                   ; vertices they light or last lit: a difference
+  jz .sn                                          ; kept (hle-opengl.md "glTexGen")
+  call v_unit
 .sn:
-  vmovups xmm4, [tg_e]
-  vblendps xmm4, xmm4, xmm5, 1000b                ; the eye vertex, w 0
-  vdpps xmm1, xmm4, xmm4, 01110001b
-  vsqrtss xmm1, xmm1, xmm1
-  vucomiss xmm1, xmm5
-  jbe .su
-  vbroadcastss xmm1, xmm1
-  vdivps xmm4, xmm4, xmm1                         ; u
-.su:
-  vdpps xmm1, xmm3, xmm4, 01110001b               ; n . u
+  vdivps xmm3, xmm0, xmm5
+  vxorps xmm5, xmm5, xmm5
+  vblendps xmm0, xmm5, [tg_e], 0111b              ; u: to the eye vertex
+  call v_unit
+  vdpps xmm1, xmm3, xmm0, 01110001b               ; n . u
   vaddss xmm1, xmm1, xmm1
   vbroadcastss xmm1, xmm1
   vmulps xmm1, xmm1, xmm3
-  vsubps xmm4, xmm4, xmm1                         ; r
-  vmovss xmm2, [f_one]
-  vshufps xmm1, xmm4, xmm4, 0xaa
-  vaddss xmm1, xmm1, xmm2                         ; rz + 1
-  vinsertps xmm2, xmm4, xmm1, 0x28                ; (rx, ry, rz + 1, 0)
-  vdpps xmm2, xmm2, xmm2, 01110001b
-  vsqrtss xmm2, xmm2, xmm2
-  vaddss xmm2, xmm2, xmm2                         ; m
-  vucomiss xmm2, xmm5
-  jbe .sz
-  vbroadcastss xmm2, xmm2
-  vdivps xmm4, xmm4, xmm2
-.sz:
-  vbroadcastss xmm1, [f_half]
-  vaddps xmm4, xmm4, xmm1
-  vmovss [tg_sph + 4], xmm4                       ; s
-  vextractps [tg_sph + 8], xmm4, 1                ; t
+  vsubps xmm0, xmm0, xmm1                         ; r
+  vaddps xmm0, xmm0, [ident + 8*4]                ; (rx, ry, rz + 1)
+  call v_unit
+  vbroadcastss xmm1, [f_half]                     ; s, t: over twice the length, and 1/2 more
+  vmulps xmm0, xmm0, xmm1
+  vaddps xmm0, xmm0, xmm1
+  vmovlps [tg_sph + 4], xmm0
 .sdone:
   ret
 
-; n_uni(rax = N's three columns) -> eax = 0 when N is a uniform scale of a rotation (its columns
-; orthogonal and of one length, within 1e-3 |a|^2: light_block's test), xmm0 = that scale; else
-; eax = 1 (renormalise).  Clobbers xmm0-xmm2, xmm4, xmm5
-n_uni:
-  vmovups xmm0, [rax]
-  vdpps xmm5, xmm0, xmm0, 01110001b               ; |a|^2
-  vmulss xmm4, xmm5, [f_eps]
-  vmovups xmm1, [rax + 16]
-  vdpps xmm2, xmm1, xmm1, 01110001b               ; |b|^2 - |a|^2
-  vsubss xmm2, xmm2, xmm5
-  vandps xmm2, xmm2, [abs_mask]
-  vucomiss xmm2, xmm4
-  ja .no
-  vdpps xmm2, xmm0, xmm1, 01110001b               ; a.b
-  vandps xmm2, xmm2, [abs_mask]
-  vucomiss xmm2, xmm4
-  ja .no
-  vmovups xmm1, [rax + 32]
-  vdpps xmm2, xmm1, xmm1, 01110001b               ; |c|^2 - |a|^2
-  vsubss xmm2, xmm2, xmm5
-  vandps xmm2, xmm2, [abs_mask]
-  vucomiss xmm2, xmm4
-  ja .no
-  vdpps xmm2, xmm0, xmm1, 01110001b               ; a.c
-  vandps xmm2, xmm2, [abs_mask]
-  vucomiss xmm2, xmm4
-  ja .no
-  vmovups xmm0, [rax + 16]
-  vdpps xmm2, xmm0, xmm1, 01110001b               ; b.c
-  vandps xmm2, xmm2, [abs_mask]
-  vucomiss xmm2, xmm4
-  ja .no
-  vucomiss xmm5, [f_tiny]
-  jbe .no
-  vsqrtss xmm0, xmm5, xmm5
-  xor eax, eax
+; n_rule(rbx = the gls) -> how a normal n becomes the eye normal: rax = N's three columns, ecx = 1:
+; n N made of unit length (nmode 1 / GL_NORMALIZE; IRIS GL's N that is no uniform scale of a
+; rotation, its columns orthogonal and of one length within 2^-12 of its square as ge.u's
+; sub_FFE6EED8 asks of the matrix, or that a scale command has changed: hgl_scale's mark in lane
+; 3), else 0; xmm0 = what n N is divided by, in every lane: IRIS GL's uniform scale, else 1.0
+; (OpenGL: N as it is; hle-opengl.md "Normals").  Clobbers rdx, xmm1-xmm5
+n_rule:
+  call ntop
+  vbroadcastss xmm0, [f_one]
+  mov ecx, [rbx + gls.nmode]
+  test ecx, ecx
+  jnz .yes
+  cmp ecx, [rbx + gls.ogl]
+  jne .out
+  vmovups xmm2, [rax]
+  mov cl, 32                                      ; the columns c, b, a, each beside the one after
+.col:
+  vmovups xmm1, [rax + rcx]
+  vdpps xmm3, xmm1, xmm1, 11110001b
+  vdpps xmm4, xmm2, xmm2, 11110001b
+  vsubss xmm4, xmm4, xmm3                         ; the lengths' difference and their product
+  vdpps xmm2, xmm2, xmm1, 11110010b
+  vaddps xmm4, xmm4, xmm2
+  vandps xmm4, xmm4, [abs_mask]
+  vmulss xmm5, xmm3, [f_pmi12]
+  vbroadcastss xmm5, xmm5
+  vcmpltps xmm4, xmm4, xmm5
+  vmovmskps edx, xmm4
+  cmp edx, 15
+  jne .yes
+  vmovaps xmm2, xmm1
+  sub ecx, 16
+  jns .col
+  xor ecx, ecx
+  vsqrtss xmm0, xmm3, xmm3
+  vbroadcastss xmm0, xmm0
   ret
-.no:
-  mov eax, 1
+.yes:
+  mov ecx, 1
+.out:
   ret
 
 ; ── pixel rows: writeRGB / writepixels, lrectwrite (hle-irisgl.md "u.hi 7F", "u.hi 8B") ─────────
@@ -11280,10 +11251,9 @@ n_uni:
 ; through OpenGL's index shift, offset and I_TO_I map (it_index: hgl_lrect), or 8 IRIS GL's 32-bit
 ; components, 3 or 4 of them, R first in memory or last (ir_ord 1), each its top 12 bits (no swap);
 ; ir_kind the record's [5] (0 values, 1 indexes, 3 stencil indexes), ir_planes its [4], ir_buf and
-; ir_wid its draw buffers and clip test.  Zoomed (lr_zoom, af_zoom), ir_rows is the rows from ir_y
+; ir_wid its draw buffers and clip test.  Zoomed (lr_zoom, zm_draw), ir_rows is the rows from ir_y
 ; up each pixel fills (the record's [20]: 0 is 1) and ir_map the source pixel of each column drawn
-; (column xa + j's in its [j], -1 the record words ir_xw: oz_zoom's; 0: pixel xa + j - x0).
-; Clobbers the volatile registers
+; (column xa + j's in its [j]; 0: pixel xa + j - x0).  Clobbers the volatile registers
 img_row:
   push rbx
   push rsi
@@ -11327,11 +11297,7 @@ img_row:
   test rax, rax                                   ; xa + j - x0
   jz .nomap
   mov eax, [rax + r13*4]
-  cmp eax, -1                                     ; (-1: the record words ir_xw, oz_zoom's)
-  jne .bit
-  mov eax, [ir_xw]
-  mov r8d, [ir_xw + 4]
-  jmp .store
+  jmp .bit
 .nomap:
   mov eax, [ir_xa]
   add eax, r13d
@@ -12303,14 +12269,13 @@ hgl_lrect:
   jmp .out
 ; OpenGL: words 2, 3 and 6 aren't used (x, y 0, 0 and word 6 0 from libGLcore, and the JIT drew
 ; images with x, y (20, 20) or word 6 1 at the raster position all the same).  The image's lower
-; left is the raster position's floor(p + 1/2 + 3/2048), x and y alike (the JIT, CONFIRMED by
-; injection into bt2's state, 2026-12-02: up at a fraction of 1/2 - 3/2048, down at 1/2 - 3.06/2048,
-; hgl_bitmap's 3/2048 again); none while it's invalid.  The format is the bits a pixel (word 8) and
-; the unpacker's order word (word 10), from libGLcore's table at 0xDB10500 by format and type:
-; 5.3's libGLcore sends u.hi 8A for every other format, any other type, a zoom, pixel transfer,
-; and fragment operations (sub_DB35CBC), so these come as u.hi 8B: GL_ABGR_EXT bytes (32,
-; 0x02466666), GL_RGBA bytes (32, 0x64206666), colour indexes (1, 0x3332 GL_BITMAP; 8, 0x3331; 16,
-; 0x13330; 32, 0x53330), and GL_STENCIL_INDEX (the indexes' words, told apart by u.hi 7C 0xB = 8:
+; left is the raster position's floor(p + 1/2), x and y alike (af_rp); none while it's invalid.  The
+; format is the bits a pixel (word 8) and the unpacker's order word (word 10), from libGLcore's table
+; at 0xDB10500 by format and type: 5.3's libGLcore sends u.hi 8A for every other format, any other
+; type, a zoom, pixel transfer, and fragment operations (sub_DB35CBC), so these come as u.hi 8B:
+; GL_ABGR_EXT bytes (32, 0x02466666), GL_RGBA bytes (32, 0x64206666), colour indexes (1, 0x3332
+; GL_BITMAP; 8, 0x3331; 16, 0x13330; 32, 0x53330), and GL_STENCIL_INDEX (the indexes' words, told apart
+; by u.hi 7C 0xB = 8:
 ; IRIX 6.2's libGLcore sends word 5 0 and word 7 0x0F00FFFF for them, gt3's drawstencil),
 ; drawn into the stencil through its write mask and nothing else, as GL defines it and as the GEs
 ; set the raster up for it (IMAGE_STENCIL records: raster.c XY_Image); 6.2's unsigned shorts too (GL_RGBA's 0xC8400000, GL_LUMINANCE_ALPHA's
@@ -12393,18 +12358,9 @@ hgl_lrect:
   call ir_pchk                                    ; (points: the alpha or depth test, fog, ge.u's
                                                   ; texture flags)
   mov rbx, [gcur]
-  vmovss xmm0, [rbx + gls.rpfx]                   ; the lower left in the window, then on the
-  vinsertps xmm0, xmm0, [rbx + gls.rpfy], 0x10    ; screen
-  vaddps xmm0, xmm0, [f4_rphalf]
-  vroundps xmm0, xmm0, 1
-  vmaxps xmm0, xmm0, [rp_min]
-  vminps xmm0, xmm0, [rp_max]
-  vcvttps2dq xmm0, xmm0
-  vpextrd eax, xmm0, 1
-  add eax, [rbx + gls.wy]
-  mov [rsp + 32], eax                             ; (the bottom row)
+  call af_rp                                      ; the lower left on the screen
+  vpextrd [rsp + 32], xmm0, 1                     ; (the bottom row)
   vmovd ecx, xmm0
-  add ecx, [rbx + gls.wx]
   mov r13d, [rdi]                                 ; a row's bits: w pixels and word 15's pad
   imul r13d, [ir_bpp]
   mov eax, [rdi + 15*4]
@@ -12412,7 +12368,7 @@ hgl_lrect:
   add r13, rax
   cmp dword [rbx + gls.zcls], 0                   ; glPixelZoom (IRIX 6.2's libGLcore sends u.hi
   jne .ozoom                                      ; 8B zoomed too: gt6's GLperf pix 53-60): GL's
-                                                  ; rule, oz_zoom
+                                                  ; rule, zm_draw
   mov edx, [rdi]
   call ir_common
   test eax, eax
@@ -12448,13 +12404,13 @@ hgl_lrect:
   jb .orow
   jmp .out
 .ozoom:
-  mov rcx, rbx                                    ; the start on the screen, as the float path's
-  call af_rp                                      ; (af_rp)
-  mov rcx, rdi
-  mov edx, esi
-  mov r8d, r12d
-  mov r9d, r13d
-  call oz_zoom
+  mov [oz_words], rdi                             ; (the start on the screen: af_rp's)
+  mov [oz_n], esi
+  mov [oz_rbits], r13d
+  mov ecx, [rdi]
+  mov edx, r12d
+  lea r8, [zs_img]
+  call zm_draw
   jmp .out
 .ostn:                                            ; GL_STENCIL_INDEX: the indexes (an index's
   mov eax, [rdi + 8*4]                            ; bits, 1 to 32) into the stencil (ir_common:
@@ -12516,13 +12472,13 @@ hgl_lrect:
 ; through all four, the alpha of PM_RGB and PM_BGR through none (the GEs': a leftover).  Then
 ; min(4095, floor(v 4096)), 0 below (CONFIRMED for unsigned bytes by the JIT, 2026-12-03: b << 4 | b
 ; >> 4; the other types INFERRED from the same code).  Placed as hgl_lrect's: OpenGL's at the raster
-; position's floor(p + 1/2 + 3/2048) (none while it's invalid), IRIS GL's at x, y in the window,
-; PM_TTOB's rows top down.  OpenGL's is zoomed by u.hi 84 by the float path's own rule (af_zoom).
-; IRIS GL's isn't zoomed (CONFIRMED by venice JIT under 5.3's, patch 918's, 6.2's and 6.5.22's
-; microcode, 2026-12-17; ge.u passes over the zoom when its pixel stage is the float one, 0xFFEAF060
-; in 6.5's): a pixel fills one column and a row one row whatever rectzoom says, only as many pixels
-; of each as the zoomed span has columns, |N| of N = trunc(w x + 0.5), to the left from x0 for N
-; < 0; under PM_TTOB the top row is y0 + trunc(h y + 0.5) - 1.
+; position's floor(p + 1/2) (af_rp; none while it's invalid), IRIS GL's at x, y in the window,
+; PM_TTOB's rows top down.  OpenGL's is zoomed by u.hi 84 by GL's rule (zm_draw).  IRIS GL's isn't
+; zoomed (CONFIRMED by venice JIT under 5.3's, patch 918's, 6.2's and 6.5.22's microcode, 2026-12-17;
+; ge.u passes over the zoom when its pixel stage is the float one, 0xFFEAF060 in 6.5's): a pixel
+; fills one column and a row one row whatever rectzoom says, only as many pixels of each as the
+; zoomed span has columns, |N| of N = trunc(w x + 0.5), to the left from x0 for N < 0; under PM_TTOB
+; the top row is y0 + trunc(h y + 0.5) - 1.
 ; OpenGL's depth images (format 9, GL_DEPTH_COMPONENT) are points through the fragment stage
 ; (af_dpts).  OpenGL's colour images go through the fragment operations as the GEs send them: an
 ; Image record's stencil test, blending, logic op and masks (ir_frag), or points through the whole
@@ -12754,14 +12710,9 @@ hgl_lrectf:
   je .igl
   cmp dword [rbx + gls.rpv], 0
   je .out
-  mov rcx, rbx                                    ; p + 1/2 + 3/2048 (af_rp: af_zoom's start
-  call af_rp                                      ; too)
-  vroundps xmm0, xmm0, 1                          ; its floor, the lower left
-  vcvttps2dq xmm0, xmm0
+  call af_rp                                      ; (zm_draw's start too)
   vmovd r14d, xmm0
-  add r14d, [rbx + gls.wx]
   vpextrd r15d, xmm0, 1
-  add r15d, [rbx + gls.wy]
   jmp .at
 .igl:
   mov r14d, [rbx + gls.wx]
@@ -12783,6 +12734,15 @@ hgl_lrectf:
   mov rbx, [gcur]
   cmp dword [rbx + gls.zcls], 0
   jne .zoom
+  cmp dword [ir_pts], 0                           ; IRIX 5.3's GEs start an unzoomed image's points
+  je .whole                                       ; at the raster position's floor(p), as a bitmap,
+  test dword [g_hle_vf], VF_918                   ; 6.2's and 6.5.22's at floor(p + 1/2) (CONFIRMED
+  jnz .whole                                      ; by injection 2026-12-31, positions 1/16 apart
+  vmovsd xmm0, [rbx + gls.rpfx]                   ; under the alpha test, the depth test and fog:
+  call af_fl                                      ; probe rq4 has two; patch 918's INFERRED to be
+  vmovd r14d, xmm0                                ; as 6.2's)
+  vpextrd r15d, xmm0, 1
+.whole:
   mov ecx, r14d
   mov edx, [af_w]
 .cols:
@@ -12816,7 +12776,10 @@ hgl_lrectf:
   cmp dword [rbx + gls.ogl], 0
   je .igz
   mov ecx, r12d
-  call af_zoom
+  mov edx, ecx
+  mov ecx, [af_w]
+  lea r8, [zs_af]
+  call zm_draw
   jmp .out
 .igz:                                             ; IRIS GL's: not zoomed (above)
   cmp dword [rbx + gls.ttob], 0
@@ -13227,80 +13190,6 @@ af_row:
   mov dword [rdi + 4], 0
   jmp .pnext
 
-; af_zoom(h ecx): hgl_lrectf's image (af_w pixels a row, h rows) under glPixelZoom / rectzoom (u.hi
-; 84) in an OpenGL context, its start on the screen in af_s0 (the raster position + 1/2 + 3/2048,
-; the sum single-precision, plus the window's origin).  The float path's own rule, not u.hi 8B's
-; (lr_zoom) nor IRIS GL's (hgl_lrectf), the JIT's: CONFIRMED by injection into bt2's state
-; (2026-12-03: 8 x 4 images at 1.5, 1.3, 0.5, -0.5 x -0.3, x -1, -1.5, -2, y -1.5, -2.5, -3.7, each
-; at seven places a quarter pixel apart; 16 x 2 at 2): with b(i) = floor(s + z i) in double, pixel
-; (row) i fills b(i) .. b(i + 1) - 1, or b(i + 1) .. b(i) - 1 under a negative zoom (mirrored, from
-; one left of or below s; whole -z pixels: -2 is widened, unlike u.hi 8B's), none where the two are
-; equal; no pixel past the row (a width of 16 is 16 at 2).  Each row one Image record, its pixels
-; repeated in [20] (ir_rows), its columns' pixels from lz_map; through the screen mask and the
-; screen.  An image left of the screen isn't checked (8B's are: lr_zoom)
-af_zoom:
-  push rbx
-  push rsi
-  push rdi
-  push r12
-  push r13
-  push r14
-  push r15
-  sub rsp, 32
-  mov r12d, ecx                                   ; h
-  mov ecx, [af_w]                                 ; the columns (zm_cols)
-  call zm_cols
-  test edx, edx
-  jle .out
-  call ir_common
-  test eax, eax
-  jz .out
-  mov ecx, [af_w]                                 ; each one's pixel (zm_map)
-  mov edx, ecx
-  xor r8d, r8d
-  call zm_map
-  xor r15d, r15d                                  ; j: the image's row from the bottom
-  xor ecx, ecx
-  mov edx, 8
-  call af_at
-  mov r13d, eax                                   ; b(j)
-.row:
-  lea ecx, [r15 + 1]
-  mov edx, 8
-  call af_at
-  mov r14d, eax                                   ; b(j + 1)
-  mov ecx, r13d                                   ; its rows (zm_rows)
-  mov edx, eax
-  call zm_rows
-  test eax, eax
-  jz .next
-  mov ecx, r15d                                   ; its data: row j, or h - 1 - j with PM_TTOB
-  mov rbx, [gcur]
-  cmp dword [rbx + gls.ttob], 0
-  je .bu
-  lea ecx, [r12 - 1]
-  sub ecx, r15d
-.bu:
-  call af_row
-  call img_row
-.next:
-  mov r13d, r14d
-  inc r15d
-  cmp r15d, r12d
-  jb .row
-.out:
-  mov qword [ir_map], 0
-  mov dword [ir_rows], 0
-  add rsp, 32
-  pop r15
-  pop r14
-  pop r13
-  pop r12
-  pop rdi
-  pop rsi
-  pop rbx
-  ret
-
 ; af_at(i ecx, axis rdx: 0 x, 8 y) -> eax = floor(s + z i), s from af_s0, z the zoom (gls.zd),
 ; within +-2^24 (a NaN to -2^24): where a zoomed image's or copy's pixel or row i starts by GL's
 ; rule.  Clobbers only eax, xmm1
@@ -13316,24 +13205,25 @@ af_at:
   vcvttsd2si eax, xmm1
   ret
 
-; af_rp(gls *rcx) -> xmm0 = the raster position + 1/2 + 3/2048, the sum single-precision within
-; +-2^20 (a NaN to the lower bound), in lanes 0 and 1, and af_s0 = that plus the window's origin,
-; in double: where an OpenGL image or copy starts on the screen, unrounded (hgl_lrectf, hgl_lrect's
-; zoomed u.hi 8B, hgl_cpgo).  Clobbers xmm1, xmm2
+; af_rp(rbx = the gls): where an OpenGL image or copy starts on the screen: the raster position (the
+; middle of its cell: vgrid) + 1/2, within +-2^20 (a NaN to the lower bound), and the window's origin:
+; af_s0, unrounded, in double, and xmm0 = its pixel (x, y).  An image at a position is so in the next
+; pixel from 1/2 - 3/2048 on, and after glBitmap's moves from 1/2 - 1/32 on (CONFIRMED by injection
+; 2026-12-31, u.hi 8B, 8A and 89: probes rq2, rq3).  af_st: the start xmm0 (x, y in the window, floats)
+; instead; af_fl: xmm0 without the 1/2.  Clobbers xmm1
 af_rp:
-  vmovss xmm0, [rcx + gls.rpfx]
-  vinsertps xmm0, xmm0, [rcx + gls.rpfy], 0x10
-  vaddps xmm0, xmm0, [f4_rphalf]
+  vmovsd xmm0, [rbx + gls.rpfx]
+af_st:
+  vaddps xmm0, xmm0, [f4_half]
+af_fl:
   vmaxps xmm0, xmm0, [rp_min]
   vminps xmm0, xmm0, [rp_max]
-  vcvtps2pd xmm1, xmm0
-  vcvtsi2sd xmm2, xmm2, dword [rcx + gls.wx]
-  vaddsd xmm2, xmm2, xmm1
-  vmovsd [af_s0], xmm2
-  vunpckhpd xmm1, xmm1, xmm1
-  vcvtsi2sd xmm2, xmm2, dword [rcx + gls.wy]
-  vaddsd xmm2, xmm2, xmm1
-  vmovsd [af_s0 + 8], xmm2
+  vcvtps2pd xmm0, xmm0
+  vcvtdq2pd xmm1, [rbx + gls.wx]
+  vaddpd xmm0, xmm0, xmm1
+  vmovupd [af_s0], xmm0
+  vroundpd xmm0, xmm0, 1
+  vcvttpd2dq xmm0, xmm0
   ret
 
 ; zm_rows(b0 ecx, b1 edx) -> eax = 1 when rows b0 .. b1 - 1 (b1 .. b0 - 1 when b1 < b0: a negative
@@ -13359,8 +13249,8 @@ zm_clip:
   ret
 
 ; zm_cols(w ecx) -> ecx, edx: the screen columns of a zoomed image or copy w pixels wide by GL's
-; rule (af_zoom, IRIS GL's unzoomed copy: hgl_cpgo), b(0) .. b(w) - 1, either way round (af_at),
-; the first and how many (none when <= 0).  Clobbers eax, r8, xmm1
+; rule (zm_draw), b(0) .. b(w) - 1, either way round (af_at): the first and how many (none when <= 0).
+; Clobbers eax, r8, xmm1
 zm_cols:
   sub rsp, 40
   mov r8d, ecx
@@ -13381,33 +13271,25 @@ zm_cols:
   add rsp, 40
   ret
 
-; zm_map(w ecx, w' edx, mirror r8d) -> eax = e0, edx = e1: a zoomed image's or copy's columns'
-; pixels (af_zoom, oz_zoom, hgl_cpgo), column ir_xa + j's in lz_map[j], ir_map pointing at it.
-; Step i of w' (a row's w pixels, and with oz_span's w' = w + 1 the one past it) fills columns b(i)
-; .. b(i + 1) - 1, or b(i + 1) .. b(i) - 1 under a negative zoom (af_at), those inside ir_xa ..
-; ir_xb: pixel i, w - 1 - i when mirror isn't 0 (hgl_cpgo's negative zoom: the GEs' copy isn't
-; mirrored), -1 past the row, whose columns are e0 .. e1 (none while e0 > e1).  Clobbers the
-; volatile registers
+; zm_map(w ecx, mirror r8d): a zoomed image's or copy's columns' pixels (zm_draw), column ir_xa + j's
+; in lz_map[j], ir_map pointing at it.  Pixel i of w fills columns b(i) .. b(i + 1) - 1, or b(i + 1)
+; .. b(i) - 1 under a negative zoom (af_at), those inside ir_xa .. ir_xb; w - 1 - i's when mirror
+; isn't 0.  Clobbers the volatile registers
 zm_map:
   push rbx
   push rsi
   push rdi
-  push r12
-  push r13
-  push r14
-  sub rsp, 40
-  mov r12d, ecx                                   ; w
-  mov r13d, edx                                   ; w'
-  mov ebx, r8d
-  mov r10d, 0x7fffffff                            ; e0 .. e1
-  mov r11d, 0x80000000
+  sub rsp, 32
+  mov ebx, ecx                                    ; w
+  mov r11d, r8d
   mov rdi, [lz_map_ptr]
+  mov [ir_map], rdi
   xor esi, esi                                    ; i
   xor ecx, ecx
   xor edx, edx
   call af_at
   mov r8d, eax                                    ; b(i)
-.mx:
+.x:
   lea ecx, [rsi + 1]
   xor edx, edx
   call af_at
@@ -13415,121 +13297,52 @@ zm_map:
   mov ecx, r8d                                    ; (columns ecx .. edx - 1)
   mov edx, eax
   cmp ecx, edx
-  jle .mo
+  jle .o
   xchg ecx, edx
-.mo:
-  cmp ecx, [ir_xa]
-  cmovl ecx, [ir_xa]
+.o:
+  mov r10d, [ir_xa]
+  cmp ecx, r10d
+  cmovl ecx, r10d
   mov eax, [ir_xb]
   inc eax
   cmp edx, eax
   cmovg edx, eax
-  mov r14d, esi                                   ; its pixel
-  test ebx, ebx
-  jz .mi
-  lea r14d, [r12 - 1]
-  sub r14d, esi
-.mi:
-  cmp esi, r12d
-  jb .mf
-  mov r14d, -1
+  mov eax, esi                                    ; its pixel
+  test r11d, r11d
+  jz .f
+  lea eax, [rbx - 1]
+  sub eax, esi
+.f:
   cmp ecx, edx
-  jge .mf
-  mov r10d, ecx
-  lea r11d, [rdx - 1]
-.mf:
-  cmp ecx, edx
-  jge .mn
-  mov eax, ecx
-  sub eax, [ir_xa]
-  mov [rdi + rax*4], r14d
+  jge .n
+  mov r8d, ecx
+  sub r8d, r10d
+  mov [rdi + r8*4], eax
   inc ecx
-  jmp .mf
-.mn:
+  jmp .f
+.n:
   mov r8d, r9d
   inc esi
-  cmp esi, r13d
-  jb .mx
-  mov [ir_map], rdi
-  mov eax, r10d
-  mov edx, r11d
-  add rsp, 40
-  pop r14
-  pop r13
-  pop r12
-  pop rdi
-  pop rsi
-  pop rbx
-  ret
-
-; oz_zoom(u32 *words rcx, n edx, h r8d, a row's bits r9d): hgl_lrect's OpenGL image (u.hi 8B;
-; ir_fmt, ir_kind, ir_bpp, ir_ord and ir_swap set, row k's pixel 0 at bit word 7's skip + k r9d of
-; word 16 on) under glPixelZoom, its start on the screen in af_s0 (the raster position + 1/2 +
-; 3/2048, as the float path's).  IRIX 6.2's GEs, from the JIT's raster words for probes pz1 (8 x 2
-; images at zooms -2.5 .. 2 each way), pz2 (16 and 48 wide) and pz4 (16 .. 128 wide, 9 rows),
-; INFERRED:
-; - GL's rule, b(i) = floor(s + z i) (af_at): z > 0, pixel or row i fills b(i) .. b(i + 1) - 1;
-;   z < 0, b(i + 1) .. b(i) - 1 (mirrored about s, widened as a positive zoom is: IRIS GL's
-;   lrectwrite keeps its own rule on 6.2, lr_zoom, probe pz3).
-; - The span and the pixel past each row as oz_span gives them: when w is a multiple of 16 the GEs
-;   step w + 1 pixels a row, the one past it the GEs' ring's word (oz_ring): a pixel of this row or
-;   an earlier one, or the ring's own word (ir_xw).  It shows only where the span reaches it (since
-;   2026-12-15 not at x1: oz_span).
-; - Rows by GL's rule, h of them (no extra row), the data's first row the bottom.
-; A zoom of 0 or NaN either way draws nothing (GL's: gls.zcls ZM_NONE).  The columns' pixels from
-; zm_map, the rows oz_rows': each row one Image record (its rows in [20], ir_rows), through the
-; screen mask and the screen; a row whose word past it is a pixel two: the row's own columns
-; (oz_split), then that pixel's from its row (oz_extra).  Clobbers the volatile registers
-oz_zoom:
-  push rbx
-  push rsi
-  push rdi
-  sub rsp, 32
-  mov rax, [gcur]                                 ; x or y 0 or NaN: nothing
-  cmp dword [rax + gls.zcls], ZM_NONE
-  je .out
-  mov [oz_words], rcx
-  mov [oz_n], edx
-  mov [oz_rbits], r9d
-  mov esi, r8d                                    ; h
-  mov edi, [rcx]                                  ; w, and the span: w' pixels a row, ir_xw
-  mov ecx, edi
-  call oz_span
-  mov ebx, eax
-  test edx, edx
-  jle .out
-  call ir_common
-  test eax, eax
-  jz .out
-  mov ecx, edi                                    ; the columns' pixels (zm_map)
-  mov edx, ebx
-  xor r8d, r8d
-  call zm_map
-  mov r8d, eax                                    ; and the rows (oz_rows)
-  mov r9d, edx
-  mov ecx, esi
-  mov edx, edi
-  mov dword [oz_kind], 0
-  call oz_rows
-.out:
-  mov qword [ir_map], 0
-  mov dword [ir_rows], 0
+  cmp esi, ebx
+  jb .x
   add rsp, 32
   pop rdi
   pop rsi
   pop rbx
   ret
 
-; oz_rows(steps ecx, w edx, e0 r8d, e1 r9d): the rows of a zoomed OpenGL image (oz_zoom, oz_kind
-; 0) or copy (hgl_cpgo, oz_kind 1) w pixels wide, its columns in ir_xa .. ir_xb and ir_map
-; (zm_map), the pixel past each row in columns e0 .. e1 (none while e0 > e1).  Step j fills rows
-; b(j) .. b(j + 1) - 1 by GL's rule (zm_rows), one record of ir_rows rows from its source row
-; (.src); the pixel past the row is the GEs' ring's (oz_ring): a pixel of this step's row or an
-; earlier one, drawn from that row after the row's own columns (oz_split, oz_extra), or the ring's
-; own word, an image's in the row's record (the map's -1, ir_xw), a copy's a value (black) after
-; the row's columns, as the JIT's raster model takes a word without a reference's 0xFFE (gt6's
-; GLperf pix 75: venice JIT's raster words).  Clobbers the volatile registers
-oz_rows:
+; zm_draw(w ecx, h edx, rows r8): an OpenGL image or copy, w x h, under glPixelZoom (u.hi 84), or
+; IRIS GL's unzoomed copy; its start on the screen in af_s0 (af_rp), ir_fmt and ir_kind set.  The GEs
+; place u.hi 8B's, u.hi 8A's and u.hi 89's alike, by GL's rule: with b(i) = floor(s + z i) (af_at)
+; pixel i of a row, and row i from the bottom, fills b(i) .. b(i + 1) - 1, or b(i + 1) .. b(i) - 1
+; under a negative zoom; none where the two are equal, and nothing past the last (CONFIRMED by the
+; JIT's draw list for 1,550 random images and copies, 1 to 64 wide, 2026-12-31: hle-opengl.md
+; "glPixelZoom", which also has what the GEs do where s is a whole number).  IRIS GL's own rule is
+; lr_zoom's.  rows: the routine that finds a row's pixels, one of the zs_: ecx = the row, r12d = w,
+; r13d = h, rbx = [gcur]; ir_src, ir_nw (and ir_bit) set, eax 0 for none.  Each row goes out as one
+; Image record, its pixels repeated over its rows ([20]: ir_rows), through the screen mask, the
+; screen, the draw buffers and the clip test (ir_common).  Clobbers the volatile registers
+zm_draw:
   push rbx
   push rsi
   push rdi
@@ -13537,75 +13350,56 @@ oz_rows:
   push r13
   push r14
   push r15
-  sub rsp, 48
-  mov r12d, ecx                                   ; the steps
-  mov r13d, edx                                   ; w
-  mov [rsp + 32], r8d                             ; e0 .. e1
-  mov [rsp + 36], r9d
+  sub rsp, 32
+  mov r12d, ecx
+  mov r13d, edx
+  mov r14, r8
   mov rbx, [gcur]
-  xor r15d, r15d                                  ; j
+  call zm_cols
+  test edx, edx
+  jle .out
+  call ir_common
+  test eax, eax
+  jz .out
+  xor r8d, r8d                                    ; a copy: the Snap that its pixels come from; and
+  lea rax, [zs_copy]                              ; a negative zoom doesn't mirror it in the GEs
+  cmp r14, rax
+  jne .map
+  call cp_snap
+  mov r8d, [rbx + gls.zoomx]
+  and r8d, 0x80000000
+.map:
+  mov ecx, r12d
+  call zm_map
+  xor esi, esi                                    ; j: the row from the bottom
   xor ecx, ecx
   mov edx, 8
   call af_at
-  mov r14d, eax                                   ; b(j)
+  mov edi, eax                                    ; b(j)
 .row:
-  lea ecx, [r15 + 1]
+  lea ecx, [rsi + 1]
   mov edx, 8
   call af_at
-  mov esi, eax                                    ; b(j + 1)
-  mov ecx, r14d
+  mov r15d, eax                                   ; b(j + 1)
+  mov ecx, edi
   mov edx, eax
   call zm_rows
   test eax, eax
   jz .next
-  mov ecx, r15d
-  call .src
+  mov ecx, esi
+  call r14
   test eax, eax
   jz .next
-  mov eax, [rsp + 32]                             ; the pixel past the row
-  cmp eax, [rsp + 36]
-  jg .one
-  mov ecx, r15d
-  mov edx, r13d
-  call oz_ring
-  test eax, eax
-  jns .ring
-  cmp dword [oz_kind], 0
-  je .one
-.ring:
-  mov [rsp + 40], eax
-  mov [rsp + 44], edx
-  mov ecx, [rsp + 32]
-  mov edx, [rsp + 36]
-  call oz_split
-  mov ecx, [rsp + 40]
-  test ecx, ecx
-  js .own
-  call .src
-  mov ecx, [rsp + 32]
-  mov edx, [rsp + 36]
-  mov r8d, [rsp + 44]
-  call oz_extra
-  jmp .next
-.own:
-  xor eax, eax                                    ; (a value; an index in colour-index mode)
-  cmp dword [rbx + gls.rgb], 0
-  sete al
-  mov [ir_kind], eax
-  mov ecx, [rsp + 32]
-  mov edx, [rsp + 36]
-  mov r8d, -1
-  call oz_extra
-  mov dword [ir_kind], IMAGE_REF
-  jmp .next
-.one:
   call img_row
 .next:
-  mov r14d, esi
-  inc r15d
-  cmp r15d, r12d
+  mov edi, r15d
+  inc esi
+  cmp esi, r13d
   jb .row
-  add rsp, 48
+.out:
+  mov qword [ir_map], 0
+  mov dword [ir_rows], 0
+  add rsp, 32
   pop r15
   pop r14
   pop r13
@@ -13614,13 +13408,12 @@ oz_rows:
   pop rsi
   pop rbx
   ret
-.src:                                             ; step ecx's source row -> eax 0 for none
-  cmp dword [oz_kind], 0
-  jne .refs
-  mov r8, [oz_words]                              ; an image's: the data's row ecx, its first bit
-  FIELD eax, [r8 + 7*4], 16, 0xff                 ; word 7's skip then ecx rows of oz_rbits from
-                                                  ; word 16 (ir_bit, ir_src, ir_nw), none past the
-                                                  ; words
+
+; zs_img: u.hi 8B's row ecx (zm_draw): its first bit word 7's skip, then ecx rows of [oz_rbits] bits
+; from word 16 of [oz_words] on; none past the [oz_n] words
+zs_img:
+  mov r8, [oz_words]
+  FIELD eax, [r8 + 7*4], 16, 0xff
   mov edx, ecx
   mov r9d, [oz_rbits]
   imul rdx, r9
@@ -13630,232 +13423,41 @@ oz_rows:
   mov [ir_bit], eax
   shr rdx, 5
   add rdx, 16
-  mov r9d, [oz_n]
-  cmp rdx, r9
-  jae .src0
   lea rax, [r8 + rdx*4]
   mov [ir_src], rax
-  mov eax, r9d
-  sub eax, edx
-  mov [ir_nw], eax
-  mov eax, 1
-  ret
-.src0:
+  mov r9d, [oz_n]
   xor eax, eax
+  sub r9, rdx
+  jbe .out
+  mov [ir_nw], r9d
+  inc eax
+.out:
   ret
-.refs:                                            ; a copy's: its source row as references
-  test dword [rbx + gls.zoomy], 0x80000000        ; (cp_refs), step ecx's, or h - 1 - it under a
-  jz .rf                                          ; negative zoom (the GEs': not mirrored)
+
+; zs_af: u.hi 8A's row ecx (zm_draw, af_row), from the top under PM_TTOB
+zs_af:
+  cmp dword [rbx + gls.ttob], 0
+  je .row
   neg ecx
-  lea ecx, [r12 + rcx - 1]
-.rf:
-  mov edx, r13d
+  lea ecx, [r13 + rcx - 1]
+.row:
   sub rsp, 40
-  call cp_refs
+  call af_row
   add rsp, 40
   mov eax, 1
   ret
 
-; oz_span(w ecx) -> ecx, edx: the screen columns of a zoomed OpenGL image (oz_zoom) or copy
-; (hgl_cpgo) w pixels wide, the first and how many (none when <= 0), and eax = w', the pixels the
-; GEs step a row: w + 1 when w is a multiple of 16 (IRIS GL's lrectwrite's too: lr_zoom), the one
-; past the row's word the GEs' ring's (oz_ring), ir_xw = the ring's own word, the float w in bits
-; 47:16 (0x4180 for 16, 0x4240 for 48, 0x4280 for 64: black, A 0x418 / 0x424 / 0x428; the bits
-; below 32 are a GUESS for w of more than 8 significant bits).  The span, the raster's x0 to x1,
-; x1 not included (raster.c's rule both ways): x > 0, b(0) .. b(0) + T - 1, T = trunc(w x + 0.5);
-; x < 0, b(0) - 1 down to b(0) - T.  So the pixel past the row shows only where b(w) and T round
-; apart, its columns starting inside the span (until 2026-12-15 the raster models drew x1 under
-; x > 0, b(0) + T, and it showed there: pz2's); the columns past the pixels' (b(w')) get no Load
-; Data word and aren't written.  The rounding is fitted to integer w |x| (pz1, pz2: all of GLperf's
-; zooms) and a GUESS for others (lrectwrite's: lz_pt, the product single-precision).  af_s0 set.
-; Clobbers the volatile registers
-oz_span:
-  push rbx
-  push rsi
-  push rdi
-  sub rsp, 32
-  vcvtsi2ss xmm0, xmm0, ecx                       ; the ring's own word: the float w << 16
-  vmovd eax, xmm0
-  mov edx, eax
-  shl edx, 16
-  mov [ir_xw], edx
-  shr eax, 16
-  mov [ir_xw + 4], eax
-  lea esi, [rcx + 1]                              ; w': w + 1 when w is a multiple of 16
-  test ecx, 15
-  cmovnz esi, ecx
-  mov rax, [gcur]                                 ; T = trunc(w |x| + 0.5)
-  vmovss xmm0, [rax + gls.zoomx]
-  vandps xmm0, xmm0, [abs_mask]
-  call lz_pt
-  mov edi, eax
-  xor ecx, ecx
-  xor edx, edx
-  call af_at
-  mov ebx, eax                                    ; b(0)
-  mov ecx, esi
-  xor edx, edx
-  call af_at                                      ; b(w')
-  mov rcx, [gcur]
-  vmovss xmm0, [rcx + gls.zoomx]
-  vxorps xmm1, xmm1, xmm1
-  vucomiss xmm0, xmm1
-  jb .neg
-  lea edx, [rbx + rdi - 1]                        ; x > 0: b(0) .. min(b(0) + T - 1, b(w') - 1)
-  dec eax
-  cmp edx, eax
-  cmovg edx, eax
-  mov ecx, ebx
-  jmp .n
-.neg:
-  mov ecx, ebx                                    ; x < 0: max(b(0) - T, b(w')) .. b(0) - 1
-  sub ecx, edi
-  cmp ecx, eax
-  cmovl ecx, eax
-  lea edx, [rbx - 1]
-.n:
-  sub edx, ecx
-  inc edx
-  mov eax, esi
-  add rsp, 32
-  pop rdi
-  pop rsi
-  pop rbx
-  ret
-
-; oz_ring(k ecx, w edx) -> eax = the row whose pixel edx the GEs send past row k of a zoomed
-; OpenGL image or copy w pixels wide (oz_span: w a multiple of 16), -1 for the ring's own word
-; (ir_xw).  IRIX 6.2's GEs keep the rows' words in a ring of 128 (8 slots of 16), each row taking
-; w / 16 + 1 slots, its pixels in the first w / 16 from where the row before ended, the word past
-; the row read from the next slot's first word, which no pixel of this row writes: the last
-; pixel that went there, or the ring's own word while none has in this image (INFERRED from probe
-; pz4, u.hi 8B images at zoom (2, 1), 9 rows each: 16, 48 and 112 wide the ring's own word in
-; every row, 32 rows 0 and 1 its own and row k - 2's pixel 0 after, 64 row k - 1's 16, 80 row
-; k - 1's 48, 96 row k - 1's 80, each row 0 its own; 128 its own row's 0; two 32 wide images in a
-; row the same, so each image starts the ring afresh; and gt6's GLperf pix 75, glDrawPixels and
-; glCopyPixels 64 wide at (2, 1.5): row k - 1's 16).  Rows are the GEs' steps, row 0 the first
-; sent; past 128 wide a row goes round the ring, and its last pixel in the slot is taken (GUESS:
-; pz4's widest is 128).  Clobbers r8-r11
-oz_ring:
-  mov r8d, edx
-  shr r8d, 4                                      ; cw = w / 16, st = cw + 1 slots a row
-  lea r9d, [r8 + 1]
-  mov eax, ecx                                    ; the slot read past row k: k st + cw
-  imul eax, r9d
-  add eax, r8d
-  and eax, 7
-  xor r10d, r10d                                  ; rows k, k - 1 .. k - 7 (the slots repeat after
-.r:                                               ; 8 rows)
-  mov r11d, ecx
-  sub r11d, r10d
-  jl .own
-  mov edx, r11d                                   ; m0: that slot from row r's first
-  imul edx, r9d
-  neg edx
-  add edx, eax
-  and edx, 7
-  cmp edx, r8d
-  jb .hit
-  inc r10d
-  cmp r10d, 8
-  jb .r
-.own:
-  mov eax, -1
-  ret
-.hit:
-  mov eax, r8d                                    ; row r's last slot of 16 pixels there: m0 + 8 n,
-  dec eax                                         ; its first pixel
-  sub eax, edx
-  and eax, -8
-  add edx, eax
-  shl edx, 4
-  mov eax, r11d
-  ret
-
-; oz_split(e0 ecx, e1 edx): img_row for the columns of ir_xa .. ir_xb outside e0 .. e1 (the pixel
-; past the row's, at one end of it: oz_rows); ir_xa, ir_xb and ir_map kept.  Clobbers the
-; volatile registers
-oz_split:
-  push rbx
-  push rsi
-  push rdi
-  sub rsp, 32
-  mov ebx, [ir_xa]
-  mov esi, [ir_xb]
-  mov rdi, [ir_map]
-  cmp ecx, ebx
-  jle .head
-  dec ecx                                         ; at the row's end: xa .. e0 - 1
-  cmp ecx, esi
-  cmovg ecx, esi
-  mov [ir_xb], ecx
-  call img_row
-  jmp .out
-.head:
-  inc edx                                         ; at its start: e1 + 1 .. xb
-  cmp edx, esi
-  jg .out
-  mov [ir_xa], edx
-  sub edx, ebx
-  lea rax, [rdi + rdx*4]
-  mov [ir_map], rax
-  call img_row
-.out:
-  mov [ir_xa], ebx
-  mov [ir_xb], esi
-  mov [ir_map], rdi
-  add rsp, 32
-  pop rdi
-  pop rsi
-  pop rbx
-  ret
-
-; oz_extra(e0 ecx, e1 edx, pixel r8d): img_row for columns e0 .. e1 of ir_xa .. ir_xb (ir_map's
-; entries there -1), each column the source's pixel r8d (-1: the record words ir_xw); the entries
-; -1 again after, and ir_xa, ir_xb and ir_map kept.  Clobbers the volatile registers
-oz_extra:
-  push rbx
-  push rsi
-  push rdi
-  push r12
-  push r13
-  sub rsp, 32
-  mov ebx, [ir_xa]
-  mov esi, [ir_xb]
-  mov rdi, [ir_map]
-  cmp ecx, ebx
-  cmovl ecx, ebx
-  cmp edx, esi
-  cmovg edx, esi
-  cmp ecx, edx
-  jg .out
-  mov [ir_xa], ecx
-  mov [ir_xb], edx
-  mov eax, ecx
-  sub eax, ebx
-  lea r12, [rdi + rax*4]                          ; the map at e0
-  mov [ir_map], r12
-  sub edx, ecx
-  mov r13d, edx
-.f:
-  mov [r12 + rdx*4], r8d
-  dec edx
-  jns .f
-  call img_row
-.b:
-  mov dword [r12 + r13*4], -1
-  dec r13d
-  jns .b
-.out:
-  mov [ir_xa], ebx
-  mov [ir_xb], esi
-  mov [ir_map], rdi
-  add rsp, 32
-  pop r13
-  pop r12
-  pop rdi
-  pop rsi
-  pop rbx
+; zs_copy: a copy's row ecx (zm_draw), references (cp_refs): h - 1 - ecx's under a negative zoom (the
+; GEs don't mirror a copy)
+zs_copy:
+  test dword [rbx + gls.zoomy], 0x80000000
+  jz .row
+  neg ecx
+  lea ecx, [r13 + rcx - 1]
+.row:
+  mov edx, r12d
+  call cp_refs
+  mov eax, 1
   ret
 
 ; dpt_colour(xmm0: R, G, B, A) -> xmm0: the colour ge.u gives a depth image's points in RGB mode,
@@ -13886,7 +13488,7 @@ dpt_colour:
 
 ; af_dpts(h ecx): hgl_lrectf's depth image (af_dep: GL_DEPTH_COMPONENT, OpenGL's), its start on
 ; the screen in af_s0: each pixel a point (kind 2, one pixel each, an identity matrix: rec_glyph 2,
-; rec_clip) at each screen pixel it fills, as af_zoom places pixels (b(i) = floor(s + z i), z 1
+; rec_clip) at each screen pixel it fills, as zm_draw places pixels (b(i) = floor(s + z i), z 1
 ; unzoomed), through the screen mask and the screen.  A point: the pixel's centre, z = 2 d - 1 (the
 ; context's depth range then maps it, as its depth reads map back: hle-opengl.md "u.hi 8A"), ge.u's
 ; colour from the raster colour (dpt_colour), unlit, and the raster position's texture coordinate
@@ -14205,19 +13807,13 @@ cz_axis:
 ; references to the Snap's pixels (field 0 the x, 0 for the popup planes; field 1 the y, field 2
 ; the x, field 3 0xFFE: as the GEs send them, and hx_go), its pixels repeated over the row's rows
 ; ([20]), through the screen mask, the screen, the draw buffers and the clip test (ir_common).
-; - OpenGL: at the raster position as the float path places an image, af_s0 = position + 1/2 +
-;   3/2048 (single precision) plus the window's origin, step i filling floor(s + z i) .. floor(s
-;   + z (i + 1)) - 1, z glPixelZoom's (af_zoom's rule: hgl_lrectf), so a negative zoom places the
-;   copy leftwards (downwards) as GL does; but the GEs don't mirror it as GL does: step i takes
+; - OpenGL: at the raster position as the float path places an image (af_rp), step i filling
+;   floor(s + z i) .. floor(s + z (i + 1)) - 1, z glPixelZoom's (zm_draw), so a negative zoom places
+;   the copy leftwards (downwards) as GL does; but the GEs don't mirror it as GL does: step i takes
 ;   source pixel i, or w - 1 - i under a negative zoom (row j, or h - 1 - j).  venice JIT's copy
 ;   pixel for pixel, unzoomed and zoomed (gt3, 2026-12-04: the GEs' Image records, at floor(rp +
 ;   1/2) of the source unzoomed; zoomed 2 x -1.5 in gt3, 2 x 1.5, 2 x -1.5, -2 x 1.5 and -2 x -1.5
 ;   injected, probes zc1-zc3: the rows and columns the same, the source's order not mirrored).
-;   Zoomed, the columns are oz_span's, and with w a multiple of 16 the GEs step a pixel past each
-;   row as for glDrawPixels (oz_zoom): its word the GEs' ring's (oz_ring), a reference from this
-;   step or an earlier one (step k - 1's pixel 16 for gt6's GLperf pix 75, 64 wide at 2 x 1.5:
-;   venice JIT's raster words), or the ring's own, a value (black, A the float w's bits 31:20)
-;   that the JIT's raster model draws as one (no reference's 0xFFE), shown under x > 0.
 ; - IRIS GL (rectcopy): at nx, ny plus the window's origin; unzoomed, pixel i at nx + i (PM_TTOB
 ;   not heeded); zoomed, as lrectwrite places an image (lr_zoom, its rows the source's from the
 ;   bottom, from the top under PM_TTOB with y > 0, each row's references cp_refs', cp_zrow), with
@@ -14303,63 +13899,22 @@ hgl_cpgo:
   je .glpos                                       ; origin, + 1/2 (p(i) = floor(i z + 1/2)), or
   cmp dword [rbx + gls.zcls], 0                   ; zoomed as lrectwrite is (lr_zoom)
   jne .izoom
-  mov eax, [cpg_dx]
-  add eax, [rbx + gls.wx]
-  vcvtsi2sd xmm1, xmm1, eax
-  vaddsd xmm1, xmm1, [d_half]
-  vmovsd [af_s0], xmm1
-  mov eax, [cpg_dy]
-  add eax, [rbx + gls.wy]
-  vcvtsi2sd xmm1, xmm1, eax
-  vaddsd xmm1, xmm1, [d_half]
-  vmovsd [af_s0 + 8], xmm1
+  vcvtdq2ps xmm0, [cpg_dx]
+  call af_st
   jmp .zoom
 .glpos:
-  mov rcx, rbx                                    ; the destination's start (hgl_lrectf's)
-  call af_rp
+  call af_rp                                      ; the destination's start (hgl_lrectf's)
 .zoom:
-  mov r14d, r12d                                  ; w': the steps a row, w (but OpenGL's zoomed
-  cmp dword [cpg_igl], 0                          ; copy's oz_span's: the pixel past each row with
-  jne .cols                                       ; w a multiple of 16)
-  mov eax, [rbx + gls.zcls]
-  test eax, eax
-  jz .cols
-  cmp eax, ZM_NONE                                ; (x or y 0 or NaN: nothing, as oz_zoom)
-  je .done
-  mov ecx, r12d
-  call oz_span
-  mov r14d, eax
-  jmp .span
-.cols:
-  mov ecx, r12d                                   ; the columns: b(0) .. b(w) - 1 (zm_cols)
-  call zm_cols
-.span:
-  test edx, edx
-  jle .done
   mov dword [ir_kind], IMAGE_REF
   mov dword [ir_fmt], 4
-  call ir_common                                  ; (the screen mask into pl_tmp, the buffers)
-  test eax, eax
-  jz .done
-
-  call cp_snap
-
-  mov ecx, r12d                                   ; each column's source pixel, i or w - 1 - i
-  mov edx, r14d                                   ; under a negative zoom (the GEs' copy isn't
-  mov r8d, [rbx + gls.zoomx]                      ; mirrored: zm_map)
-  and r8d, 0x80000000
-  call zm_map
-  mov r8d, eax                                    ; and the rows, each step's source row's
-  mov r9d, edx                                    ; references (oz_rows)
-  mov ecx, r13d
-  mov edx, r12d
-  mov dword [oz_kind], 1
-  call oz_rows
+  mov ecx, r12d
+  mov edx, r13d
+  lea r8, [zs_copy]
+  call zm_draw
   jmp .done
 .izoom:
-  call cp_snap                                    ; IRIS GL zoomed: lr_zoom's rows and columns,
-  mov eax, [cpg_dx]                               ; each row the source's references (lz_cp)
-  add eax, [rbx + gls.wx]
+  mov eax, [cpg_dx]                               ; IRIS GL zoomed: lr_zoom's rows and columns,
+  add eax, [rbx + gls.wx]                         ; each row the source's references (lz_cp)
   mov [lz_x0], eax
   mov eax, [cpg_dy]
   add eax, [rbx + gls.wy]
@@ -14375,8 +13930,6 @@ hgl_cpgo:
   call lr_zoom
   mov dword [lz_cp], 0
 .done:
-  mov qword [ir_map], 0
-  mov dword [ir_rows], 0
   mov eax, 1
   add rsp, 64
   pop r15
@@ -14575,13 +14128,12 @@ cp_black:
 
 ; lr_zoom(u32 *words rcx, n edx, h r8d, words a row r9d): hgl_lrect's image under rectzoom (x, y)
 ; (u.hi 84: hgl_rectzoom), ir_fmt, ir_kind, ir_bpp and ir_bit set, its lower left on the screen in
-; lz_x0, lz_y0 and its pixels a row in lz_w (u.hi 8A's float path has its own rule: af_zoom).
-; ge.u's rule, CONFIRMED by the
-; JIT's raster words for rectzoom injected into ep4 (2026-12-02: 8 x 4 images at 1.1, 1.25, 1.5,
-; 1.75, 2, 2.5, 3, 3.7, 0.99, 0.5, 0.3, 0 .. -3.7, with and without PM_TTOB; 64 x 8 ones at 0.37 ..
-; 5.3; 8 .. 72 wide at 2; each spliced by tools/re/splice.py, its words from repipe's raster
-; stream: docs/re/hle-irisgl.md "u.hi 84: rectzoom"), p(i) = floor(i z + 1/2) in
-; double precision (lz_p: ge.u steps a double; GE_LRECTWRITE 0xFFEB76E8's setup sub_FFEBC890 sizes
+; lz_x0, lz_y0 and its pixels a row in lz_w (OpenGL's have GL's rule: zm_draw).  ge.u's rule,
+; CONFIRMED by the JIT's raster words for rectzoom injected into ep4 (2026-12-02: 8 x 4 images at
+; 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.7, 0.99, 0.5, 0.3, 0 .. -3.7, with and without PM_TTOB; 64 x 8
+; ones at 0.37 .. 5.3; 8 .. 72 wide at 2; each spliced by tools/re/splice.py, its words from repipe's
+; raster stream: docs/re/hle-irisgl.md "u.hi 84: rectzoom"), p(i) = floor(i z + 1/2) in double
+; precision (lz_p: ge.u steps a double; GE_LRECTWRITE 0xFFEB76E8's setup sub_FFEBC890 sizes
 ; the span trunc(w z + 0.5) from a single-precision product, lz_pt):
 ; - Columns, x > 0: source pixel i fills columns x0 + p(i) .. x0 + p(i + 1) - 1 (none when they're
 ;   equal: 0.5 keeps every other pixel), as far as the span, x0 .. x0 + trunc(w x + 0.5) - 1 (its x1
@@ -14678,6 +14230,10 @@ lr_zoom:
   call ir_common
   test eax, eax
   jz .out
+  cmp dword [lz_cp], 0                            ; a copy: the Snap that its pixels come from, out of
+  je .map                                         ; the planes that ir_common found
+  call cp_snap
+.map:
   mov r10, [lz_map_ptr]
   mov r8d, [ir_xa]                                ; the column
   xor r9d, r9d                                    ; j
@@ -14920,33 +14476,15 @@ hgl_rectzoom:
 %endif
 
 ; zoom_set(gls *r8): what every image and copy reads of the zoom, worked out once at u.hi 84 (and
-; reset's 1, 1): gls.zcls, 0 for x and y 1.0 (the paths unzoomed), ZM_NONE for x or y 0 or NaN
-; (an OpenGL image or copy draws nothing: oz_zoom, hgl_cpgo), else ZM_ON; gls.zd, x and y in
-; double (af_at).  Clobbers eax, xmm0, xmm1
+; reset's 1, 1): gls.zcls, 0 for x and y 1.0 (the paths unzoomed), else 1; gls.zd, x and y in double
+; (af_at).  Clobbers rax, xmm0
 zoom_set:
-  vcvtss2sd xmm0, xmm0, [r8 + gls.zoomx]
-  vmovsd [r8 + gls.zd], xmm0
-  vcvtss2sd xmm0, xmm0, [r8 + gls.zoomy]
-  vmovsd [r8 + gls.zd + 8], xmm0
-  xor eax, eax
-  cmp dword [r8 + gls.zoomx], 0x3f800000
-  jne .zoomed
-  cmp dword [r8 + gls.zoomy], 0x3f800000
-  je .put
-.zoomed:
-  mov eax, ZM_ON
-  vxorps xmm1, xmm1, xmm1
-  vmovss xmm0, [r8 + gls.zoomx]
-  vucomiss xmm0, xmm1
-  jp .none
-  je .none
-  vmovss xmm0, [r8 + gls.zoomy]
-  vucomiss xmm0, xmm1
-  jp .none
-  jne .put
-.none:
-  mov eax, ZM_NONE
-.put:
+  vcvtps2pd xmm0, [r8 + gls.zoomx]
+  vmovupd [r8 + gls.zd], xmm0
+  mov rax, 0x3f8000003f800000
+  cmp [r8 + gls.zoomx], rax
+  setne al
+  movzx eax, al
   mov [r8 + gls.zcls], eax
   ret
 
@@ -15618,9 +15156,9 @@ hgl_glclip:
 ; colour-index mode glIndex's index with the colour's green, blue and alpha, glColor ignored:
 ; hgl_glc3f); the raster's colour, index and texture coordinate those glRasterPos took (rasterpos:
 ; in RGB mode the colour, in colour-index mode the index rounded; GL's defaults before one); its
-; position the window's x and y on the vertex grid's corners, floor(16 v + 3/128) / 16 (the
-; vertices' GL_SNAP_UP: gl.vert snap; gcu3's six fractions from 0.9775 up rule out plain floor), z
-; and the clip w as floats; its distance 0 (GL's would be the eye's, 8.45 in gcu1)
+; position the window's x and y, the corner of the vertex grid's cell (vgrid's place less 1/32:
+; gcu3's six fractions from 0.9775 up rule out plain floor), z and the clip w as floats; its distance
+; 0 (GL's would be the eye's, 8.45 in gcu1)
 hgl_glcur:
   push rbx
   mov ecx, 29
@@ -15648,16 +15186,11 @@ hgl_glcur:
   mov [rax + 4 + 0x40], ecx
   vmovups xmm0, [rbx + gls.rptc]
   vmovups [rax + 4 + 0x44], xmm0
-  vmovss xmm0, [rbx + gls.rpfx]                   ; the raster position (x, y on the grid, z, w)
-  call rp_snap
-  vmovss [rax + 4 + 0x54], xmm0
-  vmovss xmm0, [rbx + gls.rpfy]
-  call rp_snap
-  vmovss [rax + 4 + 0x58], xmm0
-  mov ecx, [rbx + gls.rpfz]
-  mov [rax + 4 + 0x5C], ecx
-  mov ecx, [rbx + gls.rpfw]
-  mov [rax + 4 + 0x60], ecx
+  vmovsd xmm0, [rbx + gls.rpfx]                   ; the raster position (x, y the cell's corner,
+  vsubps xmm0, xmm0, [f4_inv32]                   ; z, w)
+  vmovsd [rax + 4 + 0x54], xmm0
+  vmovsd xmm0, [rbx + gls.rpfz]
+  vmovsd [rax + 4 + 0x5C], xmm0
   xor ecx, ecx                                    ; valid (as a float: libGLcore's type for it)
   cmp dword [rbx + gls.rpv], 0
   je .iv
@@ -15673,154 +15206,102 @@ hgl_glcur:
   mov edx, 29
   pop rbx
   ret
-rp_snap:                                          ; (xmm0: floor(16 v + 3/128) / 16; clobbers
-  vcvtss2sd xmm0, xmm0, xmm0                      ; nothing else)
-  vmulsd xmm0, xmm0, [d_16]
-  vaddsd xmm0, xmm0, [d_snapup]
-  vroundsd xmm0, xmm0, xmm0, 1
-  vmulsd xmm0, xmm0, [d_16th]
-  vcvtsd2ss xmm0, xmm0, xmm0
-  ret
 
-; u.lo 7C {light, pname, 0}: glGetLightfv / iv: the count, then floats (libGLcore reads word 1):
-; AMBIENT, DIFFUSE, SPECULAR 4 (alpha 1), POSITION 4, SPOT_DIRECTION 3 (eye space, as kept),
-; SPOT_EXPONENT, SPOT_CUTOFF (degrees, from the cosine kept), the attenuations 1
-hgl_gllget:
-  push rbx
-  push rsi
-  sub rsp, 40
-  mov rsi, rcx
-  mov ecx, 5
-  call gr_zero
-  xor edx, edx
-  mov eax, [rsi]
-  sub eax, 0x4000
-  cmp eax, 8
-  jae .done
-  mov rbx, [gcur]
-  imul eax, eax, LT_WORDS * 4
-  lea rcx, [rbx + gls.lights + rax]
-  lea r9, [lt_tab]
-  mov eax, [rsi + 4]
-  call ml_find
-  test r9, r9
-  jz .done
-  cmp byte [r9 + 5], MLR_CUT
-  je .cut
-  call ml_get
-  jmp .done
-.cut:
-  lea rax, [gr_buf]
-  mov dword [rax + 4], 0x43340000                 ; (180: no spot)
-  movzx edx, byte [r9 + 2]
-  vmovss xmm0, [rcx + rdx*4]
-  vucomiss xmm0, [f_m1]
-  jb .cut1
-  vcvtss2sd xmm0, xmm0, xmm0                      ; acos(c) = atan2(sqrt(1 - c^2), c), in degrees
-  vmovsd [rsp + 32], xmm0
-  fld qword [rsp + 32]
-  fld st0
-  fmul st0, st0
-  fld1
-  fsubrp st1, st0
-  fsqrt
-  fxch st1
-  fpatan
-  fdiv qword [d_rad]
-  fstp dword [rax + 4]
-.cut1:
-  mov edx, 1
-.done:
-  lea rax, [gr_buf]
-  mov [rax], edx
-  inc edx
-  add rsp, 40
-  pop rsi
-  pop rbx
-  ret
-
-; u.lo 7D {face, pname, 0}: glGetMaterialfv / iv (FRONT 0x404, BACK 0x405): the count, then floats:
-; AMBIENT, DIFFUSE (its alpha), SPECULAR, EMISSION 4 (alpha 1 but the diffuse's), SHININESS 1,
-; COLOR_INDEXES 3
+; u.lo 7C {light, pname, 0}: glGetLightfv / iv (light 0-7: libGLcore takes GL_LIGHT0 off, though
+; u.lo 79 sends it), u.lo 7D {face, pname, 0}: glGetMaterialfv / iv (FRONT 0x404, BACK 0x405): the
+; count (libGLcore reads word 1), then floats, as ml_put kept them; a pname not in the tables, which
+; libGLcore lets through (AMBIENT_AND_DIFFUSE, a light's of a material), none (CONFIRMED by injection
+; on 5.3, 6.2 and 6.5.22: probe glm1)
 hgl_glmget:
-  push rbx
-  push rsi
-  sub rsp, 40
-  mov rsi, rcx
-  mov ecx, 5
-  call gr_zero
-  mov rbx, [gcur]
-  lea rcx, [rbx + gls.mat]
-  cmp dword [rsi], 0x405
-  jne .f
-  lea rcx, [rbx + gls.bmat]
-.f:
-  xor edx, edx
   lea r9, [mt_tab]
-  mov eax, [rsi + 4]
+  mov r8d, 0x404 - 8                              ; (the materials come after the lights)
+  jmp ml_ask
+hgl_gllget:
+  lea r9, [lt_tab]
+  xor r8d, r8d
+ml_ask:
+  cmp edx, 2
+  mov edx, 0
+  jb .out
+  mov eax, [rcx]
+  sub eax, r8d
+  cmp eax, 8 + 2
+  jae .out
+  imul r8d, eax, LT_WORDS * 4
+  add r8, [gcur]
+  mov eax, [rcx + 4]
   call ml_find
-  test r9, r9
-  jz .done
-  call ml_get
-.done:
+  jz .out
+  movzx eax, byte [r9 + 4]
+  vmovups xmm0, [r8 + rax*4 + gls.given]
+  movzx edx, byte [r9 + 5]
+.out:
   lea rax, [gr_buf]
   mov [rax], edx
+  vmovups [rax + 4], xmm0
   inc edx
-  add rsp, 40
-  pop rsi
-  pop rbx
   ret
 
-; ml_find(r9 = mt_tab or lt_tab, eax = a pname) -> r9 = its first entry, 0 for none.  Clobbers r10
+; ml_find(r9 = mt_tab or lt_tab, eax = a pname) -> r9 = its row; ZF set when it has none.  Clobbers
+; r10
 ml_find:
   movzx r10d, word [r9]
   test r10d, r10d
-  jz .none
-  cmp r10d, eax
-  je .out
+  jz .out
   add r9, ML_SIZE
-  jmp ml_find
-.none:
-  xor r9d, r9d
+  cmp r10d, eax
+  jne ml_find
+  sub r9, ML_SIZE
 .out:
   ret
 
-; ml_put(r9 = the entry, rcx = the material or light, rdx = the four values): the words the entry
-; keeps.  Clobbers eax, r10, r11, xmm1
+; ml_put(r9 = the row, rcx = the material or light, rdx = its answers in gls.given, xmm0 = the
+; values for the shader, xmm1 = the values glGet answers): each into its place.  Two sets, since they
+; differ: the GEs answer a colour's alpha too, a place divided by w, a direction of unit length, a
+; cutoff in degrees, and a material without the colour COLOR_MATERIAL has put into it.  Clobbers rax,
+; r10, r11, xmm0 (= xmm1), xmm2
 ml_put:
   movzx eax, byte [r9 + 2]
   lea r10, [rcx + rax*4]
-  movzx r11d, byte [r9 + 3]
-  xor eax, eax
-.w:
-  vmovss xmm1, [rdx + rax*4]
-  vmovss [r10 + rax*4], xmm1
-  inc eax
-  cmp eax, r11d
-  jb .w
+  movzx eax, byte [r9 + 3]
+  call .lanes
+  movzx eax, byte [r9 + 4]
+  lea r10, [rdx + rax*4]
+  movzx eax, byte [r9 + 5]
+  vmovaps xmm0, xmm1
+.lanes:
+  neg rax
+  lea r11, [ml_lanes + 16]
+  vmovups xmm2, [r11 + rax*4]
+  vmaskmovps [r10], xmm2, xmm0
   ret
 
-; ml_get(r9 = the entry, rcx = the material or light) -> edx = the words answered, into gr_buf from
-; word 1: the kept words, then 1.0 (the alpha GL answers).  Clobbers eax, rcx, r10, r11, xmm1
-ml_get:
-  movzx eax, byte [r9 + 2]
-  lea r10, [rcx + rax*4]
-  movzx r11d, byte [r9 + 3]
-  movzx edx, byte [r9 + 4]
-  lea rcx, [gr_buf]
-  xor eax, eax
-.w:
-  cmp eax, edx
-  jae .out
-  vmovss xmm1, [f_one]
-  cmp eax, r11d
-  jae .put
-  vmovss xmm1, [r10 + rax*4]
-.put:
-  vmovss [rcx + 4 + rax*4], xmm1
-  inc eax
-  jmp .w
-.out:
+; ml_new(r9 = the table, rcx, rdx: ml_put's): a new context's values, every row's.  Clobbers what
+; ml_put does, and r9
+ml_new:
+  vpmovsxbd xmm0, [r9 + 8]
+  vcvtdq2ps xmm0, xmm0
+  vbroadcastss xmm1, [f_fifth]
+  vmulps xmm0, xmm0, xmm1
+  vmovaps xmm1, xmm0
+  call ml_put
+  add r9, ML_SIZE
+  cmp word [r9], 0
+  jne ml_new
+  ret
+
+; ml_all(rcx = a material, rdx = its answers in gls.given): the material as glMaterial set it, every
+; row of mt_tab.  Clobbers rax, r9, r10, r11, xmm0-xmm2
+ml_all:
+  lea r9, [mt_tab]
+.row:
+  movzx eax, byte [r9 + 4]
+  vmovups xmm1, [rdx + rax*4]
+  vmovaps xmm0, xmm1
+  call ml_put
+  add r9, ML_SIZE
+  cmp word [r9], 0
+  jne .row
   ret
 
 ; u.lo 7E {coord, pname, 0}: glGetTexGen (S 0x2000 .. Q 0x2003): the count, then floats, as the
@@ -16212,7 +15693,10 @@ hgl_tcgo:
 ; samples' depth made the farthest, no colour or stencil touched, and nothing without samples).  6
 ; (gl_wordclear: w1 a pixel word, w2 its value and mask) isn't carried out.  Over the screen mask
 ; clamped to the window, in the draw buffers: a Fill (the compute path, in order with the GL
-; records).
+; records).  A clear under a pattern (setpattern) colours the pattern's 1 bits alone: ge.u draws a
+; polygon over the screen mask, under no test and no blending (5.3's sub_FFE85998, sub_FFE89240:
+; CONFIRMED from its code and by SGI's demo bongo, whose halftoned clears leave its trails); here
+; glyphs of 32 x 16 pixels, a write mask left out
 hgl_clear:
   push rbx
   push rsi
@@ -16285,6 +15769,8 @@ hgl_clear:
   jne .out
   cmp eax, 3                                      ; clear: the colour buffers (none: nothing)
   je .out
+  cmp dword [rbx + gls.pat], 0
+  jne .pattern
   call cur_colour
   call clr_mask                                   ; (under wmpack / writemask: clr_mask)
   jmp .put
@@ -16343,24 +15829,64 @@ hgl_clear:
   pop rbx
   ret
 .plane:
-  cmp ecx, 3
-  je .pl
+  mov r11d, ecx
   cmp ecx, 4
+  je .plcz
+  cmp ecx, 3
   jne .out
-.pl:
+  vmovss xmm0, [rbx + gls.cidx]                   ; (cur_colour's index)
+  vaddss xmm0, xmm0, [f_half]
+  vcvttss2si eax, xmm0
+  and eax, 0xfff
   call pl_clear
-  test eax, eax
-  jnz .put
+  cmp dword [rsi + 8*4], 2                        ; (nothing to write)
+  je .out
+  jmp .put
+.plcz:
+  mov eax, [rdi + 4]
+  call pl_clear
+  or dword [rsi + 8*4], 5                         ; (czclear: the depth too)
+  mov eax, [rdi + 8]
+  mov [rsi + 9*4], eax
+  jmp .put
+.pattern:
+  push r12
+  push r13
+  sub rsp, 32 + 96                                ; the glyph, in layout 1 (glyph_draw)
+  lea rdi, [rsp + 32]
+  mov dword [rdi], 1
+  mov dword [rdi + 1*4], 32
+  mov dword [rdi + 2*4], 16
+  xor r13d, r13d
+.py:                                              ; (the pattern's place: the window's lower left)
+  mov eax, r13d
+  and eax, 16
+  COPYD rdi + 5*4, rbx + gls.prow + rax*4, 16
+  xor r12d, r12d
+.px:
+  xor eax, eax                                    ; (the current colour)
+  call glyph_draw.edge
+  add r12d, 32
+  cmp r12d, [rbx + gls.ww]
+  jl .px
+  add r13d, 16
+  cmp r13d, [rbx + gls.wh]
+  jl .py
+  add rsp, 32 + 96
+  pop r13
+  pop r12
   jmp .out
 
-; pl_clear(rsi = a clear's Fill, rdi = u.lo 85's words, mode 3 or 4, r8d = buffers' plane a, rbx =
-; the GL state) -> eax = 1 when the Fill is to go out: a clear or czclear in PUPDRAW, OVERDRAW or
-; UNDERDRAW as ge.u's plane clear makes it (IRIX 6.2's sub_FFE86998, czclear's sub_FFE859E0;
+; pl_clear(eax = the index, r11d = 4 for czclear's and OpenGL's COLOR | DEPTH, rsi = a clear's Fill,
+; r8d = buffers' plane a, rbx = the GL state): the Fill's [8] and what it writes, [8] = 2 when that
+; is nothing: a clear or czclear in PUPDRAW, OVERDRAW or UNDERDRAW (glClear in the context of such a
+; visual: 5.3's GE_OPENGL_CLEAR calls the same two routines, the pattern off: CONFIRMED from its
+; code) as ge.u's plane clear makes it (IRIX 6.2's sub_FFE86998, czclear's sub_FFE859E0;
 ; CONFIRMED from their code, the fills' plane words as venice JIT's raster model reads their
 ; programs, by injection into gt5's igl state, 2026-12-06).  Nothing while the current plane mask M
 ; (ge.u's [0x3374], ~imaskn) is 0 or no colour buffer is drawn (u.hi A2 word 2).  The index (clear:
 ; the current one, rounded; czclear: its colour word) at most the mode's planes' largest, P = (1 <<
-; n) - 1, n u.hi 4B's overlay, underlay or popup planes.  A polygon over the screen mask, the index
+; n) - 1, n u.hi 4B's (OpenGL: u.lo BD's) overlay, underlay or popup planes.  A polygon over the screen mask, the index
 ; into the planes gl_plane names under the GEs' plane masks (here a Fill of that plane a: GUESS that
 ; the polygon's pixels are the box's), in OVERDRAW while M isn't P (ge.u's merge flag), and in any
 ; of the three while a pattern is on (ge.u's [0x3310] bit 0x40; drawn unpatterned here, as
@@ -16370,28 +15896,19 @@ hgl_clear:
 ; for bank 1) set where the index isn't 0 (which the models make from word 3: no change), whatever
 ; M; UNDERDRAW word 2's bits 15:8 under (M & P) | (~P & 0xFF), every bit with no underlay planes
 ; (the 4D/480's windows).  czclear the same with M every bit, no merge and no pattern (ge.u's for its
-; run), and the depth from its word 2 (when nothing else is written, the depth alone).  Clobbers
-; eax, ecx, edx, r9-r11, xmm0
+; run).  Clobbers eax, ecx, edx, r9, r10
 pl_clear:
+  mov dword [rsi + 8*4], 2
+  mov r10d, -1
+  cmp r11d, 4
+  je .m
   mov r10d, [rbx + gls.imaskn]                    ; M
   not r10d
   and r10d, 0xfff
-  mov r11d, [rdi]                                 ; (4: czclear)
-  cmp r11d, 4
-  jne .cur
-  mov r10d, -1
-  mov eax, [rdi + 4]
-  jmp .idx
-.cur:
-  vmovss xmm0, [rbx + gls.cidx]                   ; (cur_colour's index)
-  vaddss xmm0, xmm0, [f_half]
-  vcvttss2si eax, xmm0
-  and eax, 0xfff
-.idx:
+  jz .out
+.m:
   cmp dword [rbx + gls.nbuf], 0
-  je .none
-  test r10d, r10d
-  jz .none
+  je .out
   mov r9d, [rbx + gls.dmode]
   mov ecx, [rbx + gls.auxo]
   cmp r9d, 0x40
@@ -16408,14 +15925,17 @@ pl_clear:
   cmova eax, edx                                  ; (unsigned)
   cmp r11d, 4
   je .fill
+  cmp dword [rbx + gls.ogl], 0                    ; (OpenGL's: no pattern)
+  jne .merge
   cmp dword [rbx + gls.pat], 0
   jne .poly
+.merge:
   cmp r9d, 0x40
   jne .fill
   cmp r10d, edx                                   ; (OVERDRAW: the merge flag, M != P)
   jne .poly
 .fill:
-  or dword [rsi + 8*4], 64 | 2
+  mov dword [rsi + 8*4], 64 | 2
   cmp r9d, 0x20
   je .pup
   cmp r9d, 0x80
@@ -16434,7 +15954,7 @@ pl_clear:
   shl eax, 8 + 16
   or eax, 0xff00
   mov [rsi + 23*4], eax
-  jmp .yes
+  ret
 .b1:
   shl ecx, 9 + 16                                 ; bank 1: word 0 M 0x200, V (ci != 0) << 9;
   or ecx, 0x200                                   ; word 3 M 0xFF, V ci
@@ -16442,7 +15962,7 @@ pl_clear:
   shl eax, 16
   or eax, 0xff
   mov [rsi + 23*4], eax
-  jmp .yes
+  ret
 .both:
   imul ecx, ecx, 0x300 << 16                      ; both: word 0 M 0x300, V (ci != 0) x 0x300;
   or ecx, 0x300                                   ; word 3 M 0xFFFF, V ci x 0x101
@@ -16450,7 +15970,7 @@ pl_clear:
   imul eax, eax, 0x101 << 16
   or eax, 0xffff
   mov [rsi + 23*4], eax
-  jmp .yes
+  ret
 .pup:
   and r10d, 3                                     ; word 0 M (M & 3) << 14, V (ci & 3) << 14
   shl r10d, 14
@@ -16458,7 +15978,7 @@ pl_clear:
   shl eax, 14 + 16
   or eax, r10d
   mov [rsi + 20*4], eax
-  jmp .yes
+  ret
 .und:
   and r10d, edx                                   ; word 2 M ((M & P) | (~P & 0xFF)) << 8, V (ci
   not edx                                         ; & 0xFF) << 8
@@ -16470,27 +15990,11 @@ pl_clear:
   shl eax, 8 + 16
   or eax, r10d
   mov [rsi + 22*4], eax
-  jmp .yes
+  ret
 .poly:
   mov [rsi + 5*4], eax
   mov [rsi + draw_t.a], r8d
-.yes:
-  cmp r11d, 4                                     ; (czclear: the depth too)
-  jne .one
-  or dword [rsi + 8*4], 5
-  mov ecx, [rdi + 8]
-  mov [rsi + 9*4], ecx
-.one:
-  mov eax, 1
-  ret
-.none:
-  xor eax, eax
-  cmp r11d, 4
-  jne .out
-  mov dword [rsi + 8*4], 7
-  mov ecx, [rdi + 8]
-  mov [rsi + 9*4], ecx
-  mov eax, 1
+  mov dword [rsi + 8*4], 0
 .out:
   ret
 
@@ -18586,10 +18090,12 @@ hgl_gldrawother:
   lea rcx, [fb_dotok]
   mov edx, [rcx + rax*4]
   call fb_word
-  vmovsd xmm0, [rbx + gls.rpfx]                   ; (x, y), (z, w)
+  vmovsd xmm0, [rbx + gls.rpfx]                   ; x and y as glGet's, z, and 1 for w
+  vsubps xmm0, xmm0, [f4_inv32]
   vmovsd [fc_w], xmm0
-  vmovsd xmm0, [rbx + gls.rpfz]
-  vmovsd [fc_w + 8], xmm0
+  mov eax, [rbx + gls.rpfz]
+  mov [fc_w + 8], eax
+  mov dword [fc_w + 12], 0x3f800000
   vmovups xmm0, [rbx + gls.rpcol]                 ; the colour, at most 1, or the index
   vbroadcastss xmm1, [f_one]
   vminps xmm0, xmm0, xmm1
@@ -18607,12 +18113,9 @@ hgl_gldrawother:
   mov eax, [rbx + gls.fb]
   or eax, [rbx + gls.sel]
   jz .done
-  vmovss xmm0, [rbx + gls.rpfx]
-  vaddss xmm0, xmm0, [rsi + 4]
-  vmovss [rbx + gls.rpfx], xmm0
-  vmovss xmm0, [rbx + gls.rpfy]
-  vaddss xmm0, xmm0, [rsi + 8]
-  vmovss [rbx + gls.rpfy], xmm0
+  lea rcx, [rsi + 4]
+  call rp_move
+  vmovlps [r8 + gls.rpfx], xmm0
 .done:
   add rsp, 40
   pop rsi
@@ -19833,9 +19336,10 @@ fb_ztrack:
   ret
 
 ; fb_glvtx(rcx = a clip vertex): OpenGL's feedback vertex (fb2's, by injection): x and y in the
-; window's coordinates (the viewport's, not the screen's) on the 1/16 grid, floor(16 v) / 16; z as
-; fb_glz; w the GEs' 1 / rw; the colour; the texture coordinate (venice JIT writes stale words
-; there, texturing on or off: not matched); then the words the type asks for (fb_glwin)
+; window's coordinates (the viewport's, not the screen's), the corner of its cell of the vertex grid
+; (vgrid's place less 1/32: CONFIRMED 2026-12-31, 200 points); z as fb_glz; w the GEs' 1 / rw; the
+; colour; the texture coordinate (venice JIT writes stale words there, texturing on or off: not
+; matched); then the words the type asks for (fb_glwin)
 fb_glvtx:
   push rbx
   sub rsp, 48
@@ -19846,21 +19350,10 @@ fb_glvtx:
   vmovaps xmm0, xmm1
   call rcp_nr
   vmovss [fc_w + 12], xmm0
-  mov rax, [gcur]
-  vbroadcastss xmm1, [rsp + 32]
-  vmovsd xmm0, [rbx]                              ; ((x, y) rw + 1) (vw, vh) / 2 + (vx, vy)
-  vmulps xmm0, xmm0, xmm1
-  vbroadcastss xmm2, [f_one]
-  vaddps xmm0, xmm0, xmm2
-  vmovsd xmm2, [rax + gls.vp + 8]
-  vmulps xmm0, xmm0, xmm2
-  vbroadcastss xmm2, [f_half]
-  vmulps xmm0, xmm0, xmm2
-  vmovsd xmm2, [rax + gls.vp]
-  vaddps xmm0, xmm0, xmm2
-  vmulps xmm0, xmm0, [f4_16]
-  vroundps xmm0, xmm0, 9                          ; (floor)
-  vmulps xmm0, xmm0, [f4_inv16]
+  vbroadcastss xmm0, [rsp + 32]                   ; (x, y) rw
+  vmulps xmm0, xmm0, [rbx]
+  call vgrid
+  vsubps xmm0, xmm0, [f4_inv32]
   vmovsd [fc_w], xmm0
   vmovups xmm0, [rbx + 16]
   vmovups [fc_w + 16], xmm0
@@ -19927,10 +19420,10 @@ fb_glwin:
   ret
 
 ; fb_irisvtx(rcx = a clip vertex): IRIS GL's feedback vertex, 11 words as ge.u's sub_FFEB3FD8
-; writes them: x and y the screen's (the window's origin added: rec10's at 100, 10), on the 1/16
-; grid as the GEs snap a vertex, ceil(16 v) - 1/2 over 16, less 0.46875 (rec8's, by injection;
-; under subpixel(FALSE) the pixel centre's, ceil(v) - 1/2, a GUESS); z the depth's mapping (zw5,
-; zw6) of z rw in doubles, as a float; R G B A x 4095 (fb_xform); s t r q, 0 with texturing off
+; writes them: x and y the screen's (the window's origin added: rec10's at 100, 10), the middle of
+; its cell of the vertex grid (vgrid) less 0.46875, so the cell's corner less 7/16 (rec8's, by
+; injection; under subpixel(FALSE) too, CONFIRMED 2026-12-31); z the depth's mapping (zw5, zw6) of
+; z rw in doubles, as a float; R G B A x 4095 (fb_xform); s t r q, 0 with texturing off
 fb_irisvtx:
   push rbx
   sub rsp, 48
@@ -19938,35 +19431,14 @@ fb_irisvtx:
   vmovss xmm0, [rbx + 12]
   call rcp_nr
   vmovss [rsp + 32], xmm0
-  mov rax, [gcur]
-  vbroadcastss xmm1, xmm0
-  vmovsd xmm0, [rbx]                              ; ((x, y) rw + 1) (vw, vh) / 2 + (vx, vy), plus
-                                                  ; the window's origin (wx, wy)
-  vmulps xmm0, xmm0, xmm1
-  vbroadcastss xmm2, [f_one]
-  vaddps xmm0, xmm0, xmm2
-  vmovsd xmm2, [rax + gls.vp + 8]
-  vmulps xmm0, xmm0, xmm2
-  vbroadcastss xmm2, [f_half]
-  vmulps xmm0, xmm0, xmm2
-  vmovsd xmm2, [rax + gls.vp]
-  vaddps xmm0, xmm0, xmm2
+  vbroadcastss xmm0, xmm0                         ; (x, y) rw
+  vmulps xmm0, xmm0, [rbx]
+  call vgrid
+  mov rax, [gcur]                                 ; the window's origin (wx, wy) to it
   vcvtsi2ss xmm2, xmm2, dword [rax + gls.wx]
   vcvtsi2ss xmm3, xmm3, dword [rax + gls.wy]
   vinsertps xmm2, xmm2, xmm3, 0x10
   vaddps xmm0, xmm0, xmm2
-  vbroadcastss xmm2, [f_half]
-  cmp dword [rax + gls.snap], 0
-  je .centre
-  vmulps xmm0, xmm0, [f4_16]
-  vroundps xmm0, xmm0, 10                         ; (ceil)
-  vsubps xmm0, xmm0, xmm2
-  vmulps xmm0, xmm0, [f4_inv16]
-  jmp .xy
-.centre:
-  vroundps xmm0, xmm0, 10
-  vsubps xmm0, xmm0, xmm2
-.xy:
   vsubps xmm0, xmm0, [f4_fbiris]
   vmovsd [fc_w], xmm0
   vmovss xmm0, [rbx + 8]                          ; z: (z rw) w5 + w6
@@ -20034,7 +19506,7 @@ colour12:
 ; texgen, the stencil test, fog, IRIS GL's pattern, select mode and COLOR_MATERIAL off, no colour
 ; mask or polygon offset, the clear colour 0, the matrices the identity with MODELVIEW current;
 ; texgen's modes and planes as the GEs set them up; glReadBuffer's default).  Clobbers rax, rcx,
-; rdx, r8, r9, xmm0-xmm3
+; rdx, r8-r11, xmm0-xmm3
 ogl:
   mov r8, [gcur]
   cmp dword [r8 + gls.ogl], 0
@@ -20047,10 +19519,14 @@ ogl:
   mov dword [r8 + gls.gllop], 3                   ; (glLogicOp: COPY)
   mov dword [r8 + gls.glpmf], 0x1B02              ; (glPolygonMode: FILL, FILL)
   mov dword [r8 + gls.glpmb], 0x1B02
-  lea rdx, [r8 + gls.mat]                         ; the materials: emission 0, ambient 0.2,
-  call .mat                                       ; diffuse 0.8, alpha 1, specular 0, shininess 0,
-  lea rdx, [r8 + gls.bmat]                        ; indexes 0, 1, 1
-  call .mat
+  lea rcx, [r8 + gls.mat]                         ; the materials: ambient 0.2, diffuse 0.8, the
+  lea rdx, [r8 + gls.given + LT_WORDS * 8 * 4]    ; others 0, alpha 1, the indexes 0, 1, 1
+  lea r9, [mt_tab]
+  call ml_new
+  lea rcx, [r8 + gls.bmat]
+  add rdx, LT_WORDS * 4
+  lea r9, [mt_tab]
+  call ml_new
   mov dword [r8 + gls.bmon], 1                    ; (the back material GL's own)
   mov eax, 0x3e4ccccd                             ; the model: ambient 0.2, local viewer and two
   mov [r8 + gls.lmodel], eax                      ; sides off, attenuation (1, 0, 0) (IRIS GL's
@@ -20062,33 +19538,25 @@ ogl:
   mov dword [r8 + gls.lmodel + 20], 0x3f800000
   mov [r8 + gls.lmodel + 24], eax
   mov [r8 + gls.lmodel + 28], eax
-  xor ecx, ecx                                    ; the lights
-.lt:
-  imul r9d, ecx, LT_WORDS * 4
-  lea r9, [r8 + gls.lights + r9]
-  xor eax, eax
-  mov edx, LT_WORDS
-.lz:
-  mov [r9 + rdx*4 - 4], eax
-  dec edx
-  jnz .lz
-  mov dword [r9 + 8*4], 0x3f800000                ; position (0, 0, 1, 0)
-  mov dword [r9 + 11*4], 0xc0000000               ; no spot (-2), direction (0, 0, -1)
-  mov dword [r9 + 14*4], 0xbf800000
-  mov dword [r9 + 19*4], 0x3f800000               ; attenuation (1, 0, 0)
-  test ecx, ecx
-  jnz .ln
-  mov eax, 0x3f800000                             ; LIGHT0: diffuse and specular white
-  mov [r9 + 3*4], eax
-  mov [r9 + 4*4], eax
-  mov [r9 + 5*4], eax
-  mov [r9 + 16*4], eax
-  mov [r9 + 17*4], eax
-  mov [r9 + 18*4], eax
-.ln:
-  inc ecx
-  cmp ecx, 8
-  jb .lt
+  lea rcx, [r8 + gls.lights + LT_WORDS * 8 * 4]   ; the lights, 7 to 0: black, from (0, 0, 1, 0), no
+  lea rdx, [r8 + gls.given + LT_WORDS * 8 * 4]    ; spot, its direction (0, 0, -1), attenuation (1,
+.lt:                                              ; 0, 0)
+  sub rcx, LT_WORDS * 4
+  sub rdx, LT_WORDS * 4
+  vxorps xmm0, xmm0, xmm0                         ; (no product: lt_sum)
+  vmovups [rcx + (GL_LT_PROD - 1) * 4], xmm0
+  lea r9, [lt_tab]
+  call ml_new
+  mov dword [rdx + 20*4], 0x43340000              ; (its cutoff's answer: 180)
+  lea rax, [r8 + gls.lights]
+  cmp rcx, rax
+  jne .lt
+  vbroadcastss xmm1, [f_one]                      ; light 0's diffuse and specular white
+  vmovaps xmm0, xmm1
+  lea r9, [lt_tab + ML_SIZE]
+  call ml_put
+  add r9, ML_SIZE
+  call ml_put
   xor eax, eax
   mov [r8 + gls.lmask], eax
   mov [r8 + gls.lit], eax
@@ -20125,10 +19593,11 @@ ogl:
   mov dword [r8 + gls.rpx], 0                     ; the raster position (0, 0, 0, 1) and valid
   mov dword [r8 + gls.rpy], 0
   mov dword [r8 + gls.rpv], 1
-  xor eax, eax                                    ; (as feedback has it before any glRasterPos:
+  mov eax, [f4_inv32]                             ; (as feedback has it before any glRasterPos:
   mov [r8 + gls.rpfx], eax                        ; fb2's, by injection: x, y 0, w 1, the colour
   mov [r8 + gls.rpfy], eax                        ; white, the index 1, the texture coordinate
-  mov [r8 + gls.rpfz], eax                        ; (0, 0, 0, 1); z stale in venice JIT, 0 here)
+  xor eax, eax                                    ; (0, 0, 0, 1); z stale in venice JIT, 0 here)
+  mov [r8 + gls.rpfz], eax
   mov [r8 + gls.fb], eax                          ; (render mode)
   mov eax, 0x3f800000
   mov [r8 + gls.rpfw], eax
@@ -20227,27 +19696,6 @@ ogl:
   jmp gldraw_apply
 .out:
   ret
-.mat:
-  xor eax, eax
-  mov r9d, 18
-.mz:
-  mov [rdx + r9*4 - 4], eax
-  dec r9d
-  jnz .mz
-  mov eax, 0x3e4ccccd                             ; ambient 0.2
-  mov [rdx + 3*4], eax
-  mov [rdx + 4*4], eax
-  mov [rdx + 5*4], eax
-  mov eax, 0x3f4ccccd                             ; diffuse 0.8
-  mov [rdx + 6*4], eax
-  mov [rdx + 7*4], eax
-  mov [rdx + 8*4], eax
-  mov eax, 0x3f800000                             ; alpha 1, indexes 0, 1, 1
-  mov [rdx + 9*4], eax
-  mov [rdx + 16*4], eax
-  mov [rdx + 17*4], eax
-  ret
-
 ; u.lo BD (4 words in 5.3, 18 from patch 0918: the release's count, gfx/hle.asm ver_apply):
 ; __venice_config, which libGLcore sends as a context starts: the bank's GL defaults (ogl), the draw
 ; mode and the window's buffers (hle-opengl.md "Make-current").  The words (CONFIRMED 2026-12-22
@@ -20275,15 +19723,27 @@ hgl_glcfg:
   add rbx, 4
 .w:
   mov r8, [gcur]
-  mov eax, [rbx + 4]                              ; word 1: the draw mode (NORMALDRAW 0x10, PUPDRAW
-  cmp eax, 0x10                                   ; 0x20, OVERDRAW 0x40: IRIS GL's)
+  xor ecx, ecx                                    ; word 1: the draw mode, IRIS GL's; its planes are
+  mov [r8 + gls.auxo], rcx                        ; as many as an index has bits (u.hi 50, before),
+  mov [r8 + gls.auxp], ecx                        ; the others none
+  call ci_top
+  popcnt eax, eax
+  mov ecx, [rbx + 4]
+  cmp ecx, 0x10                                   ; NORMALDRAW
   je .dm
-  cmp eax, 0x20
-  je .dm
-  cmp eax, 0x40
+  lea rdx, [r8 + gls.auxo]
+  cmp ecx, 0x40                                   ; OVERDRAW
+  je .ax
+  add rdx, 4
+  cmp ecx, 0x80                                   ; UNDERDRAW
+  je .ax
+  add rdx, 4
+  cmp ecx, 0x20                                   ; PUPDRAW
   jne .db
+.ax:
+  mov [rdx], eax
 .dm:
-  mov [r8 + gls.dmode], eax
+  mov [r8 + gls.dmode], ecx
 .db:
   mov eax, [rbx + 8]                              ; word 2's bits 0 and 1: double buffered, stereo;
   and eax, GDB_BACK | GDB_RIGHT                   ; word 3: how many auxiliary buffers
@@ -20343,8 +19803,9 @@ hgl_glcfg:
 ; hle-opengl.md "p.hi 37", CONFIRMED); IRIS GL's contexts keep u.hi A2's banks.  From patch 0918 p.hi
 ; 37 is {x, y, 0}, the window's origin, as the kernel makes a window, and the bank on display comes
 ; in p.hi 39 {bank, bank}, before activations and after swaps (rec9: tex_cube's {1, 1} after one
-; swap, {0, 0} after the next; fadeflip's {0, 0}, then {1, 1}), here too: a word 0 of 2 words, or
-; word 2 of 3 (GUESS: 0 at both of rec9's, p.hi 39 straight after)
+; swap, {0, 0} after the next; fadeflip's {0, 0}, then {1, 1}), here too: a word 0 of 2 words.  Word 2
+; of p.hi 37's 3 is the hidden buffer that reads and copies take (GE_VALIDATE_BANK's code, 6.5.22):
+; 0 a window's, 0x38 a pixel buffer's, so bank 0 here until p.hi 39, straight after, brings its own
 hgl_glbank:
   test edx, edx
   jz .out
@@ -20448,11 +19909,19 @@ hgl_glrb:
 ; none too: a stereo window's right buffers aren't kept, nor shown (until 2026-12-22 these drew where
 ; the mode before had, the right eye's picture over the left's).  AUX0-3 do draw where the mode
 ; before had: those buffers aren't kept either, and a picture drawn in one to be read back (rd_mode's
-; BACK) is there so.  Clobbers rax, rcx, r8
+; BACK) is there so.  In a context of an overlay's visual (hgl_glcfg's draw mode) the plane masks are
+; made again after it, for the buffer drawn now and the mask of u.hi 50, which comes before the draw
+; mode: so ends the GEs' own routine (6.5.22's sub_FFED6388: CONFIRMED from its code; until 2026-12-31
+; the masks were NORMALDRAW's and nothing drew).  Clobbers rax, rcx, rdx, r8
 gldraw_apply:
   mov r8, [gcur]
   cmp dword [r8 + gls.ogl], 0
   je .out
+  call .buffers
+  cmp dword [r8 + gls.dmode], 0x10
+  jne plane_rt
+  ret
+.buffers:
   mov eax, [r8 + gls.gldraw]
   mov ecx, [r8 + gls.gldisp]
   test eax, eax
@@ -20610,6 +20079,7 @@ hgl_gllmf:
   jne .done
   mov [r8 + gls.lmodel + 4*4], ecx
 .done:
+  call lt_sum
   add rsp, 32
   pop rbx
 .out:
@@ -21040,36 +20510,16 @@ hgl_glsc:
 .out:
   ret
 
-; glsc_apply(): an OpenGL context's screen mask (gls.sc, the window's pixels): the viewport, and
-; within it the scissor box while the scissor test is on.  For OpenGL the GEs clip x and y to the
-; viewport, geometrically (CONFIRMED by injection: hle-opengl.md "Clipping"), where IRIS GL's leave
-; them to the screen mask (hle-irisgl.md "u.hi 2E").  gl.vert maps to the whole screen, so the
-; viewport goes into the mask here: the same pixels, except wide lines and points at its edge,
-; which the GEs' clip cuts and the mask doesn't
+; glsc_apply(): an OpenGL context's screen mask (gls.sc): the scissor box while the scissor test is
+; on, else none (placed cuts it to the window, and to the viewport for what vertices draw)
 glsc_apply:
   mov r8, [gcur]
-  vcvttps2dq xmm0, [r8 + gls.vp]                  ; x, y, w, h
-  vmovd eax, xmm0                                 ; x0 .. x1 = x .. x + w - 1
-  vpextrd ecx, xmm0, 2
-  lea ecx, [rax + rcx - 1]
-  vpextrd edx, xmm0, 1                            ; y0 .. y1
-  vpextrd r9d, xmm0, 3
-  lea r9d, [rdx + r9 - 1]
+  vmovups xmm0, [r8 + gls.glsc]
   cmp dword [r8 + gls.glscon], 0
-  je .set
-  cmp eax, [r8 + gls.glsc]
-  cmovl eax, [r8 + gls.glsc]
-  cmp edx, [r8 + gls.glsc + 4]
-  cmovl edx, [r8 + gls.glsc + 4]
-  cmp ecx, [r8 + gls.glsc + 8]
-  cmovg ecx, [r8 + gls.glsc + 8]
-  cmp r9d, [r8 + gls.glsc + 12]
-  cmovg r9d, [r8 + gls.glsc + 12]
+  jne .set
+  vmovups xmm0, [gl_nosc]
 .set:
-  mov [r8 + gls.sc], eax
-  mov [r8 + gls.sc + 4], edx
-  mov [r8 + gls.sc + 8], ecx
-  mov [r8 + gls.sc + 12], r9d
+  vmovups [r8 + gls.sc], xmm0
   ret
 
 ; u.lo 98 / 99 (1 word): glEnable / glDisable(cap), GL's enums (re-raster.md "Stencil and the clear
@@ -21096,6 +20546,10 @@ glcap:
   mov esi, r9d
   call ogl
   mov r8, [gcur]
+  test esi, esi
+  jnz .on
+  call col_keep
+.on:
   lea r9, [gc_tab]
 .find:
   movzx edx, byte [r9 + 2]                        ; (a run of 0: gc_tab's end, a cap not known)
@@ -21223,10 +20677,17 @@ gc_lstip:
 gc_cmat:
   xor eax, eax
   test esi, esi
-  jz .cm
+  jz lmc_set
   mov eax, [r8 + gls.glcmf]
-.cm:
-  mov [r8 + gls.lmc], eax
+; lmc_set(r8 = the gls, eax = COLOR_MATERIAL's mode from now on, 0 off): where the mode before took
+; the ambient (AMBIENT 2, AMBIENT_AND_DIFFUSE 5), the GEs make its products anew with the last colour
+; (ge.u's sub_FFEA3320).  Clobbers rax, rcx, rdx, r8, r9, xmm0, xmm2
+lmc_set:
+  xchg eax, [r8 + gls.lmc]
+  mov ecx, 100100b
+  bt ecx, eax
+  jnc lmc_put
+  call lt_sum
   jmp lmc_put
 
 ; CLIP_PLANE0-5: plane ecx's bit
@@ -21292,50 +20753,54 @@ hgl_glmat:
   mov rbx, rcx
   call ogl
   mov r8, [gcur]
-  mov eax, [rbx]
-  cmp eax, 0x405
-  je .back
-  lea rcx, [r8 + gls.mat]
-  call .one
-  cmp dword [rbx], 0x408
-  jne .done
-.back:
-  lea rcx, [r8 + gls.bmat]
-  call .one
-.done:
+  mov eax, [rbx + 4]
+  cmp eax, 0x1602                                 ; AMBIENT_AND_DIFFUSE: one, then the other
+  jne .one
+  mov eax, 0x1200
+  call .faces
+  mov eax, 0x1201
+.one:
+  call .faces
   call lmc_put
   add rsp, 32
   pop rbx
 .out:
   ret
-.one:                                             ; (rcx: a material, rbx: the words; every entry
-  lea r9, [mt_tab]                                ; for the pname: AMBIENT_AND_DIFFUSE has two)
-.e:
-  movzx eax, word [r9]
-  test eax, eax
-  jz .ret
-  cmp eax, [rbx + 4]
-  jne .next
-  lea rdx, [rbx + 8]                              ; the four values
+.faces:                                           ; (eax: a pname, r8: the gls)
+  lea r9, [mt_tab]
+  call ml_find
+  jz .no
+  vmovups xmm0, [rbx + 8]
+  vmovaps xmm1, xmm0
+  mov eax, [rbx]
+  cmp eax, 0x405
+  je .back
+  lea rcx, [r8 + gls.mat]
+  lea rdx, [r8 + gls.given + LT_WORDS * 8 * 4]
   call ml_put
-  cmp byte [r9 + 5], MLR_SHINE                    ; (the GEs build the material's specular
-  jne .next                                       ; table here, sub_FFEDADC8 -> sub_FFE9A370, for
-  lea rax, [r8 + gls.mat]                         ; ftrunc(x + 1/2) unless the last one built:
-  xor edx, edx                                    ; after any shininess the table is built, the
-  cmp rcx, rax                                    ; first in a context -1 (hgl_colormode))
-  setne dl
-  bts dword [r8 + gls.gtab], edx
-.next:
-  add r9, ML_SIZE
-  jmp .e
-.ret:
-  ret
+  mov ecx, 1
+  call .shine
+  cmp dword [rbx], 0x408
+  jne .no
+.back:
+  lea rcx, [r8 + gls.bmat]
+  lea rdx, [r8 + gls.given + LT_WORDS * 9 * 4]
+  call ml_put
+  mov ecx, 2
+.shine:
+  cmp byte [r9], 0                                ; (0x1200, 0x1600: AMBIENT, EMISSION)
+  je lt_sum
+  cmp word [r9], 0x1601                           ; SHININESS: the GEs build the material's specular
+  jne .no                                         ; table here, sub_FFEDADC8 -> sub_FFE9A370, for
+  or [r8 + gls.gtab], ecx                         ; ftrunc(x + 1/2) unless the last one built: after
+.no:                                              ; any shininess the table is built, the first in a
+  ret                                             ; context -1 (hgl_colormode)
 
 ; u.lo 79 (6 words): glLightfv(light, pname, 4 floats): light 0x4000 + i; AMBIENT 0x1200, DIFFUSE
 ; 0x1201, SPECULAR 0x1202, POSITION 0x1203 and SPOT_DIRECTION 0x1204 (into eye space by the
-; modelview current now, as GL says: a direction by its 3 x 3, as hgl_light), SPOT_EXPONENT 0x1205,
-; SPOT_CUTOFF 0x1206 (degrees: its cosine, -2 for 180), CONSTANT / LINEAR / QUADRATIC_ATTENUATION
-; 0x1207-0x1209, into the light's record (LT_WORDS: gl.vert)
+; matrices current now: lt_pos, lt_dir), SPOT_EXPONENT 0x1205, SPOT_CUTOFF 0x1206 (degrees: lt_cut),
+; CONSTANT / LINEAR / QUADRATIC_ATTENUATION 0x1207-0x1209, into the light's record (LT_WORDS:
+; gl.vert) and what glGetLight answers
 hgl_gllight:
   cmp edx, 6
   jb .out
@@ -21344,65 +20809,49 @@ hgl_gllight:
   sub rsp, 40
   mov rsi, rcx
   call ogl
-  mov eax, [rsi]
-  sub eax, 0x4000
-  cmp eax, 8
+  mov ebx, [rsi]
+  sub ebx, 0x4000
+  cmp ebx, 8
   jae .done
-  mov r8, [gcur]
-  imul eax, eax, LT_WORDS * 4
-  lea rbx, [r8 + gls.lights + rax]
   lea r9, [lt_tab]
   mov eax, [rsi + 4]
   call ml_find
-  test r9, r9
   jz .done
-  movzx eax, byte [r9 + 5]
-  test eax, eax
-  jnz .rule
-  mov rcx, rbx
-  lea rdx, [rsi + 8]                              ; the four values
-  call ml_put
-  jmp .done
-.rule:
-  movzx ecx, byte [r9 + 2]                        ; rbx: the entry's words in the light
-  lea rbx, [rbx + rcx*4]
-  cmp eax, MLR_DIR
-  je .sdir
-  ja .cut
-  call vtop                                       ; the position: M p (w = 0: M's 3 x 3 d, w 0)
-  MV 3, xmm0, xmm1, rsi + 8, rax
-  test dword [rsi + 20], 0x7fffffff
+  lea rdx, [rsi + 8]
+  vmovups xmm0, [rdx]                             ; the four values, for the shader and for glGet
+  vmovaps xmm1, xmm0
+  sub eax, 0x1203
+  jb .put
+  je .pos
+  dec eax
   jz .dir
-  vbroadcastss xmm1, [rsi + 20]
-  vmulps xmm1, xmm1, [rax + 48]
-  vaddps xmm0, xmm0, xmm1
-  jmp .pos
-.dir:
-  vxorps xmm1, xmm1, xmm1
-  vblendps xmm0, xmm0, xmm1, 1000b
+  cmp eax, 0x1206 - 0x1204
+  jne .put
+  call lt_cut
+  vmovd xmm0, eax
+  jmp .put
 .pos:
-  vmovups [rbx], xmm0
-  jmp .done
-.sdir:
-  call vtop                                       ; the spot direction: M's 3 x 3 d
-  MV 3, xmm0, xmm1, rsi + 8, rax
-  vmovss [rbx], xmm0
-  vextractps [rbx + 4], xmm0, 1
-  vextractps [rbx + 8], xmm0, 2
-  jmp .done
-.cut:
-  vmovss xmm0, [rsi + 8]
-  vucomiss xmm0, [f_180]                          ; the cutoff: its cosine, or -2 for 180
-  jae .nospot
-  vcvtss2sd xmm0, xmm0, xmm0
-  vmulsd xmm0, xmm0, [d_rad]
-  vmovsd [rsp + 32], xmm0
-  fld qword [rsp + 32]
-  fcos
-  fstp dword [rbx]
-  jmp .done
-.nospot:
-  mov dword [rbx], 0xc0000000
+  call lt_pos
+  vshufps xmm1, xmm0, xmm0, 0xff                  ; (divided by w, or a direction of unit length)
+  vdivps xmm1, xmm0, xmm1
+  test dword [rdx + 12], 0x7fffffff
+  jnz .put
+  call v_unit
+  jmp .same
+.dir:
+  call lt_dir
+.same:
+  vmovaps xmm1, xmm0
+.put:
+  imul ebx, ebx, LT_WORDS * 4
+  add rbx, [gcur]
+  lea rcx, [rbx + gls.lights]
+  lea rdx, [rbx + gls.given]
+  call ml_put
+  cmp word [r9], 0x1203                           ; (a colour)
+  jae .done
+  mov r8, [gcur]
+  call lt_sum
 .done:
   add rsp, 40
   pop rsi
@@ -21431,8 +20880,8 @@ hgl_gllm:
 
 ; u.lo 56 (2 words): glColorMaterial(face, mode): the material parameter COLOR_MATERIAL puts the
 ; current colour into (EMISSION 1, AMBIENT 2, DIFFUSE 3, SPECULAR 4, AMBIENT_AND_DIFFUSE 5: gl.vert's
-; lmcolor modes; both faces' (GUESS for FRONT or BACK alone); the material keeps the last colour
-; afterwards, as GL says (lmc_put)
+; lmcolor modes), of the faces named; what is lit keeps the last colour afterwards, as GL says
+; (lmc_put; glGetMaterial's answer is glMaterial's: gls.given)
 hgl_glcm:
   cmp edx, 2
   jb .out
@@ -21441,39 +20890,21 @@ hgl_glcm:
   mov rbx, rcx
   call ogl
   mov r8, [gcur]
+  call col_keep
   mov eax, [rbx]                                  ; the face
   mov [r8 + gls.glcmface], eax
   mov eax, [rbx + 4]
-  xor ecx, ecx
-  cmp eax, 0x1600
-  je .e
-  cmp eax, 0x1200
-  je .a
-  cmp eax, 0x1201
-  je .d
-  cmp eax, 0x1202
-  je .s
-  cmp eax, 0x1602
-  jne .done
+  lea rdx, [gg_enums + GE_CMAT * 4]
   mov ecx, 5
-  jmp .set
-.e:
-  mov ecx, 1
-  jmp .set
-.a:
-  mov ecx, 2
-  jmp .set
-.d:
-  mov ecx, 3
-  jmp .set
-.s:
-  mov ecx, 4
-.set:
-  mov [r8 + gls.glcmf], ecx
+.find:
+  cmp eax, [rdx + rcx*4]
+  loopne .find
+  jne .done
+  lea eax, [rcx + 1]
+  mov [r8 + gls.glcmf], eax
   cmp dword [r8 + gls.glcmon], 0
   je .done
-  mov [r8 + gls.lmc], ecx
-  call lmc_put
+  call lmc_set
 .done:
   add rsp, 32
   pop rbx
@@ -21919,6 +21350,7 @@ hgl_glclear:
   test eax, eax
   js .acc
   mov [rsi + draw_t.buf], eax
+  mov [rsp + 32], edx                             ; (an overlay visual's planes)
   xor ecx, ecx                                    ; [8]: what the Fill writes
   test edi, 0x4000                                ; the colour: the clear colour (index or RGB)
   jz .nocol
@@ -21946,10 +21378,15 @@ hgl_glclear:
   mov [rsi + draw_t.a], eax
   jmp .cmask
 .ci:
-  vmovss xmm0, [rbx + gls.ccol]
-  vaddss xmm0, xmm0, [f_half]
-  vcvttss2si eax, xmm0
-  and eax, 0xfff
+  vmovss xmm0, [rbx + gls.ccol]                   ; (the index as many bits as the window's have:
+  vaddss xmm0, xmm0, [f_half]                     ; ge.u's ctx + 0x7250)
+  vcvttss2si r10d, xmm0
+  mov r8, rbx
+  call ci_top
+  and eax, r10d
+  mov r8d, [rsp + 32]
+  test r8d, r8d
+  jnz .plane
   mov [rsi + 5*4], eax
   mov dword [rsi + draw_t.a], 1
 .cmask:
@@ -21959,9 +21396,22 @@ hgl_glclear:
   je .col
   call clr_mask
   jmp .col
+.plane:                                           ; an overlay visual's
+  mov r11d, edi                                   ; (4 with DEPTH: czclear's)
+  shr r11d, 6
+  and r11d, 4
+  call pl_clear
+  mov ecx, [rsi + 8*4]
+  jmp .col
 .nocol:
   mov ecx, 2                                      ; (no colour)
 .col:
+  cmp dword [rsp + 32], 0                         ; (an overlay visual has no depth or stencil
+  je .depth                                       ; planes: from 0918 on the GEs know it, u.lo BD,
+  test dword [g_hle_vf], VF_918                   ; and leave the window's alone)
+  jz .depth
+  and edi, ~0x500
+.depth:
   test edi, 0x100                                 ; the depth: under glDepthMask, but COLOR | DEPTH
   jz .nodepth                                     ; writes it whatever the mask (ge.u's combined
   test edi, 0x4000                                ; fill)

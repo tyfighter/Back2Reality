@@ -84,6 +84,9 @@
 # And an RM5's texture memory (rm5_check, tools/re/rm5check.py, when gt3's trace is there): texture
 # probes with their places moved past an RM4's memory drawn on an RM5 as at their own places,
 # through venice JIT, venice HLE and rerast, and drawn otherwise on an RM4 (venice JIT's).
+# And random vertices (vertchk.py, unless --no-pipe): triangles with matrices, lights, materials and
+# texgen of their own in IRIS GL's and OpenGL's states of each IRIX, whose corners' places, colours
+# and texture coordinates venice HLE's shader makes as SGI's microcode does through venice JIT.
 # And two RealityEngine pipes: (twin_check) a trace into one pipe and into two at once, each putting
 # out the same, through venice JIT and venice HLE, on one thread and on the emulators' threads; and
 # (two_pipes_check) two streams into two pipes of gfxview, each one's frame buffer and screen as it
@@ -127,7 +130,7 @@ sys.path.insert(0, RE)
 from common import ROOT, fb_band, fb_read, f2b, b2f, f32, sha_file, sha_handle
 sys.path.insert(0, os.path.join(ROOT, 'test', 'gen'))
 import capcheck, cutdraw, fbcmp, gef2rast, hleprobe, hlereads, imgcmp, inject, inproc, rastmove, refmodel
-import msways, rescmp, rmcount, rm5check, splice
+import msways, rescmp, rmcount, rm5check, splice, vertchk
 sys.path.insert(0, os.path.join(ROOT, 'gfx'))
 import layout as lay                            # (gfx/layout.py: venice HLE's records' words by name)
 from inproc import Failed
@@ -1873,7 +1876,7 @@ def main(argv):
     # checks, and each capture check once its trace's replay is done (or found in the cache)
     readies = {e['name']: threading.Event() for e in ents if e['name'] in captures}
     with ThreadPoolExecutor(max_workers=jobs + 1) as ex, \
-         ThreadPoolExecutor(max_workers=max(1, len(injects) + len(captures) + 14)) as side:
+         ThreadPoolExecutor(max_workers=max(1, len(injects) + len(captures) + 15)) as side:
         ifuts = [side.submit(timed, f.__name__, f) for f in injects]
         futs = [ex.submit(timed, 'r3k', r3k_checks)] if '--no-r3k' not in flags and not names else []
         tfuts = {e['name']: ex.submit(timed, e['name'], check_trace, e, '--no-pipe' not in flags,
@@ -1884,7 +1887,8 @@ def main(argv):
         if 'promG' in readies: cfuts.append(side.submit(timed, 'vof', vof_check, readies['promG']))
         if all(n in readies for n in CAPTURE_TRACES):
             cfuts.append(side.submit(timed, 'two pipes', two_pipes_check, *(readies[n] for n in CAPTURE_TRACES)))
-        if '--no-pipe' not in flags and not names: cfuts.append(side.submit(timed, 'twin', twin_check))
+        if '--no-pipe' not in flags and not names:
+            cfuts += side.submit(timed, 'twin', twin_check), side.submit(timed, 'vertices', lambda: list(vertchk.check()))
         if '--no-screen' not in flags and not names:
             cfuts.append(side.submit(timed, 'imp', imp_check))
             if os.path.exists(VL3_TRACE): cfuts.append(side.submit(timed, 'imp gl', imp_gl_check))

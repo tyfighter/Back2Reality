@@ -348,7 +348,7 @@ three Bt462s, one a channel (Ty), each with a primary RAM of 1024 8-bit entries.
   bits 23:16 of the blue's. Red in the low byte is the cursor colours' GUESS
   ([The cursor](#the-cursor)); IRIX's table is the same in all three, so the order shows only with
   a program's own table of three.
-- **Before the guest loads one,** `fill_lut` ([vk.asm:3029](../gfx/vk.asm#L3029)) puts IRIX's
+- **Before the guest loads one,** `fill_lut` ([vk.asm:3179](../gfx/vk.asm#L3179)) puts IRIX's
   table there, so a stream that loads none (SGI's `.gef` test streams, getest's injections) looks
   as it would under IRIX. The power is done on the x87; it gives the same bytes as raster.c's
   `pow` and Python's.
@@ -600,12 +600,12 @@ code):
 
 So a 1 means the format can be scanned out at that density with that many RMs: columns 0, 1 and 2
 are 8-bit RGB, 10-bit RGB and 10-bit RGBA (the names venice.h's). The PROM and both kernels write 3
-there on one RM (traces prom, bt2 and shadow62): 10-bit RGBA, `1280x1024_60`'s first row being 1 1
-1. On two RMs IRIX 6.2 writes 7 (the RM count in bits 3:2; CONFIRMED 2026-12-09 from live run rm2),
-10-bit RGBA too. Every one of IRIX 6.2's 50 format files has 1 1 1 for two and for four RMs (their
-rows for one RM vary with the format's size); only the GE8 images' backup VOFs, Rev 12's and IRIX
-6.2's, have 0 0 0 for four (CONFIRMED 2026-12-14). A real board's EEPROM holds a file's rows, as
-IRIX's installer or `setmon -x` wrote them ([re-mpg.md](re-mpg.md#the-dg2-eeprom)), and the
+there on one RM (traces prom, bt2 and shadow62): 10-bit RGBA, `1280x1024_60`'s first row being 1
+1 1. On two RMs IRIX 6.2 writes 7 (the RM count in bits 3:2; CONFIRMED 2026-12-09 from live run
+rm2), 10-bit RGBA too. Every one of IRIX 6.2's 50 format files has 1 1 1 for two and for four RMs
+(their rows for one RM vary with the format's size); only the GE8 images' backup VOFs, Rev 12's and
+IRIX 6.2's, have 0 0 0 for four (CONFIRMED 2026-12-14). A real board's EEPROM holds a file's rows,
+as IRIX's installer or `setmon -x` wrote them ([re-mpg.md](re-mpg.md#the-dg2-eeprom)), and the
 emulator's does: four RMs take 10-bit RGBA, writing 0xF (INFERRED from `venice_calcframebuffer`; not
 yet read back live). With the backup VOF's row four RMs run in 8-bit RGB: 0xC, the PROM's
 "calcframebuffer: no pixel density will work, defaulting to 8bit RGB" and gfxinfo's "8-bit RGB

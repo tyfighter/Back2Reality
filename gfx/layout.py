@@ -370,7 +370,7 @@ TABLE = [
     ('GL_LB_MV', 0, 'the modelview (16)'),
     ('GL_LB_NM', 16, 'the normal matrix\'s columns (16, 20, 24)'),
     ('GL_LB_RENORM', 28, '1.0: renormalise'),
-    ('GL_LB_LMC', 29, 'lmcolor\'s word'),
+    ('GL_LB_LMC', 29, 'lmcolor\'s or COLOR_MATERIAL\'s mode, and flags (hlegl.asm light_block)'),
     ('GL_LB_AMB', 30, 'the lighting model: ambient (30-32), local viewer, two-sided, k0-k2'),
     ('GL_LB_LOCAL', 33, ''),
     ('GL_LB_FRONT', 38, 'the front material'),
@@ -384,13 +384,14 @@ TABLE = [
     ('GL_MT_IDX', 15, ''),
     ('GL_LB_LIGHT', 24, 'a light\'s words:'),
     ('GL_LT_AMB', 0, 'ambient 3, diffuse colour 3, position 4, spot exponent, cos of the spread, spot direction'),
-    ('GL_LT_DIFF', 3, '3, -, specular colour 3, attenuation k0, k1, k2'),
+    ('GL_LT_DIFF', 3, '3, specular colour 3, attenuation k0, k1, k2, its ambient times the front material\'s 3'),
     ('GL_LT_POS', 6, ''),
     ('GL_LT_SPOTE', 10, ''),
     ('GL_LT_SPOTC', 11, ''),
     ('GL_LT_SPOTD', 12, ''),
-    ('GL_LT_SPEC', 16, ''),
-    ('GL_LT_ATT', 19, ''),
+    ('GL_LT_SPEC', 15, ''),
+    ('GL_LT_ATT', 18, ''),
+    ('GL_LT_PROD', 21, ''),
 ]
 
 # The GL record's blocks from its [GL_BLOCKS] on, in this order, each there when its flag is

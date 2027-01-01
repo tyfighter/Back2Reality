@@ -194,8 +194,9 @@ from each, all with the same `seq`, which libgl drops.
 Every GE then sets + 0x6CEC = 0.
 
 **Other users of the save registers** in the same code:
-- `sub_FFE99128` (the primary) points a one-word transfer at the list and offset kept at `[0x3860]`
-  + 0x6CC8 / 0x6CCC, then stores `G_ODMA_COUNT_SAVE`. INFERRED: it saves the count to the host.
+- `sub_FFE99128` (the primary) points a one-word transfer at the list and offset kept at
+  `[0x3860]` + 0x6CC8 / 0x6CCC, then stores `G_ODMA_COUNT_SAVE`. INFERRED: it saves the count to the
+  host.
 - The context save `sub_FFE8D790` starts with a `G_ODMA_SWAP` (`sub_FFE99218`). With a pickfeed
   open, after the context words it stores `MPG_ODMA_TABLE_SAVE`, `G_ODMA_OFFSET_SAVE` and
   `G_ODMA_COUNT_SAVE`, and counts each as one word of the save (`0xFFF250A4`).
@@ -297,12 +298,11 @@ selection and feedback", gfx/hle.asm):
   its low 16), 0 skipped, and **starts at 1** (ge.u's data at 0xFFF13C34). A pop of an empty stack
   does nothing (it had stepped the number).
 - **In select mode** `rec_flush` draws nothing: `pick_rec` takes the record's primitives through its
-  matrix (P x V, the pick matrix in P) into clip coordinates in doubles, and clips each to
-  -k w <= x, y <= k w, -w <= z <= w, k = 1.000375 as `GE_PICK` sets it (1
-  before) (Sutherland-Hodgman; a segment as its two edges, a point alone). The first that leaves
-  anything, after a change of the names, writes the hit record by ODMA (`hit_put`): `depth << 16 |
-  seq`, then the names two a word. One record a change: ge.u's GEs each write their own, which
-  libgl drops.
+  matrix (P x V, the pick matrix in P) into clip coordinates in doubles, and clips each to -k w <=
+  x, y <= k w, -w <= z <= w, k = 1.000375 as `GE_PICK` sets it (Sutherland-Hodgman; a segment as its
+  two edges, a point alone). The first that leaves anything, after a change of the names, writes the
+  hit record by ODMA (`hit_put`): `depth << 16 | seq`, then the names two a word. One record a
+  change: ge.u's GEs each write their own, which libgl drops.
 - **Checked:** rec10 (chess with the JIT, live: the e2 pawn, e4, Hint; chess's log "My move is: e7e5",
   "Hint: g1f3") through the HLE offline: its four pickfeeds' ODMA words are the GEs' word for word: none
   for the button bar, then `0001001D 000C0000` (square 12), `0001006F 001C0000` (square 28),
@@ -313,8 +313,7 @@ selection and feedback", gfx/hle.asm):
   draws nothing for the characters that follow. INFERRED from 6.2's ge.u: `GE_CMOV`
   (`sub_FFE81D78`) transforms and clips the position in select mode as a point is, and
   `GE_CHARACTER` (`sub_FFE81490`) draws nothing there. gt5's igl `select` picks a `cmov` among its
-  names: its 10 pixels past 16/4095 (the names' characters, which the HLE drew) are now 0, and the
-  hit words the program reads back are the JIT's.
+  names: its picture and the hit words it reads back are the JIT's.
 - **Not made:** other primitives that don't go through a GL record in select mode.
   Feedback and OpenGL's selection:
   [below](#feedback-and-opengls-selection-2026-12-03).
@@ -351,8 +350,11 @@ The modes are the GEs' mode word, 0x3310 (0x1000 select, 0x800 feedback; 5.3's `
 **IRIS GL** (rec8's and hle9's state, by injection: CONFIRMED). Each primitive is its type and its
 word count as floats, then 11 words a vertex (`sub_FFEB3FD8`): a point 95, 11; a line 113, 22; a
 triangle 72, 33. A vertex:
-- x and y on the screen (the window's origin added: hle9's 100, 10), on the GEs' 1/16 grid, then
-  less 0.46875 (`0xFFF13BD8`): (ceil(16 v) - 1/2) / 16 - 0.46875;
+- x and y on the screen (the window's origin added: hle9's 100, 10), the middle of a cell of the
+  GEs' 1/16 grid
+  ([re/hle-irisgl.md](re/hle-irisgl.md#uhi-2e-7-words-the-viewport-and-the-depth-range)), then less
+  0.46875 (`0xFFF13BD8`); on the 1/16 grid under `subpixel(FALSE)` too (CONFIRMED 2026-12-31, probe
+  vg1);
 - z: the depth mapping of z / w, single(double(z x r(w)) x zw5 + zw6), r the GEs' reciprocal (1 / a
   in double, rounded to single, then two Newton steps in singles);
 - R, G, B, A x 4095;
@@ -361,8 +363,8 @@ triangle 72, 33. A vertex:
 **OpenGL** (bt2's state, by injection: CONFIRMED). POINT_TOKEN 1793 and one vertex, LINE_TOKEN 1794
 and two (every segment: no LINE_RESET_TOKEN), POLYGON_TOKEN 1795, 3.0 and three: every polygon as
 the GEs' triangles. A vertex:
-- x and y in the window's coordinates (the viewport's, not the screen's) on the 1/16 grid,
-  floor(16 v) / 16;
+- x and y in the window's coordinates (the viewport's, not the screen's), the lower left corner of a
+  cell of the 1/16 grid, floor(16 v + 3/128) / 16 (the margin CONFIRMED 2026-12-31, probe vg2);
 - z: (z x 0.5) x r(w) + 0.5 in singles, with no depth range (a point at z 0 under
   glDepthRange(0.25, 0.75) gave 0.5);
 - w: r(r(w));
@@ -372,7 +374,10 @@ the GEs' triangles. A vertex:
 - as the type has them (`gls.fbtype`'s flags): 2D x, y; 3D z after them; 3D_COLOR then the colour;
   3D_COLOR_TEXTURE then the texture coordinate; 4D_COLOR_TEXTURE w after z.
 
-u.lo BC's vertex is the raster position as glRasterPos left it, whether valid or not.
+u.lo BC's vertex is the raster position as glRasterPos and the moves since left it, whether valid or
+not: x and y as glGet answers them ([re/hle-opengl.md](re/hle-opengl.md#glrasterpos-and-glbitmap):
+on the grid's corners, a glBitmap's moves added), and w 1 always (CONFIRMED by injection 2026-12-31,
+probe rq1).
 
 ### How the GEs make them
 
@@ -448,17 +453,17 @@ the HLE's too). IRIS GL's `clear` and `acbuf` draw in either mode (rec8's, by in
 - **One clipped colour a ulp off** (rec8: alpha 0x444CC001 against 0x444CC000): `ge.u`'s
   interpolation is pipelined dual operations, not followed exactly.
 
-**GUESSES**: IRIS GL's feedback under `subpixel(FALSE)` on pixel centres, ceil(v) - 1/2; segments
-clipped with the polygon clipper's arithmetic (`ge.u`'s line clipper not read); polygon mode LINE's
-edges of a clipped triangle (`ge.u`'s clipper marks the edges it makes along a plane, not followed);
-IRIS GL's colour-index colours (the index as it is); characters write nothing; a zero-area triangle
-under culling is a back face; a quad strip's order; `pclos` in feedback ends the polygon; the
-passthroughs only in feedback mode (`ge.u` writes OpenGL's in any mode).
+**GUESSES**: segments clipped with the polygon clipper's arithmetic (`ge.u`'s line clipper not
+read); polygon mode LINE's edges of a clipped triangle (`ge.u`'s clipper marks the edges it makes
+along a plane, not followed); IRIS GL's colour-index colours (the index as it is); characters write
+nothing; a zero-area triangle under culling is a back face; a quad strip's order; `pclos` in
+feedback ends the polygon; the passthroughs only in feedback mode (`ge.u` writes OpenGL's in any
+mode).
 
 ## Checking a pick
 
 1. Record with `-g FILE` (the pipe then runs on the CPUs' thread).
-2. Log in through xdm as `build/old/p4/td_480.txt` does.
+2. Log in through xdm.
 3. Start the program from the console with `DISPLAY=:0`.
 4. Click with `tools/drive.py` steps (`click X Y`, `shot N` with `-W`), then shut down (`/etc/init
    0`, a new "Loading Monitor", `stop`).

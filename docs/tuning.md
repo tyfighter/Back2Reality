@@ -60,8 +60,8 @@ Three hot ways had lost time to this:
 
 So a hot way has such a piece in line, as a macro: `CHECK_DUE`, `ST_CYCLE`, `UNLESS_OK`. A *jump* to
 an end that several routines share is another matter: it cost nothing that could be measured, except
-in the interpreter's commonest handlers (below). `callret.py` lists the calls that return at once
-from a trace of single steps.
+in the interpreter's commonest handlers (below). The calls that return at once show in a trace of
+single steps.
 
 ### Returns that don't match
 
@@ -268,8 +268,8 @@ percent:
    core as often. The rounds are a multiple of the number of programs. The two halves of this
    processor have different L3 caches, and one core (mask 0x10000) has Windows' own work.
 2. **Several layouts of each.** Where the code lies moves a boot PROM's time by 2 to 3% and SPEC's
-   by 0.3%. `gapv.py` builds a version with random gaps between its modules: four builds of each for
-   SPEC and system calls, eight for the PROMs.
+   by 0.3%. So each version is built several times, with random gaps between its modules: four times
+   for SPEC and system calls, eight for the PROMs.
 3. **One layout can hide a loss.** One build of each version showed 0.6 to 1.1% in IRIX's system
    calls. Four of each showed 1.7 ± 0.3 and 2.0 ± 0.4%.
 4. **The gaps are whole cache lines.** A difference that stays may still be a routine's place within
@@ -304,7 +304,7 @@ percent:
 3. **A whole path is summed, old against new.** A routine that has become two looks like a new cost
    ("from 0 to 106 ms").
 4. **One round, side by side.** One pass of the loop, or one system call, is single-stepped in both
-   programs and laid side by side (`trap.sh`, `trcmp.py`, `callret.py`).
+   programs and laid side by side.
 5. **One change at a time,** each in four to eight layouts.
 
 The processor's counters (AMD uProf) say what the cause isn't. For a whole core they scatter by up

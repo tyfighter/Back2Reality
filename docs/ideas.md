@@ -42,6 +42,41 @@ word, and leaves this page when it is done or has been tried and dropped.
 - **The renderer's search for a register** (`gfx/raster.asm` `.pt_find`, once for each passthrough
   word), by the entry's address instead of its number: 23 bytes less, and in a test viewer 3% off
   the renderer's CPU time in the recording with the most words, 1 to 2% over seven (2026-12-29).
+- **A lost device made anew.** After Windows has reset the graphics driver a machine runs on without
+  a picture until it is switched off and on
+  ([re-renderer.md](re-renderer.md#when-the-driver-stops)). `vk_gone` would make the device and the
+  pipes' objects again. What was only on the card is lost: the frame buffer, and the words that
+  copies put into texture memory (the CPU has the others too). For the frame buffer the guest would
+  have to paint everything once more.
+- **Long jobs cut into pieces.** Windows ends a job of more than two seconds. The emulator hands one
+  over for each frame, or once a refresh where a program doesn't swap its buffers, and a graphics
+  card that is part of a processor can take longer than that for a very full one. `vk_draw` could
+  hand over what it has after so many entries or pixels. How long the longest job takes on such a
+  card hasn't been measured.
+- **Pixel buffers** (OpenGL's GLX_SGIX_pbuffer on IRIX 6.5.22, and IRIS GL's hidden buffers of the
+  ImageVision Library: [re/hle-irisgl.md](re/hle-irisgl.md#uhi-40-1-word-ildraw)). SGI's demo Brush
+  paints into one, and neither mode has them: in venice HLE its canvas stays grey, in venice JIT
+  what it paints there goes over the desktop, and its copies bring pieces of the screen. What the
+  GEs do with one is CONFIRMED from 6.5.22's `fcg_ge.u`: the buffer's number (Brush's is 0x38) comes
+  in p.hi 1D's word 3, bits 31:24 (GE_VALIDATECLIP, 0xFFE8B3E0), and `sub_FFE7EA60` adds it to each
+  of the five 6-bit fields of the pixel layout (the raster's 0x8005), as GE_OPENGL_CONFIG does
+  (0xFFED68D4). So the colours lie from word 4 + 0x38 of a pixel's 64 on, where no window is shown
+  from. p.hi 37 {x, y, buffer} (GE command 0x6C0, 0xFFE8B370) names the same for what reads and
+  copies take. Brush sends one glDrawPixels of 1020 x 912 into the buffer and then 46 glCopyPixels
+  from it into its window. It would take a part of the frame buffer for hidden buffers, chosen by
+  0x8005's fields in venice JIT (`raster.asm`, `raster.comp`, `raster.c`) and by word 3 in venice
+  HLE, and p.hi 37's origin and buffer in every copy and read. IRIS GL's `ildraw` and `ilread` are
+  INFERRED to work the same way; no recording has one.
+- **Draws into two colour buffers at once in venice JIT.** After glDrawBuffer(GL_FRONT_AND_BACK), or
+  IRIS GL's `frontbuffer(TRUE)` beside `backbuffer(TRUE)`, the GEs load a fragment program with two
+  writes: 0x8044 = 0xFFFFFF8F and 0x8045 = 0xFFFF7F8E, inverted `0000 0070 0000 8071`, buffer 0's
+  write and then buffer 1's, where a draw into one buffer has `0000 8070` or `0000 8071` (CONFIRMED
+  by the panel of SGI's demo space, 295 primitives). `td_list` ([raster.asm](../gfx/raster.asm)),
+  `raster.comp` and `raster.c` take one of the two, so what was drawn so is there in every other
+  frame only: space's panel flickers under `--jit`, and flight's gauges are missing in the buffer
+  that isn't shown. venice HLE draws into both. A record could say "both" as its buffer 3 says
+  "none", and the shader's `put` write twice; with blending or a colour mask the program holds that
+  mode's entries twice ([re-raster.md](re-raster.md#no-colour-buffer-depth-only)).
 
 The GEs' own list is in [re-ge.md](re-ge.md) ("Ideas for more speed").
 

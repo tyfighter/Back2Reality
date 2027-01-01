@@ -1,0 +1,12 @@
+# vf2: glFogiv (u.lo A8), glLightModeliv (u.lo 81) asked back by glGetFloatv (u.hi E7): fog's color comes back as it
+# was sent, 1 is full, where the lighting model's ints are c / (2^31 - 1)
+A8 B66 7FFFFFFF 40000000 C0000000 20000000
+1E7 B66
+A8 B66 1 0 1 1
+1E7 B66
+A8 B62 3
+1E7 B62
+81 B52 1 0 0 0
+1E7 B52
+81 B53 40000000 1 0 7FFFFFFF
+1E7 B53

@@ -23,7 +23,7 @@ runs behind the command FIFO:
 
 ## Status
 
-As of 2026-12-30:
+As of 2026-12-31:
 
 - **Machines.** The board is there with `-G` and SGI's EEPROM image of the geometry board
   ([re-mpg.md](re-mpg.md#host-visible-interface)): a RealityEngine with 8 GEs (`GE8prom.u`) in a
@@ -35,9 +35,8 @@ As of 2026-12-30:
   desktop, IRIS GL, OpenGL, Performer and OpenGL Multipipe ([re-hle.md](re-hle.md) "Status").
 - **venice JIT** draws the PROM's textport and boot screen, IRIX's textport and the diagnostics, and
   everything that venice HLE does. Its CP and GEs equal the reference model record for record on
-  every recorded session (`tools/re/regress.py`: 291 checks, 2026-12-29,
-  [re-tests.md](re-tests.md)). What the raster model draws and what it lacks is in
-  [re-raster.md](re-raster.md) "Status".
+  every recorded session (`tools/re/regress.py`: 316 checks, [re-tests.md](re-tests.md)). What the
+  raster model draws and what it lacks is in [re-raster.md](re-raster.md) "Status".
 - **Threads.** The pipe behind the MPG runs on a host thread of its own, each GE on one of its own,
   and Vulkan on another ([re-threads.md](re-threads.md)).
 - **Not modelled:** the interlaced and stereo video formats

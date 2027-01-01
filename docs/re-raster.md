@@ -508,15 +508,15 @@ entry's bits 11:3 are block x (words a pixel) + word: with small pixels bits 11:
 the word, with medium bits 11:8 and 7:3, with large bits 11:9 and 8:3. SGI's streams read so as
 whole blocks: `1rm/mstri` (0x8001 = 0x40, 640 x 480) as 8 blocks of 64 words, its clear writing
 words 1 and 4-6 and its samples' fill words 31-34, 36-39, 41-44 and 46-49; `2rm/mstri` (0x20, 1280 x
-1024) as 8 of 32, words 1, 4-6, 19-22 and 24-27; `2rm/linesmooth` (0x20, 640 x 512) as 4 of 32, word
-1. Read as small pixels (bits 11:7 the block), `1rm/mstri`'s entries would name blocks up to 31 and
-words 0-15 of each, colour buffer 1's among them. Every stream whose 0x8001 is 0 reads as before;
-IRIX's own fill programs (vl1's) are one block each, block 0, the tile from x0. With large pixels
-(vl2) X's screen clear is five programs: words 0-7 of blocks 0-7 in one of 64 entries, then words
-8-63 of two blocks in each of four of 112 entries, so every word of every block; its colour programs
-name words 4-6, as vl1's do, and its plane programs word 0 of blocks 0-7, where vl1's name block
-0's. The models read a fill's entries by 0x8001 (raster.c `imp_word` and `imp_block`, raster.asm
-`imp_wm` and `imp_bsh`) and hold words 0-15 and, past them, a single-sample GL layout's
+1024) as 8 of 32, words 1, 4-6, 19-22 and 24-27; `2rm/linesmooth` (0x20, 640 x 512) as 4 of 32,
+word 1. Read as small pixels (bits 11:7 the block), `1rm/mstri`'s entries would name blocks up to 31
+and words 0-15 of each, colour buffer 1's among them. Every stream whose 0x8001 is 0 reads as
+before; IRIX's own fill programs (vl1's) are one block each, block 0, the tile from x0. With large
+pixels (vl2) X's screen clear is five programs: words 0-7 of blocks 0-7 in one of 64 entries, then
+words 8-63 of two blocks in each of four of 112 entries, so every word of every block; its colour
+programs name words 4-6, as vl1's do, and its plane programs word 0 of blocks 0-7, where vl1's name
+block 0's. The models read a fill's entries by 0x8001 (raster.c `imp_word` and `imp_block`,
+raster.asm `imp_wm` and `imp_bsh`) and hold words 0-15 and, past them, a single-sample GL layout's
 accumulation, depth and stencil, to the stencil's word d + 2 (`imp_size`; GL's layouts with large
 pixels, below); an entry of any other word past 15 becomes one that writes nothing (op 1): X's
 clears of every word. A multisample layout's fills are read whole before that
@@ -662,6 +662,14 @@ window ID, as X writes it to word 0). ge.u:
   With obscured and no pieces it draws nothing (`sub_FFE843A0`).
 
 Triangles and images aren't replayed: their scissor stays the whole window.
+
+**A pixel buffer's window** (GLX_SGIX_pbuffer, IRIX 6.5.22) has word 3's top byte set, 0x38 in SGI's
+demo Brush: 6.5.22's GE_VALIDATECLIP (0xFFE8B3E0) adds it to the five fields of the pixel layout, so
+what is drawn lies in another part of each pixel's words, never on display (CONFIRMED from the code
+and the recorded words). B2R's frame buffer has no such part. venice JIT's raster takes no colours
+by those fields: it draws over the desktop at the buffer's place, and copies out of the buffer take
+the screen's pixels. venice HLE draws nothing: `hgl_window` puts the window far off the screen
+([ideas.md](ideas.md#drawing)).
 
 **INFERRED: they are clipped per pixel.** X writes the visible region of each GL window with the same
 number, in word 1 bits 7:2 (masked fills with a first entry of op 2 on word 1, 0x8008 = 0xFC, the
@@ -923,10 +931,10 @@ from the X server's start and GL's window clears):
 - **Op 4: a block clear** of rows y0..y1 from x0 (0x4190 bits 12:0) over whole 80-pixel blocks; x1
   is never written for it. The GE uses it for spans whose ends are 80-pixel aligned. The span
   comes from the plane table: walk the 16-bit entries from 0x8040 to the first with bit 15 clear;
-  each entry's bits 11:7, inverted, count blocks from x0; the span ends at x0 + 80 * (largest +
-  1) - 1, clipped to the scissor's right edge (FITTED: ge.u's clear, `GE_X_WID` (0x3B4), rerun in
-  the model with other rectangles; the table depends on the x extent only). Inverted bits 6:0 look
-  like an address within the pixel (not used).
+  each entry's bits 11:7, inverted, count blocks from x0; the span ends at x0 + 80 * (largest + 1) -
+  1, clipped to the scissor's right edge (FITTED: ge.u's clear, `GE_X_WID` (0x3B4), rerun in the
+  model with other rectangles; the table depends on the x extent only). Inverted bits 6:0 look like
+  an address within the pixel (not used).
 - **Blocks past the right edge wrap to x = 0** (GUESS). SGI's fast-clear streams `white` and
   `black` list all 16 blocks with x0 = 1279 and must clear the whole screen. So a span that runs
   past the last column, x = 1279, is drawn as x0..1279 and then 0..the rest. X's clears never
@@ -1214,14 +1222,14 @@ raster.asm `glyph`; raster.c `glyph` ([raster.c](../tools/re/repipe/raster.c)). 
    (tex_loop_blnd_2's pixels more than 16 / 255 off SGI's image 0.40%, tex_combo_2_afun's 0.03%).
    The corpus's 171,620 glyphs (the PROM's, X's, 4Dwm's, the textport's, buttonfly's and ideas'
    titles) have no colour or depth steps, no test, texture, blending or fog: their flat colour, as
-   before. venice HLE (2026-12-02, hlegl.asm `glyph_frag`): an IRIS GL character under texturing,
-   fog, blending or a logic op, or lit, is a record of one-pixel points, one at each 1 bit, at the
-   raster position's depth, in the current colour and normal, through the context's lighting,
-   texture (S = T = 0), fragment and fog blocks and its depth test. Against SGI's images:
-   tex_combo_2_afun's labels (the vertex colours before) are the lit grey, its pixels more than 16 /
-   255 off 1.21 -> 0.45%; tex_loop_blnd_2's are cut as SGI's, 5.28 -> 2.01%; dm1's "Please wait..."
-   (after ant: lighting on, a `cpack` after the last normal) white, as the JIT's. Other characters
-   are the X glyph records as before.
+   before. venice HLE (2026-12-02, hlegl.asm `glyph_frag`): an IRIS GL character that is lit, or
+   under texturing, fog, blending, a logic op, a write mask or one of the tests, is a record of
+   one-pixel points, one at each 1 bit, at the raster position's depth, in the current colour and
+   normal, through the context's lighting, texture (S = T = 0), fragment and fog blocks and its
+   depth test. Against SGI's images: tex_combo_2_afun's labels (the vertex colours before) are the
+   lit grey, its pixels more than 16 / 255 off 1.21 -> 0.45%; tex_loop_blnd_2's are cut as SGI's,
+   5.28 -> 2.01%; dm1's "Please wait..." (after ant: lighting on, a `cpack` after the last normal)
+   white, as the JIT's. Other characters are the X glyph records as before.
 
 Evidence (README): the PROM and X set the edges to each glyph's box, and 0x4183 always names the
 row E1 starts at: ys, or the row above for a comma or parenthesis. 4Dwm dithers its frames with
@@ -1262,7 +1270,7 @@ on are dropped ("The span's last column" below):
   from 4095 to it). regress.py's `images off screen` draws both ([re-tests.md](re-tests.md)).
 - **The span's last column.** Both models end a span before x1, a rightward one at x1 - 1 as a
   leftward one at x1 + 1, and drop the words from x1 on (INFERRED 2026-12-15). venice HLE's zoomed
-  images end where the models' do (`oz_span`, `lr_zoom`):
+  images end where the models' do (`zm_draw`, `lr_zoom`):
   - ge.u gives a span of w pixels x1 = x0 + w, and so do SGI's diagnostics. In their streams
     (`image.gef` and `img_x_prm_rm1`, `rm2` and `rm4.gef`, from IRIX 6.2's ide) every span is
     followed by exactly |x1 - x0| Load Data words, but one whose words another register cuts off.
@@ -1513,10 +1521,10 @@ second fit wholly below the window: a hole).
 five of backtrace's XY_Polys (its fans past the window's left edge, the red and blue gaps Ty saw)
 and twelve of buttonfly's close only as e1 = e2 + e3 / 16, e1 = (e2 + e3) / 16, e1 = e2 + 16 e3.
 The edge functions come scaled alike, so the signs the raster tests are unchanged, but the
-vertices the decode rebuilds from the edges need the true lengths. The decode tries the factors
-g / 16 per edge (g = 1, 16, 256; all 16 first, the ordinary case) whose edges close, g1 e1 = g2 e2
-+ g3 e3, with the start vertex deciding where the size is left open. Every XY_Poly in the corpus
-decodes. Why ge.u scales them (precision for long or short edges?) isn't known.
+vertices the decode rebuilds from the edges need the true lengths. The decode tries the factors g /
+16 per edge (g = 1, 16, 256; all 16 first, the ordinary case) whose edges close, g1 e1 = g2 e2 + g3
+e3, with the start vertex deciding where the size is left open. Every XY_Poly in the corpus decodes.
+Why ge.u scales them (precision for long or short edges?) isn't known.
 
 **Evidence.** All 105 random triangles decode uniquely, exact in y and shape; FITTED on 83
 triangles (2026-10-30), all exact in x and y once two i860 model bugs were fixed: the dual-op
@@ -1760,10 +1768,10 @@ compared with hardware.
     pixels are drawn, the shared one counted once; 30 of 30);
   - a smooth line (`linesmooth`, width 3): one less than a thin line's count (14 of 15 segments).
 
-- **subpixel(FALSE)** (u.hi 3A = 0): the GEs put each vertex at its pixel's centre, ceil(v) - 1/2
-  (the 1/16 grid's rule a pixel wide: a vertex on a pixel's edge goes to the pixel below it), and
-  set a line's E3 / E4 a little outside both centres, so both end pixels draw (14 ends measured; a
-  vertex exactly on a pixel's edge settled ceil). Not probed: what it does to polygons' edges.
+- **subpixel(FALSE)** (u.hi 3A = 0): the GEs put each vertex at its pixel's centre (the 1/16 grid's
+  rule a pixel wide: a vertex on a pixel's edge, or less than 1/2048 pixel past it, goes to the
+  pixel below it), and set a line's E3 / E4 a little outside both centres, so both end pixels draw
+  (14 ends measured). Not probed: what it does to polygons' edges.
 - **Not known:** a polygon's boundary under `polymode(PYM_LINE)`, from its closing edge, restarted
   part way (-1, 9, 0, 9 in one probe). `resetls` (u.hi 3D = 1) changed nothing probed.
 - **On the hardware:** SGI's images of newtoy's tests with `setlinestyle` (tex_combo_2_afun and
@@ -2374,7 +2382,7 @@ point in a multisample layout isn't the RE's square but a footprint of D x D pix
 - **Where**: with c the vertex on the RE's grid in raster pixels, the footprint's lower left pixel
   F and the place of c in its pixel are, for D = 2, floor(c - 1/2) and floor(6 (c - 1/2 - F)) of 6
   each way; for D = 3 and 5, floor(c) - (D - 1) / 2 and 7 - floor(8 fract(c)) of 8 each way. Under
-  `subpixel(FALSE)` c is a hair low, ceil(v) - 1/2 - 1/1024 (the GEs' biased floats' step).
+  `subpixel(FALSE)` c is a hair low, the pixel's centre less 1/1024 (the GEs' biased floats' step).
 - **Which samples**: those nearest the point's middle at that place, by their squared distance in
   eighths of a pixel (the places as u.hi 45 sets them), against a threshold the GEs lower and raise
   until the share is met (venice HLE's `rp_build` has the steps). For D = 2 each pixel has its own
@@ -2504,8 +2512,8 @@ else is a depth clear, not the every-word clear a write of word 0 otherwise is.
 
 **Evidence on hardware.** SGI's reference image of newtoy's default test
 (`gold/CRC_1/afun_tex_cyl.img`, a frame-buffer readback from a real RealityEngine) and the model's
-replay of the live run agree on all 19,669 pixels of the plane and its border (the 12-bit colour
->> 4 equals the image's 8 bits). That checks edges, Gouraud and the clear and test, though only
+replay of the live run agree on all 19,669 pixels of the plane and its border (the 12-bit colour's
+upper 8 bits are the image's). That checks edges, Gouraud and the clear and test, though only
 trivially for depth: the plane is face-on.
 
 ### Image writes and the vertical zoom
@@ -2679,14 +2687,14 @@ window), the operations by injecting IRIS GL's command into X Logo's recording
   accumulators in its own colour units: IRIS GL's 0-255 (its colours, and AC_CLEAR's and AC_ADD's
   values), OpenGL's 0-4095 (its clear's 4095 a 1.0). Accumulate is then colour x w >> 32 (IRIS GL's
   1.0, 2^28, makes a 12-bit colour an 8-bit one; OpenGL's, 0xFFFFFF00 after ge.u's clamp, keeps it),
-  add w >> 20 (IRIS GL's v, OpenGL's v x 4096), multiply acc x w
-  >> 20, and return acc x w >> 20 into 12 bits, which OpenGL's program does and IRIS GL's must do 16
-  times over: its seventh word, `0000 0d80`, which OpenGL's lacks (below), is taken as that x 16
-  (GUESS). The 24-bit routine agrees (below): its IRIS GL clear stores v, OpenGL's f x 2^23, and
-  OpenGL's accumulate weight is again 16 times IRIS GL's against them. So IRIS GL's accumulate drops
-  a 12-bit colour's low 4 bits, as the 8-bit pixels its acbuf was made for would have no such bits
-  (truncated, GUESS), and OpenGL's GL_ACCUM 1.0 gives the colour less 1 above 0 (truncated, GUESS;
-  rounding would give it back).
+  add w >> 20 (IRIS GL's v, OpenGL's v x 4096), multiply acc x w >> 20, and return acc x w >> 20
+  into 12 bits, which OpenGL's program does and IRIS GL's must do 16 times over: its seventh word,
+  `0000 0d80`, which OpenGL's lacks (below), is taken as that x 16 (GUESS). The 24-bit routine
+  agrees (below): its IRIS GL clear stores v, OpenGL's f x 2^23, and OpenGL's accumulate weight is
+  again 16 times IRIS GL's against them. So IRIS GL's accumulate drops a 12-bit colour's low 4 bits,
+  as the 8-bit pixels its acbuf was made for would have no such bits (truncated, GUESS), and
+  OpenGL's GL_ACCUM 1.0 gives the colour less 1 above 0 (truncated, GUESS; rounding would give it
+  back).
 - **What the units rest on**, read 2026-12-03 (ge.u; re/hle-opengl.md "glAccum"; Ty: "the pixel
   depths change" with 2 and 4 RMs):
   - **Neither library scales the value:** libGLcore's `__glvenim_Accum` stores it as it is, and
@@ -3206,7 +3214,7 @@ XOR drawing in colour index (ci_mess_xor, a JIT replay of live run nt2f). XOR CO
   [Overlay, underlay and popup planes](#overlay-underlay-and-popup-planes)).
 - **Where:** raster.c `logic_op` / `lopf` / `put`; raster.asm `lop_bits` puts the op into a Tri's,
   an Edge's or an Image's [18] (bit 11 | op << 12: gfx.inc), raster.comp `put` / `lopped` applies it
-  to any record; venice HLE: hlegl.asm `hgl_logicop`, `hgl_gllogicop`, `lop_apply`, the record's
+  to any record; venice HLE: hlegl.asm `hgl_logicop`, `hgl_gllogicop`, `frag_lop`, the record's
   [18], gl.frag `lopped`, and X's records (a Fill's too) from `gfx/hlex.asm` `lop_now`.
 - **Checked:** lopinject.py (in regress.py): fifteen IRIS GL ops and four OpenGL ops, every pixel of
   the injected triangle the op of the two colours, and gfxview equal to the model.
@@ -3225,8 +3233,8 @@ injected `fogvertex` / `glFog`), and INFERRED from SGI's image of fog_combo_mess
   every entry within 1 of it (963 of 1024 exact). f is GL's: LINEAR (end - d) / (end - start), EXP
   e^(-k p d), EXP2 e^(-k (p d)^2), p the density, k = 1 for OpenGL's glFog and **5.5 for IRIS GL's
   `fogvertex`** (EXP and EXP2 alike; its LINEAR modes are GL's, start then end); the pixel and vertex
-  modes (FG_PIX_*, FG_VTX_*) give the same table. In a state whose depth range is empty (ep4's) every
-  entry is the near plane's.
+  modes (`FG_PIX_*`, `FG_VTX_*`) give the same table. In a state whose depth range is empty (ep4's)
+  every entry is the near plane's.
 - **The pixel** (INFERRED: the model's triangles, so fogged, are within 16 / 255 of SGI's fog_combo_mess
   on 95% of its drawing area, 66% unfogged): entry ((z + 2^31) >> 23) for its depth z (newtoy's depths
   run from -2^31 at the near plane to 0x7F800000 at the far: 512 steps), and C = (C f + Cfog (255 -
@@ -3329,7 +3337,7 @@ IRIX 5.3's and 6.2's gfxinit know it on GE8 pipes (2026-12-12; the sources are i
 findings, `--rmtype` below):
 
 - `venice.h` (5.3 and 6.2): `tex_memory_size` is the "# of 16 bit words in one texture memory
-  bank RM4: 1024*1024; RM5: 2048*2048" (CONFIRMED). In 32-bit words, a bank is 2^19 on an RM4 and
+  bank RM4: 1024\*1024; RM5: 2048\*2048" (CONFIRMED). In 32-bit words, a bank is 2^19 on an RM4 and
   2^21 on an RM5: two banks, 4 or 16 MB. The RM count doesn't change it: SGI's specifications give
   RealityEngine2 "4 or 16MB" (the 1996 Onyx graphics specifications) for every count.
 - gfxinit's `venice_bdrev` (the same code in both releases) reads the type by JTAG (CONFIRMED from
@@ -4265,8 +4273,8 @@ is [re-cp.md](re-cp.md) "Frame buffer to texture memory") and writes the pixels 
 `0x05`, 32 Load Data words, `0x48`, chunk after chunk. Fed through repipe with every pixel's 16-bit
 value made distinct, all 262,144 texels landed as follows:
 
-- each chunk's `0x05` word has its place in the bank, bits 31:12 in units of 2 words: 0x3010's offset
-  + 16 k for chunk k ([Download](#download): the place's rule, 2026-11-27);
+- each chunk's `0x05` word has its place in the bank, bits 31:12 in units of 2 words: 0x3010's
+  offset + 16 k for chunk k ([Download](#download): the place's rule, 2026-11-27);
 - a texel is 16 bits, two a word, in libGL's download order above (64-column strips of row pairs), and
   texel (s, t) is pixel (x0 + s, y0 + t): y0 the read's first row, x0 its first column, which is [0x24]
   (u.hi 83's x mod 10) pixels into the read's first 10-pixel leap;
@@ -4519,9 +4527,9 @@ the evidence.
   16-bit  (z/k) W H k/2 + (x/s) (H/2) k s + (y/2) k s + (z%k) s + ((x%s) & ~1) + (y&1)
   ```
 
-  In all, n slices ([Texturing on](#texturing-on)): (z/k) W H k n/2 + (x/s) (H/2) n k s + (y/2) n k s
-  + (z%k) n s + 2 n ((x%s)/2) + 2 slice + (y&1); `IA_12` as `RGBA_8`, and `RGB_12` and `RGBA_12` s =
-  min(8, W), k = min(4, D), a row pair's block 128 words still (CONFIRMED 2026-12-05 by injection:
+  In all, n slices ([Texturing on](#texturing-on)): (z/k) W H k n/2 + (x/s) (H/2) n k s + (y/2) n k
+  s + (z%k) n s + 2 n ((x%s)/2) + 2 slice + (y&1); `IA_12` as `RGBA_8`, and `RGB_12` and `RGBA_12` s
+  = min(8, W), k = min(4, D), a row pair's block 128 words still (CONFIRMED 2026-12-05 by injection:
   16 x 4 x 4, 32 x 2 x 8, 8 x 8 x 2, 4 x 4 x 16 and 64 x 2 x 4 of each kind).
 
   Decoded, level 0 is W x H x D texels, slice after slice.

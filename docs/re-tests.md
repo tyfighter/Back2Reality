@@ -27,7 +27,7 @@ used for OpenGL's breadth (Ty pointed at it: "It might be something you'd like t
 
 ## Status
 
-As of 2026-12-30:
+As of 2026-12-31:
 
 - **The programs** are built in IRIX 6.2 with MIPSpro 7.3, as o32 MIPS I programs that start on IRIX
   5.3 too (`libcheck.py`). GLperf names one function that 5.3 lacks, `glTexImage4DSGIS`, which is
@@ -52,9 +52,9 @@ As of 2026-12-30:
   [re/hle-irisgl.md](re/hle-irisgl.md#user-clip-planes-ulo-93-5-words-uhi-30-2-words)); igl's
   polymode, 4 pixels, a colour past 4095 at a vertex (OPEN); and ogl's ci_indexmask, 435 indexes
   that ge.u gives 1 past the clamp ([re/hle-opengl.md](re/hle-opengl.md#colours)).
-- **The regression**, [regress.py](../tools/re/regress.py): 291 checks (2026-12-29), 172 of them
-  injected probes ([Injected probes](#injected-probes)), in 46 s on the graphics card; without it
-  (`--no-screen --no-capture --no-inject`) 18 to 21 in some 15 s.
+- **The regression**, [regress.py](../tools/re/regress.py): 327 checks, 198 of them injected probes
+  ([Injected probes](#injected-probes)); a run of 291 took 46 s on the graphics card (2026-12-29);
+  without it (`--no-screen --no-capture --no-inject`) 28 to 31, as the traces here allow.
 
 ## GLperf in both modes (gt6)
 
@@ -78,8 +78,8 @@ apart; misc's 100 were last compared on 2026-12-05. By class, the counts being s
   through pixel centres and the GEs' rounding picks the pixel (probe wl5, CONFIRMED from the raster
   words:
   [re-raster.md](re-raster.md#edge-function-primitives-xy_point--xy_line-with-0x418e--0-or-3)). Both
-  modes take the same vertex grid: a window coordinate within 3/2048 pixel below a 1/16 line goes to
-  the cell above (CONFIRMED by injection:
+  modes take the same vertex grid, with its margins (OpenGL's: a window coordinate within 3/2048
+  pixel below a 1/16 line goes to the cell above; CONFIRMED by injection:
   [re/hle-opengl.md](re/hle-opengl.md#pixels-the-vertex-grid-lines-points)).
 - **Smooth lines' first pixel** (prim 14, 15, 18, 19: 4, 57, 5, 110): the start pixel's channel
   at 0xFF is past 4095 in the GEs' planes; the models wrap it to 0, venice HLE saturates (OPEN:
@@ -440,9 +440,8 @@ the same plane by plane, the validation layer's log
 empty, the depth ogl's clear, 0x7F800000, at more than half of the window's pixels (156,014 of
 196,608), and poffset's cell a whole triangle, 2048 blue pixels, as gt6 draws it at 1280 x 1024.
 That is the words past 15 of a single-sample layout
-([re-raster.md](re-raster.md#tiles-pixel-sizes-and-the-rm-count)): with them dropped, as before,
-no depth is cleared and the cell has 1024 blue pixels (the check fails so then).
-0.6 s.
+([re-raster.md](re-raster.md#tiles-pixel-sizes-and-the-rm-count)): with them dropped no depth is
+cleared and the cell has 1024 blue pixels, and the check fails. 0.6 s.
 
 **Multisampling's masks, lines and points** (regress.py's "ms masks", 2026-12-07): the commands in
 regress.py's `MS_SCRIPT` spliced into live run vl4's trace (`build/vof/live/vl4/vl4.mpgtrace`; the
@@ -647,13 +646,13 @@ once, in its own process ([tools.md](tools.md#one-process)); the probes set its 
 
 | Trace (not in git) | Program | Probes go before |
 |---|---|---|
-| `build/re/bt2.mpgtrace` | backtrace (OpenGL), 4D/480 | `172:1`, its first glFinish (and gst1, gcp1, gpo2, im2, so1, ef3, pp5, pp6, gcu1-gcu3, rt3) |
-| `build/re/hle/live/rec8.mpgtrace` | powerflip (IRIS GL), 4D/480 | `086:3`, its third acbuf (and rp1, sb1, cp1, ip1) |
+| `build/re/bt2.mpgtrace` | backtrace (OpenGL), 4D/480 | `172:1`, its first glFinish (and gst1, gcp1, gpo2, im2, so1, ef3, pp5, pp6, gcu1-gcu3, rt3, vg2, vgd2, fb4, rq1-rq4, glm1) |
+| `build/re/hle/live/rec8.mpgtrace` | powerflip (IRIS GL), 4D/480 | `086:3`, its third acbuf (and rp1, sb1, cp1, ip1, vf1, gm1, vg1, vgd1) |
 | `build/re/hle/live/hle9.mpgtrace` | chess (IRIS GL), 4D/480 | `149:1`, its first pick (u.hi 49) |
 | `build/quake/qt3.mpgtrace` | GLQuake, the Crimson | `172:1`, its first glFinish (se2q, pa1q, pa1qb, gst2, gcp2, gpo3, so2-so4, cz2); `06D@28928555`, its 446th bind, a texture bound (the other frame probes) |
-| `build/gltest/live/gt3/gt3.mpgtrace` | ogl (OpenGL), the Crimson | `172:K`, the glFinish of ogl's test K - 1, in that test's cell: 2 clear_mask (cm1), 5 poffset (po1, gpo1), 12 eval2 (ev1, ev2, qd1, qd2), 13 copypixels (zc1-zc3, cz1, im1, da1, rt2), 15 drawstencil (ds1), 16 drawdepth (zr1, dd1, dc1), 17 pixelmap (pm1), 21 accum (ac1, a24), 23 tex3d (t3d, tl1, tk1, tk2, lut2, cx1-cx3, lt1) |
+| `build/gltest/live/gt3/gt3.mpgtrace` | ogl (OpenGL), the Crimson | `172:K`, the glFinish of ogl's test K - 1, in that test's cell: 2 clear_mask (cm1), 5 poffset (po1, gpo1), 12 eval2 (ev1, ev2, qd1, qd2), 13 copypixels (zc1-zc3, cz1, cz3, rq6, im1, da1, rt2), 15 drawstencil (ds1), 16 drawdepth (zr1, dd1, dc1), 17 pixelmap (pm1), 21 accum (ac1, a24), 23 tex3d (t3d, tl1, tk1, tk2, lut2, cx1-cx3, lt1) |
 | `build/gltest/live/gt5/gt5.mpgtrace` | ogl, igl and GLperf, the Crimson | `172:38`, the glFinish of ogl's test 37, bitmap, in its cell (bm1); `172:42`, ogl's colour-index window at ci_indexmask's finish (mc1); `172:46`, at ci_drawpixels' finish (ix1); `172:49`, the finish of igl's test 1, concave (cc1, cc2); `172:62`, igl's test 14, nmode (sc1, nm1); `172:65`, igl's test 17, rectcopy (rc1, op1, rw2, im3); `172:66`, igl's test 18, zread (pz3); `172:75`, igl's test 27, masks (mc3); `172:79`, igl's test 31, texgen (tgs1); `172:89`, igl's test 41, polymode (hol1, hol2, hol4, pp2); `172:93`, igl's colour-map window at ci_writemask's finish (mc2); `172:95` and `172:97`, at ci_light's finish (cl1-cl3; op2, rw1, iv2) |
-| `build/gltest/live/gt6/gt6.mpgtrace` | ogl, igl and GLperf, the Crimson | `172:K`, the glFinish of cut K - 1 ([GLperf in both modes](#glperf-in-both-modes-gt6)): 80, in igl's texmag cell (bc1, lut1, cs1, sm1, rp2, sb2, cp2, ip2); 132, prim 15 (ln1); 134, prim 16 (wl2); 142, prim 20 (wl5); 144, prim 21 (wl1, ws1); 167, prim 33's clear (pp1, pp4, ef1, ef2); 693, pix 58's clear (pz1, pz2, pz4); 835, misc 41 (sc2); 837, misc 42's clear (bt1); `086:7`, the AC_CLEAR of igl's acbuf test, in its cell (a24i, da2); `191:1`, the first glGetHistogramEXT (u.hi 91) of ogl's histogram test, in its cell (hg1-hg6) |
+| `build/gltest/live/gt6/gt6.mpgtrace` | ogl, igl and GLperf, the Crimson | `172:K`, the glFinish of cut K - 1 ([GLperf in both modes](#glperf-in-both-modes-gt6)): 80, in igl's texmag cell (bc1, lut1, cs1, sm1, rp2, sb2, cp2, ip2); 132, prim 15 (ln1); 134, prim 16 (wl2); 142, prim 20 (wl5); 144, prim 21 (wl1, ws1); 167, prim 33's clear (pp1, pp4, ef1, ef2); 693, pix 58's clear (pz1, pz2, pz4, rq5); 835, misc 41 (sc2); 837, misc 42's clear (bt1); `086:7`, the AC_CLEAR of igl's acbuf test, in its cell (a24i, da2); `191:1`, the first glGetHistogramEXT (u.hi 91) of ogl's histogram test, in its cell (hg1-hg6) |
 | `build/re/ep4.mpgtrace` | electropaint (IRIS GL), the 4D/480 | `004:500`, before its 500th polygon (hol3, cc3, pp3) |
 | `build/perf/load3d.mpgtrace` | ideas (IRIS GL), the 4D/480 with patch 918's microcode | `004:1`, before its first polygon (iv1) |
 | `build/re/wm1.mpgtrace` | the X server and 4Dwm (IRIX 5.3), the 4D/480 | `0C3:37`, its 37th u.lo C3, a GC select (xl1, xl2, xp1, xp2, xc1, xc2, xs1, cr1) |
@@ -667,18 +666,32 @@ The approved results keep these differences, each one documented:
 | fb1, fb2, fb3, fb3a, fb3b | words, frame | OpenGL feedback (u.lo E5 glRenderMode, BB glFeedbackBuffer, B6 glPassThrough, BC the bitmap and pixel tokens); glClear in feedback and select modes (fb3a; fb3b is its control, in render mode) | the JIT's stale texture-coordinate words, lit colours fed back unlit by the HLE, glBitmap's move, the raster position's default z ([re-pick.md](re-pick.md) "Differences the HLE keeps") |
 | se1, se2, se2q | words | OpenGL selection: the name stack (u.lo B7-BA), hits flushed by glRenderMode | 5.3's seq one higher in the HLE (libGLcore drops it) |
 | fbi1, fbi2, fbi3 | words | IRIS GL feedback (u.hi 48), passthrough (98), bbox2's answer (u.hi 08, 09) and select; clear and acbuf in those modes | a clipped colour a ulp off (fbi1); chess's lit colours and the JIT's texture words (fbi2) |
+| vf1 | words | every number form of IRIS GL's vertices, colours and texture coordinates in feedback (u.hi 48), a triangle each: shorts from either half of a word, integers, doubles ([re/hle-irisgl.md](re/hle-irisgl.md#the-short-integer-and-double-forms)) | 143 of 455 words: a colour's last bit (the integers' factor) and the JIT's stale texture-coordinate words, as fbi2's; measured 2026-12-31, not approved yet |
+| gm1 | words | IRIS GL's relative moves, draws and polygons in feedback (`rmv`, `rdr`, `rpmv`, `rpdr`, floats and integers), with a translation, a scale or a rotation between a move and what is relative to it ([re/hle-irisgl.md](re/hle-irisgl.md#uhi-13-1e-move-draw-and-the-current-graphics-position)) | 60 of 677 words, of vf1's two kinds; measured 2026-12-31, not approved yet |
+| vg1, vg2 | words | points a few hundredths to 1.6 of 1/1024 pixel from a line of the vertex grid, in x and in y, fed back: IRIS GL's grid under `subpixel(TRUE)` and `(FALSE)` (vg1), OpenGL's (vg2) ([re/hle-irisgl.md](re/hle-irisgl.md#uhi-2e-7-words-the-viewport-and-the-depth-range), [re/hle-opengl.md](re/hle-opengl.md#pixels-the-vertex-grid-lines-points)) | none (260 and 30 words); measured 2026-12-31, not approved yet |
+| vgd1, vgd2 | frame | what is drawn from such places: quads whose left and lower edges lie at a pixel's centre, so that a cell of the grid decides about a column and a row of pixels, and lines with such ends: vg1's places (vgd1), vg2's (vgd2) | none of 25,400 and 810 pixels, drawn without a graphics card ([re-renderer.md](re-renderer.md#validation)) 2026-12-31; not run on a card yet |
+| fb4 | words | OpenGL's integer and rarer forms in feedback: glVertex2i, 3i and 4i, glTexCoord1i, 2i and 4i, every form of glRasterPos (u.lo F3-F8) told by a bitmap's token, one of them outside the clip volume, and a curve whose texture coordinate has one component ([re/hle-opengl.md](re/hle-opengl.md#glrasterpos-and-glbitmap)) | 15 of 183 words, the JIT's stale texture-coordinate words, as fb2's; measured 2026-12-31, not approved yet |
 | gget, tgget, tgget2 | words | glGet (u.hi E7) of texgen and the read buffer; glGetTexGen (u.lo 7E) | E7's count at word 1, 0 from the HLE: libGLcore reads only the values ([re/hle-opengl.md](re/hle-opengl.md) "Readbacks (not in bt2)"); two bad requests that libGLcore's checks never send |
 | hg1-hg6 | words | IRIX 6.2's EXT_histogram and EXT_minmax (u.hi 22, 23, 91 and 93) in ogl's histogram cell (gt6, `191:1`), 16 x 4 RGB float images, one read of the tables and the values at the end of each: four images under RGBA tables of width 32 and an RGBA minmax, plain, zoomed 2 x 2, past the scissor box and at an invalid raster position (hg1); the transfer (R x 2, G + 0.25), then +-infinity, -0.5, 1.5, -0 and a denormal (hg2); LUMINANCE_ALPHA tables of width 16 with a LUMINANCE minmax, then an image with the histogram off (hg3); an ALPHA table with its sink, the minmax not counted (hg4); the tables emptied between two images and minmax mode 2 (hg5); sized formats, nothing counted (hg6) ([re/hle-opengl.md](re/hle-opengl.md#ext_histogram-and-ext_minmax)) | none: venice HLE's 1090, 1090, 322, 130, 578 and 66 words venice JIT's, folded; approved 2026-12-08 by Ty; live in vl11 and vl12, ogl's histogram test's own values under both ([re-hle.md](re-hle.md#results-live)) |
 | tg62, cmat1 | words | IRIX 6.2 in ogl's context (gt3, `172:13`): glTexGen's modes and planes for S, T, R and Q, S's eye plane under a modelview of determinant 4, then glGetTexGen of each coordinate and pname (tg62); the colour matrix, libGLcore's matrix mode 4: a load, a multiply, a push past its two levels and a pop past its last, with glGet's COLOR_MATRIX_SGI and COLOR_MATRIX_STACK_DEPTH_SGI and glGetError after each, then MATRIX_MODE, the modelview (untouched) and the stacks' depths (cmat1) ([re/hle-opengl.md](re/hle-opengl.md#ulo-8b-1-word-glmatrixmode)) | none: venice HLE's 61 and 157 words venice JIT's (cmat1 leaves out u.hi E7's and E8's count, word 1, as `ignore=`); approved 2026-12-08 by Ty |
 | gst1, gst2, gcp1, gcp2, gpo1, gpo2, gpo3 | words | glGetPolygonStipple (u.hi ED) before and after a stipple of 32 distinct rows; glGetClipPlane (u.hi E2) of planes defined under the context's modelview and under a translate and a scale, and of one never defined; glGet of the polygon offset's factor, bias and enable (u.hi E7 0x8038, 0x8039, 0x8037) after 6.2's u.hi 2B (gpo1), 5.3's u.hi 4A (gpo2) and 6.2's under glPushAttrib / glPopAttrib (gpo3); in bt2's state (5.3), GLQuake's and gt3's poffset cell (6.2) ([re/hle-opengl.md](re/hle-opengl.md#readbacks-not-in-bt2), [Polygon offset](re/hle-opengl.md#polygon-offset-uhi-2b-irix-62)) | the count at word 1 alone, which libGLcore doesn't read (as gget's): every value the GEs' |
 | gcu1, gcu2, gcu3 | words | glGet's current values (u.hi EE, `venice_get_current`) in bt2's state (IRIX 5.3): EDGE_FLAG after glEdgeFlag(FALSE) and (TRUE), then glColor4f, glTexCoord4f, glRasterPos3f and a new colour and coordinate (gcu1); the context switched to colour index (u.hi 37 {0}, u.hi 50 {4095.0}), glIndexf(17.5), a glColor4f, glRasterPos3f and glIndexf(3) (gcu2); 96 glRasterPos3f (gcu3) ([re/hle-opengl.md](re/hle-opengl.md#readbacks-not-in-bt2)) | gcu3's z, the last bit in 13 of 96 (the GEs' order of float operations); every other word the GEs'; approved 2026-12-07 by Ty |
+| glm1 | words | glGetLight and glGetMaterial (u.lo 7C and 7D) after glLight and glMaterial, floats and integers, under matrices, glPushAttrib and GL_COLOR_MATERIAL, and of a light that the program never set ([re/hle-opengl.md](re/hle-opengl.md#readbacks-not-in-bt2)) | 34 of 998 words, each in its last bit (the GEs' order of float operations); measured 2026-12-31, not approved yet |
 | tg1-tg4 | frame | texgen's modes, planes given under every kind of modelview, its error paths, glTexCoord4's q | 16/4095 at most (3 pixels): the texture coordinates' precision and filtering's rounding |
 | ni1, ni2, li5, li6, sp1 | frame | the integer forms (glNormal3i/s/b, glMateriali, glLighti, glLightModeli); a directional light that a spot cutoff never spots | li6 25/4095 at most, the 6.2 GEs' power table (the HLE keeps pow); sp1 under 16/4095 |
 | pa1, pa1b, pa1q, pa1qb | frame | glPushAttrib(GL_ALL_ATTRIB_BITS) and glPopAttrib with the GEs' stack in a window: the kernel's p.hi 09 x10 and p.hi 20 {0, 3, 10} first (gt2's), then blending, culling, LINE polygons, the scissor, a small viewport, flat shading and a colour mask under the push, and quads drawn after the pop, in bt2's state (5.3's ge.u) and GLQuake's (6.2's); pa1b and pa1qb, the controls, draw the quads with nothing pushed | the smooth quad's colours 1/4095 apart (the shading's rounding; the controls have them, so each probe's result is its control's) |
+| pa2, pa3 | frame | what lights after a glPopAttrib of GL_ENABLE_BIT, GL_LIGHTING_BIT or both, on 5.3 (pa2) and 6.2 (pa3): GL_COLOR_MATERIAL turned on, off or to another face or mode before, between and after, and an attenuated light's ambient changed in between; 160 cases, a front and a back each ([re/hle-opengl.md](re/hle-opengl.md#glpushattrib-and-glpopattrib-ulo-9f-a0)) | none |
+| gsq1, vf2, ev3 | words | OpenGL's setters in the forms that no recorded program sends, each asked back by glGet (gsq1, and glFogiv's colour, vf2); every evaluator map in feedback (ev3) | the last binary digits; glGet's first word, which the library doesn't read |
+| ov1 | frame | an OpenGL context of an overlay visual over a window's picture: glClear by index, mask and box, with DEPTH too, triangles, a bitmap, a line and a point, then the window's own context again ([re/hle-opengl.md](re/hle-opengl.md#make-current)) | none |
+| iqm1 | words | IRIS GL's queries that no recorded program sends: getgpos, getvmatrix, gettmatrix and getmatrix in every matrix mode, getcolor | none |
+| ch1 | frame | IRIS GL's characters under the z-buffer, the alpha test, a logic op, blending and write masks, in RGB and colour index, lit and after a colour (5.3) | the hidden alpha planes |
+| cl4, cl5 | frame | IRIS GL's `clear` under a pattern, whole and under the screen mask, with the z-buffer and blending on, on 5.3 (cl4) and 6.2 (cl5) ([re/hle-irisgl.md](re/hle-irisgl.md#ulo-85-3-words-clear)) | none of 16/4095 |
+| zc4 | frame | IRIS GL's `rectcopy` under `rectzoom` right after an image in PUPDRAW or OVERDRAW, in NORMALDRAW and in the planes | none of 16/4095 |
 | t1, t1b, t2 | frame | the texture commands between binds (u.lo D4, D7, DA, u.hi 9D) | GLQuake's own small differences (t1b, the control: 9/4095 at most); ties in nearest sampling (t1: 42 pixels, 32 to 160/4095, and 103 at 16 to 18); u.hi 9D's clamps alone, black in the JIT (t2) ([re/hle-opengl.md](re/hle-opengl.md), "Checked by injection" under the texture commands) |
 | dp1, dp2 | frame | glDrawPixels' unsigned shorts (u.hi 8B with 64-bit pixels; the GE_PIXMODE words and u.hi F6 before each): GL_RGBA and GL_ABGR_EXT 16 x 16 images with drawushort's data, and a 5 x 3 GL_RGBA image with a skip of 16 and a 64-bit row pad, in bt2's state (dp1) and GLQuake's (dp2); dp2 also GL_LUMINANCE_ALPHA's unsigned shorts and bytes, GL_RGB's bytes and unsigned shorts, GL_LUMINANCE's bytes, GL_RED, GL_GREEN, GL_BLUE, and GL_RGBA's unsigned shorts and bytes under GL_UNPACK_SWAP_BYTES | none ([re-cp.md](re-cp.md) "The unpacker") |
 | zc1, zc2, zc3 | frame | glCopyPixels zoomed (u.hi 2A, 89, FF): (2, 1.5) and (2, -1.5), (-2, 1.5), (-2, -1.5), from copypixels' 16 x 16 source ([re/hle-opengl.md](re/hle-opengl.md#uhi-89-glcopypixels)) | none |
 | cz1, cz2 | words | IRIX 6.2's question before a zoomed glCopyPixels (u.hi 2A) and the GEs' answer in the rdata page: 44 questions in copypixels' cell (zooms of each sign, fractions, 0, -0 and 8, raster positions on and beside the source, half-pixel ties, 1 x 1, 0 x 0 and 64 x 48 sources) (cz1), 17 in GLQuake's double-buffered window, the drawn and read banks with sources that overlap any destination or none (cz2) ([re/hle-opengl.md](re/hle-opengl.md#uhi-2a-the-zoomed-copys-question)) | none (venice HLE's 132 and 51 words venice JIT's); approved 2026-12-08 by Ty |
+| cz3 | words | the same question after a glBitmap that moved the raster position by a fraction of a pixel | none (30 words); measured 2026-12-31, not approved yet |
 | ev1, ev2 | frame | the evaluators (u.hi B9, 0E, BF, 0F-11, F2, u.lo 76, 39): a curve's colour map on a line strip, then a quad with no colour command (ev1); lit saddles without a normal map, with one, under AUTO_NORMAL, with both, then a quad (ev2) ([re/hle-opengl.md](re/hle-opengl.md#evaluators-uhi-b9-0e-f2-ulo-76-39)) | ev1's line: 22 pixels under 16/4095; small colour differences |
 | qd1, qd2, qdi1, fbq1 | frame, words | quads split by their vertices' normals: GL_QUADS unlit and lit (qd1); a GL_POLYGON of 4, flat GL_QUADS and GL_POLYGON, a GL_QUAD_STRIP quad, two quads in one GL_QUADS (qd2); IRIS GL's polygon of 4 and qstrip quad in powerflip's context (rec8: qdi1); the triangles' vertex order in OpenGL feedback (bt2: fbq1) ([re/hle-opengl.md](re/hle-opengl.md#how-the-ges-assemble-each-mode)) | small colour differences; fbq1's 54 words, the JIT's stale texture-coordinate words, as fb2's |
 | pm1 | frame | glPixelMap (u.lo B5, u.hi 95) and MAP_COLOR on the float path: maps of 7, 3, 33 and 2 entries, bytes, scales and biases, floats at the ties and special values, the maps reset ([re/hle-opengl.md](re/hle-opengl.md#glpixelmap-and-map_color-ulo-b5-uhi-95)) | none |
@@ -707,6 +720,10 @@ The approved results keep these differences, each one documented:
 | pp4, pp5, pp6 | frame | polygon mode POINT's squares at sizes 0.5 to 10: with POINT_SMOOTH off in GLperf's prim state (pp4, IRIX 6.2, and 1.2, 1.7, 2.2, 2.7, 3.3, 4.4 and 5.6, which tell rounding from a ceiling) and in bt2's (pp6, 5.3), int(size + 1/2) wide, at least 1, as GL_POINTS'; with it on in bt2's (pp5), max(size, 1) + 1, as 6.2's (pp1) ([re/hle-opengl.md](re/hle-opengl.md#glpolygonmode-ulo-9d)) | none: venice HLE equal to venice JIT in every pixel and plane; approved 2026-12-07 by Ty |
 | ef1, ef2, ef3 | frame | glEdgeFlag (u.lo BE) under glPolygonMode(GL_LINE) and (GL_POINT): independent triangles flagged 111, 101, 010, 000 and 001, quads 1010, 0101 and 1110, polygons 10101 and 00001, the same at size 4 under POINT, in GLperf's prim state (ef1, IRIX 6.2) and bt2's (ef3, 5.3); the flag set outside glBegin for later glBegins, changing within ten triangles, and strips, a fan and a quad strip under FALSE (ef2) ([re/hle-opengl.md](re/hle-opengl.md#glpolygonmode-ulo-9d)) | ef1's two pixels on a polygon's edge (a line's tie) and 65 alpha planes, the size-4 smooth squares' coverage a table entry apart, as pp1's; ef2 and ef3 none; approved 2026-12-07 by Ty |
 | pz1, pz2, pz3, pz4 | frame | glPixelZoom on IRIX 6.2's u.hi 8B images: where the GEs put each pixel and row at zooms -2.5 to 2, in GLperf's pix state (pz1, pz2, pz4) and igl's zread cell (pz3) ([re/hle-opengl.md](re/hle-opengl.md#gldrawpixels-and-glpixelzoom-uhi-8b-8a-84)) | none |
+| rq1 | words | OpenGL's raster position, as glGet gives it: when it is valid, its place on the grid, glBitmap's moves to 1/1024 pixel, a glViewport after it, a new context ([re/hle-opengl.md](re/hle-opengl.md#glrasterpos-and-glbitmap)) | none (1,397 words); measured 2026-12-31, not approved yet |
+| rq2, rq5 | image | where glDrawPixels' images go: u.hi 8B and 8A at raster positions near half a pixel, after glBitmap's moves, and past a viewport's edges with and without the scissor test (rq2); u.hi 8B zoomed on IRIX 6.2, in GLperf's pix state (rq5) ([re/hle-opengl.md](re/hle-opengl.md#clipping), [the zoom](re/hle-opengl.md#gldrawpixels-and-glpixelzoom-uhi-8b-8a-84)) | none (500 and 809 pixels); measured 2026-12-31, not approved yet |
+| rq3, rq6 | frame | the same of bitmaps, copies and zoomed 8A images on IRIX 5.3, which sends a rectangle a pixel (rq3), and of glCopyPixels zoomed on 6.2 (rq6) | rq3: every pixel where the JIT has it, 2,652 of the 5,526 one step of 4095 apart; rq6 none (1,134 pixels); measured 2026-12-31, not approved yet, without a graphics card |
+| rq4 | frame | blended bitmaps and alpha-tested images past the viewport's edges, which venice HLE draws as points, and a rectangle that ends there | 61 of 18,582 pixels, drawn without a graphics card 2026-12-31; not run on a card yet |
 | bt1 | frame | OpenGL glBitmap under texturing: the texture coordinate the GEs give its fragments, in GLperf's BitmapTest state (misc 42) ([re/hle-opengl.md](re/hle-opengl.md#glrasterpos-and-glbitmap)) | none |
 | ln1 | frame | smooth OpenGL lines: the GEs' colour planes along a line, in GLperf's prim state ([re/hle-opengl.md](re/hle-opengl.md#pixels-the-vertex-grid-lines-points)) | 13 pixels past 16/4095 and 1,018 under it, as approved (2026-12-05) |
 | wl1, wl2, wl5, ws1 | frame | aliased OpenGL lines in GLperf's prim states: width 2 at 45 degrees each way and near it, a tie taken as x-major (wl1); width 3 in the 8 directions (wl2); width 1 at exact ties, the stipple off (wl5); width 2 stippled, the count along the major axis (ws1) ([re-raster.md](re-raster.md#line-stipple)) | wl5's 24 pixels: ties the GEs' rounding of E decides (CONFIRMED from the raster words) |
@@ -768,6 +785,55 @@ To add a probe:
 4. Document every difference that stays. re-hle.md's rule applies: a difference must be fixed if
    it is visible or a program can observe it.
 5. Run `hleprobe.py --approve NAME`.
+
+## Random vertices
+
+What a program's vertices become in venice HLE is gl.vert's work and hlegl.asm's: the places on the
+vertex grid, the lighting, the texture coordinates with texgen and the texture matrix.
+`tools/re/vertchk.py` holds it against SGI's microcode, without a graphics card:
+
+```
+python tools/re/vertchk.py [NAME...] [--cases N] [--seed S] [--show K]
+```
+
+Random triangles go into a recorded program's GL state as the [injected probes](#injected-probes)
+do: IRIS GL's on IRIX 5.3 (rec8) and 6.2 (gt5), OpenGL's on 5.3 (bt2), 6.2 (gt6) and 6.5.22 (og1),
+each in RGB and in colour-index mode, 400 a check, the same ones every time. Each triangle has its
+own
+
+- perspective, modelview (a turn, with one scale or a scale each way), scale command after it, and
+  texture matrix, which has a q;
+- one to eight lights, at infinity or at a place, there with a spot, an attenuation, both or
+  neither;
+- front and back material, lighting model, tracked colour (lmcolor, COLOR_MATERIAL) and shading;
+- normals, from 0.3 of unit length to twice it, with and without the GEs making them 1 long;
+- texgen: none, eye planes, object planes or the sphere map.
+
+**venice JIT** runs SGI's ge.u and gives the triangles as the GEs hand them to the rasterizer. Their
+corners are where the edges cross, and the planes of the colours and the texture coordinates are
+taken there. **venice HLE** gives its draw records, and the shader itself
+(`build/gfx/gl_vert.spv`) makes the corners of them, translated to C++ by `tools/re/spvsame.py` and
+compiled by clang-cl.
+
+A triangle fails that is off at a corner by more than 1/64 pixel, 50 / 4095 of a colour (or 4 of 255
+indexes) or 1/1024 of the texture. The colour's limit is half a step of the GEs' table of powers
+([re/hle-irisgl.md](re/hle-irisgl.md#the-ges-powers)) in one light's highlight; gl.vert takes the
+power itself. No failure is allowed for: all ten checks pass with none off, and so do 3,000
+triangles a check with two other seeds, the most of them off by 0.003 pixel, 23 / 4095, 2.3 indexes
+and 0.00006 of the texture (2026-12-31).
+
+The triangles stay clear of the slips of SGI's that venice HLE leaves out on purpose. `scene()`
+names each where it avoids it: what COLOR_MATERIAL does to a near light's ambient, to the back's
+emission and in colour-index mode, and the one-light path's shininess 0
+([re/hle-opengl.md](re/hle-opengl.md#lighting)); normals that reach past the end of the table of
+powers ([re/hle-irisgl.md](re/hle-irisgl.md#past-the-tables-end)); the sphere map's normals in a
+flat triangle ([re/hle-opengl.md](re/hle-opengl.md#gltexgen-ulo-ab-ac)).
+
+It takes some 10 s, and the regression runs it ([tools.md](tools.md#the-regression-runner)). After a
+change to gl.vert's vertices, or to hlegl.asm's matrices, lighting or texgen, run more triangles
+with another seed: `--cases 3000 --seed 2`. `--show 1` prints each check's worst triangle: what the
+two made of each corner, and its commands in a probe's form. Not in it: lines and points, longer
+primitives, clipping, fog, and a texture's filtering.
 
 ## Output
 

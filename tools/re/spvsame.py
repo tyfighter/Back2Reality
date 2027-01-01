@@ -543,6 +543,21 @@ class Cpp:
         return "\n".join(out)
 
 
+def compiled(text, path):
+    """The C++ text as path, an .exe or a .dll, its source and object file beside it -> path"""
+    base = os.path.splitext(path)[0]
+    open(base + ".cpp", "w", encoding="utf-8", newline="\n").write(text)
+    inc = [MSVC + "/include", *(KIT + "/Include/%s/%s" % (KV, x) for x in ("ucrt", "um", "shared"))]
+    lib = [MSVC + "/lib/x64", *(KIT + "/Lib/%s/%s/x64" % (KV, x) for x in ("ucrt", "um"))]
+    r = subprocess.run([VS + "/Llvm/x64/bin/clang-cl.exe", "/nologo", "/O1", "/MT", "/GS-", "-w",
+                        "-march=x86-64-v3", "/clang:-ffp-contract=off", *["-I" + x for x in inc],
+                        *(["/LD"] if path.endswith(".dll") else []), base + ".cpp", "/Fe" + path,
+                        "/Fo" + base + ".obj", "/link", "/stack:16777216", *["/libpath:" + x for x in lib]],
+                       capture_output=True, text=True, errors="replace")
+    if r.returncode: sys.exit((r.stdout + r.stderr)[:4000])
+    return path
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("old")
@@ -569,18 +584,7 @@ def main():
                                                             a.r * A.group)
     text += "static inline bool INT_SLOT(int s) { return 0x%xull >> s & 1; }\n" % sum(1 << x for x in ints)
     text += A.text() + "\n" + B.text() + TAIL.replace("SPECS", spec)
-    src, exe = a.w + "/%s.cpp" % name, a.w + "/%s.exe" % name
-    open(src, "w", encoding="utf-8", newline="\n").write(text)
-    inc = [MSVC + "/include", KIT + "/Include/%s/ucrt" % KV, KIT + "/Include/%s/um" % KV, KIT
-           + "/Include/%s/shared" % KV]
-    lib = [MSVC + "/lib/x64", KIT + "/Lib/%s/ucrt/x64" % KV, KIT + "/Lib/%s/um/x64" % KV]
-    r = subprocess.run([VS + "/Llvm/x64/bin/clang-cl.exe", "/nologo", "/O1", "/MT", "/GS-", "-w",
-                        "-march=x86-64-v3", "/clang:-ffp-contract=off", *["-I" + x for x in inc], src, "/Fe"
-                        + exe, "/Fo" + a.w + "/%s.obj" % name,
-                        "/link", "/stack:16777216", *["/libpath:" + x
-                                                      for x in lib]], capture_output=True, text=True,
-                                                      errors="replace")
-    if r.returncode: sys.exit((r.stdout + r.stderr)[:4000])
+    exe = compiled(text, a.w + "/%s.exe" % name)
     ps = [subprocess.Popen([exe, str(a.n), str(a.s + k * 10 ** 7), str(a.t)], stdout=subprocess.PIPE,
                            text=True) for k in range(a.j)]
     runs, blocks, said = [0] * 3, [[], []], []

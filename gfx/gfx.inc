@@ -282,9 +282,9 @@ RM1_SC4D                equ (RM1_XG << 4 | RM1_XF << 1 | RM1_XC) << 12
 ; lighting, bit 7 textured, bit 8 patterned, bit 9 stencilled or colour-masked (the texture
 ; block, the pattern block, then the fragment block, from [27]: below; bit 27 the sharpen and
 ; detail block between the texture and pattern blocks), bit 10 with bit 1 OpenGL's
-; vertex grid ((floor(16 v + 3/128) + 1/2) / 16, gl.vert GL_SNAP_UP; IRIS GL's (ceil(16 v) - 1/2) /
-; 16: docs/re/hle-opengl.md),
-; bit 15 (without bit 1) IRIS GL's subpixel(FALSE): each vertex at its pixel's centre, ceil(v) - 1/2, a
+; vertex grid, else IRIS GL's (the middle of a 1/16-pixel cell; they differ in what is near a line:
+; gl.vert snap, docs/re/hle-opengl.md),
+; bit 15 (without bit 1) IRIS GL's subpixel(FALSE): each vertex at its pixel's centre, a
 ; line's ends nudged out so both end pixels draw (the GEs' edges: docs/re-raster.md "Line stipple"),
 ; bit 16 lighting places (GL_F_LPOS: 4 words a vertex after the vertices, the object coordinates
 ; gl.vert lights it at; with bit 5 a flat-shaded vertex's are its provoking vertex's, as the GEs
@@ -830,6 +830,9 @@ VF_GL11                 equ 8                   ; OpenGL 1.1's enables (IRIX 6.5
                                                 ; POLYGON_OFFSET_LINE and _POINT (gfx/hlegl.asm gc_tab)
 VF_VP2560               equ 16                  ; glViewport takes up to 2560 x 2048 (ge.u since 6.2's
                                                 ; patch 1702), not 2048 x 2048 (hgl_glvp)
+VF_CMAD                 equ 32                  ; COLOR_MATERIAL's AMBIENT_AND_DIFFUSE on the front alone
+                                                ; keeps the lights' ambient products (ge.u since 6.2's
+                                                ; patch 1442: gfx/hlegl.asm light_block)
 
 ; ── venice HLE: a GL context's host read (u.hi 87, then u.hi FF: gfx/hle.asm h_pixgo) ─────────────
 ; gfx/hlegl.asm hgl_rdmode fills it from the context's state, gfx/hlex.asm hx_read answers with it.

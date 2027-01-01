@@ -187,7 +187,7 @@ word.
 
 SGI's names for the codes are `ge_gef.h`'s (2026-11-29; `ge_pgs.h` adds `FMAT_*` aliases for the
 ones its raster stores use). Read as a scheme (INFERRED), they spell out the field:
-`F`<integer bits>`p`<fraction bits>, `S`<the field's low bit> when it isn't 0, `FX` the raster x
+`F`\<integer bits>`p`\<fraction bits>, `S`\<the field's low bit> when it isn't 0, `FX` the raster x
 encoding, `C` a 12.4 colour, `CS` a clamped signed one, then the components. Read so, every name
 agrees with the field and fraction fitted below, which were fitted without them.
 
@@ -289,7 +289,7 @@ ODMA and interrupt details are in [re-mpg.md](re-mpg.md) and the header of
 | 0x3d / 0x3e / 0x3f | `MPG_PACKER_CTRL_SAVE` / `MPG_PACKER_REG0_SAVE` / `MPG_PACKER_REG1_SAVE` | 0x3d PackerCtrl | not modelled | names only; the diagnostics' name for 0x3d is SGI's for 0x2d (Open questions) |
 | 0x41 / 0x42 | `MPG_VCBUS` / `MPG_VCBUS_FIFO` | VCBus / VCBusFifo | 64-bit (value, VC address) stores to the DG2's VC bus (`gfx_mpg_vc`): 0x42 to HLIST 0xB080 (colormaps, display IDs) and display-list patches, 0x41 the cursor glyphs into SRAM | inferred (X, the kernel's cursor routines); see [re-display.md](re-display.md) |
 | 0x4a | `MPG_VCBUS_PUSH` | VCBusPush | not modelled | names only |
-| 0x50 | `MPG_GEF_INTR` | Host Interrupt | `vector 7:0 | CPU 11:8 | enable 12`; with enable, sends the GEF interrupt through the SBCC (0x10d0 = vector 0xD0, pipe 0) | inferred; layout like the CPU-side configs in `venice_mpg.h` |
+| 0x50 | `MPG_GEF_INTR` | Host Interrupt | `vector 7:0 \| CPU 11:8 \| enable 12`; with enable, sends the GEF interrupt through the SBCC (0x10d0 = vector 0xD0, pipe 0) | inferred; layout like the CPU-side configs in `venice_mpg.h` |
 | 0x60-0x63 | `G_ODMA_DATA` / `G_ODMA_OFFSET` / `MPG_ODMA_TABLE` / `G_ODMA_COUNT` | ODMA Data / Offset / Page Table Pointer / Word Count | the ODMA transfer into host pages; 0x63 = count, bit 23 overrun interrupt enable (`G_ODMA_INTR_ENABLE`); the host reads it at MPG 0x200 (the ping's answer) | inferred (`ge.u`, kernel, diagnostics); bit 23's name `ge_g.h` |
 | 0x64 | `G_ODMA_FLUSH` | ODMA Flush | taken, nothing | |
 | 0x65 | `G_ODMA_LITTLE` | ODMA Little Endian | word pairs swap (GUESS) | |
