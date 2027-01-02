@@ -78,7 +78,7 @@ same for the whole board. They are 110 for the only board of a pipe, 10*b* for b
 | | Memory to TD | 8 × 16 | Eight texels at a time |
 | `TATD` | TA to TD | 16 | Weights for the filter, and passthrough words† |
 | `TDIB`, `TDIBDV` | TD to IB | 16 + 1 | Filtered texels, and a line that marks valid data |
-| `TAIBREQ`, `TAIBKILL` | TA to IB | 1 + 1 | Announces a texel, or says that a fragment needs none† |
+| `TAIBREQ`, `TAIBKILL` | TA to IB | 1 + 1 | Announces a texel, or discards a fragment that lies outside of the part of the texture to be drawn† |
 | `IBTARDY` | IB to TA | 1 | IB can take more |
 | `IMP0DAT`–`IMPFDAT` | IB to Image Engines | 16 × 5 | Fragments, 4 bits at a time, and one control line for each Image Engine† |
 | `IMP0RDY`–`IMPFRDY` | Image Engines to IB | 16 × 1 | The Image Engine can take more |
@@ -140,7 +140,7 @@ The coverage of a smooth line depends on the distance of the pixel from the cent
 IB chip looks it up in a table of 64 entries with 8 bits each. The band between the edges E1 and E2
 is wider than the line, by one or two pixels, and half the sum of the two edge functions is the
 distance from the center, scaled so that it is 1 at the border of the band. The upper six bits of
-this distance select the entry.†
+this distance select the entry.
 
 The Geometry Engines compute the table, and send it again whenever the width or the mode changes.
 The microcode has two filters, which are compared in [Figure 9-3](#fig-frag-filter):
@@ -161,20 +161,21 @@ instead of thinner.
 
 Seven bits of the entry are used: it is rounded to a number from 0 to 128, and the alpha of the
 fragment is multiplied by this number and divided by 128. The entry 255 therefore leaves the alpha
-as it is.
+as it is. In color index mode, the coverage replaces the lowest four bits of the index instead. The
+program loads 16 entries of the color map with steps from the background to the color of the line.
 
 <!-- ix coverage: ends of lines; line: ends of smooth lines -->
 The ends of a smooth line are also antialiased. The band extends half a pixel beyond each end point
-of the line. Within one pixel of the end of the band, the coverage is multiplied by the distance from
-this end, which is measured in steps of 1/32 of a pixel. If an end point is at the center of a pixel,
-this pixel has half the coverage of the line.
+of the line. Within one pixel of the end of the band, the coverage is multiplied by the distance
+from this end, which is measured in steps of 1/32 of a pixel. If an end point is at the center of a
+pixel, this pixel has half the coverage of the line.
 
 <!-- ix antialiasing: points; pntsmooth(); point: smooth -->
 Smooth points work in the same way, with a table of 16 × 16 entries for the horizontal and the
 vertical distance from the center. The box filter gives a square with soft edges. The smoother
 filter gives a round point. Both tables use the registers 0x4100 through 0x413F. Because points are
 symmetrical, one quarter of their table is never needed, and the table for lines occupies this
-quarter.†
+quarter.
 
 ### Smooth Polygons
 
@@ -182,6 +183,8 @@ quarter.†
 For smooth polygons, the PG chip evaluates the edge functions at 64 places in each pixel, on a grid
 of 8 × 8. The number of places inside the polygon, divided by 64, multiplies the alpha. Fragments
 are also produced for pixels whose center is outside, if the polygon covers any of the 64 places.
+Pixels next to the polygon can produce fragments with a coverage of 0. The mode `PYSM_SHRINK` of the
+IRIS GL has the same effect as `PYSM_ON`.
 
 Where two smooth polygons meet, the fragments of both are blended with the background. The program
 must therefore draw the polygons from front to back, with the blending function that adds up
@@ -217,8 +220,15 @@ the samples one at a time. **mspattern()** and **glSamplePatternSGIS()** select 
 which are meant for programs that draw a scene in two or four passes and add up the results in the
 accumulation buffer. The passes together sample the pixel at two or four times as many places.
 
+A multisampled line is a rectangle of exactly the width and the length of the line. A point is a
+square, unless the program selects round points, in OpenGL with the hint `GL_NICEST` for
+`GL_POINT_SMOOTH_HINT`. A round point is at most five pixels wide. The Geometry Engines draw it in
+squares of 2 × 2 pixels, with the sample masks set to the shape of the point. The modes for smooth
+lines, points and polygons have no effect under multisampling.
+
 <!-- ix mssample(); sample: point-sampled mask; sample: area-sampled mask -->
-There are two ways to determine the mask, selected by **mssample()** in the IRIS GL:
+There are three ways to determine the mask, selected by **mssample()** in the IRIS GL. OpenGL always
+uses the first:
 
 * A *point-sampled* mask (`MSS_POINT`) contains exactly the samples that are inside the primitive.
   The image is geometrically correct. A thin triangle can, however, pass between the samples and
@@ -226,7 +236,10 @@ There are two ways to determine the mask, selected by **mssample()** in the IRIS
 * An *area-sampled* mask (`MSS_AREA`) contains the number of samples that corresponds to the covered
   area, within half a sample. Edges look smoother. Since the mask can contain samples outside the
   primitive, small spikes can appear at the corners of silhouettes and where the edges of a polygon
-  mesh do not meet at vertices.
+  mesh do not meet at vertices. The Geometry Engines send a threshold for each sample of each edge,
+  in the Triangle Bus registers 0x54 through 0x59.
+* A *center-sampled* mask (`MSS_CENTER_POINT`) is either full or empty, because all samples are at
+  the center of the pixel.
 
 ### Sample Masks
 
@@ -239,7 +252,7 @@ Two more masks can remove samples from the coverage mask:
   fences that are drawn as textured polygons with an alpha matte are antialiased in this way without
   sorting. The function is turned on by **msalpha()**, or by `GL_SAMPLE_ALPHA_TO_MASK_SGIS`.
 * The *sample mask* is set by the program. The registers 0x4180 and 0x4181 contain four masks, for
-  the four pixels of a square of 2 × 2.‡ The microcode distributes the value that is passed to
+  the four pixels of a square of 2 × 2. The microcode distributes the value that is passed to
   **msmask()** or **glSampleMaskSGIS()** over the four, so that it has four times as many steps as
   there are samples. A program can fade from one object to another with complementary masks.
 
@@ -261,8 +274,8 @@ of them are taken at the center of the pixel. When a pixel has several samples, 
   at a covered sample near the middle of the covered part. A color outside the triangle could lie
   outside the range that can be represented, and wrap around.
 
-Colors have 12 bits for each component. They are clamped to the range from 0 to 4095. In color index
-mode, the red component carries the index, and texture and fog do not apply.
+Colors have 12 bits for each component. In color index mode, the red component carries the index,
+and texture and fog do not apply.†
 
 ## Texture Memory
 
@@ -326,9 +339,9 @@ neighboring texels of the same row, and the next word contains the two texels ab
 
 In this order, the four texels of any square of 2 × 2 are in four different DRAMs, even if the
 square does not begin at an even row or column. One access per bank is sufficient for bilinear
-filtering.† The host software converts images to this order before it sends them, and a texture load
-writes consecutive locations at the full speed of the bus: 160 MB, or 80 million texels of 16 bits,
-per second.
+filtering.† Images are brought into this order before they are written, by the host software or by
+the Geometry Engines, and a texture load writes consecutive locations at the full speed of the bus:
+160 MB, or 80 million texels of 16 bits, per second.
 
 ## Texture Formats
 
@@ -336,6 +349,7 @@ per second.
 The internal format of a texture determines its precision, its speed and the memory it takes. [Table
 9-5](#tab-frag-formats) lists the formats. Programs that use the IRIS GL select one with
 `TX_INTERNAL_FORMAT`. OpenGL programs select one with the internal format of **glTexImage2D()**.
+Formats that contain only alpha, and textures with borders, are not supported.
 
 <!-- table w=66,30,132,* wide -->
 <a id="tab-frag-formats"></a>**Table 9-5** Internal Texture Formats
@@ -355,12 +369,12 @@ The internal format of a texture determines its precision, its speed and the mem
 <!-- ix texel: slices -->
 Texels with more than 16 bits are stored in *slices* of 16 bits. `TX_RGBA_8` has two slices, one
 with alpha and blue and one with green and red. The formats with 12 bits for each of three or four
-components have four slices with one component each. The hardware reads one slice of all eight
-texels at a time. The fill rate for textured polygons therefore decreases in proportion to the
-number of slices.
+components have one slice for each component, and occupy the space of four. The hardware reads one
+slice of all eight texels at a time. The fill rate for textured polygons therefore decreases in
+proportion to the number of slices.
 
 All components are expanded to 12 bits before they are filtered. The most significant bits are
-repeated at the lower end, so that the largest value of each format becomes 4095.
+repeated at the lower end, so that the largest value of each format becomes 4095.†
 
 <!-- ix texture: component select; TV_COMPONENT_SELECT -->
 **Component Select.** Four textures with one component of 4 bits, or two with 8 bits, can be stored
@@ -378,10 +392,11 @@ are not. The TA chip divides for each pixel, so that textures are correct at any
 Geometry Engines have already multiplied the coordinates by the size of the texture. The results of
 the division are positions in texels, with fractions.
 
-The Geometry Engines subtract a whole number of repetitions from the coordinates of each primitive,
-so that they stay small. If a single triangle contains so many repetitions that its coordinates do
-not fit into the format of the bus, the microcode divides them by a power of two and writes the
-exponent to register 0x1004. The TA chip multiplies the results accordingly.
+If a coordinate is repeated, the Geometry Engines subtract a whole number of repetitions from the
+coordinates of each primitive, so that they stay small. If a single triangle contains so many
+repetitions that its coordinates do not fit into the format of the bus, the microcode divides them
+by a power of two and writes the exponent to register 0x1004. The TA chip multiplies the results
+accordingly.
 
 ### Wrapping and Clamping
 
@@ -394,6 +409,11 @@ A coordinate outside the texture is repeated or clamped, separately for *s*, *t*
   texel.
 
 The registers are 0x1008 for *s*, 0x1009 for *t*, and 0x100A for *r*.
+
+The IRIS GL can also suppress the pixels that lie outside of the texture (`TX_SELECT`), or outside
+of one part of it (`TX_TILE`). The registers 0x1006 for *s* and 0x1007 for *t* then contain a value
+in bits 31:16 and a mask in bits 15:0. A fragment is drawn only if the position, in units of four
+texels and with the mask applied, is equal to the value.†
 
 ### Level of Detail
 
@@ -422,7 +442,8 @@ Register 0x300B selects the filters for minification and magnification. [Table
 | **Minification** | | |
 | `TX_POINT`, `GL_NEAREST` | 1 | The nearest texel of level 0, or of the nearest level |
 | `TX_BILINEAR`, `GL_LINEAR` | 4 | Linear interpolation between four texels of level 0, or of the nearest level |
-| `TX_MIPMAP_TRILINEAR`, `GL_LINEAR_MIPMAP_LINEAR` | 8 | Linear interpolation between two levels, each filtered from four texels |
+| `TX_MIPMAP_TRILINEAR`, `GL_LINEAR_MIPMAP_LINEAR` | 8 | Linear interpolation between two levels, each filtered from four texels. The other mipmap filters of the IRIS GL and `GL_NEAREST_MIPMAP_LINEAR` have the same effect |
+| `TX_MIPMAP_QUADLINEAR` | 16 | The same for three-dimensional textures, with eight texels of each level |
 | **Magnification** | | |
 | `TX_POINT`, `GL_NEAREST` | 1 | The nearest texel of level 0 |
 | `TX_BILINEAR`, `GL_LINEAR` | 4 | Linear interpolation between four texels |
@@ -448,7 +469,8 @@ filters improve it without a larger texture:
   The detail texture is stored in the bank that does not contain level 0.
 
 The weight of the second term depends on the magnification. The TD chip contains one table for each
-filter, with 64 entries: 16 steps for each of four octaves of magnification.† The curves that are
+filter, with 64 entries. The libraries fill eight entries for each of the four octaves from 1 to 16
+times, and eight more for greater magnification. The other 24 are not needed.† The curves that are
 set with `TX_CONTROL_POINT`, **glSharpenTexFuncSGIS()** or **glDetailTexFuncSGIS()** are converted
 to these tables by the graphics library.
 
@@ -458,9 +480,11 @@ to these tables by the graphics library.
 The bicubic filter uses 4 × 4 texels. It is available for two-dimensional textures without mipmaps
 in the IRIS GL. The texture is stored in two halves, with its even columns in one bank and the odd
 columns in the other, so that eight texels can be read at once. The registers of the sharpen and
-detail tables then contain the weights: 32 sets of four numbers, for 32 positions between two
-texels. The default is the cubic with the parameters *B* = 0 and *C* = 1 in the notation of Mitchell
-and Netravali. `TX_BICUBIC_FILTER` sets other parameters.
+detail tables then contain the weights: 32 sets of four numbers, for 32 positions in the first half
+of the distance between two texels. For the second half, the sets are used in reverse order.† The
+default is the cubic with the parameters *B* = 0 and *C* = 1 in the notation of Mitchell and
+Netravali. `TX_BICUBIC_FILTER` sets other parameters. The filter always applies to both minification
+and magnification, and needs a format with 12 bits for each component.
 
 ### Three-Dimensional Textures
 
@@ -470,10 +494,11 @@ between them. The linear filter combines four texels from each of two neighborin
 for volume rendering draw a series of parallel polygons through the volume, from back to front, and
 blend them.
 
-Mipmaps are not supported for three-dimensional textures.† Their texels are stored in narrower
-strips, in which two, four or eight images alternate, so that the texels of neighboring images are
-close to each other in memory. The largest three-dimensional texture has 256 × 256 × 64 texels of 16
-bits on an RM5, or 128 × 128 × 64 on an RM4.
+The IRIS GL supports mipmaps for three-dimensional textures, OpenGL does not. The texels of a
+three-dimensional texture are stored in narrower strips, in which several images alternate: eight
+for texels of 16 bits, four for larger ones, or all images if there are fewer. The texels of
+neighboring images are then close to each other in memory. The largest three-dimensional texture has
+256 × 256 × 64 texels of 16 bits on an RM5, or 128 × 128 × 64 on an RM4.
 
 ## Shadow Maps
 
@@ -490,8 +515,8 @@ soft. The result is used as an intensity, usually with the environment `TV_MODUL
 light falls only on surfaces that are not in shadow.
 
 The filter determines the comparison. With `TX_BILINEAR_GEQUAL`, a texel passes if it is greater
-than or equal to *r*. With `TX_BILINEAR_LEQUAL`, it passes if it is less than or equal to *r*. Bit 0
-of register 0x2001 selects the second form. There are also bicubic versions of both.
+than or equal to *r*. With `TX_BILINEAR_LEQUAL`, it passes if it is less than or equal to *r*.† Bit
+0 of register 0x2001 selects the second form. There are also bicubic versions of both.
 
 The copy from the depth buffer to texture memory does not go through the host. The Image Engines
 read the depths, the Command Processor and the Geometry Engines bring them into the order of the
@@ -503,7 +528,7 @@ Pixels”](10-image.md#reading-pixels)).
 <!-- ix texture lookup table; tlutdef(); tlutbind(); GL_TEXTURE_COLOR_TABLE_SGI -->
 The TD chip contains a table with 256 entries for each of the four components, 8 bits wide. If it is
 turned on, the filtered color of the texture is looked up in this table before it is applied to the
-fragment. The upper 8 bits of each component select the entry. Since the lookup takes place after
+fragment. The upper 8 bits of each component select the entry.† Since the lookup takes place after
 filtering, it is suited to adjust the contrast of images and to assign colors and opacities to the
 densities of a volume. It does not turn color indexes into colors.
 
@@ -517,12 +542,12 @@ that a program defines with **tlutdef()**. OpenGL always uses a table with four 
 | Mode | Table | Function |
 |---|---|---|
 | 0 | None | The color of the texture is not changed |
-| 1 | I, A | Intensity selects an intensity, and alpha selects an alpha. Applies to textures with one or two components |
-| 2 | R, G, B | Each color component selects the corresponding component. An intensity selects all three. Alpha is not changed |
+| 1 | I, A | Intensity selects an intensity, and alpha selects an alpha. With one component, intensity selects both. Applies to textures with one or two components |
+| 2 | R, G, B | Each color component selects the corresponding component. An intensity selects all three. Alpha is not changed. Applies to textures with one or three components |
 | 3 | R, G, B, A | As mode 2, and alpha selects an alpha. For textures without alpha, blue selects it |
 
 The mode is in bits 5:4 of register 0x7200, together with the format of the texture. The table is
-part of the graphics context. The microcode loads it again when a context is activated that uses it.
+part of the graphics context. The microcode loads it again each time that a context is activated.
 
 ## The Texture Environment
 
@@ -547,17 +572,23 @@ between 0 and 1. The mode is in bits 7:2 of register 0x4184.
 | `TV_MODULATE`, `GL_MODULATE` | *C* × *T* | *A* × *T*<sub>A</sub> |
 | `TV_BLEND`, `GL_BLEND` | *C* × (1 – *T*) + *E* × *T* | *A* × *T*<sub>A</sub> |
 | `TV_DECAL`, `GL_DECAL` | *C* × (1 – *T*<sub>A</sub>) + *T* × *T*<sub>A</sub> | *A* |
+| `TV_ALPHA` | *C* | *A* × *T* |
 
-For a texture without alpha, which has one or three components, the library sets bit 0 of register
-0x418F. The alpha of the fragment then remains unchanged in all modes.†
+`TV_ALPHA` is defined only for shadow maps. For a texture without alpha, which has one or three
+components, the library sets bit 0 of register 0x418F. The alpha of the fragment then remains
+unchanged.† The intensity formats of OpenGL also have one component, but their intensity is the
+alpha as well, and the bit stays 0.
+
+The hardware has no function for `GL_REPLACE`. The OpenGL library of IRIX 6.5 accepts it and uses
+the function of `GL_MODULATE`.
 
 ## Fog
 
 <!-- ix fog; fogvertex(); glFog() -->
 Fog blends the color of a fragment with a fog color, depending on its depth. The IB chip contains a
 table of 512 fog factors with 8 bits each, in the registers 0x4000 through 0x407F. The upper 9 bits
-of the depth select an entry, and the chip interpolates between this entry and the next.† A factor
-of 255 means no fog, and 0 means only fog.
+of the depth select an entry, and the chip interpolates between this entry and the next. A factor of
+255 means no fog, and 0 means only fog.
 
 The fog functions of the libraries are defined by the distance from the viewer, but the depth in the
 frame buffer is not proportional to this distance. When a program defines fog, the Geometry Engines

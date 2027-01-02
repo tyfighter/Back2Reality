@@ -12,7 +12,9 @@ that influence its software. It contains these sections:
 * [“Environment Variables”](#environment-variables)
 
 The installation program copies only the files that fit the hardware of the system. The tables give
-the names of all of them. The directories of the diagnostics are described in [Table
+the names of all of them, in the directories that IRIX 5.1 and later releases use. IRIX 4.0.5 and
+5.0 have the files of the kernel in */usr/sysgen* and IRIS GL in */usr/lib*. In IRIX 4.0.5, the
+driver is the file *venice_dev.o*. The directories of the diagnostics are described in [Table
 18-2](18-diagnostics.md#tab-diag-dirs).
 
 ## Programs
@@ -28,15 +30,15 @@ the names of all of them. The directories of the diagnostics are described in [T
 | */usr/gfx/gfxinfo* | Prints a description of the graphics boards; a link to **gfxinit** |
 | */usr/gfx/setmon* | Selects a video format; see [Chapter 12, “Video Formats”](12-video.md) |
 | */usr/gfx/startgfx*, */usr/gfx/stopgfx* | Start and stop the window system |
-| */usr/gfx/hyperpipeinfo* | Prints the arrangement of a hyperpipe (IRIX 6.5) |
 | */usr/gfx/ucode/flashprom* | Writes the EEPROM of the geometry board; see [Chapter 13, “Microcode Images and Initialization”](13-microcode.md) |
 | */usr/gfx/ucode/dg2prom* | Writes the EEPROM of the display generator |
 | */usr/gfx/ucode/RE/vs2/vs2prom* | Writes the EEPROM of the Multi-Channel Option |
 | */usr/gfx/ucode/RE/vs2/vs2addrset* | Sets the VME address of the Multi-Channel Option (IRIX 5.1) |
+| */usr/gfx/RE/bin/ucode*, *sendi* | Tools of the diagnostics package (IRIX 5.2 through 6.2): **ucode** loads a microcode file into the Geometry Engines, and **sendi** sends them the i860 instructions of a text file. Onyx systems have them in *REV/bin*, *RET/bin*, and *RES/bin* |
 | */usr/sbin/gamma* | Loads the gamma table |
 | */usr/sbin/mcogamma* | Loads the gamma table of one channel of the Multi-Channel Option |
 | */usr/sbin/vout* | Panel for the low-resolution video output, or for the Multi-Channel Option |
-| */usr/sbin/vofc* | Compiler for video formats (IRIX 4.0.5 through 5.1). Later releases divide it into the programs **voftui**, **vofcvt**, **dg2rules**, **linetypes**, and **dg2pp** |
+| */usr/sbin/vofc* | Compiler for video formats (IRIX 4.0.5 through 6.1). From IRIX 5.0, the programs **voftui**, **linetypes**, **dg2rules**, and **dg2pp** prepare its input, and **vofcvt** prints a compiled format |
 
 ## Microcode and Video Formats
 
@@ -54,11 +56,12 @@ The files in [Table G-2](#tab-file-ucode) are in the directory */usr/gfx/ucode/R
 | *fcg_cp.u*, *fcg_ge.u* | Onyx | Same |
 | *fcg.u* | Onyx | Table of the command mapper |
 | *GE8prom.u*, *GE10prom.u* | MP Bus; Onyx | Image of the EEPROM on the geometry board |
+| *VS2prom.u* | All | Image of the EEPROM on the Multi-Channel Option board (IRIX 4.0.5) |
 | *dg2/xilinx/di_cntl.mcs* | All | Gate array of the DI controller |
-| *dg2/xilinx/di_cntl_testConfig.mcs* | All | Same, for the test of the video bus |
+| *dg2/xilinx/di_cntl_testConfig.mcs* | All | Same, for a test fixture for display generators; see [Table 18-13](18-diagnostics.md#tab-diag-rmconfig) |
 | *dg2/xilinx/vdrc.mcs*, *vdrc_p0.mcs* | All | Gate array VDRC; the second one for the first revision of the board |
 | *dg2/xilinx/vof.mcs*, *vif.mcs*, *vfc.mcs* | All | Gate arrays VOF, VIF, and VFC |
-| *dg2/xilinx/dummy3000.mcs* | All | Configuration without a function, for tests† |
+| *dg2/xilinx/dummy3000.mcs* | All | Configuration without a function, which **gfxinit** loads into the VFC and the VDRC before their own |
 | *dg2/vof* | All | Video formats |
 | *vs2/xilinx/vs2_vif.mcs*, *vs2_vof.mcs* | All | Gate arrays of the Multi-Channel Option |
 | *vs2/vof/1rm*, *2rm*, *4rm* | All | Combinations of formats for the Multi-Channel Option, by the number of raster memory boards |
@@ -80,7 +83,7 @@ Libraries”](17-libraries.md) describes the libraries.
 | */usr/gfx/arch/BOARD/libgl.so* | IRIS GL |
 | */usr/gfx/arch/BOARD/libGL.so*, *libGLcore.so* | OpenGL |
 | */usr/gfx/arch/BOARD/libgd.so* | IRIS GL with checks, for finding errors in programs (development option) |
-| */usr/gfx/arch/BOARD/libgl_s* | IRIS GL as a static shared library, for programs of IRIX 4 (IRIX 5.3) |
+| */usr/gfx/arch/BOARD/libgl_s* | IRIS GL as a static shared library, for programs of IRIX 4 (IRIX 5.1 through 6.0) |
 | */usr/gfx/arch/BOARD/gl/feed.h* | Definitions for feedback, which depend on the hardware (development option) |
 | */usr/lib/libgl.so*, *libGL.so*, *libGLcore.so* | Symbolic links to the libraries for this system |
 | */usr/lib/X11/dyDDX/re.so*, *rec.so*, *rev.so*, *ret.so*, *res.so* | Module of the X server for RealityEngine graphics |
@@ -103,11 +106,11 @@ driver only if it finds one.
 | */var/sysgen/master.d/venice* | Description of the driver for **lboot** |
 | */var/sysgen/system/gfx.sm* | A `VECTOR` line for each place where a pipe can be |
 | */usr/include/sys/venice.h* | Definitions for the driver and the boards (through IRIX 6.2) |
-| */usr/include/sys/venice_mpg.h*, *venice_fcg.h* | Definitions for the two host interfaces (IRIX 5.0 through 6.2) |
+| */usr/include/sys/venice_mpg.h*, *venice_fcg.h* | Definitions for the two host interfaces (IRIX 4.0.5H through 6.2) |
 | */usr/include/sys/gfx.h*, *rrm.h* | Interface of the graphics driver to programs |
 | */usr/include/sys/EVEREST/fchip.h* | Registers of the F chip |
 | */dev/graphics* | Device through which a process attaches to a pipe; see [Chapter 16, “The Kernel Driver”](16-driver.md) |
-| */dev/opengl* | Device of the OpenGL library† |
+| */dev/opengl* | The same driver. The OpenGL library opens this device and, in IRIX 6.5, **gfxinit** and **setmon** |
 
 ## Configuration Files
 
@@ -120,8 +123,8 @@ driver only if it finds one.
 |---|---|
 | */etc/config/windowsystem* | `on` if the window system is started with the system; set with **chkconfig** |
 | */etc/config/system.glGammaVal* | Gamma value for the X server; without the file, 1.7 is used |
-| */etc/config/gfxinit.options* | Options for **gfxinit** (IRIX 6.5) |
-| */usr/lib/X11/xdm/Xservers* | One line for each X server that *xdm* starts. The option **-boards** tells the server which pipes it uses |
+| */etc/config/gfxinit.options* | Settings for **gfxinit** on InfiniteReality systems (IRIX 6.2 and later) |
+| */usr/lib/X11/xdm/Xservers* | One line for each X server that *xdm* starts. The option **-boards** tells the server which pipes it uses. The file *Xservers.3key* is an example for an Onyx system with three pipes that have a keyboard each |
 | */var/adm/SYSLOG* | System log, which contains the messages of the driver |
 
 The selected video format is not in a file. **setmon -x** writes it to the EEPROM of the display
@@ -139,26 +142,32 @@ reads. Most of them are meant for tests.
 | Variable | Read By | Effect |
 |---|---|---|
 | `DG2_SKIP` | **gfxinit** | Leaves the display generator as it is |
-| `DGLSERVER`, `DGLTYPE`, `DGLTSOCKET`, `DGLBUFSIZE`, `DGLDEBUG`, `DGLLOCAL` | IRIS GL | Server and transport for remote rendering |
-| `DPOT_VAL` | **gfxinit** | Position of the digital potentiometers of the display generator, 0 through 100 |
-| `GL_GRROOT` | **gfxinit**, IRIS GL, **ide** | A directory that is put before */usr/gfx/ucode* in the names of files |
-| `GLDEBUG` | OpenGL | Prints information about the visuals and about errors† |
-| `GLERRORABORT` | OpenGL | An OpenGL error ends the program† |
+| `DGLSERVER`, `DGLTYPE`, `DGLBUFSIZE`, `DGLDEBUG` | IRIS GL | For remote rendering: the server, the transport (`DGLLOCAL`, `DGLTSOCKET`, or `DGL4DDN`), the size of the buffer, and the level of messages |
+| `DPOT_VAL` | **gfxinit**, **ide** | Position of the digital potentiometers of the display generator, 0 through 100 |
+| `DYNAMICDDXDIR` | X server | Directory of the device-dependent modules, in place of */usr/lib/X11/dyDDX*. The option **-ddxdir** of the server has priority |
+| `GL_GRROOT` | **gfxinit**, IRIS GL, **ide** | A directory that is put before */usr/gfx/ucode* in the names of files. **gfxinit** takes a file that is missing there from */usr/gfx/ucode* |
+| `GLDEBUG` | OpenGL | Prints the sizes of the context's structures and the configuration of each window |
+| `GLERRORABORT` | OpenGL | An error that the library finds ends the program with **abort()** |
+| `GLALLOWREMOTE`, `GLFORCEDIRECT`, `GLFORCEVISUALS` | OpenGL | See [Table 17-9](17-libraries.md#tab-lib-env) |
 | `GLFORCEZBITS` | OpenGL | Number of bits of the depth buffer in the software renderer |
 | `GLRES` | IRIS GL | X resources, added to those of the program |
-| `GLVENICE_SIMULATE` | OpenGL | The software renderer draws instead of the pipe† |
+| `GLVENICE_SIMULATE` | OpenGL | Connects to no pipe, catches the faults of the stores, and prints the commands and data words that a program sends |
 | `IDE_DEBUG_LEVEL`, `IDE_GE_ID` | **ide** | Defaults for the options **-D** and **-g** of the tests |
 | `IDE_LOG` | **ide** | Name of the log file |
 | `IDE_NUM_RMS`, `IDE_NUM_DGS` | **ide** | Number of raster memory boards and display generators |
-| `IDE_SHORT_MSG` | **ide** | Short messages† |
+| `IDE_REVISION`, `IDE_GE_EEPROM_ID`, `IDE_TIMESTAMP_INFO` | **ide** | See [Table 18-7](18-diagnostics.md#tab-diag-env) |
+| `IDE_SHORT_MSG` | **ide** | If it is 1, a test that passes prints a single line |
 | `PIPE` | **ide** | Number of the pipe |
+| `PIXDENS` | **gfxinit**, **ide** | Size of the pixels: `RGBA10` for 42 bits, `RGB10` for 32, or `RGB8` for 26, in place of the size that fits the video format |
 | `PRODUCT_ID` | Test scripts | Directory of the diagnostics for this system: `RE`, `REV`, `RET`, or `RES` |
-| `RE_ENABLE_DITHERCMD` | IRIS GL | **dither()** sends its command |
+| `RE_ENABLE_DITHERCMD` | IRIS GL | **dither()** turns the dithering of the window on the display on and off |
 | `RE_FOG_MODE` | IRIS GL, OpenGL | Another method for fog; see [“Environment Variables”](17-libraries.md#environment-variables) |
-| `VEN_X_LIMIT_MAIN_CID`, `VEN_X_LIMIT_OVERLAY_CID`, `VEN_X_LIMIT_MAIN_DID`, `VEN_X_LIMIT_OVERLAY_DID` | X server | Number of clip IDs and display IDs that the server uses (IRIX 6.5)† |
-| `VEN_X_NO_PRIMED_CMAP` | X server | Color maps are not loaded in advance (IRIX 6.5)† |
+| `RUNWM` | **ide** | The tests run although an X server manages the pipe |
+| `VEN_X_LIMIT_MAIN_CID`, `VEN_X_LIMIT_OVERLAY_CID`, `VEN_X_LIMIT_MAIN_DID`, `VEN_X_LIMIT_OVERLAY_DID` | X server | Number of clip IDs and display IDs that the server uses |
+| `VEN_X_NO_PRIMED_CMAP` | X server | Color maps of 12 bits are not loaded in advance† |
 | `VENICE_BUFFERS` | IRIS GL | **gconfig()** prints the sizes and places of the buffers in the pixel |
+| `VENICE_FORCE_IB1` | **gfxinit**, **ide** | The IB chips are treated as chips of the first revision |
 | `VENICE_GE_DEBUG`, `VENICE_NO_RESET`, `VENICE_PRINT_CRCS`, `VENICE_PRINT_TIMES`, `VENICE_SHOW_VOFS`, `VENICE_SKIP_DGINIT`, `VENICE_SKIP_IB_CRCS` | **ide** | See [Table 18-7](18-diagnostics.md#tab-diag-env) |
-| `VENICE_GL_PIPE_TRAP` | IRIS GL | Name of a file for the commands that would go to the pipe† |
+| `VENICE_GL_PIPE_TRAP` | IRIS GL | Name of a file for the commands whose stores cause a fault |
 | `VENICE_SINGLE_GE` | **gfxinit** | Uses only the first Geometry Engine |
-| `VSPAN` | **gfxinit**, **ide** | Number of Fragment Generators to be used: 5, 10 or 20 |
+| `VSPAN` | **gfxinfo**, **ide** | Number of Fragment Generators that the diagnostics use: 5, 10 or 20. **gfxinfo** prints the corresponding number of raster memory boards |

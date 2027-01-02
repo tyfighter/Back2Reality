@@ -71,15 +71,18 @@ contains the value of the last packet that did write it. The microcode for verti
 rule (see [“Packets”](05-cp.md#packets)).
 
 If the Command Processor closes a packet without giving a command, the GEF uses the *default
-command*, which the Command Processor has stored before. Packets of an image all have the same
-command, and are sent in this way.
+command*, which the Command Processor has stored before. It does the same when the sixteenth pixel
+has arrived, because the packet is full then. Packets of an image all have the same command, and are
+sent in this way.
 
 <!-- ix packet buffer: executing from -->
 The packet buffer can also hold a program. In packet-buffer code mode (bit 3 of `GEF_MODE`), its
-slots appear a second time at the upper end of the address space, from 0xFFFFFF80 on.† This is close
-to the address at which an i860XP begins after a reset. The microcode is loaded in this way (see
-[“Starting the Geometry Engines”](06-ge.md#starting-the-geometry-engines)), and many diagnostic
-programs run entirely from the packet buffer, so that they work even if the dynamic memory does not.
+slots appear a second time at the upper end of the address space, from 0xFFFFFF80 on.† The i860XP
+begins at 0xFFFFFF00 after a reset, and finds the command of the next packet there. The command of
+such a packet is a branch to slot 0, and the word after it is `GEF_PBNOP`, which fills the delay
+slot. The microcode is loaded in this way (see [“Starting the Geometry
+Engines”](06-ge.md#starting-the-geometry-engines)), and many diagnostic programs run entirely from
+the packet buffer, so that they work even if the dynamic memory does not.
 
 ## The Input FIFO
 
@@ -93,10 +96,10 @@ The GEF has an input FIFO on the chip whose pointers have 8 bits, enough for 256
 is a word of a packet with its slot address. When the FIFO on the chip is nearly full, the GEF
 continues it in the dynamic memory of the Geometry Engine.† The diagnostics call this extension the
 *DRAM FIFO*. The microcode reserves 128 KB at 0xFFE00000 (`GE_DRAM_FIFO_ADDR`) for it. An entry
-takes 8 bytes there, so that it has room for 16,384 entries. The GEF moves them in blocks of 8, a
-burst of 64 bytes. The graphics microcode does nothing to operate the extension but set its size
-once. Diagnostic programs can read its contents at the virtual address 0xFFA00000
-(`GE_DRAM_FIFO_VIRT_ADDR`).
+takes 8 bytes there, and the GEF moves them in blocks of 8, a burst of 64 bytes.† The graphics
+microcode does nothing to operate the extension but set it up when the host starts the Geometry
+Engines. It allows it to hold 64 KB, or 8,192 entries.† Diagnostic programs can read its contents at
+the virtual address 0xFFA00000 (`GE_DRAM_FIFO_VIRT_ADDR`).
 
 If the FIFO of the current Geometry Engine is full in spite of this, the Command Processor waits,
 and the FIFO of the host interface begins to fill.
@@ -105,11 +108,12 @@ and the FIFO of the host interface begins to fill.
 
 <!-- ix GEF: registers; GEF_MODE register; GEF_DRAMCTL register; write buffer, GEF -->
 The control registers begin at 0x01000000 (`GE_CONTROL_REGS`). [Table 7-2](#tab-gef-regs) lists
-them. The graphics microcode writes them once, when it starts. The registers from 0x1000 on are
-status registers, which are of interest mainly for diagnostics and for tuning: `GEF_IFMAX`,
-`GEF_DFMAX` and `GEF_OFMAX`, for example, contain the largest size that each FIFO has reached. The
-*write buffer* takes the stores of the processor, so that the processor does not have to wait until
-they are carried out.‡
+them. A dash means that the value after a reset is not specified. The graphics microcode writes only
+`GEF_MODE` and the registers of the FIFO extension. The registers from 0x1000 on are status
+registers, which are of interest mainly for diagnostics and for tuning: `GEF_IFMAX`, `GEF_DFMAX` and
+`GEF_OFMAX`, for example, contain the largest size that each FIFO has reached. The *write buffer*
+takes the stores of the processor, so that the processor does not have to wait until they are
+carried out.‡
 
 <!-- table w=54,99,68,* wide -->
 <a id="tab-gef-regs"></a>**Table 7-2** Control and Status Registers of the GEF
@@ -118,26 +122,26 @@ they are carried out.‡
 |---|---|---|---|
 | 0x0008 | `GEF_MODE` | 8 | Mode bits: see [Table 7-3](#tab-gef-mode) |
 | 0x000C | | 0 | Reads the output control register, `GEF_OUTCTL` |
-| 0x0010 | `GEF_PBSWAP` | 0 | Brings in the next packet without a read of its command† |
+| 0x0010 | `GEF_PBSWAP` | – | Brings in the next packet without a read of its command† |
 | 0x0018 | `GEF_DRAMCTL` | 0x180 | Dynamic memory: refresh interval (7:0), chip type (8), page mode off (9), refresh now (10) |
-| 0x0020 | `GEF_DFSIZE` | 0 | Size of the FIFO extension in units of 64 bytes |
-| 0x0024 | `GEF_DFLEN` | 1 | Length of the FIFO extension in units of 4 KB |
-| 0x0028 | `GEF_OUTFIFO` | 0 | Direct access to the output FIFO |
-| 0x0030 | `GEF_DGCMD` | 0 | Diagnostics: command (7:0), `GEOWN` (8), `PB_HOLD` (9), `GE_HOLD` (10), `BRDY_OUT` (12), `INT_OUT` (13), handshake with the scan chain (14, 15) |
-| 0x0038 | `GEF_DGADR` | 0 | Diagnostics: address |
-| 0x003C | `GEF_DGDATA` | 0 | Diagnostics: data |
+| 0x0020 | `GEF_DFSIZE` | 0 | Largest amount of data in the FIFO extension, in units of 64 bytes† |
+| 0x0024 | `GEF_DFLEN` | 1 | Memory of the FIFO extension in units of 4 KB, less 1† |
+| 0x0028 | `GEF_OUTFIFO` | – | Direct access to the output FIFO |
+| 0x0030 | `GEF_DGCMD` | – | Diagnostics: command (7:0), `GEOWN` (8), `PB_HOLD` (9), `GE_HOLD` (10), `BRDY_OUT` (12), `INT_OUT` (13), handshake with the scan chain (14, 15) |
+| 0x0038 | `GEF_DGADR` | – | Diagnostics: address |
+| 0x003C | `GEF_DGDATA` | – | Diagnostics: data |
 | 0x1000 | `GEF_PBDEFCMD` | 0 | Default command |
-| 0x1010 | `GEF_IFPTR` | 0 | Input FIFO: read pointer (7:0), full (12), almost full (13), empty (14), almost empty (15), write pointer (23:16) |
+| 0x1010 | `GEF_IFPTR` | – | Input FIFO: read pointer (7:0), full (12), almost full (13), empty (14), almost empty (15), write pointer (23:16) |
 | 0x1014 | `GEF_IFMAX` | 0 | Input FIFO: largest size so far |
-| 0x1018 | `GEF_OFPTR` | 0 | Output FIFO: read pointer (8:0), full (12), almost full (13), empty (14), buffer available (15), write pointer (24:16) |
+| 0x1018 | `GEF_OFPTR` | – | Output FIFO: read pointer (8:0), full (12), almost full (13), empty (14), buffer available (15), write pointer (24:16) |
 | 0x101C | `GEF_OFMAX` | 0 | Output FIFO: largest size so far |
 | 0x1020 | `GEF_DFRP` | 0 | FIFO extension: read pointer (21:3) |
 | 0x1024 | `GEF_DFWP` | 0x03000000 | FIFO extension: write pointer (21:3), full (24), empty (25) |
-| 0x1028 | `GEF_INFIFO` | 0 | Direct access to the input FIFO |
-| 0x1030 | `GEF_WRBUF` | 0 | Direct access to the write buffer |
-| 0x1040 | `GEF_PMFULL` | 0 | Performance monitor: clocks of full time‡ |
-| 0x1044 | `GEF_PMDEAD` | 0 | Performance monitor: clocks of dead time |
-| 0x1048 | `GEF_WBPTR` | 0 | Write buffer: read pointer (3:0), write pointer (7:4), full, almost full, empty, almost empty (8–11) |
+| 0x1028 | `GEF_INFIFO` | – | Direct access to the input FIFO |
+| 0x1030 | `GEF_WRBUF` | – | Direct access to the write buffer |
+| 0x1040 | `GEF_PMFULL` | 0 | Performance monitor: all clocks since it was cleared† |
+| 0x1044 | `GEF_PMDEAD` | 0 | Performance monitor: clocks of dead time, as bits 5 and 6 of `GEF_MODE` select† |
+| 0x1048 | `GEF_WBPTR` | – | Write buffer: read pointer (3:0), write pointer (7:4), full, almost full, empty, almost empty (8–11) |
 | 0x104C | `GEF_DFMAX` | 0 | FIFO extension: largest size so far (18:0) |
 
 <!-- table w=36,144,* -->
@@ -150,14 +154,16 @@ they are carried out.‡
 | 2 | `GEF_MODE_IF_MAN` | The input FIFO is operated by hand (diagnostics) |
 | 3 | `GEF_MODE_PB_CODE_MODE` | The processor can execute from the packet buffer |
 | 4 | `GEF_MODE_CACHE_EN` | The processor may cache the dynamic memory |
-| 5 | `GEF_MODE_IN_DEAD_EN` | `GEF_PMDEAD` counts dead clocks at the input‡ |
-| 6 | `GEF_MODE_OUT_DEAD_EN` | `GEF_PMDEAD` counts dead clocks at the output‡ |
+| 5 | `GEF_MODE_IN_DEAD_EN` | `GEF_PMDEAD` counts dead clocks at the input† |
+| 6 | `GEF_MODE_OUT_DEAD_EN` | `GEF_PMDEAD` counts dead clocks at the output† |
 | 8 | `GEF_MODE_BUF_AVAIL` | Selects the meaning of the “buffer available” flag‡ |
 
-The graphics microcode runs with a value of 0x10. The registers can also be reached through the scan
-chain of the GE8 or GE10 board. The diagnostics use this path to examine a Geometry Engine whose
-processor does not run. They also pass commands to the processor through `GEF_DGCMD`, `GEF_DGADR`
-and `GEF_DGDATA` while the input FIFO is operated by hand, for example to read its contents.
+The graphics microcode runs with a value of 0x10. While the host collects statistics
+(`START_STATS`), it sets bit 5, bit 6, or both as well. The registers can also be reached through
+the scan chain of the GE8 or GE10 board. The diagnostics use this path to examine a Geometry Engine
+whose processor does not run. They also pass commands to the processor through `GEF_DGCMD`,
+`GEF_DGADR` and `GEF_DGDATA` while the input FIFO is operated by hand, for example to read its
+contents.
 
 ## Sending Words
 
@@ -298,16 +304,17 @@ components like one for the frame buffer.
 |---|---|---|
 | 0x10 | 0x10 | Retrace sequence number (see [“Vertical Retrace”](03-mpg.md#vertical-retrace)) |
 | 0x11, 0x12 | 0x11, 0x12 | Commands for the Command Processor (see [“Feeding the Command Processor”](#feeding-the-command-processor)) |
-| 0x20–0x31 | 0x20–0x38 | Packer, which assembles pixels into host words (see [“The Packer”](03-mpg.md#the-packer)) |
+| 0x20–0x31, 0x3D–0x3F | 0x20–0x38 | Packer, which assembles pixels into host words (see [“The Packer”](03-mpg.md#the-packer)) |
 | 0x41, 0x42, 0x4A | 0x40–0x42 | Writes to the VC bus (see [“The VC Bus Window”](03-mpg.md#the-vc-bus-window)) |
 | 0x50 | 0x6F | GEF interrupt (see [“Messages to the Kernel”](03-mpg.md#messages-to-the-kernel)) |
-| 0x60–0x6A | 0x60–0x6A | Output DMA (see [“Output DMA”](03-mpg.md#output-dma)) |
+| 0x60–0x6A | 0x60, 0x61, 0x63–0x68 | Output DMA (see [“Output DMA”](03-mpg.md#output-dma)) |
 | 0x70, 0x72, 0x74 | 0x70, 0x72, 0x74 | Not sent to the host interface: registers of the GEF itself |
 
 The last line of the table contains three registers of the GEF that have output addresses rather
 than control addresses. The reason is that a store to them must keep its place among the words that
-the microcode sends before and after it. [“Output Order”](#output-order) and [“Diverted
-Output”](#diverted-output) describe two of them.
+the microcode sends before and after it. [“Output Order”](#output-order) describes `GEF_ENDPKT`
+(0x74), and [“Diverted Output”](#diverted-output) describes `GEF_OUTCTL` (0x72). The third,
+`GEF_TBUS_START` (0x70), has no use in normal operation.†
 
 ## Feeding the Command Processor
 
@@ -323,10 +330,11 @@ the host interface:
   FIFO command number.
 * `G_FEED_CP_END` (0x12) takes the last word.
 
-The host interface inserts the command in the stream to the Command Processor.† Meanwhile, the
-Command Processor executes the handler of `cp_feed_cp_from_gef`, which was the command that started
-the operation, and waits for it. The most frequent user of this mechanism is the command that starts
-a readback, `cp_do_read`.
+The command that starts such an operation is `cp_feed_cp_from_gef`. Its handler sends
+`GE_FEED_CP_FROM_GEF` to one Geometry Engine and ends. The host interface then gives the words of
+the Geometry Engine to the Command Processor before the next command from the host.† If there is
+nothing to do, the Geometry Engine sends a single word of 0 to `G_FEED_CP_END`. The most frequent
+user of this mechanism is the command that starts a readback, `cp_do_read`.
 
 ## Output Order
 
@@ -398,8 +406,10 @@ raster memory boards or to the host interface:
 * `HOLD_BUS` turns the arbitration off. An ENDPKT then has no effect, and the bus stays with this
   GEF.
 
-A diverted word arrives as two 32-bit words. The second contains bits 31:0 of the data. The first
+A diverted word arrives as two 32-bit words. The first contains bits 31:0 of the data. The second
 contains bits 47:32 of the data in its lower half, and above them the register number (bits 22:16),
-a bit that is set for the host interface (bit 23) and the number of the GEF (bits 31:28).†
+a bit that is set for the host interface (bit 23) and the number of the GEF (bits 31:28).
 
-The normal value is the number of the GEF with all diversion bits clear.
+In normal operation, the value is 0x6000 plus the number of the GEF: `MPG_DEST_ADR` names
+`G_ODMA_DATA`, and all diversion bits are clear. If there is only one Geometry Engine, the microcode
+sets `HOLD_BUS` as well.

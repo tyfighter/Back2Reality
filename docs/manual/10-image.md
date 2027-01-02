@@ -98,9 +98,9 @@ The memory of an Image Engine is addressed by a word number of 18 bits. The uppe
 in the tile. The bits below them are the number of the tile, counted along the rows of tiles, and
 the number of the word in the pixel.
 
-When the video format is loaded, the kernel computes the number of tiles in a row, and the X server
-passes it to the raster memory boards (register 0x418B). The width of the screen is rounded up to
-whole tiles.
+When the video format is loaded, the kernel computes the number of tiles in a row. The commands that
+start the textport and the X server pass it to the raster memory boards (register 0x418B). The width
+of the screen is rounded up to whole tiles.
 
 ## Pixel Sizes
 
@@ -114,7 +114,7 @@ The memory of each Image Engine can be divided into 16K, 8K or 4K pixels. The pi
 | Size | Bits | Pixels per Image Engine | Tiles | Samples per Pixel |
 |---|---|---|---|---|
 | Small | 256 | 16K | 2048 | None |
-| Medium | 512 | 8K | 1024 | 4, or 8 with 8-bit colors and 24-bit depth |
+| Medium | 512 | 8K | 1024 | 4, or 8 with 8-bit colors and 24-bit depth, or with 12-bit colors and no depth |
 | Large | 1024 | 4K | 512 | 4 or 8, or 16 with 8-bit colors and 24-bit depth |
 
 The number of tiles does not depend on the number of boards, but the tiles of a system with more
@@ -154,15 +154,20 @@ context is created for it. [Figure 10-3](#fig-image-layouts) shows three example
 
 The words are assigned in this order:
 
-1. The color buffers, from word 4 on. A stereo window has four, one for each eye and each phase of
-   the double buffer. OpenGL places auxiliary buffers after them.
+1. The color buffers, from word 4 on. A double-buffered stereo window has four, one for each eye and
+   each phase of the double buffer. OpenGL places auxiliary buffers after them.
 2. The accumulation buffer, if the window has one.
 3. The depth and the stencil planes. With multisampling, the colors of the samples come first, and
    then their depths and stencils.
 
-Register 0x8005 describes the layout. Bits 17:12 contain the number of the first color word, bits
-5:0 the first word of the depth, and bits 11:6 the first word after the depth or, in a multisampled
-window, the first word of the samples' colors.
+Words that no window needs can contain buffers that are never displayed. The hidden buffers of the
+ImageVision Library take three words each, from the end of the pixel. In IRIX 6.5, the X server also
+places the *pixel buffers* of OpenGL (`GLX_SGIX_pbuffer`) in unused words, in the same order as the
+buffers of a window.
+
+Register 0x8005 describes the layout. Bits 17:12 contain the number of the first color word, and
+bits 5:0 the first word of the depth. In a multisampled window, bits 11:6 contain the first word of
+the samples' colors. In other windows, the microcode uses them only to read a pixel buffer.
 
 <!-- ix color: storage; alpha: storage -->
 A color with 12 bits for each component takes three words, as [Figure 10-4](#fig-image-color) shows.
@@ -189,19 +194,20 @@ fields.
 
 ![Figure 10-5](figures/image-planes.svg)
 
-<a id="fig-image-planes"></a>**Figure 10-5** Format of the Window Planes†
+<a id="fig-image-planes"></a>**Figure 10-5** Format of the Window Planes
 
 <!-- table w=48,87,* -->
-<a id="tab-image-planes"></a>**Table 10-4** Fields of the Window Planes†
+<a id="tab-image-planes"></a>**Table 10-4** Fields of the Window Planes
 
 | Word | Field | Function |
 |---|---|---|
 | 0 | Popup | Two planes for menus. They cover everything else and are used by **drawmode**(`PUPDRAW`) and by the popup visual of the X server |
-| 0 | Opaque | Four bits, two of which belong to color buffers 0 and 1. The underlay is hidden where they are 1 |
+| 0 | Opaque | One bit for each of the color buffers 0 (bit 5) to 3 (bit 2). The underlay is hidden if the bit of the displayed buffer is 1 |
 | 0 | Overlay valid | One bit for each overlay buffer. A bit is 1 if the overlay contains an index other than 0 |
 | 0 | Display ID | Selects one of 32 display modes for the main planes: the color buffer, the format and the color map |
 | 0 | Overlay ID | Selects one of eight display modes for the overlay planes |
 | 1 | Clip ID | The number of the visible part of a window (see below) |
+| 1 | Tags | In multisampled windows, one bit for each of the samples 0 to 7, which is 0 if the sample is tagged (see [“Multisampled Pixels”](#multisampled-pixels)). Word 63 contains the bits of the samples 8 to 15 |
 | 2 | Underlay | Eight planes under the main planes |
 | 2 | Overlay clip ID, underlay clip ID | Clip IDs for windows in these planes |
 | 2 | E | Turns on the underlay |
@@ -214,10 +220,10 @@ retrace (see [Chapter 11, “The Display Generator”](11-dg2.md)).
 
 <!-- ix clip ID: test; window: obscured -->
 **Clip IDs.** A window that is partly covered consists of several rectangles. The X server writes
-the same clip ID into all visible pixels of such a window. The microcode puts this number into the
-mode register, bits 29:24, and turns on the comparison. The Image Engines then discard fragments for
-pixels with another clip ID. The program can draw into its whole window as if it were not covered.
-Windows that are fully visible do not need the test.
+the same clip ID into all visible pixels of a window in which a GL program draws. The microcode puts
+this number into the mode register, bits 29:24, and turns on the comparison. The Image Engines then
+discard fragments for pixels with another clip ID. The program can draw into its whole window as if
+it were not covered. Windows that are fully visible do not need the test.
 
 <!-- ix writemask(): planes; drawmode() -->
 **Drawing Into the Planes.** The overlay, underlay and popup planes can be drawn with all
@@ -244,18 +250,19 @@ determines the interpretation of the pixels. [Figure 10-7](#fig-image-mode) show
 <a id="fig-image-mode"></a>**Figure 10-7** Format of the Image Engine Mode Register
 
 <!-- table w=42,42,* -->
-<a id="tab-image-mode"></a>**Table 10-5** Fields of the Image Engine Mode Register†
+<a id="tab-image-mode"></a>**Table 10-5** Fields of the Image Engine Mode Register
 
 | Bits | Field | Function |
 |---|---|---|
 | 29:24 | Clip ID | Clip ID of the window |
-| 23:21 | Format | Format of the color |
+| 23:21 | Format | Format of the pixel: bit 23 is 1 for 12-bit colors, bit 22 for a depth of 32 bits, and bit 21 if there is a stencil |
+| 20:18 | Write | 0 for drawing, 3 for a fill. In multisampled windows, 4 for drawing, or 6 if the program reads the stored color |
 | 17:16 | N | Number of samples: 0 for one, 1 for 4, 2 for 8, 3 for 16 |
-| 14 | I | Color index mode |
 | 13 | Z | Turns on the depth test |
 | 12 | S | Turns on the stencil test |
 | 11 | M | Turns on multisampling |
-| 1:0 | C | Turns on the clip ID test if 1 |
+| 6:2 | Opaque | How the opaque bits are written in a window with underlay planes. All ones in other windows† |
+| 1:0 | C | Clip ID test: 0 for none, 1 for the clip ID of the main planes, 2 for that of the overlay planes† |
 
 Whether a window has a depth buffer, a stencil or several samples depends on its layout alone. A
 program that never turns on a test pays for the memory, but not in performance.
@@ -301,7 +308,8 @@ If both the stencil test and the depth test are on, their three outcomes are the
   applied.
 * Both succeed. The operation in the *z pass* field is applied, and the fragment continues.
 
-When the depth test is off, the microcode puts the third operation into the *z fail* field as well.
+When the depth test is off, the microcode of OpenGL puts the third operation into the *z fail* field
+as well.
 
 ## Blending and Logical Operations
 
@@ -319,6 +327,9 @@ The factor can be 0, 1, or one of the following values or its complement:
 * The smaller one of the alpha of the fragment and the complement of the stored alpha, for polygons
   with alpha antialiasing
 
+RealityEngine cannot combine the last of these factors with a constant factor for the stored color:
+the result of such a combination is wrong.
+
 The products can be added or subtracted, in either direction. The minimum or maximum of the two
 colors can also be selected. In this case, the factors are not used.
 
@@ -332,14 +343,16 @@ exclusive OR to draw outlines that can be removed by drawing them again.
 The color mask selects the bits that are written, with 12 bits for each component, in the registers
 0x800E and 0x800F. It applies to the result of blending or of the logical operation.
 
-None of these functions has a mode bit. The microcode translates each combination into a program for
-the Image Engines, which is described in [“Image Engine Programs”](#image-engine-programs). An
-operation that needs the stored color must first read it. Blending, logical operations and masks
-therefore take more memory cycles than opaque drawing.†
+None of these functions has a mode bit of its own. The microcode translates each combination into a
+program for the Image Engines, which is described in [“Image Engine
+Programs”](#image-engine-programs). An operation that needs the stored color must first read it.
+Blending, logical operations and masks therefore take more memory cycles than opaque drawing.†
 
-A window can have several color buffers enabled for drawing. The program then contains the write
-operation once for each buffer. With no buffer enabled, the program contains none, and only the
-depth and stencil are updated.
+A window can have several color buffers enabled for drawing. The program then contains the whole
+operation once for each buffer. Each time it combines the fragment with the same stored color, which
+is that of the front buffer in OpenGL. Only a color mask keeps the stored bits of each buffer. With
+no buffer enabled, the program contains no write operation, and only the depth and stencil are
+updated.
 
 ## Multisampled Pixels
 
@@ -377,7 +390,8 @@ tagged samples. A program that covers every pixel in each frame, such as a visua
 sky, can use this function in place of a clear of the depth buffer.
 
 Colors of the samples have the same precision as the color buffers. In the layouts with 8 bits for a
-component, the depths have 24 bits.
+component, the depths have 24 bits and the stencils one bit. The stencils of eight samples take the
+half of a word that the blue of a color buffer leaves free.
 
 ## The Accumulation Buffer
 
@@ -388,9 +402,10 @@ only send a polygon that covers the window, with a program for the operation and
 register 0x8008.
 
 The program selects the size of the buffer with **acsize()**, or by its choice of an OpenGL visual.
-In a 12-bit buffer, each component takes a whole word of 16 bits as a signed number, which leaves
-room for the sum of several images.† In a 24-bit buffer, each component is divided between two
-words. [Table 10-7](#tab-image-accum) lists the operations.
+A 12-bit buffer takes three words in the format of a color. The IRIS GL stores a full color as 255
+there, which leaves room for the sum of 16 images.† A 24-bit buffer takes six words, three with the
+upper and three with the lower 12 bits of the components. Its values are signed. [Table
+10-7](#tab-image-accum) lists the operations.
 
 <!-- table w=102,72,* -->
 <a id="tab-image-accum"></a>**Table 10-7** Operations of the Accumulation Buffer
@@ -404,8 +419,10 @@ words. [Table 10-7](#tab-image-accum) lists the operations.
 | `AC_MULT` | `GL_MULT` | Multiplies the buffer by a value |
 | `AC_ADD` | `GL_ADD` | Adds a value to the buffer |
 
-A clear is a fill, unless the window is covered by many others. All operations are limited to the
-scissor and to the visible part of the window.
+A clear is a fill, unless the window is covered by many others. The operations that take a color
+read the buffer that is selected for reading. `AC_RETURN` writes all color buffers that are enabled
+for drawing, without regard to the color mask. All operations are limited to the scissor and to the
+visible part of the window.
 
 ## Fills
 
@@ -415,7 +432,7 @@ depth, stencil and accumulation buffers are fills, and so are the rectangles of 
 changes of the window planes.
 
 The microcode sends the program, the corners of the rectangle and an operation code (see
-[“Rectangles and Clears”](08-tbus.md#rectangles-and-clears)). The registers 0x8008 through 0x800D
+[“Rectangles and Clears”](08-tbus.md#rectangles-and-clears)). The registers 0x8008 through 0x800F
 contain the value. Their contents are defined by the program, which copies them to the words of the
 pixel. A fill can thus clear the color and the depth at the same time.
 
@@ -429,8 +446,8 @@ There are two ways to clear a window:
   pixels.
 
 A clear with a color mask is a fill with a longer program, which reads each word, replaces the
-enabled bits, and writes it back. In the overlay, underlay and popup planes, a clear is drawn as a
-polygon if a pattern is active.
+enabled bits, and writes it back. While a pattern is active, **clear()** of the IRIS GL draws a
+polygon instead. All other clears ignore the pattern.
 
 ## Image Engine Programs
 
@@ -446,21 +463,24 @@ entry, before the inversion. Bit 15 (*L*) marks the last entry of a program.
 
 ![Figure 10-10](figures/image-entry.svg)
 
-<a id="fig-image-entry"></a>**Figure 10-10** Format of an Entry of a Fill Program†
+<a id="fig-image-entry"></a>**Figure 10-10** Format of an Entry of a Fill Program
 
 * The *operation* determines how the word is written. Operation 3 writes a word completely.
-  Operations 2, 5 and 7 together replace the bits of a word under a mask. Operations 4 and 6 write
-  its upper and lower half.‡
+  Operations 4 and 6 write the upper half of the source to the lower and to the upper half of the
+  word. Operations 5 and 7 write the lower half of the source there, under the mask in its upper
+  half. Each of these two needs an earlier operation 2 with the same word and source, and one entry
+  between them. Operation 0 fills this place if nothing else is to be written.†
 * The *address* is the number of the word: the number of the tile, multiplied by the words per
   pixel, plus the word in the pixel. The tile number is 0 except in block operations.
-* The *source* selects one of the registers 0x8008 through 0x800F. An even register supplies its
-  bits 31:24 and 19:12. An odd register supplies its bits 27:20 as the lower half of the word. The
-  upper half then comes from bits 7:0 of the register before it.
+* The *source* selects one of the registers 0x8008 through 0x800F. The upper and the lower half of
+  the source are bits 31:24 and 19:12 of an even register. With an odd register, the lower half is
+  bits 27:20, and the upper half is bits 7:0 of the register before it.
 
 The following passthrough words clear color buffer 0 of an area to dark gray, with small pixels. The
 value of all three components is 0x19A, or 0.1.
 
 ```
+0x8000   0x00EC407C   mode: fill
 0x8008   0xFF0F109A   alpha, blue
 0x8009   0x01900000   green (11:4)
 0x800A   0xA109A000   green (3:0), red
@@ -478,9 +498,10 @@ entries for up to 16 neighboring tiles. The Image Engines then clear all of thes
 over their rows.†
 
 <!-- ix blending: program -->
-Programs for drawing begin at register 0x8044, or at 0x8040 in multisampled windows. Their entries
-have another format, in which pairs of entries select the operands and the factors, and the last
-pair selects the function: one of the 16 logical operations, addition, subtraction, minimum or
+Programs for drawing begin at register 0x8044. In a multisampled window, the program at 0x8040
+writes the samples, and a second one at 0x8050 writes their average to the color buffers. The
+entries have another format, in which pairs of entries select the operands and the factors, and the
+last pair selects the function: one of the 16 logical operations, addition, subtraction, minimum or
 maximum. If a color mask is active, a final pair merges the result with the stored color. A program
 for opaque drawing has one pair for each enabled color buffer.
 
@@ -498,9 +519,11 @@ for the Command Processor are active.
 * Rows are read from bottom to top. If bit 0 of the operation is set, they are read from top to
   bottom. If bit 1 is set, the pixels of a row are read from right to left. Copies between areas
   that overlap need these directions.
-* Register 0x8005 and the program at register 0x8040 select what is read: a color buffer, the depth,
-  the stencil, or two words of the pixel without interpretation. The X server uses the last method
-  to read the window planes.
+* Register 0x8005 and the program at register 0x8040, or at 0x807C in multisampled windows, select
+  what is read: a color buffer, the depth, the stencil, or two words of the pixel without
+  interpretation. The program contains the number of the bank, counted in units of a color buffer
+  from the first color word in register 0x8005. The X server uses the last method to read the window
+  planes.
 
 A color arrives as four components with 12 bits each. The Command Processor deals the pixels to the
 Geometry Engines in small packets. What happens then depends on the command:
@@ -528,5 +551,5 @@ the read is chosen so that no pixel is overwritten before it has been read. Movi
 a few lines, for example, is done from the bottom up.
 
 In one case the pixels do not leave the Image Engines: **glCopyPixels()** from one color buffer to
-another at the same place. In IRIX 6.2 and later, the microcode then sends a program that reads one
-buffer and writes the other, and a rectangle over the area.†
+another at the same place, without a zoom or scaled colors. In IRIX 6.2 and later, the microcode
+then sends a program that reads one buffer and writes the other, and a rectangle over the area.

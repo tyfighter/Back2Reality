@@ -16,7 +16,6 @@ and the passthroughs that came out, as the traces show them; empty when no trace
 | `mpg_cp_loaducode` | [p.hi F7](commands.md#phi-f7): ~3 |  |  |  |  |
 | `mpg_init_cp` | [p.hi 01 cp_init_cp](commands.md#phi-01): 2 | 240B |  |  |  |
 | `venice_load_cpge` | [p.hi 02 cp_init_ge](commands.md#phi-02): 3 via `sub_40E478`, in-band: 2 via `sub_40EB8C` | 242F | 0 GE_INIT_GE->FFE9F798 | 33A0-3420, 3434-3484, 3490-34CC, ... (230 ranges) | 100C 4160 4161 4162 ... |
-| `wg_flush` | [p.hi FC](commands.md#phi-fc): 1 | 2446 | 218 GE_TEXELDATA->FFEE4EC0 21C GE_ENDTEXELDATA->FFEE4F90 2A4 GE_PIXELS->FFE60B68 ... | 3684, 36A0, FFF25AC0-FFF25AC4, ... (5 ranges) | 1001 100C 3010 4184 ... |
 
 ## Other functions that store to the FIFO
 

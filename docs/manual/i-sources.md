@@ -66,9 +66,9 @@ importance, and the subjects about which least is certain.
 | [Chapter 5](05-cp.md#) | M, T, E | Internal structure of the chip |
 | [Chapter 6](06-ge.md#) | M, H, E | Modes that only the diagnostics use |
 | [Chapter 7](07-gef.md#) | H, M, T, E | Internal structure of the chip, performance monitor |
-| [Chapter 8](08-tbus.md#) | M, H, T, E | Use of the thresholds within the chip, registers for stipples and for sample thresholds |
+| [Chapter 8](08-tbus.md#) | M, H, P, T, E | Use of the thresholds within the chip |
 | [Chapter 9](09-fragments.md#) | T, M, P, E | Division of the functions among the four chips; names of the chips |
-| [Chapter 10](10-image.md#) | T, M, P, E | Format of the fill programs; bits of the window planes |
+| [Chapter 10](10-image.md#) | M, L, T, P, E | Programs for drawing; numbers in the accumulation buffer |
 | [Chapter 11](11-dg2.md#) | H, D, M, L, T | How the gate arrays work together; frame grabbing |
 | [Chapter 12](12-video.md#) | V, H, L, P | Words for the genlock circuit; hyperpipe |
 | [Chapter 13](13-microcode.md#) | M, D, L, T | Reasons for some steps of the initialization |
@@ -80,7 +80,7 @@ importance, and the subjects about which least is certain.
 | [Appendix A](a-registers.md#) | H, D, T | Registers that the software does not use |
 | [Appendix B](b-cpmicrocode.md#) | M, E | Side effects of a few instructions |
 | [Appendix C](c-gecommands.md#) | M, H | Operands of commands that no program was seen to send |
-| [Appendix D](d-tbusregisters.md#) | H, M, T, E | Reserved registers |
+| [Appendix D](d-tbusregisters.md#) | H, M, L, T, E | Meaning of a few registers that the microcode only initializes |
 | [Appendix E](e-formats.md#) | V | Purpose of the format *1280x1024_failsafe* |
 | [Appendix F](f-fifocommands.md#) | M, H, L, E | Commands for which no name was found |
 | [Appendix G](g-files.md#) | D, L | Purpose of a few files. The paths come from the IRIX media |
@@ -119,5 +119,5 @@ These questions could not be answered with the sources at hand:
 * What some registers do that the software only initializes, or never uses
 * How the three parameters of the genlock circuit in a video format are computed
 * Which half of the screen belongs to the left eye in an old-style stereo format
-* The format of the data that Sirius Video exchanges with the geometry board
+* How the formats of Sirius Video are packed into the 48 lines to the Command Processor
 * The names of about a dozen commands, and the complete meaning of a few of them

@@ -23,9 +23,9 @@ the data pass through them.
 
 <!-- ix pipe: definition; graphics pipe -> pipe; VTX; RealityEngine² -->
 RealityEngine is a graphics subsystem that draws images of three-dimensional scenes at the speed of
-an animation: 20 to 60 images per second that fill the screen. It consists of three to six circuit
-boards, which are connected to the system bus of a workstation. Such a set of boards is called a
-*pipe* in this manual, as it is in the software. A system can have more than one.
+an animation: 20 to 60 images per second that fill the screen. It consists of three, four or six
+circuit boards, which are connected to the system bus of a workstation. Such a set of boards is
+called a *pipe* in this manual, as it is in the software. A system can have more than one.
 
 The architecture was designed for scenes in which every surface is covered with texture and every
 edge is antialiased. In earlier designs, each of these features reduced the speed considerably.
@@ -137,7 +137,7 @@ a pipe.
 | Fragment Generators to Image Engines | 4 for each Image Engine | 1,600 MB per second for each board |
 | Image Engines to frame buffer memory | 16 for each Image Engine | 3,200 MB per second for each board |
 | Image Engines to display generator | 1 for each Image Engine | 500 MB per second for each board |
-| Image Engines to Command Processor (Readback Bus) | 60 | One pixel component from each Fragment Generator at a time |
+| Image Engines to Command Processor (Readback Bus) | 60 | One pixel component from each Fragment Generator of one board at a time |
 
 <!-- ix FIFO: overview -->
 The stages are connected by FIFOs. They are found in the host interface, at the input and output of
@@ -158,9 +158,9 @@ paths.
 
 <a id="fig-arch-flows"></a>**Figure 1-2** Main Paths of Data
 
-* *Drawing, images, and textures* take the path described above. Large blocks of data are fetched by
-  the host interface itself, with input DMA. The Geometry Engines convert the pixels to the format
-  of the frame buffer or of the texture memory.
+* *Drawing, images, and textures* take the path described above. On most systems, large blocks of
+  data are fetched by the host interface itself, with input DMA. The Geometry Engines convert the
+  pixels to the format of the frame buffer or of the texture memory.
 * *Pixels that a program reads* leave the raster memory boards over the Readback Bus. The Command
   Processor deals them to the Geometry Engines, which convert them. The host interface packs the
   results and stores them in main memory with output DMA.
@@ -279,8 +279,9 @@ of such operations.
 <!-- ix DRAM: reasons -->
 The frame buffer, the texture memory and the memory of the Geometry Engines consist of ordinary
 dynamic RAM with a data path of 16 bits. Because the frame buffer is divided over 80 or more
-memories, its bandwidth is so high that the refresh of the monitor takes only about 12 percent of
-it. Video RAM, which has a separate port for the refresh, would cost more than this is worth.
+memories, its bandwidth is so high that, with two raster memory boards, the refresh of the monitor
+takes only about 12 percent of it. Video RAM, which has a separate port for the refresh, would cost
+more than this is worth.
 
 ### Programmable Geometry Engines
 
@@ -316,4 +317,5 @@ filled ([Table 1-5](#tab-arch-fill)).
 
 <!-- ix scissoring: wider frustum; clipping: avoided -->
 Triangles that cross the edge of the window do not slow the pipe down. The Fragment Generators cut
-them off at no cost, and the Geometry Engines clip only at the sides of a much larger volume.
+them off at no cost, and the Geometry Engines clip only at the near and far planes, and at the sides
+of a much larger volume.

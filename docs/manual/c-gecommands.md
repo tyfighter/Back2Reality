@@ -27,14 +27,16 @@ A command number is the offset of an entry in the dispatch table of the Geometry
 so that all numbers are multiples of four. The numbers come from the file *gecmds.h*. A script
 assigns them in the order of the file. When a command is inserted, all commands after it get new
 numbers, and both microcodes have to be built again. The numbers in this appendix are those of IRIX
-5.3. Later releases differ in the numbers from 0x68C on, and they have a few more commands.
+5.3. Later releases differ in the numbers from 0x68C on. They lack the three commands for the
+exchange of textures, and have six others.
 
 The names begin with `GE_`, which the tables leave out. The columns have the following meanings:
 
 * *To* tells whether the Command Processor sends the packet to one Geometry Engine or to all of
   them. A dash means that the microcode of IRIX 5.3 does not send the command.
 * *ENDPKT* is the category that is explained in [Table 7-7](07-gef.md#tab-gef-endpkt). A dash means
-  that *gecmds.h* does not state it.
+  that *gecmds.h* does not state it. Where the microcode does not do what that file says, the tables
+  follow the microcode.
 * *Function* tells what the command does, or which GL function it carries out. A name in bold is an
   IRIS GL function if it does not begin with **gl**.
 
@@ -57,11 +59,11 @@ Contexts, Feedback, and Queries”](15-contexts.md) describes how they work toge
 | 0x014 | `DEACT_CP_CONTEXT` | One | No | The same for the last words |
 | 0x018 | `DEACT_FIFO_CONTEXT_32` | One | No | Passes the words left in the FIFO to the host, 32 words at a time |
 | 0x01C | `DEACT_FIFO_CONTEXT` | One | Yes | The same for the last words |
-| 0x020 | `ACT_CONTEXT` | All | Extra | Ends the activation of a context |
-| 0x024 | `ACT_CURRENT_CONTEXT` | One | No | Passes 32 words of the saved state when the context is still the current one† |
+| 0x020 | `ACT_CONTEXT` | All | Extra | Sends the raster registers that belong to the context |
+| 0x024 | `ACT_CURRENT_CONTEXT` | One | No | Receives 32 words of an open primitive, or the position in an open buffer, which `DEACT_GE_CONTEXT` has saved |
 | 0x028 | `STORE_CONTEXT` | One | Yes | Sends the bank of the current context to main memory |
 | 0x02C | `LOAD_CONTEXT` | All | No | Receives 32 words for the bank |
-| 0x030 | `END_ACTIVATE` | One | No | Ends an activation† |
+| 0x030 | `END_ACTIVATE` | – | No | Without effect; later releases report the end of an activation to the kernel |
 | 0x034 | `GEF_INTR` | One | Yes | Sends an interrupt to the host |
 | 0x038 | `KCOMM_SETUP` | All | No | Sets address, size and interrupt vector of the buffer for messages to the kernel |
 | 0x03C | `RDATA_SETUP` | All | No | Sets the page list of the buffer for answers |
@@ -74,8 +76,8 @@ Contexts, Feedback, and Queries”](15-contexts.md) describes how they work toge
 | 0x4CC | `DISPMODE` | One | – | Changes the entry of a window in the display ID tables |
 | 0x4D0 | `RETRACE_SEQID` | One | – | Writes the sequence number of a swap to the host interface |
 | 0x4D4 | `FINISH` | One | – | Tells the host that everything before it is done (**finish()**, **glFinish()**) |
-| 0x4DC | `CHECKPIPESYNC` | All | – | Answers to the kernel that the pipe is alive |
-| 0x4E0 | `CHECKPIPESYNC16` | All | – | Same |
+| 0x4DC | `CHECKPIPESYNC` | All | Yes | Sends an ENDPKT and nothing else |
+| 0x4E0 | `CHECKPIPESYNC16` | All | Yes | Same |
 | 0x500 | `PAGE` | All | – | Adds a page to a list for the paged heap |
 | 0x504 | `PAGEKEY` | All | – | Maps, unmaps or stores the pages of the list |
 | 0x508 | `PAGELOAD` | All | – | Fills pages with data from the host |
@@ -105,9 +107,9 @@ calculations.
 | 0x0A4 | `ROTATEZ` | All | Maybe | Same |
 | 0x0A8 | `SCALE` | All | Maybe | Scales |
 | 0x0AC | `TRANSLATE` | All | Maybe | Moves |
-| 0x0B0 | `VIEWPORT` | All | Yes | Sets the viewport (**viewport()**, **lsetdepth()**) |
-| 0x0B4 | `USERCLIP_DEF` | All | Yes | Defines a clipping plane (**clipplane()**, **glClipPlane()**) |
-| 0x0B8 | `USERCLIP_ENAB` | All | Yes | Enables or disables a clipping plane |
+| 0x0B0 | `VIEWPORT` | All | Active | Sets the viewport (**viewport()**, **lsetdepth()**) |
+| 0x0B4 | `USERCLIP_DEF` | All | No | Defines a clipping plane (**clipplane()**, **glClipPlane()**) |
+| 0x0B8 | `USERCLIP_ENAB` | All | No | Enables or disables a clipping plane |
 | 0x0BC | `TEXGEN_DEF` | All | – | Defines the generation of a texture coordinate (**texgen()**) |
 | 0x0C0 | `TEXGEN_ENAB` | All | – | Enables or disables it |
 | 0x05C | `LIGHTING` | All | No | Turns lighting on or off |
@@ -201,7 +203,7 @@ of a curve.
 |---|---|---|---|---|
 | `VERTEX_POINT` | 0x13C | 0x5E8 | 0x64C | Point |
 | `VERTEX_LINE` | 0x144 | 0x148 | 0x62C | Vertex of a line strip or loop |
-| `VERTEX_CLOSE` | 0x154 | 0x5F0 | 0x654 | First vertex again, to close a loop† |
+| `VERTEX_CLOSE` | 0x154 | 0x5F0 | 0x654 | First vertex again, to close a loop |
 | `VERTEX_ODD_LINES` | 0x5F4 | 0x5FC | 0x658 | First vertex of a separate line |
 | `VERTEX_EVEN_LINES` | 0x5F8 | 0x600 | 0x65C | Second vertex of a separate line |
 | `VERTEX_1_POLYGON` | 0x6B0 | 0x6B4 | 0x6B8 | First vertex of a polygon |
@@ -209,7 +211,7 @@ of a curve.
 | `VERTEX1_BGNTMESH` | 0x170 | 0x17C | – | First vertex of a triangle strip |
 | `VERTEX2_BGNTMESH` | 0x174 | 0x180 | – | Second vertex of a triangle strip |
 | `VERTEX_TMESH` | 0x178 | 0x184 | – | Another vertex of a triangle strip |
-| `VERTEX_BGNQSTRIP` | 0x190 | – | – | First vertex of a quadrilateral strip |
+| `VERTEX_BGNQSTRIP` | 0x190 | – | – | First vertex of a quadrilateral strip; not sent, `VERTEX_ODD_QSTRIP` takes its place |
 | `VERTEX_ODD_QSTRIP` | 0x194 | 0x5E0 | 0x644 | Odd vertex of a quadrilateral strip |
 | `VERTEX_EVEN_QSTRIP` | 0x198 | 0x5E4 | 0x648 | Even vertex of a quadrilateral strip |
 | `VERTEX_TRIFAN` | 0x5B8 | 0x5BC | 0x630 | Vertex of a triangle fan |
@@ -218,7 +220,8 @@ of a curve.
 | `VERTEX_TRIS_M3` | 0x618 | 0x61C | 0x63C | Third vertex of a separate triangle |
 | `VERTEX_QUADS` | 0x5D4 | 0x5D8 | 0x640 | Vertex of a separate quadrilateral |
 
-[Table C-5](#tab-gecmd-end) lists the commands that end primitives. All of them send an ENDPKT.
+[Table C-5](#tab-gecmd-end) lists the commands that end primitives. All of them send an ENDPKT but
+`SWAPTMESH` and `CLEAR_VERTEX_LIST`, which do not end a packet group.
 
 <!-- table w=45,156,30,45,* wide tight -->
 <a id="tab-gecmd-end"></a>**Table C-5** Commands That End Primitives
@@ -235,7 +238,7 @@ of a curve.
 | 0x160 | `ENDPOLYGON_MID` | One | – | Same |
 | 0x164 | `ENDPOLYGON_END` | One | – | Same |
 | 0x16C | `ENDTMESH` | One | – | Ends a group of a triangle strip |
-| 0x188 | `SWAPTMESH` | One | – | Exchanges the last two vertices of a triangle strip (**swaptmesh()**) |
+| 0x188 | `SWAPTMESH` | One | No | Exchanges the last two vertices of a triangle strip (**swaptmesh()**) |
 | 0x18C | `ENDQSTRIP` | One | – | Ends a group of a quadrilateral strip |
 | 0x5C0 | `END_TRIFAN` | One | Yes | Ends a group of a triangle fan |
 | 0x5CC | `END_TRIS` | One | Yes | Ends a group of separate triangles |
@@ -258,7 +261,7 @@ functions of IRIS GL, and for spheres.
 | 0x1A4 | `EVAL_DATA` | All | No | Receives control points |
 | 0x628 | `DISABLE_EVALUATOR` | All | No | Turns an evaluator off |
 | 0x1A8 | `SURFEND` | All | No | Ends a surface |
-| 0x1AC | `SURFSTRIP` | One | Yes | Draws a strip of a surface |
+| 0x1AC | `SURFSTRIP` | One | No | Without effect: prints that the command no longer exists |
 | 0x1B0 | `MOVE` | All | No | Sets the graphics position, absolute or relative (**move()**, **rmv()**) |
 | 0x1B8 | `RMOVE` | All | No | Same |
 | 0x1B4 | `DRAW` | All | Active | Draws a line from the graphics position (**draw()**, **rdr()**) |
@@ -294,10 +297,10 @@ functions of IRIS GL, and for spheres.
 | 0x23C | `BICUBICTABLEENTRIESTWO` | All | – | Same |
 | 0x240 | `SENDBICUBICTABLEONE` | One | – | Sends the coefficients to the raster memory boards |
 | 0x244 | `SENDBICUBICTABLETWO` | One | – | Same |
-| 0x68C | `SAVE_TEXTURE_BUMP_SIZE` | All | No | Saves the size and the image for the exchange of textures in the paged memory† |
-| 0x690 | `SAVE_TEXTURE_BUMP_IMAGE` | All | No | Same |
-| 0x694 | `STOP_TEXTURE_BUMP` | All | No | Ends the exchange† |
-| 0x6A8 | `GPI_TEX` | All | – | Loads texels from a video option board† |
+| 0x68C | `SAVE_TEXTURE_BUMP_SIZE` | – | No | Without effect in IRIX 5.3, and removed from later releases |
+| 0x690 | `SAVE_TEXTURE_BUMP_IMAGE` | – | No | Same |
+| 0x694 | `STOP_TEXTURE_BUMP` | – | No | Same |
+| 0x6A8 | `GPI_TEX` | All | – | Prepares a load of texels from a video option board |
 
 ## Pixels
 
@@ -329,14 +332,14 @@ rectangles of pixels.
 | 0x2BC | `CONVOLVE2` | All | – | Same |
 | 0x2C0 | `LRECTPROC` | All | – | Sets up an operation on a rectangle in main memory (**lrectproc**)† |
 | 0x2CC | `PIXELTRANSFER` | All | – | Sets scale and bias (**glPixelTransfer()**) |
-| 0x2D0 | `HISTOGRAM` | All | Yes | Defines the histogram, or the table for minimum and maximum |
-| 0x2D8 | `MINMAX` | All | Yes | Same |
-| 0x2D4 | `GETHISTOGRAM` | All | Yes | Returns their contents |
-| 0x2DC | `GETMINMAX` | All | Yes | Same |
+| 0x2D0 | `HISTOGRAM` | All | No | Defines the histogram, or the table for minimum and maximum |
+| 0x2D8 | `MINMAX` | All | No | Same |
+| 0x2D4 | `GETHISTOGRAM` | All | Extra | Returns their contents |
+| 0x2DC | `GETMINMAX` | All | Extra | Same |
 | 0x2E0 | `INITPIXELMAP` | All | – | Begins to load a pixel map |
 | 0x2E4 | `SENDPIXELMAP` | All | – | Contains entries of a pixel map |
 | 0x660 | `OPENGL_PIXELMAP_SETUP` | All | No | Selects a pixel map (**glPixelMap()**) |
-| 0x2E8 | `PIXEL_RESTORE` | All | – | Restores pixels from the lists of the kernel† |
+| 0x2E8 | `PIXEL_RESTORE` | All | – | Continues an interrupted pixel transfer at its position |
 | 0x1CC | `COLORCLAMP` | All | Active | Limits color indices |
 
 ## Queries
@@ -355,13 +358,13 @@ Each command in [Table C-9](#tab-gecmd-query) returns state to the host. The ans
 | 0x2EC | `GETCOLOR` | One | Yes | Current color |
 | 0x2F0 | `GETGPOS` | One | Yes | Graphics position |
 | 0x2F4 | `GETCPOS` | One | Yes | Character position |
-| 0x2F8 | `GETMATRIX` | One | Yes | Current matrix |
-| 0x2FC | `GETVMATRIX` | One | Yes | Viewing, projection or texture matrix |
-| 0x300 | `GETPMATRIX` | One | Yes | Same |
-| 0x304 | `GETTMATRIX` | One | Yes | Same |
-| 0x12C | `GETSCRBOX` | One | – | Bounding box of what has been drawn (**getscrbox()**) |
+| 0x2F8 | `GETMATRIX` | One | Yes | Matrix of the mode `MSINGLE`, or product of the viewing and projection matrices |
+| 0x2FC | `GETVMATRIX` | One | Yes | Viewing matrix |
+| 0x300 | `GETPMATRIX` | One | Yes | Projection matrix |
+| 0x304 | `GETTMATRIX` | One | Yes | Texture matrix |
+| 0x12C | `GETSCRBOX` | One | – | Region to which drawing is clipped (**getscrbox()**) |
 | 0x5B0 | `OPENGL_GETV` | One | Yes | State variables (**glGet()**) |
-| 0x5B4 | `OPENGL_GET_ERROR` | All | Yes | Error code (**glGetError()**) |
+| 0x5B4 | `OPENGL_GET_ERROR` | All | Active | Error code (**glGetError()**) |
 | 0x5D0 | `OPENGL_SET_ERROR` | All | No | Records an error of the library |
 | 0x66C | `OPENGL_GET_CLIP_PLANE` | One | Yes | Clipping plane |
 | 0x670 | `OPENGL_GET_LIGHT` | One | Yes | Light source |
@@ -384,7 +387,7 @@ Each command in [Table C-9](#tab-gecmd-query) returns state to the host. The ans
 | 0x1F0 | `LOADNAME` | All | – | Replaces the name on top of the stack |
 | 0x1F4 | `PUSHNAME` | All | – | Pushes a name |
 | 0x1F8 | `POPNAME` | All | – | Pops a name |
-| 0x680 | `OPENGL_RENDER_MODE` | All | No | Selects drawing, selection or feedback (**glRenderMode()**) |
+| 0x680 | `OPENGL_RENDER_MODE` | All | Maybe | Selects drawing, selection or feedback (**glRenderMode()**) |
 | 0x684 | `OPENGL_FEEDBACK_TYPE` | All | No | Selects the contents of feedback data (**glFeedbackBuffer()**) |
 | 0x688 | `OPENGL_PASSTHROUGH` | One | Yes | Puts a marker in the feedback data (**glPassThrough()**) |
 | 0x6AC | `OPENGL_FEEDBACK_DRAWOTHER` | One | Yes | Returns the feedback of bitmaps and pixel rectangles |
@@ -409,30 +412,30 @@ context.
 | 0x324 | `X_SELECT_DASH` | All | Active | Same |
 | 0x328 | `X_CLIPRECT` | All | Active | Sets a clipping rectangle |
 | 0x32C | `X_MISC` | All | Active | Changes one of several modes |
-| 0x330 | `X_SETSPAN` | One | Yes | Prepares spans† |
+| 0x330 | `X_SETSPAN` | – | – | Without effect |
 | 0x334 | `X_FILLSPAN` | One | Yes | Fills one span, or four |
 | 0x338 | `X_FILLSPAN4` | One | Yes | Same |
 | 0x33C | `X_FILLSPAN_DASHED` | One | Yes | Same, with a dash pattern |
 | 0x340 | `X_FILLSPAN4_DASHED` | One | Yes | Same |
 | 0x344 | `X_POINT` | One | Yes | Draws a point |
 | 0x348 | `X_POINT8` | One | Yes | Draws eight points |
-| 0x34C | `X_PPOINT8` | One | Yes | Same |
-| 0x350 | `X_SEGMENT` | One | Yes | Draws one segment, or eight |
-| 0x354 | `X_SEGMENT8` | One | Yes | Same |
-| 0x358 | `X_LINE` | One | Yes | Draws one line of a polyline, or eight |
-| 0x35C | `X_LINE8` | One | Yes | Same |
-| 0x360 | `X_RECT` | One | Yes | Draws the outline of one rectangle, or of four |
-| 0x364 | `X_RECT4` | One | Yes | Same |
+| 0x34C | `X_PPOINT8` | One | Yes | Draws eight points, each relative to the one before |
+| 0x350 | `X_SEGMENT` | One | Yes | Draws one segment |
+| 0x354 | `X_SEGMENT8` | One | Yes | Without effect; only sends an ENDPKT |
+| 0x358 | `X_LINE` | One | Yes | Same |
+| 0x35C | `X_LINE8` | One | Yes | Draws one point at a place on the screen |
+| 0x360 | `X_RECT` | One | Yes | Draws the outline of one rectangle |
+| 0x364 | `X_RECT4` | One | No | Without effect |
 | 0x368 | `X_FILLRECT` | One | Yes | Fills one rectangle, or four, relative to the drawable |
 | 0x36C | `X_FILLRECT4` | One | Yes | Same |
 | 0x370 | `X_FILLBOX` | One | Yes | Fills one box, or four, given by its corners on the screen |
 | 0x374 | `X_FILLBOX4` | One | Yes | Same |
-| 0x378 | `X_FILLTRI` | One | Yes | Fills a triangle |
+| 0x378 | `X_FILLTRI` | One | No | Without effect |
 | 0x37C | `X_CIRCLEPAT` | All | Active | Loads the pattern of a circle, and draws the circle |
 | 0x380 | `X_CIRCLE` | One | Yes | Same |
 | 0x384 | `X_MONOIMAGE` | All | Active | Sets up an image of one bit for each pixel |
 | 0x388 | `X_DRAWMONOIMAGE` | One | Yes | Contains bits of the image |
-| 0x38C | `X_ENDIMAGE` | One | Yes | Ends the image |
+| 0x38C | `X_ENDIMAGE` | All | Active | Ends the image |
 | 0x390 | `X_IMAGETEXT` | All | Active | Sets up text with a background |
 | 0x394 | `X_POLYTEXT` | All | Active | Sets up text without a background |
 | 0x398 | `X_DRAWTEXT` | One | Yes | Contains bits of the characters |
@@ -463,15 +466,15 @@ server sends, and the commands that GL programs use for bitmaps and characters.
 | 0x3D0 | `LOADCURSOR` | One | No | Begins to load the glyph of a cursor |
 | 0x3D4 | `LOADCURSOR_CHUNK_32` | One | Yes | Contains the glyph, 32 words at a time |
 | 0x3D8 | `LOADCURSOR_CHUNK` | One | Yes | The same for the last words |
-| 0x3DC | `LOADGAMMA` | One | Yes | Begins to load a gamma table |
+| 0x3DC | `LOADGAMMA` | One | No | Begins to load a gamma table |
 | 0x3E0 | `LOADGAMMA_CHUNK_32` | One | Yes | Contains 32 words of the table |
 | 0x3EC | `CMOV` | All | – | Sets the character position in object coordinates (**cmov()**) |
-| 0x3F0 | `SETCPOS` | All | – | Moves the character position by pixels |
+| 0x3F0 | `SETCPOS` | All | – | Sets the character position in window coordinates |
 | 0x3F4 | `BEGINSTRING` | All | – | Begins a string |
 | 0x3FC | `CHARACTER` | One | – | Draws a character |
 | 0x3F8 | `ENDSTRING` | All | – | Ends a string |
-| 0x69C | `OPENGL_BEGINSTRING` | All | Yes | Begins a bitmap (**glBitmap()**) |
-| 0x6BC | `OPENGL_PUSH_CURRENT_RASTER` | All | No | Saves the current raster position (**glPushAttrib()**)† |
+| 0x69C | `OPENGL_BEGINSTRING` | All | Active | Begins a bitmap (**glBitmap()**) |
+| 0x6BC | `OPENGL_PUSH_CURRENT_RASTER` | All | No | Loads the current raster position, with its color and texture coordinates |
 
 ## OpenGL State
 
@@ -497,7 +500,7 @@ send them. Functions that work as in IRIS GL use the commands of the other table
 | 0x55C | `OPENGL_CLEAR_DEPTH` | All | No | **glClearDepth()** |
 | 0x560 | `OPENGL_CLEAR_STENCIL` | All | No | **glClearStencil()** |
 | 0x564 | `OPENGL_DRAW_BUFFER` | All | Active | **glDrawBuffer()** |
-| 0x668 | `OPENGL_READ_BUFFER` | All | No | **glReadBuffer()** |
+| 0x668 | `OPENGL_READ_BUFFER` | All | Active | **glReadBuffer()** |
 | 0x568 | `OPENGL_RASTER_POS` | All | – | **glRasterPos()** |
 | 0x56C | `OPENGL_STENCIL_FUNC` | All | Active | **glStencilFunc()** |
 | 0x570 | `OPENGL_STENCIL_OP` | All | Active | **glStencilOp()** |
@@ -511,16 +514,18 @@ send them. Functions that work as in IRIS GL use the commands of the other table
 | 0x590 | `OPENGL_TEXENV` | All | Active | **glTexEnv()** |
 | 0x594 | `OPENGL_TEXPARAMETER` | All | Active | **glTexParameter()** |
 | 0x664 | `OPENGL_TEXGEN` | All | No | **glTexGen()** |
-| 0x598 | `OPENGL_TEXIMAGE_0` | All | Active | **glTexImage2D()**: whether level 0 exists† |
+| 0x598 | `OPENGL_TEXIMAGE_0` | All | Active | **glTexImage2D()**: registers of the bound texture, if it uses no mipmap |
 | 0x59C | `OPENGL_PUSH_ATTRIB` | All | – | **glPushAttrib()** |
 | 0x5A0 | `OPENGL_POP_ATTRIB` | All | – | **glPopAttrib()** |
 | 0x5A4 | `OPENGL_LOGIC_OP` | All | Active | **glLogicOp()** |
 | 0x5A8 | `OPENGL_BLEND_FUNC` | All | Active | **glBlendFunc()** |
-| 0x5AC | `OPENGL_DEPTH_FUNC` | All | Active | **glDepthFunc()** |
+| 0x5AC | `OPENGL_DEPTH_FUNC` | – | Active | **glDepthFunc()**; `ZFUNCTION` does it instead |
 | 0x608 | `OPENGL_COLOR_MASK` | All | Active | **glColorMask()** |
 | 0x60C | `OPENGL_HINT` | All | Active | **glHint()** |
 | 0x6A0 | `OPENGL_CONFIG` | All | Active | Sets the visual of a context |
 | 0x6A4 | `OPENGL_VALIDATE_BANK` | All | – | Selects the buffers after a swap |
+| 0x6C0 | – | All | Active | **glSampleMaskSGIS()** |
+| 0x6C4 | – | All | Active | **glBlendEquationEXT()** |
 
 ## Diagnostics
 
@@ -535,7 +540,7 @@ error in the command stream. The Geometry Engine reports the error to the kernel
 |---|---|---|---|---|
 | 0x4E4 | `BAD_CP_CMD` | One | – | A command that does not exist |
 | 0x4E8 | `BAD_CP_CMD_ORDER` | One | – | A command that is not allowed in the present state, such as a vertex outside of a primitive |
-| 0x4EC | `CP_PRIV_VIOLATION` | One | – | A privileged command from a program |
+| 0x4EC | `CP_PRIV_VIOLATION` | One | – | The number of a privileged command in the region `p.lo`; slot 3 has the command's number in `p.hi` |
 
 [Table C-15](#tab-gecmd-diags) lists the commands for tests. The Command Processor sends the first
 group itself; see [“Diagnostic Microcode and
@@ -565,7 +570,7 @@ no command of the Command Processor stands for them. A diagnostic program sends 
 
 | Numbers | Names | Purpose |
 |---|---|---|
-| 0x41C–0x42C | `SPIN`, `UNSPIN`, `WHO_AM_I`, `NOP`, `SAVE_ARGS` | Tests of the command loop |
+| 0x41C–0x42C | `SPIN`, `UNSPIN`, `WHO_AM_I`, `NOP`, `SAVE_ARGS` | `SPIN` lets one Geometry Engine alone work and holds the bus for it until `UNSPIN` comes; the others answer with their number, or do nothing |
 | 0x40C, 0x4D8 | `DEBUG`, `PEEKPOKE` | Reading and changing the memory of a Geometry Engine |
 | 0x440–0x45C | `SET_ODMADATA`, `SEND_ODMAPIXELS`, `SEND_CPDATA`, `SEND_OUTFIFO`, `SEND_WRBUF`, `PROCESS_INFIFO`, `INIT_DIAGS`, `CMD_DIAGS` | Tests of the paths through the GEF |
 | 0x464–0x47C | `SET_DIAGSREGS`, `SET_MODE`, `SET_DOUBLE_IMMEDIATE`, `SET`, `WALK_DIAGSCMD`, `WALK_DIAGSDATA`, `WALK_DIAGSADDR` | Tests of the registers of the GEF |
@@ -573,5 +578,5 @@ no command of the Command Processor stands for them. A diagnostic program sends 
 | 0x484–0x49C | `GEN_DATA`, `INIT_INDEX`, `INC_INDEX`, `COMPINC_INDEX`, `GET_INDEX`, `SET_FLAG`, `COMPINCSEND_INDEX` | Generation of data, and tests of the order of the Geometry Engines |
 | 0x4A0 | `DELAY` | Waiting for a given time |
 | 0x4A4–0x4C0, 0x4C8 | `DIAG_FB_MEMORY`, `DIAG_TEXMEM_INIT`, `DIAG_TEXMEM_WRITE`, `DIAG_TEXMEM_READ`, `DIAG_SEND_PGS_REG`, `DIAG_READ_FB`, `SIM_COLLECT_CRC`, `DIAG_X_TEST`, `DIAG_READBACK` | Tests of the memories and chips on the raster memory boards |
-| 0x4F0–0x4FC | `TPORT_INIT`, `TPORT_CHAR`, `DIAG_REINIT`, `DIAG_CLEAR_PLANE` | Textport and preparation of tests |
-| 0x514–0x52C | `ARCSTP_MOVECUR`, `ARCSTP_PNT2I`, `ARCSTP_SBOXFI`, `ARCSTP_MAPCOLOR`, `ARCSTP_CMOV2I`, `ARCSTP_COLOR`, `ARCSTP_BMOVE` | Textport of the ARCS PROM |
+| 0x4F0–0x4FC | `TPORT_INIT`, `TPORT_CHAR`, `DIAG_REINIT`, `DIAG_CLEAR_PLANE` | Textport and preparation of tests; the textport commands only print their names |
+| 0x514–0x52C | `ARCSTP_MOVECUR`, `ARCSTP_PNT2I`, `ARCSTP_SBOXFI`, `ARCSTP_MAPCOLOR`, `ARCSTP_CMOV2I`, `ARCSTP_COLOR`, `ARCSTP_BMOVE` | Textport of the ARCS PROM; without effect in the normal microcode |

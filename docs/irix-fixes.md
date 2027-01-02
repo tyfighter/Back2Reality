@@ -160,15 +160,21 @@ For example, sash on a Power Series, then the kernel of IRIX 5.3's CD as the ins
 
 ## Woken before the watchdog is cancelled
 
-`venice.o`, the RealityEngine driver, has a program that waits for the pipe arm a 60 s watchdog
-first. When the pipe answers, the interrupt's handler wakes the program and only then cancels the
-watchdog, by an id noted beside the semaphore. On a machine with several CPUs the woken program can
-be back by then with its next wait and its next watchdog. The handler cancels that one instead, and
-clears its id. After one kind of wait, the "pickfeed" that ends a `glFinish` or a change of a
-texture's format, the next answer then wakes nobody: the program sleeps for good and can't be
-killed. After the others the old watchdog is left behind, and goes off 60 s after its start: if a
-program waits in that place at that moment, the driver takes the pipe for dead, resets it and kills
-who draws; if the context was freed meanwhile, the kernel faults in its interrupt handler.
+`venice.o`, the RealityEngine driver, has a program that waits for the pipe arm a watchdog first, of
+60 s (from 6.2 on 15 s for a cursor or a gamma table). When the pipe answers, the interrupt's
+handler wakes the program and only then cancels the watchdog, by an id noted beside the semaphore.
+On a machine with several CPUs the woken program can be back by then with its next wait and its next
+watchdog. The handler cancels that one instead, and clears its id. After one kind of wait, the
+"pickfeed" that ends a `glFinish` or a change of a texture's format, the next answer then wakes
+nobody: the program sleeps for good and can't be killed. After the others the old watchdog is left
+behind, and goes off 60 s after its start: if a program waits in that place at that moment, the
+driver takes the pipe for dead, resets it and kills who draws; if the context was freed meanwhile,
+the kernel faults in its interrupt handler.
+
+Not every watchdog ends the pipe (CONFIRMED 2027-01-01 from `venice_timeout`, 5.3's, 6.2's and
+6.5.22's). Those of the FIFO, a context, an input DMA, a pickfeed and the cursor or gamma table do;
+those of a retrace, the heap, a diagnostic program and VENICE_DMAREAD only release who waits. The
+one other thing that ends a pipe is an overflow of its FIFO.
 
 SGI never fixed it for these machines: 6.5.22 is the last release for the IP19 and the IP25. IRIX
 6.2 on the Crimson has the same order (`venice_gef_intr`, at 0x80185318), but one CPU, on which the

@@ -27,7 +27,7 @@ lay, V = h.lay, h.lay.V
 WORK = os.path.join(ROOT, 'build', 'run', 'vertchk')
 
 CHECKS = [                                      # name, recording, the place in it, the viewport there, library
-    ('irisgl 5.3', 'build/re/hle/live/rec8.mpgtrace', '086:3', (1280, 1024), 'iris'),
+    ('irisgl 5.3', 'build/re/hle/live/rec8.mpgtrace', '086:12', (1280, 1024), 'iris'),
     ('irisgl 6.2', 'build/gltest/live/gt5/gt5.mpgtrace', '172:62', (64, 64), 'iris'),
     ('opengl 5.3', 'build/re/bt2.mpgtrace', '172:1', (798, 763), 'gl53'),
     ('opengl 6.2', 'build/gltest/live/gt6/gt6.mpgtrace', '172:144', (256, 256), 'gl'),

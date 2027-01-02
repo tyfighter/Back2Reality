@@ -76,7 +76,8 @@ The upper layers call the driver through a table of functions, `struct gfx_fncs`
 | **For the graphics layer** | |
 | `Info` | Copies the description of the board |
 | `Attach`, `Detach` | Prepares, or ends, access by one process |
-| `Initialize`, `Download`, `Start` | Resets the board, loads microcode, makes the pipe ready; used by **gfxinit** |
+| `Initialize`, `Start` | Resets the board; makes the pipe ready after **gfxinit** has loaded the microcode |
+| `Download` | Not supported; returns an error |
 | `PositionCursor` | Stores a new position of the cursor |
 | `Private` | Carries out a request that is specific to the board |
 | `FrsInstall`, `FrsUninstall` | Connects the vertical retrace to a Frame Scheduler |
@@ -87,9 +88,10 @@ The upper layers call the driver through a table of functions, `struct gfx_fncs`
 | `PcxSwitch` | Changes to a context that has a bank |
 | `PcxSwap` | Changes to a context that has none: stores the context of a bank, and gives the bank to the new one |
 | `SchedSwapBuf`, `UnSchedSwapBuf` | Schedules a buffer swap, or cancels it |
-| `SchedMGRSwapBuf` | Schedules a swap of several windows at once for the board manager |
+| `SchedMGRSwapBuf` | Schedules a swap of one window for the board manager |
 | `SchedRetraceEvent` | Wakes a process at the next retrace |
 | `SetDisplayMode` | Loads an entry of the display mode table |
+| `SetNullClip` | Makes a clip list with no visible part (IRIX 6.2 and later) |
 | `Suspend`, `Resume` | Called when a process leaves a processor or returns to one |
 
 ## Opening a Pipe
@@ -105,7 +107,7 @@ A process that wants to draw opens the device */dev/graphics* and then uses **io
 The number of a request selects the layer that answers it:
 
 * 101 to 113: the graphics layer. [Table 16-3](#tab-drv-gfx) lists these requests.
-* 1000 to 1023: the Rendering Resource Manager
+* 1000 to 1025: the Rendering Resource Manager
 * From 10000 on: the driver of the board; see [“Driver Requests”](#driver-requests)
 
 <!-- table w=30,146,* -->
@@ -119,10 +121,10 @@ The number of a request selects the layer that answers it:
 | 104 | `GFX_DETACH_BOARD` | Ends the attachment |
 | 105 | `GFX_IS_MANAGED` | Is there a board manager? |
 | 106 | `GFX_INITIALIZE` | Resets the board |
-| 107 | `GFX_START` | Reports that the board has been initialized |
-| 108 | `GFX_DOWNLOAD` | Loads data into the board, up to 4096 bytes a call |
-| 109 | `GFX_BLANKSCREEN` | Turns the screen off or on |
-| 110 | `GFX_MAPALL` | Maps the whole pipe, for diagnostic programs |
+| 107 | `GFX_START` | Makes the pipe ready after its microcode has been loaded |
+| 108 | `GFX_DOWNLOAD` | Loads data into the board, up to 4096 bytes a call. The RealityEngine driver does not support it; **gfxinit** loads the microcode through the mapped pipe |
+| 109 | `GFX_BLANKSCREEN` | Accepted, but without effect |
+| 110 | `GFX_MAPALL` | Maps the whole pipe, for diagnostic programs and **gfxinit** |
 | 111 | `GFX_LABEL` | Sets the name of the board |
 | 112 | `GFX_REATTACH_BOARD` | Attaches again, after a **fork()** for example† |
 | 113 | `GFX_SET_DIAG_FLAG` | Marks the process as a diagnostic program |
@@ -144,8 +146,8 @@ The Rendering Resource Manager works with two kinds of objects:
 
 * A *rendering node* stands for one graphics context of a program. A process can have several
   rendering nodes, but is bound to one at a time.
-* A *pane* stands for one window. It is created when the X server gives a window an identification
-  for drawing. All rendering nodes that draw into the window refer to the same pane.
+* A *pane* stands for one window. The kernel creates it when a rendering node is connected with the
+  window for the first time. All rendering nodes that draw into the window refer to the same pane.
 
 A rendering node needs certain *resources* before its commands may enter the pipe. It has a mask of
 the resources that it requests, and a mask of those that are valid at the moment. [Table
@@ -159,9 +161,10 @@ the resources that it requests, and a mask of those that are valid at the moment
 | 0x01 | Pipe context | Another rendering node uses the pipe | A context switch |
 | 0x02 | Clip | The window moves, changes its size, or is covered differently | The answer of the X server |
 | 0x04 | Buffer | The program has asked for a buffer swap | The retrace at which the swap takes place |
-| 0x08 | Swap buffers | The program swaps buffers in the window for the first time† | The answer of the X server |
+| 0x08 | Swap buffers | The program swaps buffers in the window for the first time | The answer of the X server |
 | 0x10 | Retrace | The program wants to go on only after a retrace | The retrace |
 | 0x20 | Message | The program has sent a message to the X server | The answer of the X server |
+| 0x40 | Read | The window that the program reads from moves or changes (IRIX 6.2 and later)† | The answer of the X server |
 
 The pane holds what depends on the window: the serial number of the present clip list, the list
 itself, the buffer that is displayed, the display mode, the swap interval, and the time of the next
@@ -188,6 +191,7 @@ server answers with a request.
 | 9 | `MGR_SWAPDONE` | A swap for the board manager is complete |
 | 10 | `SWAP_INITIATED` | A swap has been scheduled |
 | 11 | `SETDISPLAYMODE` | A program changes the display mode of a window |
+| 12 | `GENLOCK_NOTIFY` | The pipe has acquired, or lost, the genlock signal (IRIX 6.2 and later) |
 
 <!-- table w=50,148,* tight -->
 <a id="tab-drv-rrm"></a>**Table 16-6** Requests of the Rendering Resource Manager
@@ -204,10 +208,14 @@ server answers with a request.
 | 1009 | `RRM_MESSAGE` | Sends a message to the board manager |
 | 1010 | `RRM_INVALIDATERN` | Invalidates resources |
 | 1011, 1012 | `RRM_VALIDATECLIP`, `RRM_VALIDATESWAPBUF` | The X server supplies the clip list, or the buffers |
-| 1014, 1015 | `RRM_VALIDATEBUFFER`, `RRM_VALIDATEMESSAGE` | The X server releases a program that waits |
+| 1013, 1014 | `RRM_SWAPGROUP`, `RRM_SWAPUNGROUP` | Adds a window to a group of windows that swap together, or removes it (IRIX 6.5). In the header files of earlier releases, 1014 is `RRM_VALIDATEBUFFER`, which the kernel answers with an error |
+| 1015 | `RRM_VALIDATEMESSAGE` | The X server releases a program that waits |
 | 1016, 1017 | `RRM_GETDISPLAYMODES`, `RRM_LOADDISPLAYMODE` | Reads, or loads, entries of the display mode table |
+| 1018, 1019 | `RRM_CUSHIONBUFFER`, `RRM_SWAPREADY` | For other graphics systems. RealityEngine answers with an error (IRIX 6.5) |
 | 1020 | `RRM_MGR_SWAPBUF` | Swaps a window for the board manager |
 | 1021–1023 | `RRM_SETVSYNC`, `RRM_GETVSYNC`, `RRM_WAITVSYNC` | Video synchronization |
+| 1024 | `RRM_BINDRNTOREADANDCLIP` | Connects a rendering node with a window to draw into, and with another one to read from (IRIX 6.2 and later) |
+| 1025 | `RRM_MAPCLIPTOSWPBUFID` | Returns the number of a window's entry in the display mode table (IRIX 6.5) |
 
 [Table 16-6](#tab-drv-rrm) lists the requests.
 
@@ -245,9 +253,10 @@ each switch.
 Two states hold the semaphore while the process is asleep: a switch that has begun but is not
 complete, and a FIFO that is too full for the commands of a switch.
 
-The driver functions `Suspend` and `Resume` are called at these points. `Resume` directs the
-interrupts of the FIFO to the processor on which the process runs. On Onyx systems it also sets the
-destination of the processor's write gatherer, and `Suspend` flushes the write gatherer.
+The driver functions `Suspend` and `Resume` are called at these points. On Onyx systems, `Resume`
+sets the destination of the processor's write gatherer, and `Suspend` flushes the write gatherer. If
+the F chip is of revision 1, `Resume` also directs the interrupts of the pipe to the processor on
+which the process runs.
 
 ## FIFO Flow Control
 
@@ -304,8 +313,9 @@ DMA goes through the driver:
 
 1. The driver checks the address range, and locks its pages in memory. The range must begin at a
    word boundary.
-2. It writes the physical addresses of the pages into a list. On Onyx systems it also enters them
-   into the mapping RAM of the F chip.
+2. On MP Bus systems, it writes the physical addresses of the pages into a list. On Onyx systems, it
+   enters them into the tables of the IO4 board's map RAM, and the pipe gets one I/O address; no
+   list is necessary.
 3. It sends the command that starts the transfer. The transfer belongs to the program's command
    stream: the commands in front of it are executed first.
 4. It waits until the transfer is complete, and unlocks the pages.
@@ -315,8 +325,10 @@ host interface.
 
 The preparation of a DMA takes time. For a short image, it is faster if the processor stores the
 words itself, as a program does. The driver does this with the part of an image that lies in front
-of the first page boundary, and with a rest that is no longer than 84 KB (IRIX 5.3 on MP Bus
-systems) or 24 KB (IRIX 6.5 on Onyx systems).
+of the first page boundary, and with a rest that is no longer than 84 KB (IRIX 5.3 on POWER Series
+systems) or shorter than 24 KB (IRIX 6.5 on Onyx systems). With IRIX 6.2 on Crimson systems, it
+stores all images and textures in this way, and uses input DMA only for contexts, cursors, gamma
+tables, and pages of the Geometry Engines' memory.
 
 [Table 16-8](#tab-drv-dma) lists the operations.
 
@@ -325,12 +337,12 @@ systems) or 24 KB (IRIX 6.5 on Onyx systems).
 
 | Request | Type | Used for |
 |---|---|---|
-| `VENICE_DMAWRITE` | Input | Images for **lrectwrite()** and **glDrawPixels()** |
+| `VENICE_DMAWRITE` | Input | Images for **lrectwrite()** and **glDrawPixels()**. With IRIX 6.2 on a Crimson, the processor stores them |
 | `VENICE_DMAREAD` | Output | Results that do not fit into the rdata area. The program supplies up to 32 words of commands, which the driver sends together with the address |
 | `VENICE_START_PICKFEED`, `_FINISH_PICKFEED` | Output | Buffers for selection and feedback |
 | `VENICE_TEXTUREBIND`, `VENICE_SUBTEXLOAD` | Input | Textures, and parts of textures |
 | `VENICE_LOAD_CURSOR`, `VENICE_LOAD_GAMMA` | Input | Cursor shapes, gamma tables |
-| `VENICE_DMAPOOL` | – | Locks a buffer of the program for a longer time, so that the transfers from it need no preparation† |
+| `VENICE_DMAPOOL` | Input | Onyx only: locks a buffer of the program, and allows the program to start input DMA from it without the kernel |
 | Context switches | Both | Kernel, lightweight, and heavyweight contexts, pages of the heap |
 
 ## Waiting for the Pipe
@@ -346,8 +358,11 @@ stored. Where the driver needs to know that a command has been executed, it uses
 4. A Geometry Engine writes the message into the *kcomm* area and interrupts the processor. The
    handler stops the timer and releases the semaphore.
 
-If the timer runs out first, the driver prints a message and declares the pipe dead. [Table
-16-9](#tab-drv-timers) lists the timers. All of them run for 60 seconds.
+If the timer runs out first, the driver prints a message. In most cases it then declares the pipe
+dead. When a timer for a retrace, for the heap, for a diagnostic program, or for `VENICE_DMAREAD`
+runs out, it only releases the process that waits. [Table 16-9](#tab-drv-timers) lists the timers.
+They run for 60 seconds, except for `VCSTAGE`, which has 15 seconds from IRIX 6.2 on, and
+`DIAG_INTR`, whose time the program chooses.
 
 <!-- table w=24,74,108,* wide -->
 <a id="tab-drv-timers"></a>**Table 16-9** Timers of the Driver
@@ -357,13 +372,14 @@ If the timer runs out first, the driver prints a message and declares the pipe d
 | 0 | `FIFO` | Low-water interrupt | The FIFO after a high-water interrupt |
 | 1 | `VIDEO` | Vertical retrace | A swap or another event that was scheduled for a retrace |
 | 2 | `DEACT` | Message `DEACT` | The lightweight context of a program that lost the pipe |
-| 3 | `IDMA` | Input DMA interrupt | An input DMA |
+| 3 | `IDMA` | Input DMA interrupt; on Onyx, message `IDMA` | An input DMA |
 | 4 | `HEAVY` | Message `HEAVY` | Storing the bank of a context |
 | 5 | `DMAWRITE` | – | Reserved; the driver does not start it |
 | 7 | `PICKFEED` | Message `PICKFEED` | The end of a selection or feedback buffer, or of a `VENICE_DMAREAD` operation |
 | 8 | `VCSTAGE` | Message `VCSTAGE` | Words for the display generator |
 | 10 | `DIAG_INTR` | The interrupt that the program expects | A diagnostic program that waits for an interrupt |
 | 11 | `GEMEM` | Message `PAGE` | Storing pages of the heap |
+| 12 | `MSWAPBUF` | Vertical retrace | Swaps for the board manager (IRIX 6.5) |
 
 ## Textures
 
@@ -393,6 +409,7 @@ place.
 | 2 | `INACTIVE` | The texture is loaded, but its program is not running |
 | 3 | `ACTIVE` | The texture is loaded, and can be used at any time |
 | 4 | `RESERVED` | The driver has chosen the place for a texture, but has not loaded it yet |
+| 5 | `ACCBUFUSE` | Reserved for an accumulation buffer; the driver does not use it |
 
 When textures are missing, the driver proceeds as follows:
 
@@ -401,9 +418,11 @@ When textures are missing, the driver proceeds as follows:
    exchanged.
 2. If there are not enough, it takes places from other programs. If that is not sufficient, it takes
    places of the same program, beginning with the textures that the program needs least.
-3. It locks the images in the program's memory and loads them with input DMA. The texels go directly
-   from the format of the program to the format of texture memory; the Command Processor converts
-   them (see [“Texture Images and Converted Pixels”](05-cp.md#texture-images-and-converted-pixels)).
+3. It loads the images from the program's memory, with input DMA if the system permits it (see [“DMA
+   Operations”](#dma-operations)). An image that the library has converted goes into texture memory
+   as it is. OpenGL can also leave the conversion to the pipe: the driver then sends the image in
+   the format of the program, and the Command Processor and the Geometry Engines convert it (see
+   [“Loading”](14-commands.md#loading)).
 4. It returns the addresses. The library sends them to the pipe with the texture's other registers.
 
 The driver does not save a texture that loses its place. It has the address of the image in the
@@ -412,8 +431,10 @@ image. An IRIS GL program that defines a texture with the property `TX_FAST_DEFI
 and the memory for the copy. It must not change or free the image as long as the texture is in use.
 
 If a program changes a part of a loaded texture with **subtexload()** or **glTexSubImage2D()**, only
-that part is loaded, with `VENICE_SUBTEXLOAD`. The driver adds the part to a list that belongs to
-the texture. If the texture has to be loaded again later, the parts are loaded after the image.
+that part is loaded, with `VENICE_SUBTEXLOAD`. In OpenGL, the library changes its own copy of the
+image at the same time. For **subtexload()**, the driver adds the part to a list that belongs to the
+texture. If this texture has to be loaded again later, the driver loads the parts in the list
+instead of the image. All parts of a texture must therefore have the same size.
 
 After a context switch the textures of the new context may have lost their places while it was away.
 The driver compares the two lists, and loads what is missing before the program continues. If
@@ -434,13 +455,15 @@ If no page is free, the driver steals pages from other contexts:
 1. For each page, it sends `ge_page` (`p.hi 09`) with the number of the page.
 2. It sends `ge_pagekey` (`p.hi 20`) with the function 2 and the address of a list of host pages.
    The Geometry Engines store their pages there with output DMA. If all Geometry Engines hold the
-   same data, one of them stores it.†
+   same data, one of them stores it.
 3. It asks for the message `PAGE`, and starts the timer `GEMEM`.
-4. It sends `ge_pagekey` with the function 1, which maps the pages for their new owner.
+4. It sends `ge_pagekey` with the function 0, which maps the pages for their new owner. (The
+   function 1 removes the mapping when a context gives up the pipe or its pages.)
 
-When the context that lost the pages gets the pipe again, the driver has to get them back. It waits
-for the message, steals pages in turn, and loads the contents with `ge_pageload` (`p.hi 0F`) and an
-input DMA. A page contains 1,024 words.
+When the context that lost the pages gets the pipe again, the driver has to get them back. It steals
+pages in turn, waits for the message, and loads the contents with `ge_pageload` (`p.hi 0F`) and an
+input DMA. Pages that the library has declared read-only are never stored; the driver loads them
+from the program's memory again. A page contains 1,024 words.
 
 ## Swapping Buffers
 
@@ -455,8 +478,9 @@ that the display reads another color buffer. This must happen between two images
 <a id="fig-drv-swap"></a>**Figure 16-5** Course of a Buffer Swap
 
 1. The library completes the image, and issues the request `RRM_SWAPBUF`.
-2. The Rendering Resource Manager exchanges the buffers in the pane, invalidates the buffer
-   resource, and removes the mapping of the pipe.
+2. The Rendering Resource Manager determines the new display mode: for OpenGL, it exchanges the
+   buffers in the pane; an IRIS GL program supplies the mode with the request. It invalidates the
+   buffer resource, and after step 4 it removes the mapping of the pipe.
 3. The driver sends the command `dispmode` (`p.hi 1E`) with the number of the window, the new mode,
    and a 1. A Geometry Engine writes a short list into the memory of the display generator, and
    enters it in the VLIST. The display generator executes this list in the next vertical blanking
@@ -479,8 +503,9 @@ for the swap has come, it proceeds as described. If not, it sends `dispmode` wit
 the list prepared but not entered, and puts the window on a waiting list. The interrupt handler
 enters the list itself, when the time comes.
 
-**Several windows.** The X server can swap a number of windows together with `RRM_MGR_SWAPBUF`. The
-driver counts the requests, and reports with one message when all of them are complete.
+**Several windows.** The X server can swap windows itself with `RRM_MGR_SWAPBUF`, one request for
+each window. The kernel answers each request with the message `MGR_SWAPDONE`: with IRIX 6.5 at the
+retrace at which the swap takes place, with IRIX 5.3 and 6.2 as soon as the command is in the FIFO.
 
 **Several pipes.** Each pipe has its own retrace. If the images of several pipes are to change at
 the same moment, their video must be genlocked, and the program must complete the images in time.
@@ -512,8 +537,9 @@ does them in a fixed order:
 3. It counts the retrace, and wakes the processes that wait for a certain count
    (**glXWaitVideoSyncSGI()**).
 4. It enters the lists of delayed swaps whose time has come.
-5. It enters the lists that load a new cursor shape, position, or color.
-6. It enters the lists that load a new gamma table.
+5. It writes the colors of a new cursor and enters the lists that load its shape. If there is no new
+   cursor, it enters the lists that load a new gamma table.
+6. It writes the new position of the cursor.
 
 The VLIST must be finished within the vertical blanking interval, so the handler spreads large
 transfers over several retraces. A cursor of 64 × 64 pixels, for example, consists of lists of 64
@@ -529,15 +555,16 @@ generator, and `VENICE_SELECT_CURSOR` changes from one to another without a tran
 ## Errors
 
 <!-- ix errors: driver; post-mortem; dead pipe; venice_reset variable -->
-When a timer runs out, the FIFO overflows, or the microcode reports an error, the driver regards the
-pipe as dead:
+When the FIFO overflows, or when a timer runs out that watches the FIFO, a context, an input DMA, a
+feedback buffer, or the display generator, the driver regards the pipe as dead:
 
 1. It prints a message with the number of the pipe and the reason; see [Appendix H, “Error
    Messages”](h-messages.md).
 2. It reads the state of the boards over the scan chains and prints it: the number of words in the
-   FIFO, the handshake signals between the Command Processor, the Geometry Engines, and their output
-   chips, the answer of each chip on the scan chains of the raster memory boards beside the expected
-   one, and the tag on the Triangle Bus. This works even when no chip responds to its registers.
+   FIFO, the ready signals between the chips on the raster memory boards beside the values of an
+   idle pipe, the word that the host interface offers to the Command Processor, and the handshake
+   signals between the Command Processor, the Geometry Engines, and their output chips. This works
+   even when no chip responds to its registers.
 3. If the kernel variable `venice_reset` is set, it resets the pipe.
 4. It sends the signal `SIGKILL` to all processes that use the pipe. The X server is one of them.
    When it is started again, **gfxinit** loads the microcode into the pipe anew.
@@ -558,17 +585,18 @@ number is the value of `VENICE_BASE`, 10000, plus the number in the table.
 |---|---|---|
 | 0, 1 | `DMAREAD`, `DMAWRITE` | Output DMA, input DMA |
 | 2, 3 | `LOAD_CURSOR`, `SELECT_CURSOR` | Loads a cursor shape; selects shape, hot spot, and colors, or a crosshair |
-| 4 | `SETDISPLAYMODE` | Loads an entry of the display mode table |
+| 4 | `SETDISPLAYMODE` | Reserved; `RRM_SETDISPLAYMODE` has taken its place |
 | 5, 6 | `START_PICKFEED`, `FINISH_PICKFEED` | Opens and closes a buffer for selection or feedback |
 | 7, 9 | `LOAD_GAMMA`, `LOAD_ALTGAMMA` | Loads the first or second gamma table |
 | 8, 42 | `TEXTUREBIND`, `TEXTUREUNBIND` | Places textures in texture memory; frees them |
 | 10 | `DIAG_INTR` | Counts interrupts for diagnostic programs |
 | 11 | `DIAG_PHYSMAP` | Translates the addresses of a locked buffer |
-| 12, 39 | `DIAG_INIT`, `DIAG_RESET` | Prepares, or resets, the pipe for diagnostic programs |
-| 13 | `ILBUFFER` | Reserves hidden buffers for the window, which the ImageVision Library draws into (**ilbuffer()**) |
+| 12 | `DIAG_INIT` | Reserved |
+| 39 | `DIAG_RESET` | On Onyx, writes the base of the I/O addresses to the FCG again; on MP Bus systems, the same as `DIAG_INTR` |
+| 13 | `ILBUFFER` | Reserves hidden buffers of the size of the screen, which the ImageVision Library draws into (**ilbuffer()**; see [“Layout of a Pixel”](10-image.md#layout-of-a-pixel)); also reports how much of each pixel a program uses |
 | 14 | `SETBOARDINFO` | Stores the record `venice_info`; used by **gfxinit** |
 | 15 | `DGSKIP` | Leaves the display generator out of the next initialization |
-| 16 | `EMPTYQUERY` | Is the pipe idle? |
+| 16 | `EMPTYQUERY` | Reserved |
 | 17–19 | `VSYNC_SET`, `VSYNC_GET`, `VSYNC_SLEEP` | Sets, reads, and waits for the retrace count |
 | 20 | `LOAD_IE_CONFIG_LO` | Global stereo and underlay modes |
 | 21 | `SUBTEXLOAD` | Loads a part of a texture |
@@ -579,8 +607,8 @@ number is the value of `VENICE_BASE`, 10000, plus the number in the table.
 | 30, 31 | `VS2_SET_SHADOW`, `VS2_GET_SHADOW` | Copies of the write-only registers of a Multi-Channel Option |
 | 32 | `DG_SET_PAN` | Moves the displayed part of the frame buffer |
 | 33, 34 | `START_STATS`, `FINISH_STATS` | Statistics of the microcode |
-| 35–37 | `SETGET_VCBUS`, `SETGET_VCFIFO`, `SETGET_UBUS` | Access to the VC bus and the Ubus |
+| 35–37 | `SETGET_VCBUS`, `SETGET_VCFIFO`, `SETGET_UBUS` | Reserved for access to the VC bus and the Ubus |
 | 38 | `DIAG_WGDEST` | Destination of the write gatherer, for diagnostic programs on Onyx |
-| 40 | `TEXTUREFORMAT` | Converts images to the format of texture memory; the pipe does the work† |
-| 41 | `DMAPOOL` | Locks a buffer for repeated DMA |
-| 43 | `GET_WINDOW_DEPTH` | Number of buffers and depth of a window (IRIX 6.2 and later) |
+| 40 | `TEXTUREFORMAT` | Converts images to the format of texture memory; the pipe does the work |
+| 41 | `DMAPOOL` | Locks a buffer from which the program may start input DMA itself (Onyx only) |
+| 43 | `GET_WINDOW_DEPTH` | How many words of each pixel the IRIS GL program of a window uses; for the board manager (IRIX 6.2 and later) |

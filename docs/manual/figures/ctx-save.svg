@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 158" width="756" height="237">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 160" width="756" height="240">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="74" y="9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Kernel context</text>
 <path d="M24 14L124 14L124 27L24 27Z" fill="none" stroke="#000000" stroke-width="0.6"/>
@@ -23,24 +23,24 @@
 <text x="20" y="92.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7"  text-anchor="end">5–8</text>
 <text x="20" y="123" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7"  text-anchor="end">9</text>
 <text x="252" y="9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Lightweight context</text>
-<path d="M192 14L312 14L312 27L192 27Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="252" y="23.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">0x319</text>
-<path d="M192 27L312 27L312 49L192 49Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
-<text x="252" y="40.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Packet in progress</text>
-<path d="M192 49L312 49L312 97L192 97Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
-<text x="252" y="75.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Shadow RAM, 3 stages</text>
-<path d="M192 97L312 97L312 123L192 123Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
-<text x="252" y="112.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Registers</text>
-<path d="M192 123L312 123L312 141L192 141Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="252" y="134.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Open buffer (if any)</text>
-<text x="188" y="23" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7"  text-anchor="end">0</text>
-<text x="319" y="77" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >156 words</text>
-<path d="M315 28L315 122" fill="none" stroke="#000000" stroke-width="0.5"/>
+<path d="M192 14L312 14L312 36L192 36Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="252" y="23.32" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Open primitive or buffer,</text>
+<text x="252" y="31.72" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">pixel transfer (if any)</text>
+<path d="M192 36L312 36L312 49L192 49Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="252" y="45.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">0x319</text>
+<path d="M192 49L312 49L312 71L192 71Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="252" y="62.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Packet in progress</text>
+<path d="M192 71L312 71L312 119L192 119Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="252" y="97.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Shadow RAM, 3 stages</text>
+<path d="M192 119L312 119L312 145L192 145Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<text x="252" y="134.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Registers</text>
+<text x="319" y="99" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >156 words</text>
+<path d="M315 50L315 144" fill="none" stroke="#000000" stroke-width="0.5"/>
 <text x="440" y="9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Heavyweight context</text>
 <path d="M386 14L494 14L494 134L386 134Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
 <text x="440" y="72.32" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Bank of a</text>
 <text x="440" y="80.72" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Geometry Engine</text>
 <text x="440" y="144" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7"  text-anchor="middle">16,384 words</text>
-<text x="252" y="152" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7"  text-anchor="middle">157 words; more with an open buffer</text>
-<text x="74" y="152" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7"  text-anchor="middle">up to 809 words (MPG)</text>
+<text x="252" y="154" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7"  text-anchor="middle">157 words; more if something is open</text>
+<text x="74" y="154" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7"  text-anchor="middle">up to 809 words (MPG)</text>
 </svg>

@@ -24,7 +24,7 @@
 <text x="0" y="61" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">D</text>
 <text x="16" y="61" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >State word only: an input DMA was running</text>
 <text x="0" y="74" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">P</text>
-<text x="16" y="74" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >Privileged: the store came from the kernel</text>
+<text x="16" y="74" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >Privileged: bit 15 of WGDST was set for the store</text>
 <text x="0" y="87" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold">V</text>
 <text x="16" y="87" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >Variable length: the first data word is the count</text>
 </svg>

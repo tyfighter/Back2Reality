@@ -11,18 +11,17 @@
 <text x="98.86" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Format</text>
 <text x="84.75" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">23</text>
 <text x="112.97" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">21</text>
-<path d="M114.47 14L145.69 14L145.69 31L114.47 31Z" fill="#e0e0e0" stroke="#000000" stroke-width="0.6"/>
+<path d="M114.47 14L145.69 14L145.69 31L114.47 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="130.08" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Write</text>
 <text x="115.97" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">20</text>
 <text x="144.19" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">18</text>
 <path d="M145.69 14L166.5 14L166.5 31L145.69 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
 <text x="156.09" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">N</text>
 <text x="147.19" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">17</text>
 <text x="165" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">16</text>
-<path d="M166.5 14L176.91 14L176.91 31L166.5 31Z" fill="#e0e0e0" stroke="#000000" stroke-width="0.6"/>
-<text x="171.7" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">15</text>
-<path d="M176.91 14L187.31 14L187.31 31L176.91 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="182.11" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">I</text>
-<text x="182.11" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">14</text>
+<path d="M166.5 14L187.31 14L187.31 31L166.5 31Z" fill="#e0e0e0" stroke="#000000" stroke-width="0.6"/>
+<text x="168" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">15</text>
+<text x="185.81" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">14</text>
 <path d="M187.31 14L197.72 14L197.72 31L187.31 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
 <text x="192.52" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Z</text>
 <text x="192.52" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">13</text>
@@ -32,8 +31,12 @@
 <path d="M208.12 14L218.53 14L218.53 31L208.12 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
 <text x="213.33" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">M</text>
 <text x="213.33" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="middle">11</text>
-<path d="M218.53 14L312.19 14L312.19 31L218.53 31Z" fill="#e0e0e0" stroke="#000000" stroke-width="0.6"/>
+<path d="M218.53 14L260.16 14L260.16 31L218.53 31Z" fill="#e0e0e0" stroke="#000000" stroke-width="0.6"/>
 <text x="220.03" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">10</text>
+<text x="258.66" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">7</text>
+<path d="M260.16 14L312.19 14L312.19 31L260.16 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="286.17" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Opaque</text>
+<text x="261.66" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold">6</text>
 <text x="310.69" y="11" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="bold" text-anchor="end">2</text>
 <path d="M312.19 14L333 14L333 31L312.19 31Z" fill="none" stroke="#000000" stroke-width="0.6"/>
 <text x="322.59" y="25.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">C</text>

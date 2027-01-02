@@ -22,8 +22,10 @@
 <path d="M179 48L332 48L332 65L179 65Z" fill="none" stroke="#000000" stroke-width="0.6"/>
 <text x="255.5" y="59.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Height</text>
 <text x="20" y="59.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="end">2</text>
-<path d="M26 65L179 65L179 82L26 82Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="102.5" y="76.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Covered</text>
+<path d="M26 65L102.5 65L102.5 82L26 82Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="64.25" y="76.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Pixel buffer</text>
+<path d="M102.5 65L179 65L179 82L102.5 82Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="140.75" y="76.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Covered</text>
 <path d="M179 65L332 65L332 82L179 82Z" fill="none" stroke="#000000" stroke-width="0.6"/>
 <text x="255.5" y="76.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Number of rectangles</text>
 <text x="20" y="76.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5"  text-anchor="end">3</text>

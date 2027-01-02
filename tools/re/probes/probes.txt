@@ -7,7 +7,8 @@
 # differ), the approved result ('-' none yet; hleprobe.py --approve writes it).  The traces aren't
 # in git:
 #   build/re/bt2.mpgtrace             backtrace (OpenGL) on the 4D/480; 172:1 is its first glFinish
-#   build/re/hle/live/rec8.mpgtrace   powerflip (IRIS GL) on the 4D/480; 086:3 its third acbuf
+#   build/re/hle/live/rec8.mpgtrace   powerflip (IRIS GL) on the 4D/480, recorded again 2027-01-01;
+#                                     086:12 its twelfth acbuf, an AC_RETURN
 #   build/re/hle/live/hle9.mpgtrace   chess (IRIS GL) on the 4D/480; 149:1 its first pick (u.hi 49)
 #   build/quake/qt3.mpgtrace          GLQuake on the Crimson; 172:1 its first glFinish (se2q: 3 s a
 #                                     run there, 14 s at the bind below, the same answer),
@@ -42,9 +43,9 @@ fb3b    frame build/re/bt2.mpgtrace           172:1          -            jit=45
 se1     words build/re/bt2.mpgtrace           172:1          -            words=21 diff=4 sig=03890fe6
 se2     words build/re/bt2.mpgtrace           172:1          -            words=20 diff=4 sig=f0142d68
 se2q    words build/quake/qt3.mpgtrace        172:1          -            words=18 diff=0
-fbi1    words build/re/hle/live/rec8.mpgtrace 086:3          -            words=233 diff=2 sig=32e7df58
+fbi1    words build/re/hle/live/rec8.mpgtrace 086:12         -            words=233 diff=2 sig=32e7df58
 fbi2    words build/re/hle/live/hle9.mpgtrace 149:1          -            words=39 diff=13 sig=0b8895a2
-fbi3    words build/re/hle/live/rec8.mpgtrace 086:3          -            words=0 diff=0
+fbi3    words build/re/hle/live/rec8.mpgtrace 086:12         -            words=0 diff=0
 #
 # Vertices, the raster position and what is drawn from there.  vf1: IRIS GL's short, integer and
 # double forms of vertices, colours and texture coordinates in feedback (hle-irisgl.md "The short,
@@ -58,9 +59,9 @@ fbi3    words build/re/hle/live/rec8.mpgtrace 086:3          -            words=
 # glm1: glGetLight and glGetMaterial ("Readbacks (not in bt2)").  The differences left are colours'
 # last bits (vf1, gm1: the integers' factor), the JIT's stale texture-coordinate words, as above
 # (vf1, gm1, fb4), and the last binary digit of some of glm1's answers.
-vf1     words build/re/hle/live/rec8.mpgtrace 086:3          -            words=455 diff=143 sig=9b815ba5
-gm1     words build/re/hle/live/rec8.mpgtrace 086:3          -            words=677 diff=60 sig=f342ecb6
-vg1     words build/re/hle/live/rec8.mpgtrace 086:3          -            words=260 diff=0
+vf1     words build/re/hle/live/rec8.mpgtrace 086:12         -            words=455 diff=143 sig=9b815ba5
+gm1     words build/re/hle/live/rec8.mpgtrace 086:12         -            words=677 diff=60 sig=f342ecb6
+vg1     words build/re/hle/live/rec8.mpgtrace 086:12         -            words=260 diff=0
 vg2     words build/re/bt2.mpgtrace           172:1          -            words=30 diff=0
 fb4     words build/re/bt2.mpgtrace           172:1          -            words=183 diff=15 sig=2e3631e7
 rq1     words build/re/bt2.mpgtrace           172:1          -            words=1397 diff=0
@@ -71,7 +72,7 @@ rq3     frame build/re/bt2.mpgtrace           172:1          -            jit=55
 rq4     frame build/re/bt2.mpgtrace           172:1          -            jit=18572 hle=18572
 rq5     image build/gltest/live/gt6/gt6.mpgtrace 172:693        -            jit=809 hle=809
 rq6     frame build/gltest/live/gt3/gt3.mpgtrace 172:13         -            jit=1134 hle=1134
-vgd1    frame build/re/hle/live/rec8.mpgtrace 086:3          -            jit=25400 hle=25400
+vgd1    frame build/re/hle/live/rec8.mpgtrace 086:12         -            jit=25400 hle=25400
 vgd2    frame build/re/bt2.mpgtrace           172:1          -            jit=810 hle=810
 #
 # glGet and glGetTexGen (u.hi E7, u.lo 7E).  Approved: u.hi E7's count at word 1, 0 from the HLE
@@ -173,7 +174,7 @@ ev2     frame build/gltest/live/gt3/gt3.mpgtrace 172:12         -            jit
 # v0-v2 (ev2: vis=339).
 qd1     frame build/gltest/live/gt3/gt3.mpgtrace 172:12         -            jit=2544 hle=2544 <16=1196
 qd2     frame build/gltest/live/gt3/gt3.mpgtrace 172:12         -            jit=2522 hle=2522 <16=792
-qdi1    frame build/re/hle/live/rec8.mpgtrace 086:3          -            jit=787200 hle=787200 <16_1=297998
+qdi1    frame build/re/hle/live/rec8.mpgtrace 086:12         -            jit=787200 hle=787200 <16_1=297998
 fbq1    words build/re/bt2.mpgtrace           172:1          -            words=532 diff=54 sig=86655476
 #
 # glPixelMap and MAP_COLOR (u.lo B5, u.hi 95, u.hi 8F key 0) on the float path (u.hi 8A), in ogl's
@@ -569,7 +570,7 @@ sx2     frame build/gltest/live/gt5/gt5.mpgtrace 172:42         -            jit
 # Feedback and picking under the polygon modes, the program's planes and culling (2027-01-01; re-pick.md
 # "Polygon modes", "The pick volume"): OpenGL's (fb5, se3), IRIS GL's (fbi4, pk1)
 fb5     words build/gltest/live/gt6/gt6.mpgtrace 172:144        -            words=1152 diff=0
-fbi4    words build/re/hle/live/rec8.mpgtrace 086:3          -            words=5478 diff=0
+fbi4    words build/re/hle/live/rec8.mpgtrace 086:12         -            words=5478 diff=0
 se3     words build/gltest/live/gt6/gt6.mpgtrace 172:144        -            words=76 diff=0
 pk1     words build/gltest/live/gt5/gt5.mpgtrace 172:89         -            words=50 diff=6 sig=2296d01a
 #
@@ -639,13 +640,13 @@ iv2     frame build/gltest/live/gt5/gt5.mpgtrace 172:97         -            jit
 # in both.  Of 19 mistakes put into the HLE's code one at a time these nine notice 18; the other, a
 # position 512 and not 511 of a pixel's 1024 steps in under subpixel(FALSE), changes no answer.
 # Approved 2026-12-17 by Ty.
-rp1     reads build/re/hle/live/rec8.mpgtrace 086:3          -            words=5145 diff=0
+rp1     reads build/re/hle/live/rec8.mpgtrace 086:12         -            words=5145 diff=0
 rp2     reads build/gltest/live/gt6/gt6.mpgtrace 172:80         -            words=5145 diff=0
 rp3     reads build/ip19/run/gr3.trace        1C6@1901064    -            words=5149 diff=0
-sb1     words build/re/hle/live/rec8.mpgtrace 086:3          -            words=340 diff=0
+sb1     words build/re/hle/live/rec8.mpgtrace 086:12         -            words=340 diff=0
 sb2     words build/gltest/live/gt6/gt6.mpgtrace 172:80         -            words=340 diff=0
 sb3     words build/ip19/run/gr3.trace        1C6@1901064    -            words=344 diff=0
-cp1     words build/re/hle/live/rec8.mpgtrace 086:3          -            words=1360 diff=0
+cp1     words build/re/hle/live/rec8.mpgtrace 086:12         -            words=1360 diff=0
 cp2     words build/gltest/live/gt6/gt6.mpgtrace 172:80         -            words=1360 diff=0
 cp3     words build/ip19/run/gr3.trace        1C6@1901064    -            words=1364 diff=0
 #
@@ -665,7 +666,7 @@ rt3     reads build/re/bt2.mpgtrace           172:1          -            words=
 # rectzoom too (2026-12-17; docs/re/hle-irisgl.md "u.hi 94 and 95: pixelmap" and "u.hi 8A: the float
 # path"), in rp1-rp3's three places: see ip1.txt.  Every pixel is the same in both.  Of 17 mistakes
 # put into the HLE's code one at a time each of the three notices all 17.  Approved 2026-12-17 by Ty.
-ip1     image build/re/hle/live/rec8.mpgtrace 086:3          -            jit=836 hle=836
+ip1     image build/re/hle/live/rec8.mpgtrace 086:12         -            jit=836 hle=836
 ip2     image build/gltest/live/gt6/gt6.mpgtrace 172:80         -            jit=836 hle=836
 ip3     image build/ip19/run/gr3.trace        1C6@1901064    -            jit=836 hle=836
 #
@@ -695,10 +696,10 @@ pa2     frame build/re/bt2.mpgtrace         172:1          -            jit=6847
 pa3     frame build/gltest/live/gt6/gt6.mpgtrace 172:144        -            jit=7425 hle=7425
 zc4     frame build/gltest/live/gt5/gt5.mpgtrace 172:65         -            jit=4349 hle=4349 <16=3840
 ov1     frame build/gltest/live/gt6/gt6.mpgtrace 172:144        -            jit=81865 hle=81865
-ch1     frame build/re/hle/live/rec8.mpgtrace 086:3         -            jit=327680 hle=327680 alpha=327680
+ch1     frame build/re/hle/live/rec8.mpgtrace 086:12        -            jit=327680 hle=327680 alpha=327680
 # Strings under lighting on IRIX 6.2, whose microcode loses a lit one's color (2027-01-01)
 lc1     frame build/gltest/live/gt5/gt5.mpgtrace 172:89     -            jit=196832 hle=196832 <16=1120 a<16=224
-cl4     frame build/re/hle/live/rec8.mpgtrace 086:3          -            jit=1310720 hle=1310720 <16_1=969
+cl4     frame build/re/hle/live/rec8.mpgtrace 086:12         -            jit=1310720 hle=1310720 <16_1=969
 cl5     frame build/gltest/live/gt5/gt5.mpgtrace 172:65         -            jit=6788 hle=6788 <16=969
 cl6     frame build/gltest/live/gt5/gt5.mpgtrace 172:89         -            jit=24576 hle=24576
 vf2     words build/re/bt2.mpgtrace         172:1          -            words=24 diff=5 sig=dd805192

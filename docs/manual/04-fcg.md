@@ -53,12 +53,15 @@ Processor and the Geometry Engines run other versions of the same microcode; see
 
 <!-- ix address space: FCG; IO4 board: windows; small window; large window -->
 Each device on the IO4 is an *adapter* with a number from 1 to 7 and two windows of physical address
-space, a *small window* of 64 KB and a *large window* of 128 MB. Graphics is adapter 2 or 3 of the
-IO4 in systems with one or two pipes; a third pipe needs a second IO4.
+space, a *small window* of 64 KB and a *large window* of 128 MB. The first graphics pipe is adapter
+2 of the IO4, and adapter 3 is the VME bus. Another pipe needs the FCI of a mezzanine board on the
+IO4 (adapter 5 or 6)†, or a second IO4. IRIX accepts at most two pipes on one IO4.
 
 The small window shows the registers of the F chip and the FCG. The large window begins with the
 same 64 KB and goes on with the VC bus and the board's EEPROM, as [Table 4-1](#tab-fcg-windows)
-shows. Each register occupies a doubleword. IRIX reads and writes it as a word at the lower address.
+shows. Each register occupies a doubleword. An FCG register answers at both words of it†; IRIX uses
+the word at the lower address. An F chip register is read and written as a doubleword, with the
+value in its low half.
 
 <a id="tab-fcg-windows"></a>**Table 4-1** Contents of the Graphics Windows on Onyx
 
@@ -68,18 +71,18 @@ shows. Each register occupies a doubleword. IRIX reads and writes it as a word a
 | 0x008000–0x00A81F | Both | FCG registers |
 | 0x800000–0x87FFFF | Large | VC bus, one register to a doubleword |
 | 0x900000–0x97FFFF | Large | VC bus, writes queued in the VC FIFO |
-| 0xA00000–0xA7FFFF | Large | VC bus, push data |
+| 0xA00000–0xA7FFFF | Large | VC bus, push data† |
 | 0xC00000–0xDFFFFF | Large | Board EEPROM, one byte to a doubleword |
 
 ### Mapping into a Graphics Process
 
 <!-- ix mapping: graphics registers; variable-length commands: address -->
-As on the MP Bus, a graphics process has the command FIFO, and nothing else of the hardware, in its
-address space. The command area is larger, because every command occupies 32 bytes of addresses, and
-it appears twice: commands stored in the second copy carry a flag that marks them as variable in
-length. [Table 4-2](#tab-fcg-map) lists the areas. Kernels with pages of 16 KB, such as those of
-R8000 and R10000 systems, align the areas to their page size. IRIX 6.5 uses the second set of
-addresses on all Onyx systems.
+As on the MP Bus, a graphics process has the command FIFO in its address space, and of the rest of
+the hardware only what it needs to draw. The command area is larger, because every command occupies
+32 bytes of addresses, and it appears twice: commands stored in the second copy carry a flag that
+marks them as variable in length. [Table 4-2](#tab-fcg-map) lists the areas. Kernels with pages of
+16 KB align the areas to their page size. This holds for every R8000 and R10000 system, and for
+R4400 systems from IRIX 6.2 on.
 
 <a id="tab-fcg-map"></a>**Table 4-2** The Graphics Mapping of a Process on Onyx
 
@@ -91,11 +94,11 @@ addresses on all Onyx systems.
 | 0x00E000 | 0x010000 | 16 KB | Privileged FIFO, variable-length commands |
 | 0x012000 | 0x014000 | 8 or 16 KB | Return data (*rdata*) |
 | 0x014000 | 0x018000 | 4 or 16 KB | Flush area: a read here waits until earlier stores have left the bus |
-| 0x020000 | 0x020000 | 4 or 16 KB | F chip registers (diagnostics only) |
-| 0x028000 | 0x028000 | 12 or 16 KB | FCG registers (diagnostics only) |
-| 0x100000 | 0x100000 | 512 KB | VC bus (diagnostics only) |
-| 0x180000 | 0x180000 | 512 KB | VC bus through its FIFO (diagnostics only) |
-| 0x200000 | 0x200000 | 2 MB | Board EEPROM (diagnostics only) |
+| 0x020000 | 0x020000 | 4 or 16 KB | F chip registers (diagnostics, **gfxinit**) |
+| 0x028000 | 0x028000 | 12 or 16 KB | FCG registers (diagnostics, **gfxinit**) |
+| 0x100000 | 0x100000 | 512 KB | VC bus (diagnostics, **gfxinit**) |
+| 0x180000 | 0x180000 | 512 KB | VC bus through its FIFO (diagnostics, **gfxinit**) |
+| 0x200000 | 0x200000 | 2 MB | Board EEPROM (diagnostics, **gfxinit**) |
 
 ## The Write Gatherer
 
@@ -109,13 +112,17 @@ the command in the stream as a word of its own, followed by the data.
 
 <a id="fig-gather-address"></a>**Figure 4-2** Address of a Store into the Write Gatherer
 
-A word is stored at offset 0xC of the command's 32 bytes, a doubleword at offset 0. Stores for
-command zero add data and no command word.
+A word is stored at offset 0xC of the command's 32 bytes, a doubleword at offset 0. A store for a
+command whose low eight bits are zero adds data and no command word. The commands `set_ptr` (0x100)
+and `set_base` (0x300) are therefore stored like data: first the number of the command, then its
+value.
 
-The register `WGDST` names the destination. It contains the physical address of the large window of
-the graphics pipe (bits 34:27), and the slot and number of the processor itself (bits 13:8). Bit 16
-marks the end of a series. Bit 15 marks the words as privileged†; IRIX always sets it. The kernel
-loads the register whenever it gives a processor to a graphics process.
+The register `WGDST` (0x18000300) names the destination. It contains the physical address of the
+large window of the graphics pipe (bits 34:27), and the slot and number of the processor itself
+(bits 13:8). Bit 16 marks the end of a series. Bit 15 marks the words as privileged†; IRIX always
+sets it. The kernel loads the register whenever it gives a processor to a graphics process. Before
+it changes the register, it flushes the gatherer and waits until the gatherer is empty: a read of
+0x18300000 gives the number of words that are still in it.
 
 <!-- ix flush: write gatherer; cp_wg_flush commands -->
 Words may stay in the gatherer as long as it is not full. Software must flush it when it needs an
@@ -136,7 +143,13 @@ Because the processor sends blocks and not addresses, a command cannot be hidden
 store. On these systems, software stores the command word itself, then the data, all at the first
 address of the FIFO area. Any uncached load empties the buffer.
 
-The FCG receives the same stream from both kinds of processor.
+### R8000 Processors
+
+The CPU board of an R8000 system has a write gatherer and a register `WGDST`, but software stores
+the command word itself here too. The words go to the first two doublewords of the FIFO area. A
+store at offset 0x20 flushes the gatherer.
+
+The FCG receives the same stream from all kinds of processor.
 
 ## The Command Stream
 
@@ -190,11 +203,12 @@ Processor. [Table 4-3](#tab-fcg-own) lists them. Each takes one word of data.
 | 0x100 | `set_ptr` | Address of the first block of data |
 | 0x140 | `set_len` | Length of the first block, in words |
 | 0x1C0 | `set_count` | The next *n* words are data of the current command |
-| 0x300 | `set_base` | Address that is added to all addresses of a process’s DMA |
-| 0x340 | `set_range` | Number of bytes that a process’s DMA may reach from the base |
+| 0x300 | `set_base` | Address that is added to all addresses of a process's DMA |
+| 0x340 | `set_range` | Number of bytes that a process's DMA may reach from the base |
 | 0x380 | `stoppable` | The input DMA may be interrupted again |
 
-Commands 0x200, 0x240, 0x280, 0x2C0 and 0x3C0 are unused.
+Commands 0x200, 0x240, 0x280, 0x2C0 and 0x3C0 are unused. So are the four flush commands of the
+gatherer, which never reach the FCG.
 
 ### The FIFO
 
@@ -203,7 +217,7 @@ The FCG's FIFO holds 4096 words. Like the MPG's, it has programmable marks, in s
 that raise interrupts. IRIX sets the high-water mark at 2048 words and the low-water mark at 1024.
 The distance from the high-water mark to the end leaves room for the words that are still in the
 gatherers and on the cable when a processor stops. There is a third mark, the *very high-water
-mark*, which IRIX sets to its largest value.
+mark*, which raises the overflow interrupt. IRIX sets it to its largest value.
 
 ## DMA on Onyx
 
@@ -222,7 +236,8 @@ This translation makes scattered memory look contiguous, with these consequences
   and `set_tlen`, or both, the block first.
 * A process can be allowed to start its own DMA. The kernel sets a base and a range with the
   privileged commands `set_base` and `set_range`, and the process uses the other commands from its
-  own FIFO pages. The libraries make no use of this facility.
+  own FIFO pages. An address beyond the range raises the error interrupt. The libraries make no use
+  of this facility.
 
 An input DMA delivers its words into the command stream. They are counted like words that a
 processor stored, so a DMA may supply the data of a single long command, or a whole series of
@@ -256,7 +271,8 @@ its upper nibble twice. [Table 4-4](#tab-fcg-packer) lists the registers.
 | 0x34 | `PACKER_DIRECTION` | 0 left, 1 right |
 | 0x35 | `PACKER_CTRL` | The registers 0x2E through 0x34 in one word |
 | 0x36 | `PACKER_STARTOFF` | Position of the first bit of a row |
-| 0x37, 0x38 | `PACKER_ENDIAN`, `PACKER_DATASTREAM` | Byte order and its unit |
+| 0x37 | `PACKER_ENDIAN` | Byte order: 0 unchanged, 1 transposed, 2 swapped, 3 both. These are not the codes of the MPG |
+| 0x38 | `PACKER_DATASTREAM` | Unit of the byte order: 0 byte, 1 halfword, 2 word |
 
 ## Interrupting the Stream
 
@@ -295,24 +311,26 @@ are used.
 
 <a id="tab-fcg-intr"></a>**Table 4-5** Interrupts of the FCG
 
-| Source | Level Within the Pipe’s Eight | Register |
+| Source | Level Within the Pipe's Eight | Register |
 |---|---|---|
-| FIFO above high water | 0 | `FIFO_HIGH_INTR` (0x9888) |
-| FIFO below low water | 1 | `FIFO_LOW_INTR` (0x9890) |
-| FIFO overflow | 2 | `FIFO_OVERFLOW_INTR` (0x9898) |
-| Error: DMA or parity | 3 | `ERROR_INTR` (0x9880) |
+| Error: DMA or parity | 0 | `ERROR_INTR` (0x9880) |
+| FIFO above high water | 1 | `FIFO_HIGH_INTR` (0x9888) |
+| FIFO below low water | 2 | `FIFO_LOW_INTR` (0x9890) |
+| FIFO overflow | 3 | `FIFO_OVERFLOW_INTR` (0x9898) |
 | Output DMA overrun | 4 | `ODMA_INTR` (0x98B0) |
 | Vertical retrace | 5 | `VIDEO0_INTR` (0x98A0) |
 | Alternate video | 6 | `VIDEO1_INTR` (0x98A8) |
-| Geometry Engine message | 7 | `GEF_INTR` (MPG-side 0x6F) |
+| Geometry Engine message | 7 | `GEF_INTR` (Geometry Engine register 0x6F) |
 
-The Geometry Engines send the message interrupt themselves, with a level and a destination of their
-choice, by writing their register `GEF_INTR`. Its fields are the level (bits 6:0), the destination
-(bits 13:7) and the enable (bit 14). The protocol is the one described in [“Messages to the
-Kernel”](03-mpg.md#messages-to-the-kernel).
+The Geometry Engines send the message interrupt themselves, with the level and the destination that
+the kernel has given them, by writing their register `GEF_INTR`. Its fields are the level (bits
+6:0), the destination (bits 13:7) and the enable (bit 14). The protocol is the one described in
+[“Messages to the Kernel”](03-mpg.md#messages-to-the-kernel).
 
-The FCG has no register to acknowledge an interrupt. The processor's CC chip clears the level when
-it takes the interrupt.
+Only the message of a Geometry Engine is acknowledged to the host interface, as on the MP Bus: the
+handler writes to the register `GEF_INTR_CLEAR` (0x9900). The level of every interrupt stays pending
+in the processor's CC chip until the kernel clears it. The kernel does this by writing the number of
+the level to the chip's register `CIPL0` (0x18000830), before it calls the handler.
 
 ## Board Resources
 
@@ -351,27 +369,32 @@ The F chip is a general-purpose bridge between the IO4 and a flat cable; the sam
 adapters. Software touches it only to initialize the pipe, to flush its translation buffer, and to
 report errors.
 
+To reset the pipe, software writes 0 to the FCG's register `JTAG_CNTL` and then 1 to the F chip's
+register `SW_FCI_RESET` (0x0058), which resets everything at the other end of the cable. Then it
+sets `PROG_FCI`, `PROG_INTR_DST`, the interrupt registers and the marks of the FIFO.
+
 `MASTER_ID` (0x0008) tells what is at the other end of the cable; 0x20 means an FCG. `MODE` (0x0030)
 controls how the F chip handles DMA for the device. [Table 4-7](#tab-fchip-mode) shows the fields
-and the values that graphics uses.
+and the values that IRIX sets for an FCG. An F chip of revision 1 gets only bit 0.
 
-<a id="tab-fchip-mode"></a>**Table 4-7** The F Chip’s Mode Register
+<a id="tab-fchip-mode"></a>**Table 4-7** The F Chip's Mode Register
 
-| Bits | Field | Value for Graphics |
+| Bits | Field | Value for an FCG |
 |---|---|---|
-| 0 | Return read responses in order | 0 |
+| 0 | Return read responses in order | 1 |
 | 1 | Overlap commands | 1 |
 | 2 | Buffer four cache lines for a DMA read (revision 2 and later) | 1 |
-| 5:3 | Number of lines to prefetch | 0 |
-| 8:6 | Largest number of DMA reads outstanding | 2 (four reads) |
-| 9 | Recognize the end mark | 1 |
-| 10 | Allow DMA out of order | 1 |
-| 11 | Read the next 32 bytes ahead | 1 |
-| 12 | Allow reads of a quarter line | 1 |
+| 5:3 | Number of lines to prefetch | 4 |
+| 8:6 | Largest number of DMA reads outstanding | 0 |
+| 9 | Recognize the end mark | 0 |
+| 10 | Allow DMA out of order | 0 |
+| 11 | Read the next 32 bytes ahead | 0 |
+| 12 | Allow reads of a quarter line | 0 |
 
 The F chip keeps the last eight page translations in a small translation lookaside buffer. When the
-kernel changes a mapping, it writes the I/O address and a mask to `TLB_FLUSH` (0x0068), which
-discards all entries that match.
+kernel changes a mapping for graphics, it writes 0 to the eight registers `TLB_IO0` through
+`TLB_IO7` (0x0200–0x0238), which makes all entries invalid. `TLB_FLUSH` (0x0068) takes an address
+and a mask and discards the entries that match. IRIX uses it only for VME adapters.
 
 `ERROR` (0x0070) collects the errors of the cable, of the IO4's internal bus and of address
 translation; reading `ERROR_CLEAR` (0x0078) returns the same bits and clears them. The IO4 PROM and
@@ -396,5 +419,6 @@ the diagnostics use these registers to tell a broken cable from a broken board.�
 | Output DMA addresses | Page list | I/O address |
 | VC bus access | Address, data and trigger registers | Window in the address space |
 | Interrupt message | Sync Bus vector and processor | Ebus level and destination |
+| Delay of the ping | 50 ms | 1 s |
 | Command Processor clock† | 75 MHz | 100 MHz |
 | Geometry Engines | 8 | 12 (RealityEngine²), 6 (VTX) |

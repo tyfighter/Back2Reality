@@ -88,13 +88,15 @@ As of 2026-12-31.
   - **3-way blocks**: the vector forms (`glVertex3fv`: mark 0x0F02, tag 0x0F and count 3), and
     **glBegin / glEnd**, whose marks go into a stack slot ([Primitives](#primitives));
   - **in-band records: display lists.** `__glvenlc_*` compile a call into the list's data block as a
-    header word (exactly the tag, e.g. 0x0000000F) and the data words (`__glvenlc_Vertex3f`: `li $t6,
-    0xF; sw $t6, 0($v0)`, then three floats); `__glvenle_Push` sends a block as tag-0 data words by
-    3-way, 60 words at a time, so the CP finds the records in-band. glBegin and glEnd inside a list
-    are records of their own that make **plain tagged stores with word 0** (`__glvenle_Begin`: `sw
-    $zero, 0x42B8 + mode * 8`; `__glvenle_End`: `sw $zero, 0x4040`). So **every in-band command in
-    bt2 is display-list data** (16,538 in its GL era), and its begins and ends are tagged (INFERRED:
-    no immediate sender makes an in-band record; the other data senders, `__glvenle_Push`'s siblings
+    header word (exactly the tag, e.g. 0x0000000F) and the data words (`__glvenlc_Vertex3f`: `li
+    $t6, 0xF; sw $t6, 0($v0)`, then three floats); `__glvenle_Push` sends a block as tag-0 data
+    words by 3-way, 60 words at a time, so the CP finds the records in-band. In IRIX 5.3, glBegin
+    and glEnd inside a list are records of their own that make **plain tagged stores with word 0**
+    (`__glvenle_Begin`: `sw $zero, 0x42B8 + mode * 8`; `__glvenle_End`: `sw $zero, 0x4040`); IRIX
+    6.2's and 6.5.22's libraries write them in-band too (`__glvenlc_Begin`, 0x0DB0E3A8: {mode +
+    0x57, 0}; `__glvenlc_End`, 0x0DB0D9FC: {8, 0}). So **every in-band command in bt2 is
+    display-list data** (16,538 in its GL era), and its begins and ends are tagged (INFERRED: no
+    immediate sender makes an in-band record; the other data senders, `__glvenle_Push`'s siblings
     for the evaluators' maps, aren't used by bt2).
 - **Junk words**: an immediate glBegin / glEnd's word is whatever the caller's stack slot holds;
   glPushMatrix / glPopMatrix store 0. Ignore them.
@@ -462,10 +464,11 @@ stay current across primitives (bt2's floor: one normal before 20 strips).
 - **Out of range:** an unlit vertex's channel above 1 comes out 1 (glColor4f(2, -1, 7.21, 1.5) ->
   (1, -1, 1, 1)); below 0 it isn't clamped, as with IRIS GL's c4f. **GL_COLOR_MATERIAL takes the
   colour unclamped**: (7.21, 0, 0) into the ambient material under a light ambient of 0.125 lit
-  0.9012 = 7.21 x 0.125, and 2.0 lit 0.25 (CONFIRMED). The lit result is clamped to [0, 1]. So
-  bt2's pool colours (7.21, 0, 0, 7.21) fading outwards light to (min(1.45 c, 1), 0, 0) with the
-  model's and lights 3 and 4's ambients ([Lighting](#lighting)). GL clamps unlit colours to [0, 1]:
-  the HLE should, and must not clamp before lighting.
+  0.9012 = 7.21 x 0.125, and 2.0 lit 0.25 (CONFIRMED). The lit result is clamped to 1, and one below
+  0 stays below 0 (CONFIRMED by injection: fed back -1, -0.5, -1). So bt2's pool colours (7.21, 0,
+  0, 7.21) fading outwards light to (min(1.45 c, 1), 0, 0) with the model's and lights 3 and 4's
+  ambients ([Lighting](#lighting)). GL clamps unlit colours to [0, 1]: the HLE should, and must not
+  clamp before lighting.
 - **glIndex** (`hgl_glindexi`, `hgl_glindexf`): u.lo 70 sends the integer, which the GEs take as
   unsigned (CONFIRMED by injection, 2027-01-01), u.lo 71 the float as given; the current index,
   which a colour-index window's vertices take and an RGBA window's GEs don't keep (CONFIRMED by
@@ -2146,11 +2149,17 @@ videoin, webspace); glPixelZoom 2 and 8.
   0x10 ALPHA_TEST, 0x20 CONVOLUTION_2D_EXT, 0x40 SEPARABLE_2D_EXT, 0x80 HISTOGRAM_EXT, 0x100
   MINMAX_EXT, 0x200 MULTISAMPLE_SGIS (on a multisampled visual). In an RGBA window a colour image
   goes as u.hi 8A under one component (the transfer flags' 0x200), & 0x219, & 2, the pixel
-  transfer's flags (+0x178 & 0x700), the transfer flags' 0x3A8000 (not followed) or & 0x1E0, and
-  as u.hi 8B otherwise, zoomed or not. 5.3's 0x19, 2 and 0xE0 are the same bits but those 6.2
-  added (INFERRED). So blending, logic ops, the stencil test and colour masks leave an image u.hi
-  8B, and texturing, the alpha and depth tests, fog and multisampling make it u.hi 8A:
-  [Fragment operations](#gldrawpixels-fragment-operations).
+  transfer's flags (+0x178 & 0x700), the transfer flags' 0x3A8000 (not followed) or & 0x1E0, and as
+  u.hi 8B otherwise, zoomed or not. 5.3's 0x19, 2 and 0xE0 are the same bits but those 6.2 added
+  (INFERRED). So blending, logic ops, the stencil test and colour masks leave an image u.hi 8B, and
+  texturing, the alpha and depth tests, fog and multisampling make it u.hi 8A: [Fragment
+  operations](#gldrawpixels-fragment-operations).
+- **u.hi 02, for a convolution** (INFERRED 2027-01-01 from the code; no trace has one): with
+  CONVOLUTION_2D_EXT or SEPARABLE_2D_EXT on and the transfer flags' 0x10 set (not followed), 6.2's
+  libGLcore begins the image with u.hi 02 (8 words; 0x0DB0B9C4), not with u.hi 8A. The GEs' command
+  for it (0x6BC: 6.2's ge.u 0xFFEAC828, 6.5.22's 0xFFEAC908) answers through the host interface with
+  the CP's u.hi 03 (0x023 on RE2), whose program converts the pixels that follow. venice HLE knows
+  neither and reports them.
 - **u.hi 8B's words** (libGLcore's, X's PutImage's layout:
   [hle-x.md](hle-x.md#uhi-8b-16--n-words-putimage)):
 

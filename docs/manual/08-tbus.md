@@ -75,7 +75,7 @@ five registers starts a primitive. The primitive then uses the current contents 
 | 0x45, 0x4D | `PG_SCISSOR1`, `PG_SCISSOR2` | Scissor rectangle |
 | 0x46, 0x47, 0x4E, 0x52–0x59 | `PG_COVGCTL`, `PG_MASKSEL1` and others | Antialiasing |
 | 0x48, 0x49 | `PG_FINISH`, `PG_LOADDATA` | Pixels and texels |
-| 0x4A | `PG_MISC` | Options for masked spans |
+| 0x4A | `PG_MISC` | Options for images, masked spans and textures |
 | 0x7F | `PG_PASSTHROUGH` | Writes a register elsewhere on the raster memory board |
 
 <!-- ix triangle: words on the Triangle Bus -->
@@ -99,12 +99,10 @@ million textured triangles, per second.
 | Line, flat-shaded, with depth | 21 |
 | Line, smooth-shaded, with depth | 29 |
 | Span of *n* pixels of an image | *n* + 1 |
-| Row of *n* pixels of text or of a bitmap | *n*/10 + 1 |
+| Masked span of *n* pixels | *n*/10 + 1 |
 
-The microcode writes the five words with the edge values and thresholds before its tests are
-complete. If it then finds that the triangle faces away from the viewer or covers no area, it simply
-goes on to the next one, which overwrites these words. Nothing has been drawn, because `PG_XY_POLY`
-has not been written.†
+The microcode finishes its tests before it writes the first word. A triangle that faces away from
+the viewer, covers no area or lies outside the scissor rectangle takes no time on the bus.
 
 ## Raster Coordinates
 
@@ -113,9 +111,10 @@ The origin of raster coordinates is the lower left pixel of the screen. The *y* 
 rows upward, and is a signed number of 14 bits.
 
 The *x* coordinate is not a plain binary number. Each Fragment Generator owns two neighboring
-columns in every group of ten, and a coordinate on the bus names the group, the Fragment Generator
-and the column.† [Figure 8-2](#fig-tbus-columns) shows the division of the columns and the format.
-The value for column *x* is
+columns in every group of ten that belongs to its board, and a coordinate on the bus names the
+group, the Fragment Generator and the column. With *n* boards, group *g* belongs to board *g* mod
+*n*. [Figure 8-2](#fig-tbus-columns) shows the division of the columns and the format. The value for
+column *x* is
 
 &nbsp;&nbsp;&nbsp;&nbsp;*x'* = (*x* div 10) × 16 + ((*x* div 2) mod 5) × 2 + *x* mod 2
 
@@ -136,9 +135,10 @@ column is to the left of the first, the primitive is filled from right to left.
 
 <a id="fig-tbus-xy"></a>**Figure 8-3** Format of the Words That Start a Primitive
 
-The microcode clips triangles, lines and points to the viewport, so that they always begin on the
-screen. Images are not clipped. A span of an image can begin to the left of the screen. The Fragment
-Generators then take and discard the pixels up to column 0.†
+If a triangle or a line begins outside the scissor rectangle, the microcode starts the fill at the
+edge of that rectangle, so that the first pixel is always on the screen. Images are not cut in this
+way. A span of an image can begin to the left of the screen. The Fragment Generators then take and
+discard the pixels up to column 0.†
 
 ## Triangles
 
@@ -169,16 +169,18 @@ Here, *i* counts columns from the first column toward the last, and *j* counts r
 edge into the triangle. The direction is not sent separately. If the first column is even, the fill
 goes to the right, otherwise to the left. The sign of *dE/dy* of E1 gives the vertical direction.
 The microcode chooses the horizontal direction in which the long edge runs toward the inside of the
-triangle, so that *dE/dx* and *dE/dy* of E1 always have opposite signs.
+triangle, so that *dE/dx* and *dE/dy* of E1 never have the same sign.
 
 A sample is inside the triangle if E1 has the same sign as its slope *dE/dy*, and E2 and E3 have the
 opposite sign. If an edge passes exactly through the sample, only one of the two triangles that
-share the edge takes it.‡ Meshes of triangles have neither gaps nor pixels that are drawn twice.
+share the edge takes it. Meshes of triangles have neither gaps nor pixels that are drawn twice.
 
 The slopes are 1024 times the lengths of the edges in pixels, in units of 2<sup>–19</sup>. Since the
 microcode has placed the vertices on a grid of 1/16 pixel, the slopes are exact. Only the signs of
 the edge functions matter, and an edge that is too long or too short for the format can be sent on
-another scale.†
+another scale.† The edges of smooth and multisampled polygons are scaled so that the larger slope of
+each is 1, and their fill starts up to two pixels further out, so that pixels covered in part are
+included.
 
 ### The Fill
 
@@ -200,8 +202,9 @@ has crossed one of the other two edges.† The following registers support this 
   two or four of them at a time.†
 * The *thresholds* contain multiples of the slopes with the opposite sign: `PG_THRESH1` contains
   –*dE/dy* and –3 · *dE/dy* of E1, and `PG_THRESH2` contains –2 · *dE/dy* of E2 and of E3, less
-  *dE/dx* if the two slopes differ in sign. By comparing an edge function with its thresholds, the
-  Fragment Generator learns without an addition whether the edge will be crossed in the next rows.‡
+  *dE/dx* if the two slopes differ in sign or *dE/dy* is zero. By comparing an edge function with
+  its thresholds, the Fragment Generator learns without an addition whether the edge will be crossed
+  in the next rows.‡
 
 For lines, points and smooth polygons, a margin is included in the thresholds. It is half the sum of
 the two slopes, which is half a pixel, for points and smooth polygons, and 0.2 percent of the sum
@@ -216,7 +219,8 @@ as those of the edges, and the leap.
 
 * The colors and alpha have 12 bits with 10 bits of fraction. The value at the first pixel shares a
   word with the leap. Values outside the range 0 to 4095 can occur when the center of the first
-  pixel lies outside the triangle. The Fragment Generators clamp the result for each pixel.
+  pixel lies outside the triangle. They are not drawn: the Fragment Generators take the color of a
+  pixel at a place that is inside the triangle (see [“Parameters”](09-fragments.md#parameters)).
 * The depth is a 36-bit number with 12 bits of fraction.
 * The texture coordinates are sent as *s/w*, *t/w* and *r/w*, together with 1/*w*, all with 12 bits
   of fraction. The Fragment Generators divide them for each pixel, so that textures are correct in
@@ -259,19 +263,25 @@ fogged.
 A point is a square with sides parallel to the axes. A point of size one covers exactly one pixel
 center.
 
+The IRIS GL can draw lines and points whose width or size has a fraction. In OpenGL, the microcode
+rounds the width or the size to a whole number unless the line or the point is smooth. It draws
+nothing if the result is zero.
+
 ## Line Stipple
 
 <!-- ix line stipple; setlinestyle(); PG_LINESTP1; PG_STIPPLEINIT -->
 A line can be drawn in a pattern of 16 bits. **setlinestyle()** and **lsrepeat()** in the IRIS GL,
 and **glLineStipple()** in OpenGL, set the registers `PG_LINESTP1` and `PG_LINESTPCTL`. The first
-contains the pattern, with the bit for the first pixel in bit 0.‡ The second contains the bit that
-turns the stipple on (bit 1) and the repeat factor with a negative sign (bits 10:3).†
+contains the pattern, with the bit for the first pixel in bit 0. The second contains the bit that
+turns the stipple on (bit 1) and the repeat factor with a negative sign (bits 10:3).
 
 The pattern must continue from one segment of a line to the next. Before each segment, the microcode
 writes the state of the stipple at its first pixel to `PG_STIPPLEINIT`: the current bit of the
-pattern in bits 11:8, and in bits 7:0 the count of pixels up to the next bit, which is negative.†
-The Fragment Generators compute the bit for each pixel from its distance along the longer axis of
-the segment. All pixels of a column or row of a wide line therefore have the same bit.
+pattern in bits 11:8, and in bits 7:0 the count of pixels up to the next bit, which is negative.
+`PG_STIPPLE1` and `PG_STIPPLE2` contain how far this state advances in 1, 2, 8 and 16 pixels and in
+one, two and four leaps, so that the Fragment Generators need no division. They compute the bit for
+each pixel from its distance along the longer axis of the segment. All pixels of a column or row of
+a wide line therefore have the same bit.
 
 
 ## Patterns and Glyphs
@@ -286,8 +296,8 @@ The pattern mode (passthrough register 0x418E) determines its use:
 * 0: The pattern is not used.
 * 3: Triangles are drawn only where the pattern has a 1. **setpattern()** and **glPolygonStipple()**
   use this mode, and set the origin to that of the window.
-* 2: Points, lines and triangles are drawn only where the pattern has a 1. In this mode, a point can
-  draw a character: the microcode writes the bits of the character to the pattern, aligns the
+* 2: Points, lines and triangles are drawn only where the pattern has a 1.† In this mode, a point
+  can draw a character: the microcode writes the bits of the character to the pattern, aligns the
   pattern with the position of the character, and sends a point with the size of the character.
   Characters of the IRIS GL, bitmaps of OpenGL and the text of the X server in IRIX 5.3 are drawn in
   this way. The X server also uses this mode for stipples, with one point or line for each rectangle
@@ -305,8 +315,14 @@ be textured, blended and fogged.†
 An image is sent in horizontal spans. `PG_XY_IMAGE` contains the row, the first column and the
 column after the last. Each of the following writes to `PG_LOADDATA` contains one pixel, with 12
 bits for each component: red in bits 11:0, green in bits 23:12, blue in bits 35:24 and alpha in bits
-47:36. One Geometry Engine sends one span, and consecutive rows come from consecutive Geometry
-Engines.
+47:36. A span contains the pixels of one packet, or those of its pixels that lie in the same row.
+Consecutive packets come from consecutive Geometry Engines. A span can also run from right to left.
+Its last column is then to the left of the first, and bit 1 of `PG_MISC`, which is 1 for images from
+left to right, is 0.
+
+To enlarge an image, the microcode repeats each pixel within the span. It does not repeat the span:
+bits 33:19 of `PG_E2` contain the number of rows that each pixel fills, which is 1 without a zoom
+and negative if the rows go down.
 
 Copies inside the frame buffer use the same primitive. The pixels are read back to the Command
 Processor, which deals them to the Geometry Engines, and they return to the raster memory boards as
@@ -314,7 +330,8 @@ the spans of an image (see [“Copies”](10-image.md#copies)).
 
 The fragments of an image go through the stencil test, blending, the logical operation and the
 masks. The depth test, the alpha test, fog and texture do not apply to them. If a program has turned
-on one of these, the OpenGL microcode sends each pixel of the image as a point.
+on the depth test, the alpha test or fog, the OpenGL microcode sends each pixel of the image as a
+point.
 
 ### Masked Spans
 
@@ -333,11 +350,12 @@ image needs a tenth of the words that `PG_XY_IMAGE` would need.
 The Triangle Bus is also the path into texture memory. A texture is loaded in these steps:
 
 1. The microcode writes the bank and the place of the texture in it to passthrough register 0x3010.
-2. `PG_S_TEXLOAD` starts the load. It contains the place of the next texel, in units of 8 bytes, as
-   an *s* coordinate.†
-3. Each write to `PG_LOADDATA` contains 32 bits of texels: two texels of 16 bits, for example. The
-   microcode sends blocks of 32 words.
-4. A write to `PG_FINISH` follows the last block if it is not full.
+2. `PG_S_TEXLOAD` starts a block of texels. It contains the place of the first one, in units of 8
+   bytes, as an *s* coordinate.†
+3. Each write to `PG_LOADDATA` contains 32 bits of texels: two texels of 16 bits, for example. A
+   block has 32 words, in some loads 16.
+4. A write to `PG_FINISH` ends a block that is not full. Copies into a texture and the loads of
+   OpenGL end every block with it.
 
 Every Fragment Generator has its own copy of all textures. A load is therefore received by all of
 them at the same time and is not faster with more boards. [“Texture
@@ -364,7 +382,7 @@ color, the depth, the stencil planes, window IDs, or all of them at once (see
 
 ## The Scissor
 
-<!-- ix scissor; PG_SCISSOR1; scrmask() -->
+<!-- ix scissor; PG_SCISSOR1; scrmask(); glScissor() -->
 `PG_SCISSOR1` contains the lowest and the highest row that can be drawn, and `PG_SCISSOR2` the first
 and the last column in the interleaved format. Both ends are included. [Figure
 8-6](#fig-tbus-scissor) shows the formats. The scissor applies to triangles, lines, points, images
@@ -374,10 +392,13 @@ and masked spans.
 
 <a id="fig-tbus-scissor"></a>**Figure 8-6** Formats of the Scissor Registers
 
-The microcode sets the scissor to the intersection of the viewport and **scrmask()**. A window that
-is partly covered by others is not described by the scissor. Depending on the operation, the
-microcode repeats a clear for each visible rectangle, or the Image Engines compare the clip ID of
-each pixel (see [“Window Planes”](10-image.md#window-planes)).
+The microcode sets the scissor to the screen mask of the program, cut to the window and to the
+screen. In the IRIS GL, **viewport()** sets the screen mask to the viewport, and **scrmask()** can
+change it afterward. In OpenGL, the scissor is the rectangle of **glScissor()** while the scissor
+test is on, and the whole window otherwise. A window that is partly covered by others is not
+described by the scissor. Depending on the operation, the microcode repeats a clear for each visible
+rectangle, or the Image Engines compare the clip ID of each pixel (see [“Window
+Planes”](10-image.md#window-planes)).
 
 ## Passthrough Words
 
@@ -407,13 +428,13 @@ bus and does not require that the pipe be empty.
 | 0x2000–0x20FF | Texture data path, including the shadow comparison |
 | 0x2100–0x21FF | Texture lookup table |
 | 0x3000–0x30FF | Texture filter, base address in texture memory |
-| 0x4000–0x40FF | Image bus: tables |
+| 0x4000–0x407F | Fog table |
 | 0x4100–0x413F | Coverage tables for smooth lines and points |
 | 0x4140–0x415F | Pattern |
 | 0x4160–0x4167 | Alpha to sample mask table |
-| 0x4180–0x4197 | Sample masks, pattern mode, texture environment, rectangles, alpha test |
+| 0x4180–0x4199 | Sample masks, pattern mode, texture environment, rectangles, alpha test |
 | 0x7200 | Texture format |
-| 0x8000–0x800F | Image Engines: mode, depth and stencil functions, fill values, masks |
+| 0x8000–0x8013 | Image Engines: mode, depth and stencil functions, fill values, masks, sample positions |
 | 0x8040–0x807F | Image Engines: programs |
 
 ## Testing the Bus
@@ -424,7 +445,9 @@ prepared streams of Triangle Bus words and compare the results with expected val
 streams for edges, smooth lines, texture formats, the programs of the Image Engines and many other
 functions.
 
-Each kind of chip on the board computes a checksum of its output while register 0x7A contains 1.†
-The diagnostics write 0 to this register, read the checksums over the scan chains, and compare them
-with those in the stream. A wrong checksum identifies the chip that failed (see [“Test
-Streams”](18-diagnostics.md#test-streams)).
+The four chips of a Fragment Generator compute checksums of their data while register 0x7A contains
+1.† The diagnostics write 0 to this register, read the checksums over the scan chains, and compare
+them with those in the stream. Revision 6 of the IMP chip has no checksums. Streams that read pixels
+back test it through the checksums of the IB chip. A faulty chip also spoils the data of the chips
+that follow it. If several checksums are wrong, the first of these chips in the direction of the
+data is the one to suspect (see [“Test Streams”](18-diagnostics.md#test-streams)).

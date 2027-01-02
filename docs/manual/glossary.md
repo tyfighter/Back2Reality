@@ -318,6 +318,12 @@ A complete set of graphics boards, from the host interface to the display genera
 
 One point of the screen, with all the data that the frame buffer stores for it.
 
+#### pixel buffer
+
+A rectangle in the frame buffer that a program draws into, but that the monitor never shows. It is
+an extension of OpenGL (`GLX_SGIX_pbuffer`), and lies in words of the pixels that no window needs.
+*See also* window planes.
+
 #### pixel size
 
 The number of bits in the frame buffer for each pixel: 256 (small), 512 (medium), or 1024 (large).
@@ -416,8 +422,9 @@ The window with text that the PROM and the kernel display before the window syst
 
 #### three-way transfer
 
-A transfer of up to 48 bytes from memory to the command FIFO. A processor starts it with two stores,
-and the memory sends the data directly to the MPG.
+A transfer of one or two lines of 16 bytes to the command FIFO of a POWER Series system. A processor
+starts it with three stores, and its secondary cache or the memory sends the data directly to the
+MPG.
 
 #### tile
 

@@ -54,8 +54,12 @@ between buffers, destination alpha and more) is checked by probes alone: SGI's m
 command under venice JIT. Its section says so.
 
 **Missing:** the area-sampled multisample mask and the rest of [Multisampling](#multisampling)'s
-open list, what Stipple1 / Stipple2 (0x4F / 0x50) do and the pixel transfer on copies (a
-reference carries no value: [The readback path](#the-readback-path)).
+open list; the pixel transfer on copies (a reference carries no value: [The readback
+path](#the-readback-path)); and what ge.u and the libraries ask for, but no recording has, found as
+the manual was checked (2027-01-01): the overlay's clip ID under `OVERDRAW` ([Overlay, underlay and
+popup planes](#overlay-underlay-and-popup-planes)), `TV_ALPHA` for a shadow map ([The texture
+environment](#the-texture-environment)), and `TX_SELECT` and `TX_TILE` (0x1006 / 0x1007, [Open
+questions](#open-questions-and-codecomment-disagreements)).
 
 ## Role
 
@@ -125,10 +129,11 @@ the textport, raster.c header). The GEF's conversions `FX9p1p3` / `FX9p1p3S13` (
 2026-12-10): SGI's `img_x_prm_rm1` streams have image spans from 0x1FF0, 0x1FE9 and 0x1FD0 to
 columns 11, 12 and -8, which signed are columns -10, -11 and -30, as far from their ends as the 21,
 23 and 22 Load Data words that follow them; and the conversions wrap a negative x the same way, at
-512 groups of 10 columns. (The scissor's 12 bits are the half from 0 up.) ge.u adds 5120 to the x
-of an image or a copy and 4096 to its y, a whole wrap of each (CONFIRMED in `sub_FFE8E5F0`), so a
-place left of the screen or below it comes wrapped from the GEs as well; triangles come clipped.
-Taken as unsigned, x would lose what is on the screen of an image that starts left of it.
+512 groups of 10 columns. (The scissor's 12 bits are the half from 0 up.) ge.u adds 5120 to the x of
+an image or a copy and 4096 to its y, a whole wrap of each (CONFIRMED in `sub_FFE8E5F0`), so a place
+left of the screen or below it comes wrapped from the GEs as well; triangles and lines start at the
+scissor's edge (the setup's limits 0x3280-0x328C, made by `sub_FFEA1278`). Taken as unsigned, x
+would lose what is on the screen of an image that starts left of it.
 
 **XY word** (`XY_Point`, `XY_Line`, `XY_Image`, `XY_Poly`): y in bits 47:34 (14-bit signed), x1 in
 25:13, x0 in 12:0, both interleaved. `ge_pgs.h`'s store macros call x0 the initial x and x1 the end
@@ -178,7 +183,7 @@ collection. "Use" is what the model does with the word.
 | 0x47, 0x4E, 0x52, 0x53 | MaskSel1-4 | A multisample pattern: sample s's place, two signed 3-bit offsets from the pixel's middle in eighths of a pixel, in register s >> 2, bits 6 (s & 3) + 5 to 6 (s & 3) ([Multisampling](#multisampling)); 0 under `linesmooth` ([Antialiasing](#antialiasing)) |
 | 0x48 | Finish | Written by the GE with a download's last, partial chunk; takes back the copy that came early ([Textures](#textures)) |
 | 0x49 | LoadData | Next image pixel, or next texture download word |
-| 0x4A | Misc | Bit 7: an opaque `XY_X` (its 0 bits in StpBackground); X's 1-bit images 0x02 or 0x82 ([XY_X](#xy_x-masked-spans-irix-62s-text)) |
+| 0x4A | Misc | Bit 0: the texture uses r (3D, shadow). Bit 1: an image goes from left to right, 0 under `PM_RTOL`. Bit 2: in the colour index mode, from bit 0 of the context's 0x6BE0 (not understood). Bit 7: an opaque `XY_X` (its 0 bits in StpBackground); X's 1-bit images 0x02 or 0x82 ([XY_X](#xy_x-masked-spans-irix-62s-text)) |
 | 0x4C | LineStpCtl | Bit 1 = line stipple on; 10:3 = -repeat (INFERRED) |
 | 0x4D | Scissor2 | x scissor: xmax << 12 \| xmin (interleaved, inclusive); reset 0x7F9000 (0..1279; a larger screen's last column) |
 | 0x51 | StippleInit | A line segment's stipple state at its first pixel: index 11:8, count 7:0 (INFERRED) |
@@ -237,7 +242,7 @@ its values go to and what follows the store (a record to make again, the plane m
 | 0x4196 | 1: a read (0x4194 bit 3) goes back to the CP |
 | 0x4197 | The alpha test: func in 14:12, ref in 11:0 ([The alpha test](#the-alpha-test)) |
 | 0x7200 | The bound texture's type ([Texturing on](#texturing-on)); bits 5:4 the lookup table's mode ([Texture lookup tables](#texture-lookup-tables)). The diagnostics' texture tests write it with the same kind of values (3, 4, 5, 6, 9, 0xC, 0xE, 0x209, 0x306) and 0x600 or 0x700 where nothing is textured. The "fast clear" above it in the streams `white` and `black` is those streams' title, not its name (2026-11-29, [re-raster-inventory.md](re-raster-inventory.md)) |
-| 0x8000 | Plane / mode register: bits 29:24 = the clip ID, bit 0 = its window is obscured ([Clip IDs](#clip-ids-obscured-gl-windows); bits 1:0 = 2 also exists, not seen), a non-zero ID standing for a GL RGB window in the raster's rule, as a [pixel buffer](#pixel-buffers) without one does (GUESS; wrong for `mandel`'s images, see [Colour index mode](#colour-index-mode-guess)), bit 14 = colour index (otherwise), bits 23:21 = the pixel's format: 6 for 12-bit colour with a 32-bit depth, 4 with another or none, 0 for RGB 8/8/8 and in the overlay, underlay and popup draw modes, and 1 more with a stencil (CONFIRMED 2026-12-22 from 6.5.22's ge.u, 0xFFE80578; 0 or 1 with an op-4 table and 0x8005's word field on a plane word: the plane state, [Overlay, underlay and popup planes](#overlay-underlay-and-popup-planes)), bits 17:16 = the samples (1, 2 and 3 for 4, 8 and 16) and bit 11 = multisampling is on ([Multisampling](#multisampling)), bit 13 = the depth test, bit 12 = the stencil test ([Stencil](#stencil-and-the-clear-commands)); bits 4:3 clear with 0x8005 = 0 (ideas) |
+| 0x8000 | Plane / mode register: bits 29:24 = the clip ID, bit 0 = its window is obscured ([Clip IDs](#clip-ids-obscured-gl-windows); bits 1:0 = 2: the overlay's clip ID, in `OVERDRAW`, not seen), a non-zero ID standing for a GL RGB window in the raster's rule, as a [pixel buffer](#pixel-buffers) without one does (GUESS; wrong for `mandel`'s images, see [Colour index mode](#colour-index-mode-guess)), bit 14 = colour index in that rule (otherwise; ge.u sets it in every context), bits 20:18 = 3 for a fill, 0 for drawing, in a multisample layout 4 or, if the program reads the stored colour, 6 (CONFIRMED 2027-01-01 from ge.u's code), bits 6:2 = how X's opaque-normal bits are written (INFERRED), bits 23:21 = the pixel's format: 6 for 12-bit colour with a 32-bit depth, 4 with another or none, 0 for RGB 8/8/8 and in the overlay, underlay and popup draw modes, and 1 more with a stencil (CONFIRMED 2026-12-22 from 6.5.22's ge.u, 0xFFE80578; 0 or 1 with an op-4 table and 0x8005's word field on a plane word: the plane state, [Overlay, underlay and popup planes](#overlay-underlay-and-popup-planes)), bits 17:16 = the samples (1, 2 and 3 for 4, 8 and 16) and bit 11 = multisampling is on ([Multisampling](#multisampling)), bit 13 = the depth test, bit 12 = the stencil test ([Stencil](#stencil-and-the-clear-commands)); bits 4:3 clear with 0x8005 = 0 (ideas) |
 | 0x8003 | GL's `stencil` word as sent: mask << 24, ref << 16, zpass / pass / fail / func in 3-bit fields |
 | 0x8004 | Bits 13:6 = the stencil's write mask, in a GL window cut to its stencil bits ([Stencil](#stencil-and-the-clear-commands)), 5:3 = the depth compare (ZF_NEVER .. ZF_ALWAYS), bit 2 = the depth write |
 | 0x8005 | GL's pixel layout (gconfig's u.hi 4F word): bits 5:0 the depth's first word, 11:6 the end of the depth / stencil words from IRIS GL and the depth's first word again from OpenGL, 17:12 the first word a read or a raw write takes (4 in GL's word: bit 14 set) ([Depth](#depth-z)); rewritten at `loadbanks`; bits 11:6 below bits 5:0: a multisample layout ([Multisampling](#multisampling)); in a pixel buffer each has the buffer's number added ([Pixel buffers](#pixel-buffers)) |
@@ -271,8 +276,8 @@ and popup planes](#overlay-underlay-and-popup-planes)):
 | r, g, b | 12-bit colour (0..4095), linear; or, for a colour-index pixel, r = the 12-bit index |
 | a bit 0 | 1 = the pixel is a colour index (shown through the DG2 colormap of its window ID's display ID) |
 | a bits 15:4 | The alpha planes, 12 bits (word 4's or 7's bits 15:4, [Destination alpha](#destination-alpha)) |
-| a (the depth band) | The clip ID (word 1's bits 7:2, [below](#clip-ids-obscured-gl-windows)) |
-| r, g, b (the sixth band) | Word 3 (the overlay's banks), word 2 (the underlay, the overlay's and underlay's clip IDs, the underlay enable), word 0 (the popup planes 15:14, shown over the colour through the XMAPs' PDID; X's opaque-normal bits 13:10; the window ID 7:3, which IMP display-ID entry shows the pixel; the overlay display ID 2:0; bits 9:8, the overlay's flags, made from word 3) |
+| a (the depth band) | The clip ID (word 1's bits 15:10, [below](#clip-ids-obscured-gl-windows)) |
+| r, g, b (the sixth band) | Word 3 (the overlay's banks), word 2 (the underlay, the overlay's and underlay's clip IDs, the underlay enable), word 0 (its bytes exchanged, as the models hold all plane words: the popup planes 15:14, shown over the colour through the XMAPs' PDID; X's opaque-normal bits 13:10; the window ID 7:3, which IMP display-ID entry shows the pixel; the overlay display ID 2:0; bits 9:8, the overlay's flags, made from word 3) |
 
 **Which buffer is shown** is the `BUFFER` bit (0x08) of the IMP's display-ID entry for the
 pixel's window ID (KNOWN: `venice.h` V_DG_IE_DID_BUFFER; [re-display.md](re-display.md)).
@@ -655,8 +660,8 @@ ysize`; `obscured << 16 | numpieces`, with numpieces 0xF when obscured with no l
 window ID, as X writes it to word 0). ge.u:
 
 - never reads the high half; the low half goes to 0x8000 bits 29:24;
-- sets 0x8000 bits 1:0 = 0 not obscured, 1 obscured, 2 obscured with its state 0x6B60 = 0x40
-  (meaning unknown, not seen);
+- sets 0x8000 bits 1:0 = 0 not obscured, 1 obscured, 2 obscured in the draw mode `OVERDRAW` (its
+  state 0x6B60 = 0x40; not seen), which INFERRED tests the overlay's clip ID;
 - replays clears and its other listed commands once per piece under a scissor (`sub_FFE84BC8`).
   With obscured and no pieces it draws nothing (`sub_FFE843A0`).
 
@@ -666,7 +671,7 @@ A pixel buffer's p.hi 1D has word 3's top byte set and no window ID ([Pixel
 buffers](#pixel-buffers)).
 
 **INFERRED: they are clipped per pixel.** X writes the visible region of each GL window with the same
-number, in word 1 bits 7:2 (masked fills with a first entry of op 2 on word 1, 0x8008 = 0xFC, the
+number, in word 1 bits 15:10 (masked fills with a first entry of op 2 on word 1, 0x8008 = 0xFC, the
 value in 0x8009 bits 27:22; 0 to take it back), and a draw with 0x8000 bit 0 set touches only pixels
 holding 0x8000's number. Replaying those fills gives exactly the kernel's pieces in the traces that
 have them: td_ty's System Manager logo (one piece, 6,556 pixels) and td_live's buttonfly under an
@@ -769,6 +774,11 @@ While on, whatever is drawn writes the low 12 bits of its red as an index (entry
 the pixel's display ID's length says how many of them count at scan-out
 ([re-display.md](re-display.md)). ge.u's image writes clear 0x4184 bit 10 but not 0x8000 bit 14.
 
+**ge.u doesn't mean an index by bit 14** (CONFIRMED 2027-01-01 from 5.3's, 6.2's and 6.5.22's): each
+context's first 0x8000 has it set (0x407D OpenGL's, 0x407C IRIS GL's, 0xE0407C X's) and no routine
+ever changes it. Its own sign of an index is 0x4184 bit 10. Where that bit is clear, the rule so
+goes by the clip ID and 0x800E alone.
+
 **12 bits, from `mandel` (2026-11-06).** It sends 16-bit `writepixels` (FIFO 17F) of 0x0280 and up,
 and loads its 250 colours at colormap 0x2280 (E7 0x2000, E8 0x2280): display ID base 0x2000 + index
 0x280, so its DID's length 0xC does mean 12 bits (INFERRED; the colours and pixels agree). Not
@@ -809,50 +819,62 @@ R's low 12 bits where a colour's R clamps, the alpha planes kept, the colormap a
 
 ### Overlay, underlay and popup planes
 
-INFERRED 2026-12-06 by injection: X's boxes, copies and text in each of its popup, overlay and
-underlay visuals and every u.lo E6 mode into wm1 (IRIX 5.3's ge.u under the 4D/480's X server), and
-IRIS GL's `PUPDRAW`, `OVERDRAW` and `UNDERDRAW` draws, clears, `logicop` and `rectcopy` into gt5's
-igl overlay cell (IRIX 6.2's ge.u), each read as venice JIT's raster stream; the fields' meanings
-from X's ReadDisplay compositor (re.so `sub_5F83EF18`), which reads them back to compose the screen
-in software.
+The places of the fields CONFIRMED 2027-01-01 from ge.u's handler of u.lo E6, which holds each as a
+16-bit mask and a 16-bit value (5.3's `sub_FFF01900` and `sub_FFE87DB8`), and from X's compositor;
+the rest INFERRED 2026-12-06 by injection: X's boxes, copies and text in each of its popup, overlay
+and underlay visuals and every u.lo E6 mode into wm1 (IRIX 5.3's ge.u under the 4D/480's X server),
+and IRIS GL's `PUPDRAW`, `OVERDRAW` and `UNDERDRAW` draws, clears, `logicop` and `rectcopy` into
+gt5's igl overlay cell (IRIX 6.2's ge.u), each read as venice JIT's raster stream; the fields'
+meanings from X's ReadDisplay compositor (re.so `sub_5F83EF18`), which reads them back to compose
+the screen in software.
 
 **The plane words** are pixel words 0-3, 16 bits each, one set for both colour buffers:
 
 | Word | Bits | Contents | Written by |
 |---|---|---|---|
-| 0 | 15:14 | the popup planes | `PUPDRAW`, X's popup visual (0x18); E6 0xF8 clears them |
-| 0 | 13:10 | X's opaque-normal bits: 13 buffer 0's, 12 buffer 1's, hide the underlay where set | E6 0xC1 sets all four, 0xD1 clears them |
-| 0 | 9:8 | the overlay's flags: bank 1's (9), bank 0's (8) | ge.u's overlay clears; E6 0xD2 clears them (the models make them from word 3: a bank's value isn't 0) |
-| 0 | 7:3 | the window ID, the display ID 0-31 the pixel shows through | E6 1 ([Clip IDs](#clip-ids-obscured-gl-windows) has its use) |
-| 0 | 2:0 | the overlay display ID 0-7 (the XMAPs' 0x20 + n, the IMP's 0x20 + n) | E6 2 |
-| 1 | 7:2 | the clip ID (the rest of the word isn't kept) | E6 0x11 |
-| 2 | 15:8 | the underlay planes | `UNDERDRAW`, X's underlay visuals (0x14, 0x24, 0x44) |
-| 2 | 7:4 | the overlay clip ID | E6 0x12 |
-| 2 | 3:1 | the underlay clip ID | E6 0x14 |
-| 2 | 0 | the underlay enable | E6 0xE4 sets it, 0xF4 clears it |
-| 3 | 15:8 | the overlay's bank 0 | `OVERDRAW`, X's overlay visuals (0x12, 0x22, 0x42); E6 0xF2 clears both banks |
-| 3 | 7:0 | the overlay's bank 1 | `OVERDRAW` in IRIS GL's second overlay buffer |
+| 0 | 15:11 | the window ID, the display ID 0-31 the pixel shows through | E6 1 ([Clip IDs](#clip-ids-obscured-gl-windows) has its use) |
+| 0 | 10:8 | the overlay display ID 0-7 (the XMAPs' 0x20 + n, the IMP's 0x20 + n) | E6 2 |
+| 0 | 7:6 | the popup planes | `PUPDRAW`, X's popup visual (0x18); E6 0xF8 clears them |
+| 0 | 5:2 | X's opaque-normal bits: 5 buffer 0's, 4 buffer 1's, 3 and 2 the next two buffers', hide the underlay where set | E6 0xC1 sets all four, 0xD1 clears them |
+| 0 | 1:0 | the overlay's flags: bank 1's (1), bank 0's (0) | ge.u's overlay clears; E6 0xD2 clears them (the models make them from word 3: a bank's value isn't 0) |
+| 1 | 15:10 | the clip ID | E6 0x11 |
+| 1 | 7:0 | the tags of samples 0-7 in a multisampled window ([Multisampling](#multisampling); the models keep them elsewhere) | that window's clears |
+| 2 | 15:12 | the overlay clip ID | E6 0x12 |
+| 2 | 11:9 | the underlay clip ID | E6 0x14 |
+| 2 | 8 | the underlay enable | E6 0xE4 sets it, 0xF4 clears it |
+| 2 | 7:0 | the underlay planes | `UNDERDRAW`, X's underlay visuals (0x14, 0x24, 0x44) |
+| 3 | 15:8 | the overlay's bank 1 | `OVERDRAW` in IRIS GL's second overlay buffer |
+| 3 | 7:0 | the overlay's bank 0 | `OVERDRAW`, X's overlay visuals (0x12, 0x22, 0x42); E6 0xF2 clears both banks |
 
-X reads them as two words of ReadDisplay, each word's low byte above its high byte (words 0 and 1,
-then 2 and 3: [What a host read gets](#what-a-host-read-gets)); the E6 modes are [re/hle-x.md
-"Window planes"](re/hle-x.md#window-planes-ulo-e6-6-words). The overlay's and underlay's clip IDs
-are kept and not tested: which ID a draw in the overlay or underlay of an obscured window tests is
-OPEN (no trace has one). [re-display.md](re-display.md#overlay-and-underlay) shows them.
+**The models hold each word with its two bytes exchanged** (raster.c, raster.asm, venice HLE, the
+shaders and the captures: the popup planes in bits 15:14 of word 0, the display ID in 7:3, bank 0 in
+word 3's 15:8), as this table had them until 2027-01-01. Nothing shows it, as a host read exchanges
+them back.
+
+X reads them as two words of ReadDisplay, word 0 above word 1 and word 2 above word 3 ([What a host
+read gets](#what-a-host-read-gets)); the E6 modes are [re/hle-x.md "Window
+planes"](re/hle-x.md#window-planes-ulo-e6-6-words). The overlay's and underlay's clip IDs are kept
+and not tested. In `OVERDRAW` in an obscured window ge.u sets 0x8000 bits 1:0 to 2 in place of 1, in
+`UNDERDRAW` it doesn't (CONFIRMED 2027-01-01 from its code): so the overlay's ID is tested there
+(INFERRED; no trace has one). The models test bit 0 alone, so there they test none.
+[re-display.md](re-display.md#overlay-and-underlay) shows them.
 
 **Fills of the plane words.** A fill's entries on a word w < 4 (inverted bits 6:3) write it as the
 masked colour writes write their lanes ([Masked writes](#masked-writes-glclear-under-glcolormask)):
-its op-2 entries load the sources a (the first) and b (the second), and its op-5 entry writes
-(word & ~M) | (V & M), with M = a[31:24]:a[7:0] and V = a[19:12]:b[27:20]. X's fills are 2 a, 2 b,
-5 a, 7 b or 7 a, 5 b: E6 1's display ID 9 is 0x8008 = 0xF8 and 0x8009 = 9 << 23, so M = 0x00F8 and
-V's low byte 9 << 3; E6 0xC1's 0x8008 = 0x3C03C000 is M = V = 0x3C00. Also:
-- one op-2 entry: the high byte alone (GUESS: ge.u's overlay clear, 2 a, 4, 5 a, has a =
-  0x01000000 | (index != 0) << 12 | index, whose low byte would otherwise clear the overlay display
-  ID's bits under the index, so a window cleared in colour 3 would lose its overlay; IRIS GL's and
-  X's clears to 0 can't tell);
-- op 4 or op 6 on word 3: its high or low byte (banks 0 and 1) from the source's bits 27:20 (the
-  overlay clear's 0x8009 = index << 20);
-- op 3: the word whole, from its source's lanes (GUESS: the PROM's and X's clears of every word,
-  whose sources are 0).
+op 5 writes the word's low byte and op 7 its high byte. X's fills are 2 a, 2 b, 5 a, 7 b (a the even
+source, b the odd one), so the word becomes (word & ~M) | (V & M) with M = a[7:0]:a[31:24] and V =
+b[27:20]:a[19:12] (CONFIRMED 2027-01-01: ge.u takes them apart from a 16-bit mask and value): E6 1's
+display ID 9 is 0x8008 = 0xF8 and 0x8009 = 9 << 23, so M = 0xF800 and V = 9 << 11; E6 0xC1's 0x8008
+= 0x3C03C000 is M = V = 0x003C. Also:
+- op 5 without op 7: the low byte alone (ge.u's overlay clear, 2 a, 4, 5 a, has a = 0x01000000 |
+  (index != 0) << 12 | index: a[31:24] and a[19:12] are the mask and the value of the overlay's
+  flags, a[7:0] is op 4's index);
+- op 4 or op 6 on word 3: its low or high byte (banks 0 and 1) from the upper half of its source,
+  which for b is a[7:0] (the overlay clear puts the index into 0x8009[27:20] as well, where the
+  models take it from);
+- op 3: the word whole, from its source's two halves.
+
+The models take M and V as a colour's 7 a, 5 b has them, which exchanges the bytes (above).
 
 A fill of the plane words and nothing else writes no colour, depth or stencil, and an op-4 block
 clear of them takes its blocks whole, not clamped to the scissor (often the last window drawn in).
@@ -890,9 +912,9 @@ pmask0 / pmask1 ([re/hle-x.md](re/hle-x.md#ulo-c0-27-words-load-a-gc-slot)). per
 
 **ge.u's plane clears** (IRIS GL's `clear` and `czclear` in the three modes: IRIX 6.2's
 `sub_FFE86998` and `sub_FFE859E0`, CONFIRMED from their code and by injection) are fills of the
-plane words: `PUPDRAW` word 0's bits 15:14 under the plane mask's low 2 bits; `OVERDRAW` the bank's
+plane words: `PUPDRAW` word 0's bits 7:6 under the plane mask's low 2 bits; `OVERDRAW` the bank's
 byte of word 3 and its flag in word 0 (set where the index isn't 0), whatever the mask; `UNDERDRAW`
-word 2's bits 15:8 under (M & P) | (~P & 0xFF), P the window's underlay planes (u.hi 4B). The index
+word 2's bits 7:0 under (M & P) | (~P & 0xFF), P the window's underlay planes (u.hi 4B). The index
 is clamped to the mode's planes (P = 2^n - 1). Nothing is drawn while the plane mask is 0 or no
 buffer is drawn (u.hi A2's word 2). In `OVERDRAW` under a mask of fewer than every plane (ge.u's
 merge flag), and in all three while a pattern is on, the clear is a polygon instead (`sub_FFE8A260`
@@ -1018,7 +1040,7 @@ from the X server's start and GL's window clears):
   place ([Copies onto themselves](#copies-onto-themselves)).
 
 A fill of the plane words writes its fields and nothing else: the window ID, the clip IDs and the
-rest each leave the popup planes (word 0's bits 15:14) alone, which only E6 0xF8 clears, as 4Dwm's
+rest each leave the popup planes (word 0's bits 7:6) alone, which only E6 0xF8 clears, as 4Dwm's
 menus go away (INFERRED 2026-12-06: [Overlay, underlay and popup
 planes](#overlay-underlay-and-popup-planes)). X rewrites a GL window's clip IDs right after drawing
 a menu over it, and clearing the popup planes there had erased all of gr_osview's window menu but
@@ -1039,7 +1061,7 @@ streams, the PROM, X, GL) reads consistently this way (GUESS, field by field):
 | bits (entry inverted) | field | evidence |
 |---|---|---|
 | 15 | last entry | the raw entry has bit 15 clear: what the model already walks to |
-| 14:12 | operation | 3 = write a source register into the word (all unmasked colour clears); 4 = a plane draw's program / the read program (`4.0:1.4`, the raw `3:0c`; on word 3, ge.u's overlay clear: [Overlay, underlay and popup planes](#overlay-underlay-and-popup-planes)); 2, 5, 7 = a masked read-modify-write: glClear under glColorMask ([Masked writes](#masked-writes-glclear-under-glcolormask)), the stencil clear, X's fills of the plane words (0x8008 = 0xF8 and the window ID in 0x8009 bits 27:23, and the rest) |
+| 14:12 | operation | 3 = write a source register into the word (all unmasked colour clears); 4 = a plane draw's program / the read program (`4.0:1.4`, the raw `3:0c`; on word 3, ge.u's overlay clear: [Overlay, underlay and popup planes](#overlay-underlay-and-popup-planes)); 4 and 6 = write the source's upper half into the word's low or high byte; 2, 5, 7 = the same under a mask, a read-modify-write (5 the low byte, 7 the high byte; where no other entry stands between a 2 and its 5, an op 0 does, INFERRED to do nothing): glClear under glColorMask ([Masked writes](#masked-writes-glclear-under-glcolormask)), the stencil clear, X's fills of the plane words (0x8008 = 0xF8 and the window ID in 0x8009 bits 27:23, and the rest) |
 | 11:3 | the address: block b's word w is b x (words a pixel) + w, so with small pixels (16 words) bits 11:7 the 80-pixel block and 6:3 a 16-bit word within the pixel, with medium (32) bits 11:8 and 7:3, with large (64) bits 11:9 and 8:3 | CONFIRMED 2026-12-07 from ge.u's fill-program builder ([Tiles, pixel sizes and the RM count](#tiles-pixel-sizes-and-the-rm-count)); the block FITTED earlier (the span from x0), a tile's column (INFERRED 2026-12-06); 16 words = 256 bits per pixel, what an image engine's 4-Mbit DRAM holds for 1280 x 1024 / 80 pixels (arithmetic, not a source). Other programs use bits 11:7 otherwise (an in-place copy's function, below) |
 | 2:0 | the source register, 0x8008 + n | GL's colour words take 0 / 1 / 2 and its data is in 0x8008-0x800A; the PROM's take 0 / 2 / 4 and its data is in 0x8008 / 0x800A / 0x800C; `imp0`'s take 4 / 5 with data in 0x800C / 0x800D; whole-pixel clears and `white` take 0 for every word |
 
@@ -1130,17 +1152,22 @@ entries a colour word, on two source registers, where an unmasked clear has one 
 | (1, 0, 1, 0), the same | 000ff00f 0f400000 ff000000 08000000 0f00f0ff 0ff00000 | `2:4.0 2:4.1 7:4.0 5:4.1 2:5.2 2:5.3 7:5.2 5:5.3 2:6.4 2:6.5 7:6.4 5:6.5\|` |
 | (0, 1, 0, 0), (0, 0.9, 0, 0) | 00000000 00000000 000000ff 0e600000 f0050000 00000000 | the same |
 
-- **The rule** (the lanes MEASURED from such clears; the ops' roles GUESS): a colour word's op-5
-  entry on source b, after an op-2 entry of the same word on source a, writes the word as
-  (stored & ~M) | (V & M), with M = a[31:24]:a[7:0] and V = a[19:12]:b[27:20], 16 bits. Words 4-6
-  hold buffer 0's A, B, G and R, 12 bits each, from word 4's bit 15 down (word 4 = A:B[11:8], word
-  5 = B[7:0]:G[11:4], word 6 = G[3:0]:R); words 7-9 buffer 1's. So (1, 0, 1, 0) gives word 4 M =
-  0x000F (B's top bits), word 5 0xFF00, word 6 0x0FFF, and (0, 1, 0, 0) at 0.9 writes G = 0xE65.
+- **The rule** (the lanes MEASURED from such clears; the ops' roles CONFIRMED 2027-01-01 from ge.u's
+  builders): a source s gives 16 bits, an upper half, Ps[31:24] (s even) or P(s - 1)[7:0] (odd), and
+  a lower, Ps[19:12] or Ps[27:20]. Op 3 writes the two as the word. Op 4 writes the upper half to
+  the word's low byte, op 6 to its high byte. Op 2 loads the stored word; after it op 5 writes the
+  low byte and op 7 the high byte as (stored & ~upper) | (lower & upper). A colour word has 7 a, 5
+  b, so it becomes (stored & ~M) | (V & M), with M = a[31:24]:a[7:0] and V = a[19:12]:b[27:20], 16
+  bits. Words 4-6 hold buffer 0's A, B, G and R, 12 bits each, from word 4's bit 15 down (word 4 =
+  A:B[11:8], word 5 = B[7:0]:G[11:4], word 6 = G[3:0]:R); words 7-9 buffer 1's. So (1, 0, 1, 0)
+  gives word 4 M = 0x000F (B's top bits), word 5 0xFF00, word 6 0x0FFF, and (0, 1, 0, 0) at 0.9
+  writes G = 0xE65.
 - The same lanes carry the stencil clear's masked write (word d + 2, ops 2, 0, 5: [Stencil and the
-  clear commands](#stencil-and-the-clear-commands)). X's window-ID and clip-ID fills (ops 2, 5 and
-  7 on words 0 and 1, the mask 0xF8 or 0xFC in 0x8008:
-  [above](#rectangle-fill-and-block-clear-0x4194)) look like the same read-modify-write, but the
-  model keeps its older reading of those.
+  clear commands](#stencil-and-the-clear-commands)). X's window-ID and clip-ID fills (ops 2, 5 and 7
+  on words 0 and 1, the mask 0xF8 or 0xFC in 0x8008:
+  [above](#rectangle-fill-and-block-clear-0x4194)) are the same read-modify-write with 5 a, 7 b, so
+  that M and V have their bytes the other way round ([Overlay, underlay and popup
+  planes](#overlay-underlay-and-popup-planes)).
 - **The models** ([raster.c](../tools/re/repipe/raster.c) `fill`, [raster.asm](../gfx/raster.asm)
   `td_fill`): the masked words' value is the fill's colour and their mask the Fill record's colour
   mask, as a triangle's (gfx.inc Fill [25..26]: the stored bits kept where it is clear), which
@@ -1357,13 +1384,14 @@ on are dropped ("The span's last column" below):
   field 1). The CP makes it as (0xFFF, y, x, 0xFFE) ([re-gef.md](re-gef.md)), and the X server's
   popup copies come through a GE stage that clears field 0 (`image_pixel`).
 
-Output: one `DRAW_IMAGE` record per run of the span's pixels of one kind (values, colour
-indices or references) under one fragment state ([below](#images-fragment-operations)), the
-words as they came. A colour-index or reference record carries the plane state's a, so a copy in
-the plane state copies planes to planes (toolchest's cascade arrows in the popup planes, X's
-CopyArea in its overlay and underlay visuals; GUESS: [Overlay, underlay and popup
-planes](#overlay-underlay-and-popup-planes)).
-Image writes come one row per `XY_Image`, from GE k for row k mod n (n = 8 GEs, the Onyx's 12).
+Output: one `DRAW_IMAGE` record per run of the span's pixels of one kind (values, colour indices or
+references) under one fragment state ([below](#images-fragment-operations)), the words as they came.
+A colour-index or reference record carries the plane state's a, so a copy in the plane state copies
+planes to planes (toolchest's cascade arrows in the popup planes, X's CopyArea in its overlay and
+underlay visuals; GUESS: [Overlay, underlay and popup planes](#overlay-underlay-and-popup-planes)).
+Image writes come one `XY_Image` per packet, and one more where a packet goes on in the next row.
+The CP deals packets of pixels, packet c to GE c mod n ([re-cp.md](re-cp.md)): 16 pixels on the
+packed path, 32, 16, 10 or 8 on the float path for one to four components.
 
 ### Images' fragment operations
 
@@ -1780,11 +1808,12 @@ IRIS GL's `setlinestyle` / `deflinestyle` / `lsrepeat` on `XY_Line` edge primiti
 from what ge.u sends (probes injected into ep4's state, `repipe --inject`); nothing has been
 compared with hardware.
 
-- **What the commands send:** `setlinestyle` is u.hi 78, 2 words (word 1 = the 16-bit pattern;
-  word 0 made no difference); `lsrepeat` is u.hi 79, 1 word (the factor). The GE writes
-  LineStp1 (0x42) = the pattern and LineStpCtl (0x4C) = -repeat << 3 | 6. For the solid
-  pattern 0xFFFF it writes LineStpCtl = 0x7FC instead (bit 1 clear) and no pattern. The X server
-  and newton leave 0x7FC too. So bit 1 is the stipple's on bit.
+- **What the commands send:** `setlinestyle` is u.hi 78, 2 words (word 1 = the 16-bit pattern; word
+  0 goes only to the CP: its register 0x0A, which keeps a patterned line strip in one piece);
+  `lsrepeat` is u.hi 79, 1 word (the factor). The GE writes LineStp1 (0x42) = the pattern and
+  LineStpCtl (0x4C) = -repeat << 3 | 6. For the solid pattern 0xFFFF it writes LineStpCtl = 0x7FC
+  instead (bit 1 clear) and no pattern. The X server and newton leave 0x7FC too. So bit 1 is the
+  stipple's on bit.
 - **Per segment:** before each `XY_Line` of a stippled polyline the GE writes StippleInit (0x51):
   index [11:8] = (n / repeat) & 15 and count [7:0] = n % repeat - repeat, where n is the pixels
   the polyline's earlier segments used (each segment's major-axis length at the GE's own
@@ -1800,16 +1829,19 @@ compared with hardware.
   x-major segment and dy on a y-major one (E3 along x or y; a smooth line's E3, along the line,
   changes more with the major axis), and takes bit (index + (count + repeat + i) / repeat) & 15 of
   the pattern. It is drawn only if that bit is set, so every pixel of a wide line's column (x-major)
-  or row (y-major) takes one bit. Low bit first is a GUESS: it is GL's order (OpenGL kept IRIS
-  GL's). The count along the major axis is CONFIRMED by SGI's image of newtoy's fat_tex_stip_line
+  or row (y-major) takes one bit. Low bit first: SGI's page of glLineStipple says that bit zero is
+  used first, and the GEs pass the pattern on as it comes (INFERRED; OpenGL kept IRIS GL's order).
+  The count along the major axis is CONFIRMED by SGI's image of newtoy's fat_tex_stip_line
   (2026-12-05: its 20-pixel bands' dashes end straight across, where i = max(dx, dy) would cut them
   on the diagonal from the band's corner; 0.03% of the drawing is more than 16 / 255 off SGI's in
   the JIT and the model). It also gives the first pixel drawn the count N in every case, as ge.u's
   StippleInit intends (next bullets), where max(dx, dy) gave a near-45-degree line's N + 1 (gt6's
   GLperf prim 20).
-- **Not used:** Stipple1 / Stipple2 (0x4F / 0x50) differ between x-major and y-major segments,
-  but their fields aren't understood. LineStp2 (0x43) and StpBackground (0x44) are not written
-  by the IRIS GL commands; the X server writes 0x42-0x44 with zero low bits.
+- **Not used:** Stipple1 / Stipple2 (0x4F / 0x50) hold how far the stipple's counter moves in 1, 2,
+  8 and 16 pixels and in 10, 20 and 40 columns (a leap on one, two and four boards): the remainders
+  and the quotients of the division by the repeat count (CONFIRMED 2027-01-01 from 6.5.22's
+  `sub_FFEA6EB8` and `sub_FFE93540`). LineStp2 (0x43) and StpBackground (0x44) are not written by
+  the IRIS GL commands; the X server writes 0x42-0x44 with zero low bits.
 - **Where:** [raster.c](../tools/re/repipe/raster.c) `prim`; in the emulator the Edge record carries
   the stipple's state ([14] the pattern, [15] the index, [16] count + repeat, [20] the repeat, and
   flag 64 for a y-major line: gfx.inc) and `raster.comp` tests each pixel.
@@ -2150,15 +2182,17 @@ its demo's pictures ([re-tests.md](re-tests.md#checking)).
 | 0x4428 | OpenGL Performer's town, perfly, on the R10000 Onyx (OpenGL; a 24-bit accumulation buffer, words 10-15) | 12-bit, two buffers | 8 | 16-39 | from 40 |
 | 0x45A2 | the OpenGL Multipipe SDK's demos (OpenGL, stereo, Z32, S8; a 24-bit accumulation buffer, words 16-21) | 12-bit, four buffers | 4 | 22-33 | 32-bit and an 8-bit stencil, 34-43 |
 
-**The clears** (INFERRED 2026-12-07 by injection: glClearColor, glClearDepth and glClearStencil
-into ideas_ogl's state from vl4's trace). A clear's entries take their sources by lanes: op 3
-writes a pixel word whole, from an even source s Ps[31:24]:Ps[19:12], from an odd one
-P(s - 1)[7:0]:Ps[27:20]; op 4 its high byte and op 6 its low byte, from Ps[31:24] (even) or
-Ps[27:20] (odd), as the overlay clear's ops 4 and 6.
+**The clears** (INFERRED 2026-12-07 by injection: glClearColor, glClearDepth and glClearStencil into
+ideas_ogl's state from vl4's trace). A clear's entries take their sources by lanes: op 3 writes a
+pixel word whole, from an even source s Ps[31:24]:Ps[19:12], from an odd one P(s -
+1)[7:0]:Ps[27:20]; op 4 its low byte and op 6 its high byte, from Ps[31:24] (even) or P(s - 1)[7:0]
+(odd), as the overlay clear's ops 4 and 6 (CONFIRMED 2027-01-01: [Masked
+writes](#masked-writes-glclear-under-glcolormask); until then this document had the two bytes
+exchanged).
 
-- RGB 8/8/8: word 4 (buffer 0) or 6 (buffer 1) has B in its high byte (op 4), the next word G:R;
+- RGB 8/8/8: word 4 (buffer 0) or 6 (buffer 1) has B in its low byte (op 4), the next word G:R;
   glClearColor gives B = 0x8008[31:24], G = 0x8008[7:0] and R = 0x8009[27:20] (CONFIRMED: red, green
-  and blue cleared alone). The low bytes of words 4 and 6 hold the stencil bits of samples 0-7 and
+  and blue cleared alone). The high bytes of words 4 and 6 hold the stencil bits of samples 0-7 and
   8-15, one bit a sample (INFERRED: the visuals have one stencil bit, and a clear writes word 6 only
   with more than 8 samples). The clear is op 6 from 0x800A, 0xFF for any value but 0 (CONFIRMED from
   ge.u's code, which sends [stray bits](#the-stencil-clears-stray-bits) too).
@@ -2366,11 +2400,10 @@ area-sampled mask (COVGCtl 3, for polygons, lines and points); which pixel takes
 the alpha-to-mask index and where the masks and alpha to one come among the tests (GUESS above);
 glyphs and images under multisampling; a 12-bit layout's stencil, whose clear the models don't carry
 out ([ge.u's](#the-stencil-clears-stray-bits)); which bit of words 1 and 63 is which sample's tag
-(GUESS), and how their high byte, the clip ID the GEs write, goes with the one X writes in bits 7:2
-as for any window (the models keep that); the resolve's rounding and RGB 8/8/8's dither; which
-covered sample gives the colour where the pixel's middle is outside (GUESS: [The colour of a pixel
-covered in part](#the-colour-of-a-pixel-covered-in-part)); whether a smooth polygon's 64 samples are
-the middles of the 8 x 8 grid's cells, as the models have them, or the places a multisample pattern
+(GUESS); the resolve's rounding and RGB 8/8/8's dither; which covered sample gives the colour where
+the pixel's middle is outside (GUESS: [The colour of a pixel covered in
+part](#the-colour-of-a-pixel-covered-in-part)); whether a smooth polygon's 64 samples are the
+middles of the 8 x 8 grid's cells, as the models have them, or the places a multisample pattern
 chooses from, which include the pixel's middle (the paper has one grid for both; an edge's coverage
 would move by about 1/16 of a pixel); a 24-bit depth's low 8 bits (kept from before the clear);
 which half of a place's bits is x (GUESS above); the samples in captures; and more RMs (not
@@ -2605,15 +2638,18 @@ glDrawPixels(GL_STENCIL_INDEX) is u.hi 8B after u.hi 7C {0x0B, 8} (venice HLE's 
 - **The mask:** 0x800E bits 19:12 (B's bits 11:4 in glColorMask's layout, the stencil's eight)
   are glStencilMask's mask. CONFIRMED by injection: mask 5 gives 0x800E = 0x00005000 (and 0x8004
   = 0x14C, the mask in bits 13:6 as for the other stencil writes).
-- **The rule** (GL's: only the ownership and scissor tests and the stencil's write mask apply):
-  with 0x8005's top two word fields (bits 29:24 and 23:18) not both 0 at the XY_Image, field 0's
-  bits 7:0 go into the stencil where the mask's bits are set, through the scissor and the clip
-  ID. Nothing else is written and no test runs ([raster.c](../tools/re/repipe/raster.c) at
-  register 0x49, [raster.asm](../gfx/raster.asm) `image_pixel`: an Image record of kind
-  `IMAGE_STENCIL`, the shader's `sset`). INFERRED 2026-12-05 from two layouts: gt3's above
-  (fields 13, 13, 13, 10, 13 from bit 0) and gt6's GLperf pix 49-51, whose depth is at word 7:
-  0x8005 = 0x071C71C7, all five fields 7, bit 15 clear. GL's layouts, the reads' (w << 12,
-  0xD34D) and X's leave bits 29:18 clear.
+- **The rule** (GL's: only the ownership and scissor tests and the stencil's write mask apply): with
+  0x8005's top two word fields (bits 29:24 and 23:18) not both 0 at the XY_Image, field 0's bits 7:0
+  go into the stencil where the mask's bits are set, through the scissor and the clip ID. Nothing
+  else is written and no test runs ([raster.c](../tools/re/repipe/raster.c) at register 0x49,
+  [raster.asm](../gfx/raster.asm) `image_pixel`: an Image record of kind `IMAGE_STENCIL`, the
+  shader's `sset`). INFERRED 2026-12-05 from two layouts: gt3's above (fields 13, 13, 13, 10, 13
+  from bit 0) and gt6's GLperf pix 49-51, whose depth is at word 7: 0x8005 = 0x071C71C7, all five
+  fields 7, bit 15 clear. GL's layouts, the reads' (w << 12, 0xD34D) and X's leave bits 29:18 clear.
+  The rule holds for what ge.u sends, not for the hardware: SGI's own test streams `image.gef` and
+  `img_x_prm_rm1.gef` draw colour images with 0x8005 = 0x0A284287, both fields 10. The two fields
+  are what is left of GL's whole word, of which ge.u replaces only bits 17:12 here; the program must
+  be what writes the stencil (INFERRED).
 - **Not modelled:** a copy's references (field 3 = 0xFFE) stay colour, so glCopyPixels(GL_STENCIL)
   isn't.
 
@@ -2723,14 +2759,17 @@ window), the operations by injecting IRIS GL's command into X Logo's recording
 - **The storage:** powerflip's gconfig asks for one, and its pixel layout (0x8005's word fields,
   `0x1028440D`) puts the colour buffers in words 4-9, the accumulation buffer in 10-12 and the depth
   from 13 (programs without one: the depth at 10). Akeley's paper gives each pixel 16 words of 16
-  bits (256K x 16 DRAMs per Image Engine, 12-bit colour). GUESS: words 10-12 are R, G and B, each a
-  signed 16-bit value in the library's own colour units (**the units**, below): IRIS GL's 0-255, 128
-  passes of a full colour (powerflip's eight: 2040), OpenGL's 0-4095, eight. GL puts the buffer's
-  `acsize` / 4 words between the colour buffers and the depth ([Which words](#depth-z)), so with
-  medium and large pixels it can lie further on: vl3's OpenGL visual 0x58 (0x4410, large pixels)
-  clears words 13-15, after a colour buffer and two aux buffers (the aux buffers' place INFERRED
-  from GL's arithmetic). The models take a clear of any of words 10 to d - 1 for the buffer's; with
-  samples the words are others (**With samples**, below).
+  bits (256K x 16 DRAMs per Image Engine, 12-bit colour). Words 10-12 are packed like a colour
+  buffer's: alpha, B, G and R of 12 bits each (CONFIRMED 2027-01-01 from ge.u's clear, 6.5.22's
+  `sub_FFE86030`), in the library's own colour units (**the units**, below): IRIS GL's 0-255, 16
+  passes of a full colour (powerflip's eight: 2040), OpenGL's 0-4095, one (INFERRED: unsigned, as
+  ge.u clamps AC_CLEAR's value to 0..4095). The models keep R, G and B as signed 16-bit values
+  instead, which overflow later. GL puts the buffer's `acsize` / 4 words between the colour buffers
+  and the depth ([Which words](#depth-z)), so with medium and large pixels it can lie further on:
+  vl3's OpenGL visual 0x58 (0x4410, large pixels) clears words 13-15, after a colour buffer and two
+  aux buffers (the aux buffers' place INFERRED from GL's arithmetic). The models take a clear of any
+  of words 10 to d - 1 for the buffer's; with samples the words are others (**With samples**,
+  below).
 - **AC_CLEAR** (op 0) is a fill of words 10-12 from 0x8008-0x800A. The model sets the three
   accumulators to the fill's colour, decoded as for any fill (`raster.c` `fill`: `R.facc`;
   `raster.asm`: Fill [8] bit 4, no colour when the table writes none). ge.u rounds the value to a
@@ -3817,6 +3856,7 @@ mode to, which OpenGL sends in u.lo D4. IRIS GL's `tevbind` reaches the same reg
 | 0x1C | `GL_DECAL`, RGB texture | T | Af |
 | 0x54 | `GL_DECAL`, otherwise | Cf (1 - At) + T At | Af |
 | 0x0C | no texture (0x7200 says so too) | | |
+| 0x0C | IRIS GL's `TV_ALPHA`, which `tevdef` takes only with a `TX_I_16` texture, a shadow map | Cf | Af T |
 
 CHECKED against every triangle state in `td_live5`'s first 180 M records (a session by hand with
 buttonfly, Skyfly and other demos): 0xA is modulate; 0x369 is blend, on exactly Skyfly's terrain and
@@ -4154,7 +4194,8 @@ evidence.
   - a bicubic shadow map's filter (`TX_BICUBIC_GEQUAL` / `LEQUAL`, 0x7200 = 0x500): the models
     weigh the texels' passes with this filter's arithmetic (GUESS: [Shadow
     textures](#shadow-textures));
-  - borders and `TX_TILE`;
+  - borders, and `TX_TILE` and `TX_SELECT` ([Open
+    questions](#open-questions-and-codecomment-disagreements));
   - IRIX 6.2's libgl, not read for this: bc1 runs in IRIX 6.2's GE state with 5.3's layout and
     binds.
 
@@ -4881,17 +4922,18 @@ raster.c `snap_fields`, where the rule is written out in full):
   hardware's** (INFERRED 2026-11-06): at w = 4 the raster's registers are the same for ReadDisplay
   and GetImage (only the rectangle, the stipple and a stale 0x8048-B differ) and the GE adds no
   stage to either, yet one wants layout words and the other ABGR. What really separates them is
-  open. Words 0 and 2 are the plane words 0-1 and 2-3, each word's low byte above its high byte
-  (word 0 the display ID in bits 31:27, the overlay display ID 26:24, the popup planes 23:22, X's
-  opaque-normal bits 21:18, the overlay's flags 17:16, the clip ID 15:10; word 2 the overlay's and
-  underlay's clip IDs 31:28 and 27:25, the underlay enable 24, the underlay 23:16, the overlay's
-  banks 1 and 0 in 15:8 and 7:0: [Overlay, underlay and popup
-  planes](#overlay-underlay-and-popup-planes)). The model keeps no colour words in this layout, so
-  words 4-8 are made up (GUESS / INFERRED, 2026-11-02) to give X's ReadDisplay compositor (re.so
-  `sub_5F83EF18`, which venReadDisplay calls at 0x5F83FB68 in build/re/hle/x/re.so) the displayed
-  colour: the colour in the layout of the display ID's IMP entry (colour index, 8BIT, GAMMA or
-  neither), buffer A's words colour buffer 0's and buffer B's colour buffer 1's. The fields are the
-  bytes of those words, as the packer keeps each field's bits 11:4 (ge.u's `MPG_PACKER_TRUNCPAD` 2).
+  open. Words 0 and 2 are the plane words 0-1 and 2-3, the first above the second; the models
+  exchange the bytes of each word for it, as they hold them the other way round (word 0 the display
+  ID in bits 31:27, the overlay display ID 26:24, the popup planes 23:22, X's opaque-normal bits
+  21:18, the overlay's flags 17:16, the clip ID 15:10; word 2 the overlay's and underlay's clip IDs
+  31:28 and 27:25, the underlay enable 24, the underlay 23:16, the overlay's banks 1 and 0 in 15:8
+  and 7:0: [Overlay, underlay and popup planes](#overlay-underlay-and-popup-planes)). The model
+  keeps no colour words in this layout, so words 4-8 are made up (GUESS / INFERRED, 2026-11-02) to
+  give X's ReadDisplay compositor (re.so `sub_5F83EF18`, which venReadDisplay calls at 0x5F83FB68 in
+  build/re/hle/x/re.so) the displayed colour: the colour in the layout of the display ID's IMP entry
+  (colour index, 8BIT, GAMMA or neither), buffer A's words colour buffer 0's and buffer B's colour
+  buffer 1's. The fields are the bytes of those words, as the packer keeps each field's bits 11:4
+  (ge.u's `MPG_PACKER_TRUNCPAD` 2).
 - **Where a raw read's words come from** (2026-12-07): venice JIT's host reads (`raster_snap_pixel`)
   and venice HLE's (`gfx/hlex.asm` `hx_read`) make them with one routine, `raw_word`, from the
   pixel's four bands, which `vk_read_fb`'s `RD_SRC_RAW` reads back one rectangle after another
@@ -5080,13 +5122,18 @@ A texture is decoded by `texdec.comp`, one dispatch a mipmap level, into its pla
   one (words 10 on) is taken for the accumulation buffer's, which is where a window of two has it.
   No recorded program does either: ogl's window in vl3 has two auxiliary buffers and never draws
   them, and none of these layouts is in stereo.
-- **Texture state:** 0x1004, 0x1005, 0x1011-0x101D, 0x300B, the clamps 0x1008 / 0x1009 / 0x100A (r's,
-  [3D textures](#3d-textures)), 0x101E (a detail texture's or a bicubic texture's odd columns'
+- **Texture state:** 0x1004, 0x1005, 0x1011-0x101D, 0x300B, the clamps 0x1008 / 0x1009 / 0x100A
+  (r's, [3D textures](#3d-textures)), 0x101E (a detail texture's or a bicubic texture's odd columns'
   place) and 0x2080-0x20BF (the sharpen, detail and bicubic tables) are decoded
   ([Textures](#textures)); 0x1003 is read only as INFERRED (log2 of a strip's column pairs, unused
   by the models); 0x2100-0x21FF are the lookup table ([Texture lookup
-  tables](#texture-lookup-tables)); the rest of 0x1006-0x101D (a shadow texture's 0x1011-0x101E
-  floats among them) and 0x20C0-0x20FF (README) aren't.
+  tables](#texture-lookup-tables)); 0x1006 and 0x1007 are known from 5.3's libgl
+  (0x0F17AF18-0x0F17B194) and ignored, since no recording sets them: IRIS GL's `TX_TILE` puts n <<
+  (k - 2) into bits 31:16 and (N - 1) << (k - 2) into 15:0 for tile n of N with a side of 2^k
+  texels, `TX_SELECT` 1 << (k - 2) and 0xFFFF << (k - 2), everything else 0, as OpenGL always does;
+  `texdef`'s page says that the pixels outside aren't drawn (so the upper half is what the place in
+  units of four texels, under the mask, has to be: INFERRED). The rest of 0x100B-0x101D (a shadow
+  texture's 0x1011-0x101E floats among them) and 0x20C0-0x20FF (README) aren't.
 - **bounce's logo and balls** under the depth rule ([Depth](#depth-z)).
 - **The overlay and underlay clip IDs** are kept and not tested, and what a colour index or a plane
   draw makes of buffer 1's masks (u.lo C7 {7}) isn't known ([Overlay, underlay and popup

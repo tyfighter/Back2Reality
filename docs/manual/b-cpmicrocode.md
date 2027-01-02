@@ -43,10 +43,12 @@ disassembler, except for `PC` and `RESTART`, which appear in the kernel's struct
 | 0x10–0x12 | `FLAGSRC`, `FLAGCLR`, `FLAGSET` | The mode flags 0x08–0x0F as one word, and masks computed from them |
 | 0x13, 0x14 | `CTR0`, `CTR1` | 8-bit counters that stop at 0 and 255 |
 | 0x17 | | A nonzero value starts the pixel unit‡ |
+| 0x18 | | A nonzero value starts a row of a readback‡ |
 | 0x1A | `PBCOUNT` | 3 if the pixel unit counts rows, 2 if it runs to the end of the data‡ |
 | 0x1B | `PBEND` | Address where the handler continues after the last pixel |
 | 0x1C | `PBCONTINUE` | Address where the handler continues after each row |
 | 0x1D | `STATE` | Dispatch state |
+| 0x1E | | Privileged mode, loaded by `p.hi 00`‡ |
 | 0x22, 0x24, 0x25 | | Readback: 10-pixel groups in a row less 1, position of the first pixel in its group, pixels in a row less 1 |
 | 0x2A | `SWMODE` | Swap modes, all in one word |
 | 0x30 | | Number of Geometry Engines less 1 |
@@ -96,7 +98,7 @@ Three `MOV` instructions have side effects:‡
 
 * `MOV RESTART, 3` ends the handler and resumes the one that is suspended.
 * `MOV PBEND` gives the handler an ending that survives the arrival of the next user command.
-* `MOV [0][17], 1` starts the pixel unit.
+* `MOV [0][17], 1` starts the pixel unit. `MOV [0][18], 1` does the same for each row of a readback.
 
 ## Branch Instructions
 
@@ -129,11 +131,15 @@ its modifiers. Those up to `SH` also apply to write-data instructions.
 | 17 | `SHL16` | Puts the constant in the upper half of the word |
 
 If neither `OUT` nor `SH` is given, the value goes to the *latch*, a 32-bit register from which a
-later instruction can take it. The latch is needed for constants of more than 16 bits.†
+later instruction can take it. The latch is needed for constants of more than 16 bits, and for
+double-precision values: it holds the first word until the instruction that takes the second.†
 
-A write to the command sends the packet. An instruction with `.ALL` and neither `OUT` nor `SH`
-changes nothing. It appears in many handlers under the name `SYNC`; its purpose is presumably to
-wait until all packet buffers accept a broadcast.‡
+A write to the command sends the packet. With `SH`, the command also goes to slot 01 of the shadow
+RAM. `WR.D.END [01], OUT, SH1` can thus send a stored vertex again together with its command.
+
+An instruction with `.ALL` and neither `OUT` nor `SH` changes nothing. It appears in many handlers
+under the name `SYNC`; its purpose is presumably to wait until all packet buffers accept a
+broadcast.‡
 
 ## Write-Data Instructions
 
@@ -205,7 +211,7 @@ the libraries send.†
 
 | Register | Image Streams | Fields |
 |---|---|---|
-| 0x60 | Bits 20:16: bits skipped before the first pixel of a row | Bits 31:28: number of fields in a pixel less 1<br>Bits 15:0: two bytes for components that the image lacks |
+| 0x60 | Bits 20:16: bits skipped before the first pixel | Bits 31:28: number of fields in a pixel less 1<br>Bits 20:16: bits skipped before the first pixel<br>Bits 15:0: two bytes for components that the image lacks |
 | 0x61 | Order word | Order word of field 0 |
 | 0x62–0x64 | | Order words of fields 1 through 3 |
 | 0x65 | Bits in a pixel | Byte *k*: bits in field *k* |
@@ -214,7 +220,7 @@ the libraries send.†
 | 0x68 | Rows less 1 | Rows or columns less 1 |
 | 0x69 | Pixels in a row less 1 | Pixels in a row or column less 1 |
 | 0x6A | Swap modes | Swap modes |
-| 0x77 | Bits skipped after each row | |
+| 0x77 | Bits skipped after each row | Bits skipped after each row of a converted image |
 
 ### Order Words for Image Streams
 
@@ -257,10 +263,10 @@ libraries send for common formats.
 
 A field becomes a 32-bit value. The order word of the field says where each of the value's four
 bytes comes from: the lower four digits are codes for bytes 0 through 3, and the upper four are
-offsets into the field in units of four bits. Code 1 stands for eight bits of the field, 3 for zero,
-and 4 and 5 for the lower and the upper of the two bytes in register 0x60. The converter treats the
-result as a normalized 32-bit integer, as a normalized signed integer of 8, 16 or 32 bits, or as a
-floating-point number.
+offsets into the field in units of four bits. Code 1 stands for eight bits of the field, 2 for four
+bits, 3 for zero, and 4 and 5 for the lower and the upper of the two bytes in register 0x60. The
+converter treats the result as an integer, as a normalized integer (signed with 8, 12, 16 or 32
+bits, unsigned with 12 or 32), or as a floating-point number.
 
 An 8-bit component uses the order word 0x1111, which repeats the byte four times. As a normalized
 32-bit integer this is exactly the component divided by 255.
@@ -269,9 +275,9 @@ An 8-bit component uses the order word 0x1111, which repeats the byte four times
 
 The pixel unit counts pixels and rows as the handler takes them. The instruction that takes the last
 pixel of a row is the last one before the handler continues at `PBCONTINUE`. The rest of the last
-data word is dropped at the end of a row of fields, but not at the end of a row of an image stream,
-where register 0x77 gives the number of bits to skip. After the last row, the handler continues at
-`PBEND`.
+data word is dropped at the end of a row of a texture image, but not at the end of a row of another
+image, where register 0x77 gives the number of bits to skip. After the last row, the handler
+continues at `PBEND`.
 
 If `PBCOUNT` is 2, there is only one run of pixels, and `PBCONTINUE` is not used.
 
@@ -282,16 +288,16 @@ These conventions apply to all handlers in the graphics microcode:
 * Slot 0 of a broadcast packet often tells each Geometry Engine whether it is the one that writes to
   the Triangle Bus (1) or not (0).
 * Commands that divide an image write the numbers 0, 1, 2 and so on into slot 0 of successive
-  Geometry Engines. Geometry Engine *k* then works on rows *k*, *k* + *n*, *k* + 2*n* and so on, if
-  there are *n* Geometry Engines. These handlers have branches for 6, 8 and 12 Geometry Engines and
-  support no other number.
+  Geometry Engines. Geometry Engine *k* then works on packets *k*, *k* + *n*, *k* + 2*n* and so on
+  of the image, if there are *n* Geometry Engines: it skips the pixels that go to the others. These
+  handlers have branches for 6, 8 and 12 Geometry Engines and support no other number.
 * `CTR0` counts the vertices that remain in a piece of a primitive.
-* A handler for a command that begins with a double-precision value may use the latch. Handlers for
-  vertices do not keep values in registers across commands, except in the mode flags, `CTR0` and
-  `STATE`.
-* A vertex handler ends with the instruction pair that updates the shadow RAM and the counter,
-  because the STOP bit allows one more instruction.
+* Handlers for vertices do not keep values in registers across commands, except in the mode flags,
+  `CTR0` and `STATE`.
+* A vertex handler of a mesh or a quadrilateral strip ends with the instruction pair that updates
+  the shadow RAM and the counter, because the STOP bit allows one more instruction. Most other
+  vertex handlers end with the write of the command and the counter.
 
-The privileged commands `cp_init_context` and its relatives, which initialize the Command Processor
-and the Geometry Engines, are described in [Chapter 13, “Microcode Images and
+The privileged commands `cp_init_cp` and `cp_init_ge`, which initialize the Command Processor and
+the Geometry Engines, are described in [Chapter 13, “Microcode Images and
 Initialization”](13-microcode.md).

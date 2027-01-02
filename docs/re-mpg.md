@@ -124,7 +124,7 @@ here.
 | 0x104 | `MPG_IDMA_SEQID` | 0xffff / 0xffff | counts IDMA transfers (GUESS) |
 | 0x200 | `MPG_ODMA_COUNT` | all / all | ODMA word count 22:0, overrun interrupt enable bit 23 (`venice_mpg.h`). The GE also writes it (MPG-side register 0x63, `G_ODMA_COUNT`). This is what the ping reads back. |
 | 0x300 | `MPG_VIDEO0_INTR` | 0x1fff / 0x1000 | interrupt config; raised at the vertical retrace ([Retrace](#vertical-retrace)) |
-| 0x304 | `MPG_VIDEO1_INTR` | 0x1fff / 0x1000 | stored only (`venice_mpg.h`: "due to MPG design oversights ... should not be used") |
+| 0x304 | `MPG_VIDEO1_INTR` | 0x1fff / 0x1000 | stored only here, though IRIX's driver enables it beside the first (`venice_mpg.h`: "due to MPG design oversights ... should not be used") |
 | 0x308 / 0x30c / 0x310 | `MPG_FIFO_HIGH/LOW/OVERFLOW_INTR` | 0x1fff / 0x1000 | stored only: the FIFO never fills |
 | 0x31c | `MPG_GEF_INTR_CLEAR` | 0x1 / 0x1 | the host has taken the GEF message ([ODMA and the GEF interrupt](#odma-and-the-gef-interrupt)) |
 | 0x320 | `MPG_ODMA_INTR` | 0x1fff / 0x1000 | config of the ODMA overrun interrupt |
@@ -211,8 +211,9 @@ The p.hi commands seen so far are listed below. The meanings and the names in th
 6.2 TYHACKS, the kernel, `gfxinit` and GE8prom; all are in Ty's notes. SGI's names for `cp.u`'s
 commands (RE2's `gl/fcg_xcpcmds.h`, reached through RE2's numbering: INFERRED; the microcode
 report's Appendix A, `build/re/ucode_versions/REPORT.md`, not in git) are in the last column; the
-textport image's own commands (06, 07) have none. Only F7, FF, FE and FD involve the MPG or the
-pipe front end; the CP microcode handles everything else.
+textport image's own commands (06, 07) are RE2's 0x306 and 0x307, `cp_tport_init` and
+`cp_tport_char`, and F7 is 0x3F7, `cp_loaducode`. Only F7, FF, FE and FD involve the MPG or the pipe
+front end; the CP microcode handles everything else.
 
 | p.hi | Meaning | Handled by | SGI's name (`cp.u`) |
 |---|---|---|---|
@@ -342,6 +343,13 @@ UNSTOPPABLE (0x800) in `IDMA_CNTL`; both still go to the CP. Stopping a running 
 modelled, because the transfer is over at once. The ide's IDMA_ODMA Interrupt test fails for that
 reason (Ty's notes).
 
+**What IRIX sends by it** (CONFIRMED 2027-01-01 from the drivers): contexts, heap pages, gamma
+tables and cursors, and on the Power Series images and textures (`venice_dmawrite`, 5.3's
+0x100070c0): 21 pages a transfer, while the CPU stores what lies in front of the first page boundary
+and a rest of up to 84 KB. On the Crimson 6.2's `venice_dmawrite` (0x801805d4) never calls
+`venice_idma`: the CPU stores every image itself.
+
+
 ### ODMA and the GEF interrupt
 
 The GEs talk to the host through stores to their MPG-side registers. These are GE output stores with
@@ -468,13 +476,14 @@ describes 8 GEs, 1 RM4 and 1280x1024 @ 60 Hz (Ty's notes).
 
 ### The ping
 
-The PROM, sash and the kernel write `~ODMA_COUNT` with p.hi 08 (`cp.u`'s `cp_checkpipesync`) and
-read ODMA_COUNT back to see whether the microcode is running. The textport ucode answers by storing
-the word to the GE's MPG-side register 0x63, `G_ODMA_COUNT`, which lands in 0x200 through the
-queue. Before the CP has ucode, the pipe
-drops commands, so the PROM's first ping fails and it loads the ucode, as on the real board
-([sys/mpg.asm:179](../sys/mpg.asm#L179)). The model has no ping stub of its own: the answer comes
-from the guest's microcode running on the translated CP and GE.
+The PROM, sash and the kernel first read `FIFO_COUNT` (0x510): if it isn't 0, the pipe counts as
+dead. Then they write `~ODMA_COUNT` with p.hi 08 (`cp.u`'s `cp_checkpipesync`), wait a fixed 50 ms,
+and read ODMA_COUNT back once to see whether the microcode is running (CONFIRMED: 5.3's kernel,
+`gl_checkpipesync`; GE8prom62.u +0x494). The textport ucode answers by storing the word to the GE's
+MPG-side register 0x63, `G_ODMA_COUNT`, which lands in 0x200 through the queue. Before the CP has
+ucode, the pipe drops commands, so the PROM's first ping fails and it loads the ucode, as on the
+real board ([sys/mpg.asm:179](../sys/mpg.asm#L179)). The model has no ping stub of its own: the
+answer comes from the guest's microcode running on the translated CP and GE.
 
 ### Vertical retrace
 
@@ -684,8 +693,11 @@ bytes from 0x10 to the end, padding included ([sys/mpg.asm:175](../sys/mpg.asm#L
 [:755](../sys/mpg.asm#L755)). The PROM reads it bytewise: it writes the address bytes to 0x740 /
 0x744 / 0x748 and reads data at 0x74c. It checks `w0 & 0xffff == 0x11EE`, w1 = length and w2 = the
 byte sum, copies the image to DIRECT_MEM 0xB0580000, and calls its entry (Ty's notes). The model
-fills the checksum because GE8prom.u has w1 = 0x40000 but w2 = 0. Ty's notes suggest flashprom may
-compute the sum when programming; that is unverified.
+fills the checksum because GE8prom.u has w1 = 0x40000 but w2 = 0. `flashprom` computes the sum as it
+programs: it replaces the header's length by the size of the file, adds up the bytes from 0x10 to
+that length and stores the sum in the third word (CONFIRMED from its code: 6.2's 0x4020DC-0x402170,
+the same in 5.3 and 6.5.22). So a board that SGI programmed holds the file's length, where the model
+keeps the file's 0x40000 and counts the padding.
 
 **Programming.** IRIX's `flashprom` (`/usr/gfx/ucode/flashprom`; IDA, all three releases) maps the
 window at 0x740 for an MPG (type 0xEE, 256 KiB) and programs it as an Intel 28F020-style flash,

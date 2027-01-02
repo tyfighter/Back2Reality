@@ -167,6 +167,7 @@ def load_scans():
                        ('xserver', 're.so.scan.json'), ('gfxinit', 'gfxinit.scan.json')):
         p = os.path.join(SCANDIR, file)
         if os.path.exists(p): scans[kind] = json.load(open(p))['functions']
+    scans.get('gfxinit', {}).pop('wg_flush', None)      # (the Onyx's: 0x1FE0 is the FCG's 0x0FF)
     return scans
 
 def expand(funcs, fn, kind, depth=2, seen=None):
@@ -296,14 +297,11 @@ def main_docs(argv):
     tab = tables.get(main_img)
     accepted = set()
     if tab:
-        # state 0's entries (u.lo: 0-FF; u.hi, p.lo, p.hi: 4000-43FF); a region whose entries mostly
-        # share one handler has that as its own "bad command" (the hi regions' is 2400, not the
-        # table's 24C3), so it doesn't count either
-        for base, tag0 in ((0, 0), (0x4100, 0x100), (0x4200, 0x200), (0x4300, 0x300)):
-            ent = [tab['ent'].get(base + i, tab['default']) for i in range(256)]
-            common, n = collections.Counter(ent).most_common(1)[0]
-            for i, h in enumerate(ent):
-                if h != tab['default'] and not (n > 64 and h == common): accepted.add(tag0 + i)
+        # state 0's entries (u.lo: 0-FF; u.hi, p.lo, p.hi: 4100-43FF) with a handler that isn't a
+        # "bad command"; p.lo's all report a violation of the kernel's privilege
+        for i in range(0x400):
+            h = tab['ent'].get(i if i < 0x100 else 0x4000 + i, tab['default'])
+            if h != tab['default'] and h not in tab['bad']: accepted.add(i)
     alltags = sorted(set(bytag) | {t for t in senders if t < 0x400} | accepted)
 
     write_commands(out, alltags, bytag, senders, tab, regn, gehandler, gewriters, regwriters, tyn, names, main_img, sgi)

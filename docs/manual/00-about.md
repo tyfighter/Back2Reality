@@ -101,10 +101,10 @@ These conventions apply to numbers and names:
   is a million bytes.
 * The names of registers and commands are those of the IRIX header files and of the microcode, as
   far as names exist there.
-* A command of the pipe has a number such as `u.lo 0F`. The letter *u* stands for the commands of
-  user programs and *p* for the privileged commands of the kernel. *lo* and *hi* tell the lower from
-  the upper half of the numbers. [“Command Numbers”](14-commands.md#command-numbers) explains the
-  notation.
+* A command of the pipe has a number such as `u.lo 0F`. The two digits are hexadecimal, although
+  they have no 0x. The letter *u* stands for the commands of user programs and *p* for the
+  privileged commands of the kernel. *lo* and *hi* tell the lower from the upper half of the
+  numbers. [“Command Numbers”](14-commands.md#command-numbers) explains the notation.
 
 ### Degrees of Certainty
 
@@ -125,8 +125,9 @@ These publications of Silicon Graphics describe systems and options that contain
 graphics:
 
 * *POWER Onyx and Onyx Deskside Owner's Guide*, document number 007-1733-070
-* *Onyx Rackmount Owner's Guide*, document number 007-1736-060
+* *POWER Onyx and Onyx Rackmount Owner's Guide*, document number 007-1736-060
 * *Multi-Channel Option Programmer's Guide*, document number 007-1812-030
+* *Sirius Video Programming and Configuration Guide*, document number 007-2238-003
 * *IRIX Device Driver Programming Guide*, document number 007-0911-050
 * The manual pages *gfxinfo*, *setmon*, *vout*, *hinv* and *mswapbuffers* of IRIX
 

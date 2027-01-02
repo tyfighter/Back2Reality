@@ -383,9 +383,12 @@ popup menu. CONFIRMED.
 | 0x14 / 0x24 / 0x44 | 2 / 4 / 8-plane underlay PseudoColor | (pm & cimask) << 12 | 0 | 3 / 0xF / 0xFF | 0x80 |
 | 0x18 | the popup visual (2 planes) | (pm & 3) << 18 | 0 | 3 | 0x20 |
 
-- **Flags above bit 19:** 0x100000, 0x200000 and 0x300000 mark double-buffered and stereo-capable
-  versions of the same visuals (the 0x110011 visuals). The parser masks them off. A C0 with 0x110011
-  draws like 0x10011, in buffer 0 (CONFIRMED). The buffer comes from word 17 only.
+- **Flags above bit 19** (CONFIRMED 2027-01-01 in the modules' capability tables and
+  `venValidateMode`, 5.3, 6.2 and 6.5.22): 0x100000 turns the transparent pixel round: with it a
+  normal-plane visual has pixel 0 transparent, so that the underlay shows, and an overlay visual has
+  no transparent pixel (the overlay display ID's `OPAQUE`). 0x200000 marks the visuals with stereo
+  buffers (the display ID's `STEREO`). The parser masks them off. A C0 with 0x110011 draws like
+  0x10011, in buffer 0 (CONFIRMED). The buffer comes from word 17 only.
 - **The GEs pass pmask0 / pmask1 on** as passthroughs 0x800E / 0x800F (raster doc's "colour mask").
 - **TrueColor's R and B:** ge.u's C7 {2} computes them as above, and so they land in the colour
   mask's R, G and B fields (INFERRED).
@@ -570,11 +573,14 @@ the scissor (C6 or words 23-24). **Fill rule:** X's, every pixel in [x1, x2) × 
   uncacheable stipple narrower than 64 pixels. It calls ErrorF for every span: debug code.
 - **Sequence:** C3, C7 {1,0}, C5 {6} (5 if FillStippled). Per span: C2 {stipple width,
   (x + patOrg.x) mod width, row word 1, row word 0}, then C9. At the end: C5 {0}, C7 {1,1}.
-- **GUESS:** C2 is a pattern of up to 64 bits for the next span; C5 its mode (5 transparent, 6
-  opaque, 0 off). Not in any trace, and not in `cmd_table`: the HLE would log one once as unknown
-  and draw nothing.
-- SGI's names for them are `cp_x_load_dash` and `cp_x_select_dash` (INFERRED): a dash pattern
-  loaded and selected, a one-row pattern as the GUESS has it, which this sender uses for spans.
+- **What they do** (INFERRED 2027-01-01 from ge.u and SGI's Triangle Bus stream of X's dashes,
+  `x_stip_xy`): C2 is a pattern of up to 64 bits: its length, the place in it where the next span
+  begins, and its two words (PG_LINESTP1 and 2, 0x42 and 0x43). C5 turns it on and off in
+  PG_LINESTPCTL's (0x4C) bits 1:0 (6.5.22's 0xFFEE64A0): 0 clears bit 1, off; 1 and 5 make them 2,
+  on, the gaps left alone; 2 and 6 make them 3, the gaps drawn in the background's colour. Not in
+  any trace, and not in `cmd_table`: the HLE would log one once as unknown and draw nothing.
+- SGI's names for them are `cp_x_load_dash` and `cp_x_select_dash`: a dash pattern loaded and
+  selected, which this sender uses for spans.
 
 ## Lines, points and arcs
 
@@ -924,9 +930,10 @@ trace).
 - X then polls the rdata page (screen private + 0xC = map base + 0x5000). It waits for a non-zero
   word 0, clears it, and copies h rows of wpr words from word 1 on: rows top first, packed per
   PM_SIZE (indexes, or ABGR words).
-- Reads over 2047 words go through VENICE_DMAREAD instead: the kernel sends 87 / FF chunks itself,
-  each between a p.hi 11 and a p.hi 12, and the answer goes by ODMA into X's buffer (the HLE's
-  too, with X's state: [re-hle.md](../re-hle.md#reads-by-dma); none is in the traces).
+- Reads over 2047 words go through VENICE_DMAREAD instead, at most 0x7F000 bytes of whole rows a
+  call (X divides them): the kernel sends each call's 87 and FF between a p.hi 11 and a p.hi 12, and
+  the answer goes by ODMA into X's buffer (the HLE's too, with X's state:
+  [re-hle.md](../re-hle.md#reads-by-dma); none is in the traces).
 - X's save-unders are these reads, written back with 8B when a menu goes away.
 - **The pixels:** the GEs' own stores carry none: they send reference words through the MPG's
   packer, which turns them into the pixels (sys/mpg.asm `pk_ref`). The traces show what X got:
@@ -980,32 +987,31 @@ the answer's layout INFERRED from X's copy loop.
 it** (CONFIRMED: a GC scissor of x 102-105 left E6's 100-109 whole).
 
 Each mode is a GE plane program: a word of the pixel record, a mask (0x8008) and a value (0x8009),
-read off ge.u's output for each mode, injected. The 32-bit source holds a 16-bit mask M =
-0x8008[31:24]:[7:0] and value V = 0x8008[19:12]:0x8009[27:20], and the word becomes (word & ~M) |
-(V & M) ([re-raster.md](../re-raster.md#overlay-underlay-and-popup-planes), the plane words):
+read off ge.u's output for each mode, injected. The two sources hold a 16-bit mask M =
+0x8008[7:0]:[31:24] and value V = 0x8009[27:20]:0x8008[19:12], and the word becomes (word & ~M) | (V
+& M) ([re-raster.md](../re-raster.md#overlay-underlay-and-popup-planes), the plane words):
 
 | Mode | Id | Pixel word, 0x8008, 0x8009 | Field written | Sender |
 |---|---|---|---|---|
-| 1 | display ID 0-31 | word 0, 0xF8, id << 23 | word 0 bits 7:3, the window ID | venValidateVisual → sub_5F82B088 (the window's DID over the region that changed) |
-| 2 | overlay display ID 0-7 (DID 32-39) | word 0, 0x07, id << 20 | word 0 bits 2:0, the overlay display ID | same, for ids ≥ 32 |
-| 0x11 | clip ID 0-63 | word 1, 0xFC, id << 22 | word 1 bits 7:2, the clip ID | venDrawCID: the window's rrm clip ID, normal windows |
-| 0x12 | overlay clip ID (cid - 0x3F) | word 2, 0xF0, id << 24 | word 2 bits 7:4, the overlay clip ID | venDrawCID, overlay windows |
-| 0x14 | underlay clip ID (cid - 0x4E) | word 2, 0x0E, id << 21 | word 2 bits 3:1, the underlay clip ID | venDrawCID, underlay windows |
-| 0xC1 | 0 | word 0, 0x3C03C000, 0 | word 0 bits 13:10 set (M = V = 0x3C00): X's opaque-normal bits | ven_initUnderlay (whole screen), venDrawCID (underlay screens), venPaintWindowBackground, plane group 0 |
-| 0xD1 | 0 | word 0, 0x3C000000, 0 | word 0 bits 13:10 cleared | plane group 1 |
-| 0xD2 | 0 | word 0, 0x03000000, 0 | word 0 bits 9:8 cleared, the overlay's flags | plane group 2 |
+| 1 | display ID 0-31 | word 0, 0xF8, id << 23 | word 0 bits 15:11, the window ID | venValidateVisual → sub_5F82B088 (the window's DID over the region that changed) |
+| 2 | overlay display ID 0-7 (DID 32-39) | word 0, 0x07, id << 20 | word 0 bits 10:8, the overlay display ID | same, for ids ≥ 32 |
+| 0x11 | clip ID 0-63 | word 1, 0xFC, id << 22 | word 1 bits 15:10, the clip ID | venDrawCID: the window's rrm clip ID, normal windows |
+| 0x12 | overlay clip ID (cid - 0x3F) | word 2, 0xF0, id << 24 | word 2 bits 15:12, the overlay clip ID | venDrawCID, overlay windows |
+| 0x14 | underlay clip ID (cid - 0x4E) | word 2, 0x0E, id << 21 | word 2 bits 11:9, the underlay clip ID | venDrawCID, underlay windows |
+| 0xC1 | 0 | word 0, 0x3C03C000, 0 | word 0 bits 5:2 set (M = V = 0x003C): X's opaque-normal bits | ven_initUnderlay (whole screen), venDrawCID (underlay screens), venPaintWindowBackground, plane group 0 |
+| 0xD1 | 0 | word 0, 0x3C000000, 0 | word 0 bits 5:2 cleared | plane group 1 |
+| 0xD2 | 0 | word 0, 0x03000000, 0 | word 0 bits 1:0 cleared, the overlay's flags | plane group 2 |
 | 0xF2 | 0 | word 3, 0xFF0000FF, 0 | word 3 cleared, both of the overlay's banks | plane group 2 |
-| 0xF4 | 0 | word 2, 0x01, 0 | word 2 bit 0 cleared, the underlay enable | plane group 0 |
-| 0xE4 | 0 | word 2, 0x01, 1 << 20 | word 2 bit 0 set | venValidateVisual, region index 41 (sub_5F82B140) |
-| 0xF8 | 0 | word 0, 0xC0000000, 0 | word 0 bits 15:14 cleared, the popup planes | plane group 3: popup (sub_5F82B1E8) |
+| 0xF4 | 0 | word 2, 0x01, 0 | word 2 bit 8 cleared, the underlay enable | plane group 0 |
+| 0xE4 | 0 | word 2, 0x01, 1 << 20 | word 2 bit 8 set | venValidateVisual, region index 41 (sub_5F82B140) |
+| 0xF8 | 0 | word 0, 0xC0000000, 0 | word 0 bits 7:6 cleared, the popup planes | plane group 3: popup (sub_5F82B1E8) |
 
 - **The fields** are INFERRED 2026-12-06 from where X's ReadDisplay compositor (re.so
   `sub_5F83EF18`) takes each and what it does with it
-  ([re-display.md](../re-display.md#overlay-and-underlay)): the opaque-normal bits (13 buffer 0's,
-  12 buffer 1's, X setting 11:10 with them) hide the underlay, the underlay enable shows it where
-  the colour is 0. Every mode writes its field and nothing else, in both models (the fill rule on
-  ge.u's own programs) and venice HLE (gfx/hlex.asm `e6_tab`), equal for every mode (probe
-  xp1's row 5).
+  ([re-display.md](../re-display.md#overlay-and-underlay)): the opaque-normal bits (5 buffer 0's, 4
+  buffer 1's, X setting 3:2 with them) hide the underlay, the underlay enable shows it where the
+  colour is 0. Every mode writes its field and nothing else, in both models (the fill rule on ge.u's
+  own programs) and venice HLE (gfx/hlex.asm `e6_tab`), equal for every mode (probe xp1's row 5).
 - **Plane groups:** venValidateVisual clears plane group k over the region that changed with
   sub_5F82B1E8: 0 → 0xC1 + 0xF4 (the underlay off), 1 → 0xD1, 2 → 0xD2 + 0xF2 (the overlay
   cleared), 3 → 0xF8 (the popup planes cleared). 4Dwm's menus going away send 0xF8 over the
@@ -1105,8 +1111,8 @@ the trace corpus.
   difference.
 - **E6's opaque-normal bits and underlay enable** (0xC1, 0xD1, 0xE4, 0xF4): their meanings come
   from X's compositor alone, and no trace shows an underlay. The overlay's and underlay's clip IDs
-  (0x12, 0x14) are kept, and no draw tests them: which ID a draw in an obscured overlay or underlay
-  window tests is OPEN.
+  (0x12, 0x14) are kept, and no draw tests them, though ge.u asks for the overlay's in an obscured
+  window's `OVERDRAW` ([re-raster.md](../re-raster.md#overlay-underlay-and-popup-planes)).
 - **u.hi 89 with visual 0x201:** whether "every plane" includes the window-ID, clip-ID and popup
   planes.
 - **u.hi 87's answer:** the pixel words X copies from the rdata page; see above.

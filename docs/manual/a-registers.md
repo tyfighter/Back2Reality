@@ -15,10 +15,10 @@ Other registers are described with the parts that they belong to: those of the G
 7-2](07-gef.md#tab-gef-regs), and those of the Triangle Bus in [Appendix D, “Triangle Bus
 Registers”](d-tbusregisters.md).
 
-The names are those of the header files *venice_mpg.h*, *venice_fcg.h*, *fchip.h*, and *venice.h* in
-*/usr/include/sys*, and of the header files for the microcode. Prefixes such as `MPG_` and `V_DG_`,
-and the suffix `_ADDR`, are left out. The column *Bits* gives the number of bits that are used. A
-letter R or W means that a register can only be read or only be written.
+The names are those of the header files *venice_mpg.h*, *venice_fcg.h*, *venice.h*, and
+*EVEREST/fchip.h* in */usr/include/sys*, and of the header files for the microcode. Prefixes such as
+`MPG_` and `V_DG_`, and the suffix `_ADDR`, are left out. The column *Bits* gives the number of bits
+that are used. A letter R or W means that a register can only be read or only be written.
 
 ## MPG Registers
 
@@ -41,9 +41,9 @@ explains the functions.
 | 0x00C | `SLAVE_LE` | 1 | 0 | 1: words of the processors are little-endian |
 | 0x010 | `KERNEL_LE` | 1 | 0 | 1: lists for DMA are little-endian |
 | **DMA** | | | | |
-| 0x100 | `IDMA_CNTL` | 12 | 0 | Command to insert (7:0), passthrough (10), unstoppable (11) |
+| 0x100 | `IDMA_CNTL` | 12 | 0 (11:10) | Command to insert (7:0), passthrough (10), unstoppable (11) |
 | 0x104 | `IDMA_SEQID` | 16 | 0 | Number of input DMA transfers since the reset† |
-| 0x200 | `ODMA_COUNT` | 24 | – | Words left in the output DMA (22:0), overrun interrupt enable (23) |
+| 0x200 | `ODMA_COUNT` | 32 R | 0 | Words left in the output DMA (22:0), overrun interrupt enable (23). The ping uses all 32 bits |
 | 0x600 | `3WAY_COUNT` | 6 | 0 | Words that a three-way transfer still has to bring† |
 | **Interrupts, laid out as in [Table A-2](#tab-mpg-intr)** | | | | |
 | 0x300 | `VIDEO0_INTR` | 13 | off | Vertical retrace |
@@ -60,13 +60,13 @@ explains the functions.
 | 0x50C | `FIFO_WRITE_PTR` | 8 | 0 | Address of the next word to arrive |
 | 0x510 | `FIFO_COUNT` | 8 | 0 | Words in the FIFO |
 | **Video control bus** | | | | |
-| 0x700 | `VCWRITE_ADDR` | 16 W | – | Address for a write |
-| 0x704 | `VCWRITE_DATA` | 32 W | – | Data for a write |
-| 0x708 | `VCWRITE_FIFO` | 32 W | – | Data for a write to the HLIST; waits for room |
-| 0x720 | `VCREAD_ADDR` | 16 W | – | Address for a read |
-| 0x724 | `VCREAD_TRIGGER` | 1 W | – | Starts the read |
-| 0x018 | `VCREAD_DATA` | 32 R | – | Data of the last read |
-| 0x01C | `VCREAD_STATUS` | 2 R | | Data are valid (0), room for a write (1) |
+| 0x700 | `VCWRITE_ADDR` | 16 W | | Address for a write |
+| 0x704 | `VCWRITE_DATA` | 32 W | | Data for a write |
+| 0x708 | `VCWRITE_FIFO` | 32 W | | Data for a write to the HLIST; waits for room‡ |
+| 0x720 | `VCREAD_ADDR` | 16 W | | Address for a read |
+| 0x724 | `VCREAD_TRIGGER` | 1 W | | Starts the read |
+| 0x018 | `VCREAD_DATA` | 32 R | 0 | Data of the last read |
+| 0x01C | `VCREAD_STATUS` | 2 R | 2 | Data are valid (0), room in the HLIST (1) |
 | **Utility bus** | | | | |
 | 0x740 | `UBUS_ADDR0` | 8 | 0 | EEPROM address, bits 7:0 |
 | 0x744 | `UBUS_ADDR1` | 8 | 0 | EEPROM address, bits 15:8 |
@@ -76,7 +76,7 @@ explains the functions.
 | 0x754 | `UBUS_JTAG_TMS` | 8 | 0 | Bits for the mode line of the chain |
 | 0x758 | `UBUS_STATUS` | 8 R | | Board type and state of the scan controller; see [Table 3-10](03-mpg.md#tab-ubus-status) |
 | **Retrace** | | | | |
-| 0x800 | `VER_RET_SEQ_BUF` | 32 | 0 | Sequence number of the last swap that is complete |
+| 0x800 | `VER_RET_SEQ_BUF` | 32 R† | 0 | Sequence number of the last swap that is complete |
 | **FIFO window** | | | | |
 | 0x2000 | `FIFO` | 32 W | | Through 0x3FFF: stores enter the FIFO; bits 12:3 of the offset become the command |
 
@@ -120,42 +120,42 @@ functions.
 |---|---|---|---|
 | **Identification and control** | | | |
 | 0x8000 | `BOARD_ID` | 32 R | Board identification, 0xEE180000 |
-| 0x8008 | `REVISION_ID` | R | Revision of the FCG |
-| 0x8010 | `VER_RET_SEQ_BUF` | 32 | Sequence number of the last swap that is complete |
+| 0x8008 | `REVISION_ID` | 3 R | Revision of the FCG |
+| 0x8010 | `VER_RET_SEQ_BUF` | 32 R† | Sequence number of the last swap that is complete |
 | 0x8018 | `VC_FIFO_RDY` | 1 R | Room for a write to the video control bus |
-| 0x8020 | `LOOP_BACK` | 16 | Sends stores back, for tests‡ |
-| 0x8028 | `CMD_OVERLAP` | 1 | The next command on the cable may begin before the last one is complete† |
-| 0x8030 | `FCG_TIMER_SLOT` | 8 | Time that the FCG may keep the cable |
-| 0x8038 | `F_TIMER_SLOT` | 8 | Time that the F chip may keep the cable |
-| 0x8040 | `PROG_FCI` | 8 | Bits 33:32 of every DMA address (1:0) |
+| 0x8020 | `LOOP_BACK` | 16 W | Sends stores back, for tests‡ |
+| 0x8028 | `CMD_OVERLAP` | 1 W | The next command on the cable may begin before the last one is complete† |
+| 0x8030 | `FCG_TIMER_SLOT` | 8 W | Time that the FCG may keep the cable‡ |
+| 0x8038 | `F_TIMER_SLOT` | 8 W | Time that the F chip may keep the cable‡ |
+| 0x8040 | `PROG_FCI` | 8 W | Bits 33:32 of every DMA address (1:0) |
 | **Command mapper** | | | |
 | 0x8800–0x89F8 | `CMD_MAPPER` | 5 | 64 entries, one for each value of a command's low six bits: number of data words, less 1 (8:4) |
 | **DMA** | | | |
 | 0x8A00 | `IDMA_CNTL` | 12 | Command to insert (9:0), passthrough (10), unstoppable (11) |
-| 0x9000 | `ODMA_COUNT` | 24 | Words left in the output DMA (22:0), overrun interrupt enable (23) |
+| 0x9000 | `ODMA_COUNT` | 32 R | Words left in the output DMA (22:0), overrun interrupt enable (23). The ping uses all 32 bits |
 | **Interrupts** | | | |
 | 0x9800 | `PROG_INTR_DST` | 6 | Destination of all interrupts: slot (5:2) and processor (1:0) |
 | 0x9880 | `ERROR_INTR` | 8 | Interrupt level (6:0) and enable (7) of the error interrupt |
 | 0x9888 | `FIFO_HIGH_INTR` | 8 | Same, for the high-water mark |
 | 0x9890 | `FIFO_LOW_INTR` | 8 | Same, for the low-water mark |
-| 0x9898 | `FIFO_OVERFLOW_INTR` | 8 | Same, for a word stored into the full FIFO |
+| 0x9898 | `FIFO_OVERFLOW_INTR` | 8 | Same, for the very high-water mark |
 | 0x98A0 | `VIDEO0_INTR` | 8 | Same, for the vertical retrace |
 | 0x98A8 | `VIDEO1_INTR` | 8 | Same, for the second video interrupt |
 | 0x98B0 | `ODMA_INTR` | 8 | Same, for an output DMA past the count |
-| 0x9900 | `GEF_INTR_CLEAR` | 1 | The processor has taken the message of the Geometry Engine |
-| 0x9980 | `ERROR` | 2 | Input DMA error (0), parity error (1) |
+| 0x9900 | `GEF_INTR_CLEAR` | 1 W | Any store: the processor has taken the message of the Geometry Engine |
+| 0x9980 | `ERROR` | 2 | Input DMA beyond its range (0), parity error (1). IRIX 6.5 clears the bits by writing them back |
 | **FIFO** | | | |
 | 0xA000 | `FIFO_LOW_MARK` | 12 | Low-water mark, in steps of 16 words |
 | 0xA008 | `FIFO_HIGH_MARK` | 12 | High-water mark, in steps of 16 words |
-| 0xA010 | `FIFO_VERY_HIGH_MARK` | 12 | A third mark, which IRIX sets to its largest value |
-| 0xA018 | `FIFO_COUNT` | R | Words in the FIFO |
-| 0xA020 | `FIFO_READ_PTR` | R | Address of the next word to leave |
-| 0xA028 | `FIFO_WRITE_PTR` | R | Address of the next word to arrive |
+| 0xA010 | `FIFO_VERY_HIGH_MARK` | 12 | Mark of the overflow interrupt, in steps of 16 words. IRIX sets it to its largest value |
+| 0xA018 | `FIFO_COUNT` | 13 R | Words in the FIFO |
+| 0xA020 | `FIFO_READ_PTR` | 12 R | Address of the next word to leave |
+| 0xA028 | `FIFO_WRITE_PTR` | 12 R | Address of the next word to arrive |
 | **Scan chains** | | | |
 | 0xA800 | `JTAG_CNTL` | 6 | Chain (3:0): 0–3 raster memory boards, 4 display generator, 13 geometry board; shift one bit (4), test mode (5) |
 | 0xA808 | `JTAG_DATA` | 8 | Bits to shift into the chain; bits that came out |
 | 0xA810 | `JTAG_TMS` | 8 | Bits for the mode line of the chain |
-| 0xA818 | `MISC` | 8 R | Scan controller ready (0), its output (1), mode lines (2, 3), number of Geometry Engines (6:4), cable of a video option board (7) |
+| 0xA818 | `MISC` | 8 R | Scan controller ready (0), its output (1), mode lines (2, 3), number of Geometry Engines (6:4), cable of a video option board (7)† |
 
 The video control bus has no registers here. The processors reach it through a part of the window in
 which each address stands for an address of the bus; see [Table 4-1](04-fcg.md#tab-fcg-windows).
@@ -172,19 +172,19 @@ beginning of the same window.
 
 | Offset | Name | Function |
 |---|---|---|
-| 0x000 | `VERSION` | Revision of the chip |
+| 0x000 | `VERSION_NUMBER` | Revision of the chip |
 | 0x008 | `MASTER_ID` | Kind of device at the other end of the cable |
-| 0x010 | `INTR_MAP` | Address of the interrupt registers of the device† |
-| 0x018 | `FIFO_DEPTH` | Depth of the FIFO to the cable |
+| 0x010 | `INTR_MAP` | Interrupt of the F chip itself, for errors: level (15:8) and destination (6:0). IRIX uses level 0x7A |
+| 0x018 | `FIFO_DEPTH` | Depth of the FIFO to the cable‡ |
 | 0x020 | `FCI_ERROR_CMND` | Command of a failed transfer on the cable |
-| 0x028 | `TLB_BASE` | Address of the page table |
+| 0x028 | `TLB_BASE` | Base of the page tables in the map RAM (2:0)‡. IRIX sets it to 0 |
 | 0x030 | `MODE` | Mode; see [Table 4-7](04-fcg.md#tab-fchip-mode) |
 | 0x038 | `DMA_TIMEOUT` | Longest time for a DMA |
-| 0x040 | `INTR_MASK` | Enabled interrupts |
-| 0x048, 0x050 | `INTR_SET_MASK`, `INTR_RESET_MASK` | Turns single interrupts on or off |
+| 0x040 | `INTR_MASK` | 1: the F chip's interrupt is blocked. 1 after a reset |
+| 0x048, 0x050 | `INTR_SET_MASK`, `INTR_RESET_MASK` | Blocks the interrupt, or lets it through (write 1) |
 | 0x058 | `SW_FCI_RESET` | Resets the device |
 | 0x060 | `IBUS_ERROR_CMND` | Command of a failed transfer on the IO4 side |
-| 0x068 | `TLB_FLUSH` | Forgets page translations |
+| 0x068 | `TLB_FLUSH` | Discards the page translations whose address agrees with bits 63:32, except in the bits that are 1 in the mask (31:0) |
 | 0x070 | `ERROR` | Error bits |
 | 0x078 | `ERROR_CLEAR` | Same as `ERROR`; reading it clears the bits |
 | 0x200–0x238 | `TLB_IO0`–`7` | Translation buffer: I/O page (20:0) and valid bit (21) |
@@ -223,7 +223,7 @@ both kinds of host interface. Registers whose addresses are the same appear once
 | 0x2B | 0x36 | `PACKER_STARTOFF` | Position of the first bit of a row |
 | 0x2C | 0x34 | `PACKER_DIRECTION` | Shifts to the left or to the right |
 | – | 0x35 | `PACKER_CTRL` | Sizes (3:0, 7:4, 11:8, 15:12), direction (16), data used (23:20), and cycles (25:24) in one word |
-| 0x30 | 0x37 | `PACKER_ENDIAN` | Byte order |
+| 0x30 | 0x37 | `PACKER_ENDIAN` | Byte order; the two chips use different codes, see [Table 3-7](03-mpg.md#tab-mpg-packer) and [Table 4-4](04-fcg.md#tab-fcg-packer) |
 | 0x31 | 0x38 | `PACKER_DATASTREAM` | Unit of the byte order |
 | 0x2D | 0x27 | `PACKER_CTRL`; `PACKER_STATE` | Loads the control state of the packer† |
 | 0x2E, 0x2F | 0x28, 0x29 | `PACKER_REG0`, `PACKER_REG1` | Loads the packer's word buffers† |
@@ -232,7 +232,7 @@ both kinds of host interface. Registers whose addresses are the same appear once
 | **Video control bus** | | | |
 | 0x41 | 0x40 | `VCBUS` | 64 bits: a word and its address |
 | 0x42 | 0x41 | `VCBUS_FIFO` | Same, for the HLIST; waits for room |
-| 0x4A | 0x42 | `VCBUS_PUSH` | Sends the words that are waiting |
+| 0x4A | 0x42 | `VCBUS_PUSH` | Same, for push data. No microcode uses it‡ |
 | **Output DMA** | | | |
 | 0x60 | 0x60 | `ODMA_DATA` | The next word for memory |
 | 0x61 | 0x61 | `ODMA_OFFSET` | MPG: offset in the first page; FCG: I/O address of the first word |
@@ -266,12 +266,12 @@ through the lists.
 | Address | Name | Bits | Function |
 |---|---|---|---|
 | 0xB000 | `INTERRUPT_MASK` | 3 W | Enables interrupts; bit 29 stands for the start of the vertical blanking interval |
-| 0xB020 | `FIFO_FULL` | 1 W | Fill level of the HLIST at which writes must wait† |
-| 0xB040 | `HLIST_LENGTH_LOW` | 4 W | Number of HLIST words that are carried out in each line, less 1† |
+| 0xB020 | `FIFO_FULL` | 1 W | Written with 1 by the Geometry Engines behind each group of words for the HLIST‡ |
+| 0xB040 | `HLIST_LENGTH_LOW` | 4 W | Number of HLIST words that are carried out in each line |
 | 0xB060 | `HLIST_LENGTH_HIGH` | 4 W | Same, upper bits |
 | 0xB080 | `HLIST` | 32 | Next word of the HLIST |
 | 0xB0A0 | `VLIST` | 32 | Next word of the VLIST |
-| 0xB0C0 | `SERIAL_CLOCK` | 32 | Serial clock for the pixel clock and the gate arrays |
+| 0xB0C0 | `SERIAL_CLOCK` | 32 | A write is one clock pulse for the gate arrays, the clock divider, or the digital potentiometers |
 | 0xB0E0 | `INITREG` | 3 W | Bit 28 resets the XMAPs, bit 29 starts the VLIST, bit 30 the HLIST |
 
 ### The XMAPs
@@ -290,8 +290,8 @@ registers of a chip.
 | 0x28 | `XMAP_PDID` | 19 | Same, for the popup planes |
 | 0x29 | `XMAP_UDID` | 19 | Same, for the underlay planes |
 | 0x30 | `XMAP_BDID` | 4 R | Input pins; see [Table A-10](#tab-dg2-status) |
-| 0x31 | `XMAP_SGMUX` | | Input of the signature register |
-| 0x32 | `XMAP_ISG` | | Signature of the pixels |
+| 0x31 | `XMAP_SGMUX` | 4 | Input of the signature register, one of 16 |
+| 0x32 | `XMAP_ISG` | 30 R | Signature of the pixels |
 | 0x33 | `XMAP_CHIPID` | R | Revision of the chip |
 | 0x34 | `XMAP_SGEN` | 1 | Turns the signature register on |
 | 0x35 | `XMAP_810` | 1 | 1: pixels with 8 bits a component; 0: with 10 |
@@ -318,7 +318,7 @@ register `XMAP_Q4` of chip 5, at 0xA53C.
 | 0 | `CAL_SEL` | `BLUE_DPOT_SEL` | `GREEN_DPOT_SEL` | `RED_DPOT_SEL` |
 | 1 | `XILINX_RDBCK_TRIG` | `VFC_RDBCK_TRIG` | `SYNC_DPOT_SEL` | `ALPHA_DPOT_SEL` |
 | 2 | `GENLOCK_LEVEL` | `VFC_PROG_L` | `VOF_PROG_L` | `VIF_PROG_L` |
-| 3 | `ENCODER_CNTRL` | `VDRC_RDBCK_TRIG` | `VDRC_PROG_L` | `DI_CNTRL_PROG_L` |
+| 3 | `ENCODER_CNTRL`, `ENCODER_RESET_L` | `VDRC_RDBCK_TRIG` | `VDRC_PROG_L` | `DI_CNTRL_PROG_L` |
 | 4 | `SER_BUS` | `CLK_RESET_L` | `VDRC_RESET_L` | `VFC_RESET_L` |
 | 5 | `DVI` | `SWAP_BUFFER` | `H_DIV_EN` | `DPOT_UD` |
 | 6 | `KEY_SEL` | `SERIAL_CLK_EN_L` | `ADC_SEL1` | `AGC_OFF` |
@@ -335,17 +335,20 @@ The signals have these functions:
   moves up or down.
 * The signals with `PROG_L` start the configuration of a gate array, those with `RDBCK_TRIG` its
   readback, and those with `RESET_L` reset a gate array or the pixel clock. `XILINX_RDBCK_TRIG` has
-  one bit for each of four gate arrays.
-* `SER_BUS` carries the serial data and the clock for the pixel clock generator and the gate arrays.
-  `SERIAL_CLK_EN_L` turns the clock on.
-* `GENLOCK` locks the pixel clock to an external signal, `GENLOCK_LEVEL` sets the level at which its
-  synchronization is detected,† `TTL_SYNC_SEL` selects the TTL input for it, `H_DIV_EN` turns on the
-  divider for its lines, and `AGC_OFF` turns off its gain control.†
-* `SWAP_BUFFER` tells the Image Engines that the display mode tables have changed. `SWAP_READY`
-  drives the line that connects several pipes for simultaneous swaps.
+  one bit for each of four gate arrays: DI controller (0), VC bus controller (1), VOF (2), and VIF
+  (3). A bit that is 0 starts the readback.
+* `SER_BUS` carries the serial data for the gate arrays and for the divider of the reference clock,
+  in bit 3. Each write to `SERIAL_CLOCK` is a clock pulse, which `SERIAL_CLK_EN_L` lets through.
+* `GENLOCK` locks the pixel clock to an external signal. `GENLOCK_LEVEL` shifts the level of its
+  synchronization into the range of the circuit, and `AGC_OFF` turns off its gain control.†
+* A pulse on `H_DIV_EN` loads the serial word into the divider of the internal reference.
+* `TTL_SYNC_SEL` gives the synchronization output TTL levels.
+* `SWAP_BUFFER` selects the pipe whose picture the video multiplexer of a hyperpipe shows.
+  `SWAP_READY` drives the line that connects several pipes for simultaneous swaps.
 * `STEREO_L` drives the signal for the shutters of stereo glasses.
 * `DVI` and `KEY_SEL` control the digital video interface and the key signal of the video output.†
-  `ADC_SEL1`, `ADC_DISABLE`, and `ENC_ADCCLK_SEL` control the analog-to-digital converters of the
+  `ADC_SEL1` selects what the analog-to-digital converter measures: 1 the signal that `CAL_SEL`
+  names, 0 the external signal.† `ADC_DISABLE` and `ENC_ADCCLK_SEL` control the converters of the
   video input.†
 
 Each XMAP also has four input pins, which appear in the register `XMAP_BDID`. [Table
@@ -358,9 +361,9 @@ A-10](#tab-dg2-status) lists them.
 |---|---|---|---|
 | 0 | 0xA030 | `DVI_CABLE_ID` | Device at the digital video connector |
 | 1 | 0xA130 | `RM_PRESENT_L` | 0 for each raster memory board that is present |
-| 2 | 0xA230 | `RMT_PRESENT_L` | Same, for the terminators† |
+| 2 | 0xA230 | `RMT_PRESENT_L` | Same, for the terminators |
 | 3 | 0xA330 | `XILINX_RDBCK_1` | Readback data: DI controller (0), VIF (1), VOF (2), VFC (3) |
-| 4 | 0xA430 | `XILINX_RDBCK_2` | VC bus controller configured (0), readback data of VDRC (1) and VC bus controller (2), VDRC configured (3) |
+| 4 | 0xA430 | `XILINX_RDBCK_2` | VC bus controller configured (0),‡ readback data of VDRC (1) and VC bus controller (2), VDRC configured (3) |
 | 5 | 0xA530 | `VIDEO_REG0` | State of the video input† |
 | 6 | 0xA630 | `XILINX_DONE_PROG` | Configured: VFC (0), VIF (1), VOF (2), DI controller (3) |
 | 7 | 0xA730 | `MONITOR_TYPE` | Sense pins of the monitor cable |
@@ -393,11 +396,11 @@ values.
 | 0xB204 | `VIF_GENSRC_CNTRL` | 8 W | External signal: clamp off (0), bias of the oscillator (4:2) and its enable (5), 4-volt source (6), noninterlaced (7) |
 | 0xB205 | `VIF_BPORCH_CLAMP` | 8 W | Position of the clamp pulse |
 | 0xB206 | `VIF_FINE_PHASE_ADJ` | 8 W | Fine phase; normally 0x20 |
-| 0xB207 | `VIF_MAGIC_HIGH` | 8 W | End of the window for the pulse‡ |
-| 0xB208, 0xB20C, 0xB20D | `VIF_…_INTERNAL` | 8 W | `VIF_SYNC_WIDTH`, `VIF_GENSRC_CNTRL`, and `VIF_BPORCH_CLAMP` for the internal source |
+| 0xB207 | `VIF_MAGIC_HIGH` | 8 W | Another width of the synchronization pulse |
+| 0xB208, 0xB20C, 0xB20D | `VIF_…_INTERNAL` | | No registers of the board: numbers under which the driver keeps the values of `VIF_SYNC_WIDTH`, `VIF_GENSRC_CNTRL`, and `VIF_BPORCH_CLAMP` for the internal source |
 | **VDRC** | | | |
-| 0xB300 | `VDRC_CNTRL` | 2 W | Access to the SRAM (0), automatic step to the next byte of a display ID (1) |
-| 0xB301 | `VDRC_MODE` | 5 W | Bits of a pixel (1:0): 0 = 26, 1 = 32, 3 = 42; raster memory boards (3:2): 0 = one, 1 = two, 3 = four; Multi-Channel Option (4) |
+| 0xB300 | `VDRC_CNTRL` | 2 W | Access to the SRAM, whose address starts at 0 again (0); the next byte for a display register is the second one (1) |
+| 0xB301 | `VDRC_MODE` | 5 W | Bits of a pixel (1:0): 0 = 26, 1 = 32, 2 = 34, which cannot be used, 3 = 42; raster memory boards (3:2): 0 = one, 1 = two, 3 = four; Multi-Channel Option (4) |
 | 0xB302 | `VDRC_DATA` | 8 W | Byte for the SRAM |
 | 0xB303 | `VDRC_IE_WRITE` | 8 W | Byte for the display registers of the Image Engines |
 | **VFC** | | | |
@@ -411,8 +414,9 @@ values.
 
 The cursor chips, the DACs, and the encoder contain more registers than they have addresses. A
 program writes the number of a register or memory location into an address register, and then reads
-or writes a data register, after which the number increases by 1. [Table A-12](#tab-dg2-chips) lists
-the addresses, and [Table A-13](#tab-dg2-inner) the registers behind them.
+or writes a data register, after which the number increases by 1. Only the command and mask
+registers of the DACs leave the number unchanged. [Table A-12](#tab-dg2-chips) lists the addresses,
+and [Table A-13](#tab-dg2-inner) the registers behind them.
 
 <!-- table w=86,150,* wide tight -->
 <a id="tab-dg2-chips"></a>**Table A-12** Addresses of the Cursor Chips, DACs, and Encoder
@@ -424,7 +428,7 @@ the addresses, and [Table A-13](#tab-dg2-inner) the registers behind them.
 | 0xAC03 | `CURSOR_REGDATA` | Register |
 | 0xAE00, 0xAE01 | `ENC_CLUT_ADDR`, `ENC_CLUT_DATA` | Color table of the encoder, 3 × 256 bytes |
 | 0xAE02, 0xAE03 | `ENC_CNTRL_ADDR`, `ENC_CNTRL_DATA` | Control registers of the encoder |
-| 0xAF00 | `PROG_CLK` | Divider word for the pixel clock, sent serially |
+| 0xAF00 | `PROG_CLK` | Code of the nominal frequency of the pixel clock oscillator, 5 bits |
 | 0xB800, 0xB801 | `RGBDAC_ADDRPTR_LO`, `HI` | Number of a register or table entry, 10 bits |
 | 0xB802 | `RGBDAC_REGDATA`, `ALTDATA`, `OVLDATA` | Register, second gamma table, or overlay color, by number |
 | 0xB803 | `RGBDAC_PRIMDATA` | First gamma table, 1,024 × 8 bits |

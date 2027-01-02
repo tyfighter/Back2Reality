@@ -4,10 +4,10 @@
 <text x="42" y="92.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Program</text>
 <text x="42" y="101.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">glVertex3f()</text>
 <path d="M112 78L196 78L196 110L112 110Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
-<text x="154" y="92.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">libGL.so</text>
+<text x="154" y="92.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">glVertex3f()</text>
 <text x="154" y="101.2" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">entry point</text>
-<path d="M222 0L504 0L504 196L222 196Z" fill="none" stroke="#000000" stroke-width="0.5" stroke-dasharray="3 2"/>
-<text x="228" y="11" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">libGLcore.so</text>
+<path d="M102 0L504 0L504 196L102 196Z" fill="none" stroke="#000000" stroke-width="0.5" stroke-dasharray="3 2"/>
+<text x="108" y="11" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold">libGLcore.so</text>
 <path d="M234 60L306 60L306 128L234 128Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
 <text x="270" y="87.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">Table of</text>
 <text x="270" y="96.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">routines in</text>
@@ -33,5 +33,5 @@
 <path d="M346 145L341.5 146.71L341.5 143.29Z" fill="#000000"/>
 <path d="M306 104L324 104L324 145L341.5 145" fill="none" stroke="#000000" stroke-width="0.7" stroke-dasharray="1 2"/>
 <text x="234" y="172" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >Solid: normal drawing. Dashed: between glNewList() and glEndList().</text>
-<text x="234" y="183" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >Dotted: entries of the common part, replaced on RealityEngine.</text>
+<text x="234" y="183" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7" >Dotted: entries of the common part, used for pixmaps.</text>
 </svg>

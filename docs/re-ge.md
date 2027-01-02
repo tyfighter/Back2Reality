@@ -63,9 +63,9 @@ SGI's names are `gemem.h`'s and `ge_gef.h`'s (2026-11-29).
 | `0x00000000`-`0x00007FFF` | GEF RAM window, 32 KiB. `gemem.h` names the parts ge.u uses `GE_XSGI_AREA` (`0x1000`, "fast area reserved for Xsgi"), `GE_INPUT_PACKET` (`0x2000`) and `GE_FAST_2_20K` (`0x3000`-`0x7FFF`, a "fast access region"); under ge.u's paging the first and last are DRAM ([below](#geus-page-tables)) | Plain RAM, kept by *canonical* address: `0x00`-`0xFF` are the same bytes as `0x2000`-`0x20FF`, everything else is itself ([ge.c](../tools/re/repipe/ge.c)) | GUESS (size): ge.u keeps about 1,900 r0-relative variables here (dispatch table pointer at `0x3824`, X foreground mode at `0x1314`) and its polygon code works at `0x4000`-`0x42FF`, so more than 16 KiB ([ge.c](../tools/re/repipe/ge.c)). Only the first 256 bytes alias: the X server needed `0x1314` distinct from `0x3314` (README "GEF RAM") |
 | `0x00002000` | `GEF_PBCMD` | 32-bit read pops the next packet and returns its command; with nothing queued the GE blocks there ([ge.c](../tools/re/repipe/ge.c)) | Inferred from the textport code's command loop (`0xFFE20E40`) and ge.u; the diags' strings name GE-side Command `0x2000` (Ty's notes) |
 | `0x00002004` | `GEF_PBNOP` (Nop) | 32-bit read returns `0xA0000000` (an i860 nop) | The diags' GEFRegs table (ge.c header) |
-| `0x00002008` | `GEF_PBCMD_NOSWAP` (Last command) | The command of the packet last popped ([ge.c](../tools/re/repipe/ge.c)) | GUESS: the diags' `ge_pbregs.u` expects `0x6800001F` there ([ge.c](../tools/re/repipe/ge.c)); SGI's name, the command without a swap, fits it |
+| `0x00002008` | `GEF_PBCMD_NOSWAP` (Last command) | The command of the packet last popped ([ge.c](../tools/re/repipe/ge.c)) | CONFIRMED: the diags' `ge_pbregs.u` expects `0x6800001F` there, the command of the packet that its own code runs in; SGI's name is the command without a swap |
 | `0x00002080 + 4n`, n = 0..31 | `GEF_PBDAT(n)`: the packet buffer, slot n | RAM: a popped packet writes only the slots the CP set; the others keep their contents ([ge.c](../tools/re/repipe/ge.c)) | Inferred (README "Packet buffer"); also at `0x80 + 4n` through the alias (GUESS: the GE8prom bootstrap reads its packet at `0xB8`/`0xBC`/`0xC0`) |
-| `0x01000000`-`0x01001FFF` | `GE_CONTROL_REGS`: the GEF control registers | Read back what was written; reset values `GEF_MODE` (`+0x08`) = 8, `GEF_DRAMCTL` (`+0x18`) = `0x180`, `GEF_DFLEN` (`+0x24`) = 1, `GEF_DFWP` (`+0x1024`) = `0x3000000`, the rest 0 ([ge.c](../tools/re/repipe/ge.c), [i860jit.asm:5312](../gfx/i860jit.asm#L5312)) | The diags' GEFRegs table; `ge_pbregs.u` and PB_PIO's Reset test check the reset values; `ge_gef.h`'s `GEF_MODE_DEFAULT` is 8 too |
+| `0x01000000`-`0x01001FFF` | `GE_CONTROL_REGS`: the GEF control registers | Read back what was written; reset values `GEF_MODE` (`+0x08`) = 8, `GEF_DRAMCTL` (`+0x18`) = `0x180`, `GEF_DFLEN` (`+0x24`) = 1, `GEF_DFWP` (`+0x1024`) = `0x3000000`, and 0 for the others that the diagnostics check ([ge.c](../tools/re/repipe/ge.c), [i860jit.asm:5312](../gfx/i860jit.asm#L5312)) | The diags' GEFRegs table; `ge_pbregs.u` and PB_PIO's Reset test check the reset values; `ge_gef.h`'s `GEF_MODE_DEFAULT` is 8 too |
 | `0x0100000C` | `GEF_OUTCTL_READ_ADDR` (GEF register `0xC`) | Also receives MPG-side register `0x72` (`GEF_OUTCTL`) stores, masked `0x77F0F`, the bits of its fields ([ge.c](../tools/re/repipe/ge.c)) | The diags' GEF_PIO Walk OUTCTL reads it back here (Ty's notes, 2026-10-29: passes) |
 | `0x02000000`-`0x02FFFFFF` | `GE_OUTPUT_FIFO`: output stores | `0x2000000 \| 0x10000 (MPG side) \| format[15:10] \| reg << 3`; bit 2 = the high word of a 64-bit store ([ge.c](../tools/re/repipe/ge.c)). See [re-gef.md](re-gef.md) | Inferred; the conversion is fitted to SGI's 626 vectors (README); `ge_gef.h`'s `GEF_OUTREGS_*` fields are this layout |
 | `0x03400000`-`0x037FFFFF` | `GE_TABLE_BASE`, SGI's lookup tables | DRAM `0xFFFE8000` + (address & `0xFFFF`): 64 KiB, 64 times over ([ge.c](../tools/re/repipe/ge.c), `h_ld` / `h_st` in [i860jit.asm](../gfx/i860jit.asm), `GE_TABLE_*` in [gfx.inc](../gfx/gfx.inc)). Not logged (it is DRAM) | ge.u's own page tables ([below](#geus-page-tables)); its lighting table lives there. `gemem.h`: "funny mapped memory for overflow wrap", the lookup tables for specular and spotlights |
@@ -125,35 +125,39 @@ its map has the text from `0xFFE40000` (5.3's ge.u: `0xFFE60000`), and it draws 
 at `0x03400000` in its physical column with the virtual range unused, where 5.3's ge.u maps the
 virtual range; the models follow the code.
 
-**Checked on the traces** (2026-11-11): a scratch build of the model sorted every access of the
-22 traces of the command map by the regions above. With paging on, ge.u touches only mapped
-pages, and `GE_TABLE_BASE`'s region was the one mapped region the models lacked. GE command `0x64`
-(IRIS GL's `lmbind` and `set_lighting`, FIFO u.lo 4B, SGI's `cp_material`, which sends `0x60` and
-`0x64`; the names Appendix B carries for the two are `GE_RGB_MATERIAL` and `GE_CI_MATERIAL`,
-INFERRED) builds a table of about 1 KiB there, at `0x03400000` plus a page number that command 8
-(`GE_SWITCH_CONTEXT`) sets, reading back what it wrote as it goes (`0xFFE6B868`). The vertex path
-(command `0x158`, `GE_ENDPOLYGON`, `0xFFE69AAC`) indexes it with the float bits of n·h and
-multiplies by what it loads: the specular power table (INFERRED from the code; `gemem.h`'s map
-calls the region the specular and spotlight lookup tables, which fits). Reading 0 there, both
-models drew lit surfaces without specular highlights. ideas1 makes 6.6 M writes and 5.1 M reads
-there; mapping the region changes 335,294 of its raster words (colour registers `0x15`-`0x1D`,
-about 37,000 triangles) and 27,843 pixels of its last frame, every one brighter. bt2 and bt3
-(backtrace, OpenGL), click6 (buttonfly), tex1, nt2 and gl7 use it too.
+**Checked on the traces** (2026-11-11): a scratch build of the model sorted every access of the 22
+traces of the command map by the regions above. With paging on, ge.u touches only mapped pages, and
+`GE_TABLE_BASE`'s region was the one mapped region the models lacked. GE command `0x64` (IRIS GL's
+`lmbind` and `set_lighting`, FIFO u.lo 4B, SGI's `cp_material`, which sends `0x60` and `0x64`; the
+names Appendix B carries for the two are `GE_RGB_MATERIAL` and `GE_CI_MATERIAL`, INFERRED) builds a
+table of about 1 KiB there, at `0x03400000` plus a page number that command 8 (`GE_SWITCH_CONTEXT`)
+sets, reading back what it wrote as it goes (`0xFFE6B868`). The vertex path (command `0x158`,
+`GE_ENDPOLYGON`, `0xFFE69AAC`) indexes it with n·h and multiplies by what it loads: the specular
+power table (CONFIRMED 2027-01-01 from 5.3's code: `sub_FFEA11D8` has 256 entries made at even steps
+from the cosine whose power is 0.002, `0.002^(1/n)`, up to 1; the one-light loop scales n·h to 256
+.. 512, where the first eight bits of the mantissa are the index, and takes 0 below the first
+entry's cosine; the general routine converts with `pfix`). Reading 0 there, both models drew lit
+surfaces without specular highlights. ideas1 makes 6.6 M writes and 5.1 M reads there; mapping the
+region changes 335,294 of its raster words (colour registers `0x15`-`0x1D`, about 37,000 triangles)
+and 27,843 pixels of its last frame, every one brighter. bt2 and bt3 (backtrace, OpenGL), click6
+(buttonfly), tex1, nt2 and gl7 use it too.
 
 **The windows aren't static.** GE command `0x504`, SGI's `GE_PAGEKEY` (`sub_FFE8EFB8`), binds window
 n (0-7) into the context (`[0x3820] + 0x6A18 + 4n`) and calls `sub_FFE8ECF8` through `sub_FFE603D4`,
 a lone `trap r0, r0, r0` (INFERRED: the handler ge.u copies to `0xFFFFFF00` runs the routine in r16
 in supervisor mode). That routine maps a list of the 28 pool pages into window n (`sub_FFEA9C00`),
 unmaps window n and stores DIRBASE again with ITI to flush the TLB (`sub_FFEA9D00`), or sends pool
-pages back out through the output stores. Command `0x508`, `GE_PAGELOAD`, makes another such call
-(`sub_FFE8F1E8`): it takes a page's words from the packets that follow and puts them into the DRAM.
-No corpus trace sends either; the RE tests' gt2 does ([below](#the-trap-and-the-windows)), and so,
-once, does each of two recordings of the Onyx's demos (2026-12-17: p.hi 09 {0} to {9}, then p.hi 20
-{0, 3, 10} and {1, 3, 10}). SGI's names put them in a family (INFERRED): `GE_PAGE` (`0x500`),
-`GE_PAGEKEY` and `GE_PAGELOAD`, which the CP's p.hi 09, 20 and 0F send (`cp_ge_page`,
-`cp_ge_pagekey`, `cp_ge_pageload`), beside the kernel's `VENICE_GEMEM_*` requests and its
-`VENICE_GEF_INTR_PAGE` message ("GE page store complete", `venice.h`); a window is one of
-`gemem.h`'s heap segments, `GE_HEAP_ADDR(KEY)`.
+pages back out through the output stores: functions 0, 1 and 2 of the command, `venice.h`'s
+`VENICE_GEMEM_MAP`, `_UNMAP` and `_STORE` (CONFIRMED 2027-01-01 from what 5.3's, 6.2's and 6.5.22's
+drivers send). Command `0x508`, `GE_PAGELOAD`, makes another such call (`sub_FFE8F1E8`): it takes a
+page's words from the packets that follow and puts them into the DRAM. No corpus trace sends either;
+the RE tests' gt2 does ([below](#the-trap-and-the-windows)), and so, once, does each of two
+recordings of the Onyx's demos (2026-12-17: p.hi 09 {0} to {9}, then p.hi 20 {0, 3, 10} and {1, 3,
+10}). SGI's names put them in a family (INFERRED): `GE_PAGE` (`0x500`), `GE_PAGEKEY` and
+`GE_PAGELOAD`, which the CP's p.hi 09, 20 and 0F send (`cp_ge_page`, `cp_ge_pagekey`,
+`cp_ge_pageload`), beside the kernel's `VENICE_GEMEM_*` requests and its `VENICE_GEF_INTR_PAGE`
+message ("GE page store complete", `venice.h`); a window is one of `gemem.h`'s heap segments,
+`GE_HEAP_ADDR(KEY)`.
 
 **The kernel pages the heap** (2026-12-23, traces of IRIX 6.5.22 and 6.2, `fcg_ge.u`, and both
 kernels' drivers). As the GEs start, the first two arguments of their `ALIVE` message tell the

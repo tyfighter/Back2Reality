@@ -22,7 +22,7 @@ def figure(f):
 def arch_pipe():
     f = Fig(504, 380)
     f.bus(78, 14, 426, 14, t=14, arrow='<>')
-    f.text(252, 17, 'MP Bus or Ebus', 8, a='m')
+    f.text(252, 17, 'MP Bus or FCI', 8, a='m')
     f.rect(78, 40, 348, 134, fill=LIGHT)
     f.text(84, 52, 'Geometry board')
     f.box(178, 48, 148, 24, 'Host interface (MPG or FCG)', fill=1)
@@ -132,10 +132,10 @@ def boards_geometry():
             continue
         f.line(x + 27, 122, x + 27, 130, arrow='>', size=3.5)
         f.box(x, 130, 54, 20, 'GEF', size=7.5, fill=1)
-        f.box(x, 157, 54, 20, 'i860XP', size=7.5, fill=1)
-        f.box(x, 184, 54, 20, 'DRAM, 2 MB', size=7, fill=SHADE)
-        f.line(x + 14, 150, x + 14, 157, arrow='<>', size=2.6)
-        f.line(x + 14, 177, x + 14, 184, arrow='<>', size=2.6)
+        f.box(x, 160, 25, 44, 'i860\nXP', size=6.5, fill=1)
+        f.box(x + 29, 160, 25, 44, 'DRAM\n2 MB', size=6.5, fill=SHADE)
+        f.line(x + 27, 150, x + 27, 155)
+        f.line(x + 12.5, 160, x + 12.5, 155, x + 41.5, 155, x + 41.5, 160, arrow='<>', size=2.6)
         f.line(x + 54, 140, x + 58.5, 140, x + 58.5, 236.5, arrow='>', size=3.5)
     f.bus(0, 243, 333, 243, t=13)
     f.text(166.5, 246, 'Triangle Bus', 8, a='m')
@@ -389,7 +389,7 @@ def fcg_path():
     f.line(54, 152, 60, 152, 60, 174, 66, 174, arrow='>', size=3.5)
     f.text(106, 180, '', 7)
     f.line(102, 174, 122, 174, arrow='<>', size=3.5)
-    f.text(125, 176.5, 'VME or second pipe', 7.5, 'P')
+    f.text(125, 176.5, 'VME bus', 7.5, 'P')
     f.bus(102, 142, 176, 142, t=6, arrow='<>')
     f.text(140, 133, 'FCI cable', 7.5, a='m')
     f.rect(176, 108, 154, 84, fill=LIGHT)
@@ -422,9 +422,9 @@ def gather_address():
 @figure
 def fcg_stream():
     f = Fig(333, 78)
-    w, x = 37, 0
+    w, x = 33.3, 0
     cells = (('0x018', 1), ('red', 0), ('green', 0), ('blue', 0), ('0x002', 1), ('x', 0), ('y', 0),
-             ('z', 0), ('0x007', 1))
+             ('z', 0), ('0x007', 1), ('any', 0))
     for i, (s, c) in enumerate(cells):
         f.box(w * i, 24, w, 20, s, fill=SHADE if c else None, size=7.5)
     for i, n in ((0, 'Color'), (4, 'Vertex'), (8, 'End')):
@@ -444,7 +444,7 @@ def fcg_cmdword():
                         (9, 0, 'Command')], top=15)
     rows = (('N', 'State word only: the first data word has not arrived'),
             ('D', 'State word only: an input DMA was running'),
-            ('P', 'Privileged: the store came from the kernel'),
+            ('P', 'Privileged: bit 15 of WGDST was set for the store'),
             ('V', 'Variable length: the first data word is the count'))
     for i, (a, b) in enumerate(rows):
         f.text(0, 48 + 13 * i, a, 7.5)
@@ -667,28 +667,29 @@ def ge_memory():
 
 @figure
 def ge_stages():
-    f = Fig(333, 236)
+    f = Fig(333, 287)
     f.text(46, 9, 'Template', a='m')
     f.text(160, 9, 'Modules', a='m')
     f.text(286, 9, 'Stage List', a='m')
-    rows = [('Clip test', 1), ('Lighting, front', 1), ('Lighting, back', 0), ('Texture generation', 0),
-            ('Texture matrix', 0), ('Projection', 1), ('Fog', 0), ('Pixel grid', 0),
-            ('Depth cueing', 0), ('Texture scaling', 1), ('Selection', 0), ('Setup', 1)]
-    code = ['clip_test', 'light_1_inf', '0', '0', '0', 'project', '0', '0', '0', 'scale_tex', '0', 'setup_tri']
-    f.rect(108, 16, 104, 204, fill=LIGHT)
+    rows = (('Clip test', 'clip_test'), ('Faces', ''), ('Normals', ''), ('Lighting', 'light_1_inf'),
+            ('Texture generation', ''), ('Texture matrix', ''), ('Color of the back', ''),
+            ('Projection', 'project'), ('Fog', ''), ('Pixel grid', ''), ('Depth cueing', ''),
+            ('Reciprocal of q', 'inv_q'), ('Dispatch', 'dispatch'), ('Polygon mode', ''),
+            ('Setup', 'setup_tri'))
+    f.rect(108, 16, 104, 255, fill=LIGHT)
     y, out = 16, 52
-    for (s, on), c in zip(rows, code):
+    for s, c in rows:
         f.box(0, y, 92, 17, s, size=7)
-        f.box(134, y + 2, 52, 13, c, size=6.5, font='C', fill=1 if on else None)
+        f.box(134, y + 2, 52, 13, c or '0', size=6.5, font='C', fill=1 if c else None)
         f.line(92, y + 8.5, 134, y + 8.5, arrow='>', w=.4, size=3.5)
-        if on:
+        if c:
             f.box(256, out, 62, 17, c, size=6.5, font='C', fill=SHADE)
             f.line(186, y + 8.5, 256, out + 8.5, arrow='>', w=.6, size=4)
             out += 17
         y += 17
-    f.text(160, 230, 'One column of 24', 6.5, 'P', a='m')
+    f.text(160, 281, 'One column of 24', 6.5, 'P', a='m')
     f.line(322, 58, 328, 58, 328, 75, 320, 75, arrow='>', w=.6, size=3.5)
-    f.text(287, 148, 'Each stage jumps\nto the next', 6.5, 'P', a='m')
+    f.text(287, 165, 'Each stage jumps\nto the next', 6.5, 'P', a='m')
     return f
 
 
@@ -1257,12 +1258,12 @@ def image_layouts():
 @figure
 def image_planes():
     f = Fig(333, 132)
-    rows = (('Word 0', [(15, 14, 'Popup'), (13, 10, 'Opaque'), (9, 8, 'O. valid'), (7, 3, 'Display ID'),
-                        (2, 0, 'Overlay ID')]),
-            ('Word 1', [(15, 8, ''), (7, 2, 'Clip ID'), (1, 0, '')]),
-            ('Word 2', [(15, 8, 'Underlay'), (7, 4, 'Overlay clip ID'), (3, 1, 'Underlay clip ID'),
-                        (0, 0, 'E')]),
-            ('Word 3', [(15, 8, 'Overlay, buffer 0'), (7, 0, 'Overlay, buffer 1')]))
+    rows = (('Word 0', [(15, 11, 'Display ID'), (10, 8, 'Overlay ID'), (7, 6, 'Popup'),
+                        (5, 2, 'Opaque'), (1, 0, 'O. valid')]),
+            ('Word 1', [(15, 10, 'Clip ID'), (9, 8, ''), (7, 0, 'Tags')]),
+            ('Word 2', [(15, 12, 'Overlay clip ID'), (11, 9, 'Underlay clip ID'), (8, 8, 'E'),
+                        (7, 0, 'Underlay')]),
+            ('Word 3', [(15, 8, 'Overlay, buffer 1'), (7, 0, 'Overlay, buffer 0')]))
     for i, (s, b) in enumerate(rows):
         y = 14 + i * 33
         f.text(0, y + 11, s, 7.5)
@@ -1306,9 +1307,9 @@ def image_ops():
 @figure
 def image_mode():
     f = Fig(333, 33)
-    f.bits(0, 14, 333, [(31, 30, ''), (29, 24, 'Clip ID'), (23, 21, 'Format'), (20, 18, ''),
-                        (17, 16, 'N'), (15, 15, ''), (14, 14, 'I'), (13, 13, 'Z'), (12, 12, 'S'),
-                        (11, 11, 'M'), (10, 2, ''), (1, 0, 'C')])
+    f.bits(0, 14, 333, [(31, 30, ''), (29, 24, 'Clip ID'), (23, 21, 'Format'), (20, 18, 'Write'),
+                        (17, 16, 'N'), (15, 14, ''), (13, 13, 'Z'), (12, 12, 'S'), (11, 11, 'M'),
+                        (10, 7, ''), (6, 2, 'Opaque'), (1, 0, 'C')])
     return f
 
 
@@ -1620,7 +1621,7 @@ def video_clock():
     f = Fig(333, 128)
     f.box(0, 14, 84, 26, 'Reference\n107.352 MHz', size=7.5)
     f.line(84, 27, 104, 27, arrow='>')
-    f.box(104, 14, 62, 26, 'Divider\n÷ 1,677', size=7.5, fill=LIGHT)
+    f.box(104, 14, 62, 26, 'Divider\n÷ 1,680', size=7.5, fill=LIGHT)
     f.line(166, 27, 184, 27, 184, 45, 196, 45, arrow='>')
     f.box(0, 54, 84, 26, 'Genlock input', size=7.5)
     f.line(84, 67, 104, 67, arrow='>')
@@ -1793,8 +1794,8 @@ def ucode_tport():
     f.text(x + 5, y + 21, 'of 9 × 16 pixels', 7, 'C')
     f.rect(8, 8, 58, 13, fill=.9)
     f.text(37, 17, 'Company logo', 6.5, 'P', a='m')
-    f.rect(240 - 640 * s - 4, 2 + (1024 - 212) * s - 4, 640 * s, 212 * s, fill=.9)
-    f.text(240 - 320 * s - 4, 2 + (1024 - 106) * s, 'Product logo, 640 × 212', 7, 'P', a='m')
+    f.rect(240 - 640 * s, 2 + (1024 - 212) * s, 640 * s, 212 * s, fill=.9)
+    f.text(240 - 320 * s, 4.5 + (1024 - 106) * s, 'Product logo, 640 × 212', 7, 'P', a='m')
     f.line(248, 2, 256, 2, w=.4)
     f.line(248, 2 + 1024 * s, 256, 2 + 1024 * s, w=.4)
     f.line(252, 2, 252, 2 + 1024 * s, arrow='<>', w=.5, size=3.5)
@@ -1947,23 +1948,23 @@ def ctx_switch():
 
 @figure
 def ctx_save():
-    f = Fig(504, 158)
+    f = Fig(504, 160)
     f.text(74, 9, 'Kernel context', 8, a='m')
     f.stack(24, 14, 100, [(13, 'Heavyweight words'), (13, 'Lightweight words'), (13, 'FIFO words'),
                           (13, 'PC'), (13, 'RESTART'), (22, 'Input DMA (4 words)', LIGHT), (40, 'Words from the FIFO', SHADE)], size=7)
     for y, t in ((23, '0'), (36, '1'), (49, '2'), (62, '3'), (75, '4'), (92.5, '5–8'), (123, '9')):
         f.text(20, y, t, 7, 'P', a='e')
     f.text(252, 9, 'Lightweight context', 8, a='m')
-    f.stack(192, 14, 120, [(13, '0x319'), (22, 'Packet in progress', LIGHT), (48, 'Shadow RAM, 3 stages', SHADE),
-                           (26, 'Registers', LIGHT), (18, 'Open buffer (if any)')], size=7)
-    f.text(188, 23, '0', 7, 'P', a='e')
-    f.text(319, 77, '156 words', 7, 'P')
-    f.line(315, 28, 315, 122, w=.5)
+    f.stack(192, 14, 120, [(22, 'Open primitive or buffer,\npixel transfer (if any)', LIGHT),
+                           (13, '0x319'), (22, 'Packet in progress', LIGHT),
+                           (48, 'Shadow RAM, 3 stages', SHADE), (26, 'Registers', LIGHT)], size=7)
+    f.text(319, 99, '156 words', 7, 'P')
+    f.line(315, 50, 315, 144, w=.5)
     f.text(440, 9, 'Heavyweight context', 8, a='m')
     f.stack(386, 14, 108, [(120, 'Bank of a\nGeometry Engine', LIGHT)], size=7)
     f.text(440, 144, '16,384 words', 7, 'P', a='m')
-    f.text(252, 152, '157 words; more with an open buffer', 7, 'P', a='m')
-    f.text(74, 152, 'up to 809 words (MPG)', 7, 'P', a='m')
+    f.text(252, 154, '157 words; more if something is open', 7, 'P', a='m')
+    f.text(74, 154, 'up to 809 words (MPG)', 7, 'P', a='m')
     return f
 
 
@@ -1973,7 +1974,7 @@ def ctx_window():
     rows = [('0', [(31, 16, 'Window ID'), (15, 6, ''), (5, 0, 'Clip ID')]),
             ('1', [(31, 16, 'x origin'), (15, 0, 'y origin')]),
             ('2', [(31, 16, 'Width'), (15, 0, 'Height')]),
-            ('3', [(31, 16, 'Covered'), (15, 0, 'Number of rectangles')]),
+            ('3', [(31, 24, 'Pixel buffer'), (23, 16, 'Covered'), (15, 0, 'Number of rectangles')]),
             ('4', [(31, 16, 'x of rectangle 0'), (15, 0, 'y of rectangle 0')]),
             ('5', [(31, 16, 'Width'), (15, 0, 'Height')])]
     y = 14
@@ -2188,9 +2189,9 @@ def lib_paths():
 def lib_opengl():
     f = Fig(504, 196)
     f.box(0, 78, 84, 32, 'Program\nglVertex3f()', size=7.5)
-    f.box(112, 78, 84, 32, 'libGL.so\nentry point', size=7.5, fill=LIGHT)
-    f.rect(222, 0, 282, 196, lw=.5, dash=(3, 2))
-    f.text(228, 11, 'libGLcore.so', 8)
+    f.box(112, 78, 84, 32, 'glVertex3f()\nentry point', size=7.5, fill=LIGHT)
+    f.rect(102, 0, 402, 196, lw=.5, dash=(3, 2))
+    f.text(108, 11, 'libGLcore.so', 8)
     f.box(234, 60, 72, 68, 'Table of\nroutines in\nthe context', size=7.5, fill=LIGHT)
     f.box(346, 22, 146, 26, '__glvenim_Vertex3f(): store into the FIFO', size=6.5, fill=SHADE)
     f.box(346, 56, 146, 26, '__glvenlc_Vertex3f(): compile', size=6.5, fill=SHADE)
@@ -2203,7 +2204,7 @@ def lib_opengl():
     f.line(306, 98, 330, 98, 330, 111, 346, 111, w=.7, arrow='>', dash=(1, 2))
     f.line(306, 104, 324, 104, 324, 145, 346, 145, w=.7, arrow='>', dash=(1, 2))
     f.text(234, 172, 'Solid: normal drawing. Dashed: between glNewList() and glEndList().', 7, 'P')
-    f.text(234, 183, 'Dotted: entries of the common part, replaced on RealityEngine.', 7, 'P')
+    f.text(234, 183, 'Dotted: entries of the common part, used for pixmaps.', 7, 'P')
     return f
 
 

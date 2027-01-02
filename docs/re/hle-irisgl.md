@@ -1344,7 +1344,7 @@ should) and LCOLOR in the specular term (every specular test used a white light)
                                   + att * spot * ( diffuse_m * lcolor * max(N.L, 0)
                                                  + specular_m * lcolor * spec(N.H, shininess) )
     alpha = the material's ALPHA (the current colour's under lmcolor DIFFUSE and AD);
-    each channel clamped to [0, 1]
+    each channel at most 1 (one below 0 stays below 0: CONFIRMED, fed back)
 
 - **att** = 1 / (k0 + k1 d + k2 d^2) for a positional light at distance d; 1 for a direction
   (0.3333 at d = 2 with k0 = k1 = 1; 0.5 with k1 = 1 alone; 0.2 with k0 = k2 = 1). **The light's
@@ -1520,24 +1520,25 @@ the table's end the lookup goes on as in RGB ([Past the table's end](#past-the-t
 send **u.hi 52** (8 words), the ramp as libgl works it out: zmin and zmax (floats, in the depth's
 units: igl's are its window's whole range, -2147479552 .. 2139095040), then a slope and an offset
 for R, G and B in the GEs' colour units (0 .. 4095; `lshaderange`'s index in R, G and B 0). gt5's
-igl `lRGBrange(255, 255, 0, 0, 40, 160, zmin, zmax)` came as slopes (9.55e-7, 8.06e-7, -5.99e-7)
-and offsets (2051.75, 2372.13, 1282.74): (0, 40, 160) at zmin and (255, 255, 0) at zmax.
-ge.u (6.2's, CONFIRMED from its code): GE_RGBRANGE keeps the words at ctx+0x57A4 / 0x57A8 (zmin,
-zmax), 0x5784-0x578C (slopes) and 0x5794-0x579C (offsets); GE_DEPTHCUE keeps the switch at
-ctx+0x57AC and puts a colour stage into the vertex chain (ctx+0x3EF0): 0xFFE8C060 in RGB mode,
-0xFFE8C1B8 in colour-index mode. For each vertex the stage takes its window depth (the double at
-+0x70) as a float, clamps it to [zmin, zmax], and writes z x slope + offset (float32, the product
-rounded before the add) into R, G and B (+0x60-0x68; colour-index mode the index alone), alpha
-kept. The raster stores an index's integer part, and the stage adds no 1/2 (`colorf`'s does:
-[The colour commands](#the-colour-commands)), so a depth-cued index is truncated. **HLE**
-(2026-12-04, `hgl_depthcue`, `hgl_rgbrange`, `dc_colours` at `rec_flush`): each vertex of a record
-drawn while depthcue is on gets those colours on the CPU, its window depth from the record's
-matrix and the depth's scale and offset (the clip z / w, in double, as `hgl_cmov`); the index is
-handed to gl.frag 1/2 less, as gl.frag rounds. GUESSES: a lit record is drawn unlit (the stage
-taken to follow the lighting's in ge.u's chain, which wasn't read: its colour replaces the
-lighting's), characters aren't cued, and clipped vertices get the record's interpolation where the
-GEs' stage may run after the clip. gt5's igl depthcue and ci_depthcue: 0 pixels past 16/4095 and
-0 differing indexes against venice JIT.
+igl `lRGBrange(255, 255, 0, 0, 40, 160, zmin, zmax)` came as slopes (9.55e-7, 8.06e-7, -5.99e-7) and
+offsets (2051.75, 2372.13, 1282.74): (0, 40, 160) at zmin and (255, 255, 0) at zmax. ge.u (6.2's,
+CONFIRMED from its code): GE_RGBRANGE keeps the words at ctx+0x57A4 / 0x57A8 (zmin, zmax),
+0x5784-0x578C (slopes) and 0x5794-0x579C (offsets); GE_DEPTHCUE keeps the switch at ctx+0x57AC and
+puts a colour stage into the vertex chain (ctx+0x3EF0): 0xFFE8C060 in RGB mode, 0xFFE8C1B8 in
+colour-index mode. For each vertex the stage takes its window depth (the double at +0x70) as a
+float, clamps it to [zmin, zmax], and writes z x slope + offset (float32, the product rounded before
+the add) into R, G and B (+0x60-0x68; colour-index mode the index alone), alpha kept. The raster
+stores an index's integer part, and the stage adds no 1/2 (`colorf`'s does: [The colour
+commands](#the-colour-commands)), so a depth-cued index is truncated. **HLE** (2026-12-04,
+`hgl_depthcue`, `hgl_rgbrange`, `dc_colours` at `rec_flush`): each vertex of a record drawn while
+depthcue is on gets those colours on the CPU, its window depth from the record's matrix and the
+depth's scale and offset (the clip z / w, in double, as `hgl_cmov`); the index is handed to gl.frag
+1/2 less, as gl.frag rounds. A lit record is drawn unlit: the stage follows the lighting's in ge.u's
+chain and its colour replaces the lighting's (CONFIRMED 2027-01-01 from the templates of the chains
+in 5.3's and 6.2's ge.u: clip test, lighting, texture, the projection with the clip, colour index,
+pixel grid, depth cue). It runs after the clip too, so that the GEs cue a clipped vertex by its own
+depth, where the HLE gives it the record's interpolation. GUESS: characters aren't cued. gt5's igl
+depthcue and ci_depthcue: 0 pixels past 16/4095 and 0 differing indexes against venice JIT.
 
 ## Fog: u.hi 54, u.hi 53 (fogvertex)
 
@@ -1671,8 +1672,9 @@ its pictures with). Neither call is in `gl.h`; `readsource`'s `SRC_ILBUFFER_1` t
   and 1600 x 1200 take their place; when it goes back to 0 they return. While it isn't 0,
   `GE_LOADBANKS` (u.hi A2) sets one bank whatever its words say and turns the window-ID test off
   (0x8318 bits 1:0), and the bank's number is counted down from a limit (0xFFFA0F58), three a buffer
-  (`sub_FFE80090`, `sub_FFE875D8`; INFERRED: the buffers lie at the top of the frame buffer's
-  memory).
+  (`sub_FFE80090`, `sub_FFE875D8`). The limit is the number of words of a pixel, so the buffers are
+  its last words, three each, buffer n from that number less 3 n on (CONFIRMED 2027-01-01 from
+  6.5.22's ge.u, whose block fills multiply a tile's number by the same variable, 0xFFF8E138).
 - **In venice JIT** (CONFIRMED 2026-12-15, injections into load3d's IRIS GL window, whose origin is
   (20, 472)): after u.hi 40 {1} or {2} an image at (10, 10) goes to (10, 10) of the screen's
   coordinates; after u.hi 40 {0} it goes to the window's (10, 10), as it does with no u.hi 40.
@@ -1710,9 +1712,9 @@ raster stream (probes pl1-pl3).
   `sub_FFE859E0`; CONFIRMED from their code and by injection, probes pl1 and pl3): nothing while M
   is 0 or no colour buffer is drawn (u.hi A2's word 2); the index (`clear`'s the current one,
   rounded; `czclear`'s its colour word) clamped to the mode's planes, P = 2^n - 1; a fill of the
-  plane words: PUPDRAW word 0's bits 15:14 under M's low 2 bits, OVERDRAW the bank's byte of word 3
+  plane words: PUPDRAW word 0's bits 7:6 under M's low 2 bits, OVERDRAW the bank's byte of word 3
   (both banks with two buffers) and its flag in word 0, set where the index isn't 0, whatever M,
-  UNDERDRAW word 2's bits 15:8 under (M & P) | (~P & 0xFF), every bit with no underlay planes. In
+  UNDERDRAW word 2's bits 7:0 under (M & P) | (~P & 0xFF), every bit with no underlay planes. In
   OVERDRAW while M isn't P (ge.u's merge flag), and in any of the three while a pattern is on, a
   polygon over the screen mask instead, the index into the planes under the masks, at the pattern's
   1 bits (probe pl4; venice HLE: a Fill with that plane draw, GUESS that the polygon's pixels are
@@ -1765,7 +1767,7 @@ decoded as the JIT decodes a bind ([re-hle.md](../re-hle.md#gl-draws)).
 |---|---|---|
 | 0 | the destination: bank << 20 \| offset (the raster's 0x3010 = 0x600000 \| word 0, CONFIRMED by injection) | 0 / 0x100000 |
 | 1 | an offset in the bank, 2-word units, added to word 0's (0 in click6; td_sf's are 0x2224, 0x88c, 0x3338 ..., each the place a later u.lo 6D names in 0x3010 or 0x1011-0x101D: INFERRED). The GEs send it in the raster's 0x05 word as word 1 << 12 (td_sf: 0x02224000, 0x0088c000) | 0 / 0 |
-| 2 | 3 (GUESS: a component count) | 3 / 3 |
+| 2 | 3: bits 22:21 of register 0x3010 during the load (GE 0x214 ORs word 2 << 21 into it) | 3 / 3 |
 | 3 | texture words in this download | 0x888A / 0x2222 (34,954 and 8,738: levels 256, 64, 16, 4, 1 and 128, 32, 8, 2) |
 | 4, 5 | the first level's width and height | 256 x 256 / 128 x 128 |
 | 6 | the texel format, `venice.h` DST_TEXEL_*: I_16 1, I_12A_4 2, IA_8 3, RGB_5 4, RGBA_4 5, IA_12 6, RGBA_8 7, RGB_12 8, RGBA_12 9 | 3 (IA_8) |
@@ -2477,7 +2479,7 @@ goes through the same code (`hgl_lrectf`) at x, y in the window, by IRIS GL's ow
 | 2, 3 | x, y (OpenGL: 0, 0) | |
 | 4 | components (`pm_inumc`) | CTR1 |
 | 5 | input type (`pm_itype`) | CTR0 |
-| 6 | a flag (libgl: `[0x258]` set; libGLcore: its fragment flags' 0x20) | [0][01] |
+| 6 | 1 if a convolution filter is on (libgl: `[0x258]`, which `gl_g_convolve` sets; libGLcore: its flag 0x20, glEnable's two convolutions) | [0][01] |
 | 7 | flip (`pm_flip`): each pixel's components reversed, ABGR to RGBA | [0][02] |
 | 8-14 | `cp_pixmode_f[7]`, the unpacker's modes | [3][00], [3][05], [3][06], [3][01]-[3][04] |
 | 15 | the image's words | [3][07] |
@@ -2875,7 +2877,6 @@ senders from IRIX 6.5's libgl:
 - **u.hi 2E word 0** (pick / select mode): untested in a picking trace.
 - **u.lo 6D word 0** past bit 2 (what the GEs make of bit 0, the clamp bits and `TX_SELECT`'s
   0x80 / 0x100) and 0x1003 (INFERRED only): meaning.
-- **u.hi 5E word 2.**
 - **Text:** glyphs taller than 28 rows (GUESS: split into several u.hi 75s) and the scissor on
   them.
 - **The current colour under lighting**: the GEs keep the last normal's lit colour as the current

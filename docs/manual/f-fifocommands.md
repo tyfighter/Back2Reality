@@ -8,7 +8,7 @@ pipe. It contains these sections:
 * [“User Commands u.lo”](#user-commands-ulo)
 * [“User Commands u.hi”](#user-commands-uhi)
 * [“Kernel Commands”](#kernel-commands)
-* [“Commands of RealityEngine² Only”](#commands-of-realityengine²-only)
+* [“Other Commands”](#other-commands)
 * [“Numbers of RealityEngine²”](#numbers-of-realityengine²)
 
 [Chapter 14, “The Command Set”](14-commands.md) explains the commands by subject, with the meaning
@@ -28,13 +28,19 @@ meanings:
   plus sign alone means that the length depends on other words. Two numbers separated by a semicolon
   belong to different releases or to the two kinds of pipe.
 * *Name* is the name in the header file *fcg_xcpcmds.h*, without the prefix `cp_`. A dash means that
-  the command was added after that file was written.
+  the file does not contain the command, because it was added later or exists only on the MP Bus.
 * *Function* tells what the command does. A name in bold is a GL function that sends the command,
   and *X:* marks the commands of the X server. The word *floating-point* means 32-bit numbers. A
   name such as **glTexGen()** stands for all versions of the function.
 
 Commands with the letters `s_ua` take 16-bit integers from an address that is not a multiple of
 four. The first halfword of the data is then not used.
+
+The tables are valid from IRIX 5.3 on. `u.hi 01`–`03`, `21`–`23`, `26`, `2A`, `2B` and `p.hi 39`
+were added in IRIX 6.1 and in patch 154 for IRIX 5.3, and `u.hi 2C` in IRIX 6.2 and in patch 918. On
+RealityEngine², three commands had other numbers before: `opengl_config` 0x1FD in IRIX 5.3, and
+0x128 in IRIX 6.1 and with patch 154; `opengl_validate_bank` 0x303 in IRIX 5.3; and `drawmode` 0x073
+in IRIX 6.1 and with patch 154.
 
 ## User Commands `u.lo`
 
@@ -219,13 +225,13 @@ vertices, OpenGL, and the X server.
 | `u.lo AB` | 0x0DF | 6 | `opengl_texgen6` | **glTexGen()** with a plane |
 | `u.lo AC` | 0x1F4 | 3 | `opengl_texgen3` | **glTexGen()** with a mode |
 | `u.lo AD` | 0x0B3 | 1 | `opengl_set_error` | Records an error for **glGetError()** |
-| `u.lo AE` | 0x1BD | 4 + | `opengl_character` | Bitmap in rows of whole words (**glBitmap()**) |
-| `u.lo AF` | 0x1A5 | 10 + | `opengl_character_unpack` | Bitmap with an unpacking mode (**glBitmap()**) |
+| `u.lo AE` | 0x1BD | 4 + 28 | `opengl_character` | Bitmap in rows of whole words (**glBitmap()**) |
+| `u.lo AF` | 0x1A5 | 10 + *w*<sub>6</sub> | `opengl_character_unpack` | Bitmap with an unpacking mode (**glBitmap()**) |
 | `u.lo B0` | 0x1F9 | 1 | `opengl_beginstring` | Begins bitmaps |
 | `u.lo B1` | 0x097 | 2 | `opengl_endstring` | Ends bitmaps |
-| `u.lo B2` | 0x127 | 15 | `opengl_push_current_raster` | Saves the current raster position |
+| `u.lo B2` | 0x127 | 15 | `opengl_push_current_raster` | Loads the current raster position, with its color and texture coordinates |
 | `u.lo B3` | 0x039 | 1 + 32 | `opengl_pattern` | Polygon stipple (**glPolygonStipple()**) |
-| `u.lo B4` | 0x09F | 6 + | `opengl_pattern_unpack` | Same, with an unpacking mode |
+| `u.lo B4` | 0x09F | 6 + *w*<sub>2</sub> | `opengl_pattern_unpack` | Same, with an unpacking mode |
 | `u.lo B5` | 0x1B4 | 3 | `opengl_pixelmap_setup` | **glPixelMap()**: map and size |
 | `u.lo B6` | 0x179 | 1 | `opengl_passthrough` | **glPassThrough()** |
 | `u.lo B7` | 0x1CF | 1 | `initnames` | Clears the name stack (**initnames()**, **glInitNames()**) |
@@ -252,23 +258,23 @@ vertices, OpenGL, and the X server.
 | `u.lo CC` | 0x062 | 8 | `x_fillspan4_dashed` | X: fills four such spans |
 | `u.lo CD` | 0x176 | 1 | `x_point` | X: draws a point |
 | `u.lo CE` | 0x0A2 | 8 | `x_point8` | X: draws eight points |
-| `u.lo CF` | 0x124 | 9 | `x_ppoint8` | X: draws eight points relative to a base point |
+| `u.lo CF` | 0x124 | 9 | `x_ppoint8` | X: draws eight points, each relative to the one before |
 | `u.lo D0` | 0x196 | 2 | `x_dot` | X: draws a dot |
 | `u.lo D1` | 0x0E8 | 16 | `x_dot8` | X: draws eight dots |
 | `u.lo D2` | 0x1D6 | 2 | `x_segment` | X: draws a segment |
-| `u.lo D3` | 0x129 | 16 | `x_segment8` | X: draws eight segments |
+| `u.lo D3` | 0x129 | 16 | `x_segment8` | X: without effect |
 | `u.lo D4` | 0x032 | 2 | `opengl_texenv` | **glTexEnv()** |
-| `u.lo D5` | 0x016 | 2 | `x_line` | X: draws a line of a polyline |
-| `u.lo D6` | 0x0E2 | 8 | `x_line8` | X: draws eight lines |
-| `u.lo D7` | 0x174 | 3 + | `opengl_texparameter` | **glTexParameter()** |
+| `u.lo D5` | 0x016 | 2 | `x_line` | X: without effect |
+| `u.lo D6` | 0x0E2 | 8 | `x_line8` | X: not usable; its Geometry Engine command is empty |
+| `u.lo D7` | 0x174 | 3 | `opengl_texparameter` | **glTexParameter()** |
 | `u.lo D8` | 0x056 | 2 | `x_rect` | X: outline of a rectangle |
-| `u.lo D9` | 0x123 | 8 | `x_rect4` | X: outlines of four rectangles |
-| `u.lo DA` | 0x126 | 12 | `opengl_teximage_0` | **glTexImage2D()**: format of level 0† |
+| `u.lo D9` | 0x123 | 8 | `x_rect4` | X: not usable; its Geometry Engine command is empty |
+| `u.lo DA` | 0x126 | 12 | `opengl_teximage_0` | **glTexImage2D()**: registers of the bound texture, if it uses no mipmap |
 | `u.lo DB` | 0x096 | 2 | `x_fillrect` | X: fills a rectangle relative to the drawable |
 | `u.lo DC` | 0x163 | 8 | `x_fillrect4` | X: fills four such rectangles |
 | `u.lo DD` | 0x19D | 4 | `x_fillbox` | X: fills a box given by its corners |
 | `u.lo DE` | 0x169 | 16 | `x_fillbox4` | X: fills four boxes |
-| `u.lo DF` | 0x01B | 3 | `x_filltri` | X: fills a triangle |
+| `u.lo DF` | 0x01B | 3 | `x_filltri` | X: not usable; its Geometry Engine command is empty |
 | `u.lo E0` | 0x164 | 9 + *w*<sub>6</sub> | `x_drawmonoimage` | X: image with one bit for each pixel |
 | `u.lo E1` | 0x1A4 | 9 + *w*<sub>6</sub> | `x_imagetext` | X: text with background |
 | `u.lo E2` | 0x1E4 | 9 + *w*<sub>6</sub> | `x_polytext` | X: text without background |
@@ -285,7 +291,7 @@ vertices, OpenGL, and the X server.
 | `u.lo ED` | 0x136 | 1 + | `bgnloadcursor` | Begins to load the glyph of a cursor |
 | `u.lo EE` | 0x110 | 1 | `endloadcursor` | Ends the load |
 | `u.lo EF` | 0x17A | 1 | `odmawc` | Word count of an output DMA, for tests |
-| `u.lo F0` | 0x1D7 | 2 | `odmadata` | Data for an output DMA, for tests |
+| `u.lo F0` | 0x1D7 | 1 + *w*<sub>0</sub> | `odmadata` | Data for an output DMA, for tests |
 | `u.lo F1` | 0x0F0 | 1 | `opengl_draw_buffer` | **glDrawBuffer()** |
 | `u.lo F2` | 0x1C3 | 1 | `opengl_read_buffer` | **glReadBuffer()** |
 | `u.lo F3` | 0x1B2 | 2 | `opengl_rp2f` | **glRasterPos2f()** |
@@ -296,7 +302,7 @@ vertices, OpenGL, and the X server.
 | `u.lo F8` | 0x0DD | 4 | `opengl_rp4i` | **glRasterPos4i()** |
 | `u.lo F9` | 0x135 | 4 | `opengl_rectf` | **glRectf()** |
 | `u.lo FA` | 0x13D | 4 | `opengl_recti` | **glRecti()** |
-| `u.lo FF` | 0x029 | 16 | `gpi_tex` | Texels from a video option board† |
+| `u.lo FF` | 0x029 | 16 | `gpi_tex` | Texels from a video option board |
 
 ## User Commands `u.hi`
 
@@ -309,7 +315,9 @@ and queries.
 | MP Bus | RE² | Words | Name | Function |
 |---|---|---|---|---|
 | `u.hi 00` | 0x152 | 1 | `wmpack` | Write mask for RGB components (**wmpack()**) |
-| `u.hi 01` | 0x0C9 | 1 | `drawmode` | Selects overlay, popup or normal planes (**drawmode()**)† |
+| `u.hi 01` | 0x0C9 | 1 | `drawmode` | Has no effect |
+| `u.hi 02` | 0x1E3 | 8 | – | Begins an image that passes through a convolution filter (**glDrawPixels()**) |
+| `u.hi 03` | 0x023 | 8 + | – | Takes the image of `u.hi 02`; comes only from a Geometry Engine |
 | `u.hi 04` | 0x10C | 1 | `fogconfig` | How fog and depth share the depth bits |
 | `u.hi 05` | 0x052 | 1 | `surfend` | Ends a surface |
 | `u.hi 06` | 0x11E | 5 | `surfstrip` | Draws a strip of a surface |
@@ -319,7 +327,7 @@ and queries.
 | `u.hi 0A` | 0x04E | 1 | `stats` | Reports statistics |
 | `u.hi 0B` | 0x08E | 1 | `get_graphics_info` | Asks for the configuration of the pipe |
 | `u.hi 0C` | 0x190 | 1 | `nop` | No operation |
-| `u.hi 0E` | 0x1A1 | 8 + | `setup_evaluator2` | Sets up an evaluator with two parameters |
+| `u.hi 0E` | 0x1A1 | 8 | `setup_evaluator2` | Sets up an evaluator with two parameters |
 | `u.hi 0F` | 0x1BB | 2 | `eval_data2f` | Control point with 2 values |
 | `u.hi 10` | 0x1DA | 3 | `eval_data3f` | Control point with 3 values |
 | `u.hi 11` | 0x1C8 | 4 | `eval_data4f` | Control point with 4 values |
@@ -341,12 +349,13 @@ and queries.
 | `u.hi 22` | 0x1FD | 4 | – | **glHistogramEXT()**: size and format |
 | `u.hi 23` | 0x1FE | 3 | – | **glMinmaxEXT()**: format |
 | `u.hi 24` | 0x0D2 | 1 | `nmode` | How to treat normals (**nmode()**) |
-| `u.hi 25` | 0x1E8 | 16 | `fast64x64_subtexload` | Loads a texture block of 64 × 64 texels |
+| `u.hi 25` | 0x1E8 | 16 + *w*<sub>12</sub> | `fast64x64_subtexload` | Loads a texture block of 64 × 64 texels |
+| `u.hi 26` | 0x024 | 9 | – | Same as `u.hi 97`, with a format for the pixels† |
 | `u.hi 27` | 0x113 | 1 | `rotatex` | Rotates about the *x* axis |
 | `u.hi 28` | 0x153 | 1 | `rotatey` | Rotates about the *y* axis |
 | `u.hi 29` | 0x193 | 1 | `rotatez` | Rotates about the *z* axis |
-| `u.hi 2A` | 0x077 | 5 | – | **glPixelZoom()** with a position |
-| `u.hi 2B` | 0x17E | 3 | – | **glPolygonOffsetEXT()** |
+| `u.hi 2A` | 0x077 | 5 | – | Asks whether the destination of a zoomed **glCopyPixels()** overlaps its source |
+| `u.hi 2B` | 0x17E | 3 | – | **glPolygonOffsetEXT()**, **glPolygonOffset()** |
 | `u.hi 2C` | 0x173 | 1 | `opengl_get_pixel_map` | **glGetPixelMap()** |
 | `u.hi 2E` | 0x1A0 | 7 | `viewport` | Viewport and depth range (**viewport()**, **lsetdepth()**) |
 | `u.hi 2F` | 0x11C | 4 | `scrmask` | Scissor rectangle (**scrmask()**) |
@@ -367,7 +376,7 @@ and queries.
 | `u.hi 41` | 0x184 | 2 | `blendfunction` | Blending function (**blendfunction()**) |
 | `u.hi 43` | 0x089 | 1 | `logicop` | Logical operation (**logicop()**) |
 | `u.hi 44` | 0x0E0 | 7 | `multisample` | Multisampling |
-| `u.hi 45` | 0x16A | 17 + | `multisample_pattern` | Sample positions of a pass (**mspattern()**) |
+| `u.hi 45` | 0x16A | 17 | `multisample_pattern` | Sample positions of a pass (**mspattern()**) |
 | `u.hi 46` | 0x1C4 | 2 | `afunction` | Alpha test (**afunction()**) |
 | `u.hi 48` | 0x10B | 1 | `feedback` | Feedback on or off (**feedback()**) |
 | `u.hi 49` | 0x14B | 1 | `pick` | Selection on or off (**gselect()**, **pick()**) |
@@ -381,18 +390,18 @@ and queries.
 | `u.hi 52` | 0x1E1 | 8 | `rgbrange` | Colors for depth-cueing (**lRGBrange()**) |
 | `u.hi 53` | 0x0CB | 1 | `fog` | Fog on or off |
 | `u.hi 54` | 0x146 | 6 | `fogdef` | Fog function (**fogvertex()**) |
-| `u.hi 55` | 0x1E7 | 15 + | `fogspline` | Fog function as a curve |
+| `u.hi 55` | 0x1E7 | 5 + 2*w*<sub>0</sub> | `fogspline` | Fog function as a curve |
 | `u.hi 59` | 0x1F1 | 1 | `linesmooth` | Antialiased lines (**linesmooth()**) |
 | `u.hi 5A` | 0x04C | 1 | `pntsmooth` | Antialiased points (**pntsmooth()**) |
 | `u.hi 5B` | 0x08C | 1 | `polysmooth` | Antialiased polygons (**polysmooth()**) |
 | `u.hi 5D` | 0x0CC | 1 | `texturing_off` | Turns texturing off |
-| `u.hi 5E` | 0x166 | 12 + | `textureload` | Loads a texture, with conversion |
-| `u.hi 5F` | 0x139 | 39 + | `nocopytextureload` | Loads a texture without conversion |
+| `u.hi 5E` | 0x166 | 12 + *w*<sub>9</sub> | `textureload` | Loads a texture that is in its internal format |
+| `u.hi 5F` | 0x139 | 39 + *w*<sub>35</sub> | `nocopytextureload` | Loads a texture in the program's own format, with conversion |
 | `u.hi 60` | 0x138 | 26 | `framebuffertextureload` | Loads a texture from the frame buffer |
 | `u.hi 62` | 0x12F | 32 | `xlatetableentries` | Texture lookup table: 32 entries |
 | `u.hi 63` | 0x18D | 1 | `sendxlatetable` | Ends the texture lookup table |
-| `u.hi 64` | 0x16F | 32 | `bicubictableentriesone` | Bicubic filter: 32 coefficients |
-| `u.hi 65` | 0x1AF | 32 | `bicubictableentriestwo` | Same, second table |
+| `u.hi 64` | 0x16F | 32 | `bicubictableentriesone` | Table of the sharpen filter, or first half of the bicubic filter |
+| `u.hi 65` | 0x1AF | 32 | `bicubictableentriestwo` | Table of the detail filter, or second half of the bicubic filter |
 | `u.hi 66` | 0x1CD | 1 | `sendbicubictableone` | Ends the first table |
 | `u.hi 67` | 0x076 | 1 | `sendbicubictabletwo` | Ends the second table |
 | `u.hi 69` | 0x145 | 2 | `texgen_enab` | Generation of texture coordinates on or off |
@@ -406,7 +415,7 @@ and queries.
 | `u.hi 71` | 0x1CE | 1 | `gettmatrix` | Reads the texture matrix |
 | `u.hi 72` | 0x0B6 | 1 | `finish` | **finish()**, **glFinish()** |
 | `u.hi 73` | 0x19C | 4 | `cmov` | Character position (**cmov()**) |
-| `u.hi 74` | 0x19B | 3 | `setcpos` | Moves the character position by pixels |
+| `u.hi 74` | 0x19B | 3 | `setcpos` | Sets the character position in window coordinates |
 | `u.hi 75` | 0x1B7 | 5 + | `character` | One character of a string (**charstr()**) |
 | `u.hi 76` | 0x0CE | 1 | `beginstring` | Begins a string |
 | `u.hi 77` | 0x185 | 2 | `endstring` | Ends a string |
@@ -422,25 +431,25 @@ and queries.
 | `u.hi 82` | 0x194 | 2 | `readrgb` | Same in RGB mode (**readRGB()**) |
 | `u.hi 83` | 0x1E6 | 5; 12 | `do_read` | Starts a read; sent only by the Geometry Engines |
 | `u.hi 84` | 0x1D4 | 2 | `rectzoom` | Zoom (**rectzoom()**, **glPixelZoom()**) |
-| `u.hi 85` | 0x054 | 2 | `rectzoomoffset` | Position of the zoom |
+| `u.hi 85` | 0x054 | 2 | `rectzoomoffset` | Place of a zoomed image in a larger image |
 | `u.hi 86` | 0x0E1 | 8 | `lrectread_f` | Reads a rectangle in the float path (**glReadPixels()**) |
 | `u.hi 87` | 0x086 | 6 | `lrectread_p` | Reads a rectangle (**lrectread()**, **glReadPixels()**) |
-| `u.hi 88` | 0x165 | 10 + | `rectcopy_f` | Copies a rectangle in the float path (**glCopyPixels()**) |
+| `u.hi 88` | 0x165 | 10 | `rectcopy_f` | Copies a rectangle in the float path (**glCopyPixels()**) |
 | `u.hi 89` | 0x122 | 8 | `rectcopy_p` | Copies a rectangle (**rectcopy()**, **glCopyPixels()**) |
 | `u.hi 8A` | 0x12C | 19 + *w*<sub>15</sub> | `lrectwrite_f` | Draws a rectangle in the float path (**glDrawPixels()**) |
 | `u.hi 8B` | 0x028 | 16 + *w*<sub>12</sub> | `lrectwrite_p` | Draws a rectangle (**lrectwrite()**, **glDrawPixels()**) |
-| `u.hi 8C` | 0x16C | 19 | `lrectproc_f` | Processes a rectangle in main memory, float path† |
-| `u.hi 8D` | 0x068 | 16 | `lrectproc_p` | Same, packed path† |
-| `u.hi 8E` | 0x1EE | 30 + | `convolve` | Convolution filter (**glConvolutionFilter2DEXT()**) |
-| `u.hi 8F` | 0x094 | 2 + | `pixeltransfer` | Scale and bias (**glPixelTransfer()**) |
-| `u.hi 90` | 0x0D4 | 2 + | `histogram` | Histogram (**glHistogramEXT()**, **glResetHistogramEXT()**) |
+| `u.hi 8C` | 0x16C | 19 + *w*<sub>15</sub> | `lrectproc_f` | Processes a rectangle in main memory, float path† |
+| `u.hi 8D` | 0x068 | 16 + *w*<sub>12</sub> | `lrectproc_p` | Same, packed path† |
+| `u.hi 8E` | 0x1EE | 6 + *w*<sub>4</sub> | `convolve` | Convolution filter (**glConvolutionFilter2DEXT()**) |
+| `u.hi 8F` | 0x094 | 2 | `pixeltransfer` | Scale and bias (**glPixelTransfer()**) |
+| `u.hi 90` | 0x0D4 | 2 | `histogram` | Histogram (**glHistogramEXT()**, **glResetHistogramEXT()**) |
 | `u.hi 91` | 0x115 | 2 | `gethistogram` | **glGetHistogramEXT()** |
-| `u.hi 92` | 0x155 | 2 + | `minmax` | Minimum and maximum (**glMinmaxEXT()**) |
+| `u.hi 92` | 0x155 | 2 | `minmax` | Minimum and maximum (**glMinmaxEXT()**) |
 | `u.hi 93` | 0x195 | 2 | `getminmax` | **glGetMinmaxEXT()** |
 | `u.hi 94` | 0x1D5 | 2 | `initpixelmap` | Pixel map (**pixelmap()**) |
 | `u.hi 95` | 0x06F | 32 | `sendpixelmap` | 32 entries of a pixel map |
-| `u.hi 96` | 0x162 | 8 | `gpi_rectread_p` | Reads a rectangle to a video option board† |
-| `u.hi 97` | 0x1A2 | 8 | `gpi_rectcopy_p` | Draws a rectangle from a video option board† |
+| `u.hi 96` | 0x162 | 8 | `gpi_rectread_p` | Reads a rectangle from a video option board into memory |
+| `u.hi 97` | 0x1A2 | 8 | `gpi_rectcopy_p` | Draws a rectangle from a video option board |
 | `u.hi 98` | 0x18F | 1 | `passthrough` | Marker in feedback data (**passthrough()**) |
 | `u.hi 9D` | 0x015 | 2 | `load_pgs_reg` | Stores and sends a raster register |
 | `u.hi 9E` | 0x1DB | 3 | `load_pgs_reg_field` | Stores and sends a field of a raster register |
@@ -450,18 +459,20 @@ and queries.
 | `u.hi A3` | 0x0C6 | 6 | `read_fbuf` | Reads the frame buffer, for tests |
 | `u.hi A4` | 0x0A8 | 16 | `hush_hush` | Sets variables of the microcode |
 | `u.hi B7` | 0x143 | 1 | `start_stats` | Starts statistics |
-| `u.hi B9` | 0x1F7 | 5 + | `setup_evaluator1` | Sets up an evaluator with one parameter |
+| `u.hi B9` | 0x1F7 | 5 | `setup_evaluator1` | Sets up an evaluator with one parameter |
 | `u.hi BF` | 0x183 | 1 | `eval_data1f` | Control point with 1 value |
 | `u.hi C0` | 0x1DE | 5 | `x_xinit` | X: state of the server |
-| `u.hi C1` | 0x1D0 | 1 | `x_monoimage_init` | X: begins or ends images |
-| `u.hi C2` | 0x13A | 1 | `x_text_init` | X: begins or ends text |
+| `u.hi C1` | 0x1D0 | 1 | `x_monoimage_init` | X: begins an image with one bit for each pixel |
+| `u.hi C2` | 0x13A | 1 | `x_text_init` | X: begins text with characters of the same width |
 | `u.hi C3` | 0x050 | 1 | `x_glyph_init` | X: begins text of single characters |
-| `u.hi C4` | 0x090 | 1 | `x_pixels_init` | X: begins a copy or a pixel image |
+| `u.hi C4` | 0x090 | 1 | `x_pixels_init` | X: RGB values or color indexes in the transfers that follow |
 | `u.hi C5` | 0x0A0 | 7 | `diag_pixel_packet` | Packet with pixels, for tests |
 | `u.hi C6` | 0x0D0 | 1 | `x_glyph_end` | X: ends text of single characters |
+| `u.hi C7` | 0x0AF | 32 | `opengl_multmatrixd` | **glMultMatrixd()**; through IRIX 6.1 |
 | `u.hi CC` | 0x1B6 | 1 | `fastsphere_mode` | Begins or ends spheres (**sphbgnbitmap()**) |
 | `u.hi D3` | 0x175 | 4 | `fastsphere_data` | Sphere: center and radius (**sphdraw()**) |
 | `u.hi D4` | 0x1B5 | 4 | `fastsphere_color` | Color of the spheres (**sphcolor()**) |
+| `u.hi D5` | 0x0EF | 32 | `opengl_loadmatrixd` | **glLoadMatrixd()**; through IRIX 6.1 |
 | `u.hi D7` | 0x1A3 | 8 | `opengl_rotated` | **glRotated()** |
 | `u.hi E2` | 0x036 | 1 | `opengl_get_clip_plane` | **glGetClipPlane()** |
 | `u.hi E3` | 0x1A9 | 16 | `checkpipesync16` | Alive test with a full packet |
@@ -469,18 +480,19 @@ and queries.
 | `u.hi E8` | 0x07A | 1 | `opengl_get_error` | **glGetError()** |
 | `u.hi ED` | 0x1B3 | 1 | `opengl_get_polygon_stipple` | **glGetPolygonStipple()** |
 | `u.hi EE` | 0x1F3 | 1 | `opengl_get_current` | Reads the current color, normal and texture coordinates |
-| `u.hi F2` | 0x0FB | 2 + | `disable_evaluator` | Turns an evaluator off |
-| `u.hi F4` | 0x1E9 | 16 | `fast64x64_subtexload_abgr` | Loads a texture block, components in reverse order |
+| `u.hi F2` | 0x0FB | 2 | `disable_evaluator` | Turns an evaluator off |
+| `u.hi F4` | 0x1E9 | 16 + *w*<sub>12</sub> | `fast64x64_subtexload_abgr` | Loads a texture block, components in reverse order |
 | `u.hi F6` | 0x0C3 | 1 | `unpacker_params` | Unpacking mode of pixels |
-| `u.hi FF` | 0x180 | 1 | `feed_cp_from_gef` | Returns pixels to the Command Processor through its FIFO |
+| `u.hi FF` | 0x180 | 1 | `feed_cp_from_gef` | Lets a Geometry Engine send a command to the Command Processor, such as the start of a read |
 
 ## Kernel Commands
 
 <!-- ix command: privileged -->
 [Table F-3](#tab-fifo-phi) lists the commands that only the kernel, **gfxinit** and the diagnostics
 can send. [Chapter 16, “The Kernel Driver”](16-driver.md) and [Chapter 13, “Microcode Images and
-Initialization”](13-microcode.md) describe their use. The commands from `p.hi 21` on are for tests;
-see [“Diagnostic Microcode and Commands”](18-diagnostics.md#diagnostic-microcode-and-commands).
+Initialization”](13-microcode.md) describe their use. The commands `p.hi 21` through `p.hi 32` are
+for tests; see [“Diagnostic Microcode and
+Commands”](18-diagnostics.md#diagnostic-microcode-and-commands).
 
 <!-- table w=45,42,48,141,* wide tight -->
 <a id="tab-fifo-phi"></a>**Table F-3** Kernel Commands `p.hi`
@@ -493,8 +505,8 @@ see [“Diagnostic Microcode and Commands”](18-diagnostics.md#diagnostic-micro
 | `p.hi 03` | 0x327 | 15 | `ge_bootstrap` | Loads the bootstrap program of the Geometry Engines |
 | `p.hi 04` | 0x343 | 1 | `ge_goto` | Starts a program of the Geometry Engines |
 | `p.hi 05` | 0x32B | 18 | `ge_load` | Sixteen words of a program |
-| `p.hi 06` | – | 6 | – | PROM only: starts the textport |
-| `p.hi 07` | – | 1 | – | PROM only: draws a character |
+| `p.hi 06` | 0x306 | 6 | `tport_init` | Starts the textport; only in the textport microcode |
+| `p.hi 07` | 0x307 | 1 | `tport_char` | Draws a character of the textport; same |
 | `p.hi 08` | 0x308 | 4 | `checkpipesync` | Alive test |
 | `p.hi 09` | 0x352 | 1 | `ge_page` | Adds a page to a list |
 | `p.hi 0A` | 0x342 | 3 | `gef_intr` | Interrupt from a Geometry Engine |
@@ -502,15 +514,15 @@ see [“Diagnostic Microcode and Commands”](18-diagnostics.md#diagnostic-micro
 | `p.hi 0C` | 0x382 | 3 | `rdata_setup` | Buffer for answers |
 | `p.hi 0D` | 0x3C2 | 3 | `klight_setup` | Page list for the kernel context |
 | `p.hi 0E` | 0x318 | 3 | `light_setup` | Page list for the light context |
-| `p.hi 0F` | 0x392 | 1 | `ge_pageload` | Fills pages of the heap |
+| `p.hi 0F` | 0x392 | 1 + | `ge_pageload` | Fills pages of the heap |
 | `p.hi 11` | 0x358 | 3 | `start_pickfeed` | Opens a buffer for feedback or pixels |
 | `p.hi 12` | 0x398 | 3 | `finish_pickfeed` | Closes the buffer |
 | `p.hi 13` | 0x38A | 1 | `init_context` | New context |
 | `p.hi 14` | 0x3CA | 1 | `switch_context` | Selects a bank |
-| `p.hi 15` | 0x3EE | 30 + | `deact_context` | Takes the pipe from a process |
+| `p.hi 15` | 0x3EE | 4; 7 | `deact_context` | Takes the pipe from a process |
 | `p.hi 16` | 0x312 | 1 | `act_context` | Announces a context |
-| `p.hi 17` | 0x3D8 | 3 | `pixel_restore` | Restores pixels |
-| `p.hi 18` | 0x32F | 32 | `act_current_context` | Restores a context that is still current† |
+| `p.hi 17` | 0x3D8 | 3 | `pixel_restore` | Continues an interrupted pixel transfer at its position |
+| `p.hi 18` | 0x32F | 32 | `act_current_context` | Restores 32 words of an open primitive, or the position in an open buffer |
 | `p.hi 19` | 0x3ED | 156 | `act_cp_context` | Restores the state of the Command Processor |
 | `p.hi 1A` | 0x319 | 3 | `store_context` | Saves the heavyweight context |
 | `p.hi 1B` | 0x36F | 32 | `load_context` | Restores 32 words of a heavyweight context |
@@ -519,68 +531,68 @@ see [“Diagnostic Microcode and Commands”](18-diagnostics.md#diagnostic-micro
 | `p.hi 1E` | 0x348 | 4 | `dispmode` | Display mode of a window; swap |
 | `p.hi 1F` | 0x3D2 | 1 | `retrace_seqid` | Sequence number of a swap |
 | `p.hi 20` | 0x359 | 3 | `ge_pagekey` | Maps, unmaps or saves the pages of the list |
-| `p.hi 21` | 0x3EC | 19 | `tbus_in` | Sends words to the Triangle Bus |
+| `p.hi 21` | 0x3EC | 2 + | `tbus_in` | Sends words to the Triangle Bus |
 | `p.hi 22` | 0x313 | 1 | `tbus_out` | Diverts the output for the Triangle Bus to the host |
 | `p.hi 23` | 0x353 | 1 | `geincr` | Next Geometry Engine |
 | `p.hi 24` | 0x393 | 1 | `loop` | Endless loop |
 | `p.hi 25` | 0x3D3 | 1 | `geptr_ctl` | Rotation of the Geometry Engines |
 | `p.hi 26` | 0x3EF | 32 | `load_pb` | Fills the packet buffer |
-| `p.hi 27` | 0x347 | 1 | `passdata` | Data for one Geometry Engine, with the default command |
-| `p.hi 28` | 0x387 | 1 | `passdatan` | Same, for several Geometry Engines |
-| `p.hi 29` | 0x3C7 | 1 | `passdataw` | Same, without a command |
+| `p.hi 27` | 0x347 | 1 + | `passdata` | Data without end for one Geometry Engine, with the default command |
+| `p.hi 28` | 0x387 | 1 + *w*<sub>0</sub> | `passdatan` | Same, for a counted number of words |
+| `p.hi 29` | 0x3C7 | 1 + *w*<sub>0</sub> | `passdataw` | Same, in every second slot and without a command |
 | `p.hi 2A` | 0x309 | 1 | `passcmd` | Any Geometry Engine command, for one |
 | `p.hi 2B` | 0x349 | 1 | `passallcmd` | Any Geometry Engine command, for all |
 | `p.hi 2C` | 0x389 | 1 | `passdefpixcmd` | Default pixel command |
 | `p.hi 2D` | 0x3C9 | 1 | `passpixcnt` | Pixel count |
 | `p.hi 2E` | 0x30B | 1 | `passdefcmd` | Default command |
 | `p.hi 2F` | 0x34B | 1 | `passcntr0` | Value of a counter |
-| `p.hi 30` | 0x3EA | 17 | `intr_idma` | Data without end |
-| `p.hi 32` | 0x3E9 | 16 | `indir` | Any packet |
-| `p.hi 37` | 0x3D9 | 1; 3 | `opengl_validate_bank` | Buffers of a context after a swap |
-| `p.hi 39` | 0x304 | 2 | – | Same, for a bank that is not selected |
-| `p.hi FC` | – | 32 | – | Fills the write gatherer; input DMA of a saved context |
+| `p.hi 30` | 0x3EA | 1 + | `intr_idma` | Ends `passdata`; then loads a register of the Geometry Engine with each word, without end |
+| `p.hi 32` | 0x3E9 | 2 + *w*<sub>0</sub> | `indir` | Any packet |
+| `p.hi 37` | 0x3D9 | 1; 3 | `opengl_validate_bank` | Bank on display; since patch 918, position of the window that is read, and number of a pixel buffer |
+| `p.hi 39` | 0x304 | 2 | – | Banks on display of the windows for drawing and for reading |
+| `p.hi F7` | 0x3F7 | 2 + *w*<sub>1</sub>; 3 + *w*<sub>2</sub> | `loaducode` | Loads Command Processor microcode |
+| `p.hi FC` | – | 32 | – | Filler that the kernel sends in front of an input DMA; an interrupted command can go on behind it |
 | `p.hi FD` | 0x381 | 2 | `soft_end_activate` | Restores the program counter |
 | `p.hi FE` | 0x38B | 1 | `soft_end_fifo` | Ends the saving of the FIFO |
+| `p.hi FF` | – | 2 | – | Starts an input DMA; carried out by the MPG |
 
-## Commands of RealityEngine² Only
+## Other Commands
 
-[Table F-4](#tab-fifo-re2) lists commands that exist only on RealityEngine² and VTX. The commands
-that the FCG itself carries out are listed in [Table 4-3](04-fcg.md#tab-fcg-own).
+[Table F-4](#tab-fifo-re2) lists the commands of *fcg_xcpcmds.h* that the tables above do not
+contain. The commands that begin with `arcs_` exist only in the textport microcode of the PROM, and
+the column *MP Bus* shows the number that they have there. Some others were removed from the
+graphics microcode, or never had a routine in it. The commands that the FCG itself carries out are
+listed in [Table 4-3](04-fcg.md#tab-fcg-own).
 
-<!-- table w=45,42,150,* wide tight -->
-<a id="tab-fifo-re2"></a>**Table F-4** Commands of RealityEngine² Only
+<!-- table w=42,45,42,150,* wide tight -->
+<a id="tab-fifo-re2"></a>**Table F-4** Other Commands
 
-| Number | Words | Name | Function |
-|---|---|---|---|
-| 0x017 | 2 | `arcs_cmov2i` | ARCS textport: position of a character† |
-| 0x01D | 4 | `arcs_mapcolor` | ARCS textport: entry of the color map† |
-| 0x033 | 1 | `opengl_get_tex_env` | **glGetTexEnv()** |
-| 0x05D | 4 | `arcs_sboxfi` | ARCS textport: filled rectangle† |
-| 0x079 | 1 | `opengl_swap` | **glXSwapBuffers()**† |
-| 0x09B | 3 | `n3i` | Normal: 3 integer |
-| 0x0AF | 32 | `opengl_multmatrixd` | **glMultMatrixd()** |
-| 0x0EF | 32 | `opengl_loadmatrixd` | **glLoadMatrixd()** |
-| 0x0FA | 1 | `opengl_get_map` | **glGetMap()** |
-| 0x0FF | 1 | `wg_flush_0` | Sends out the write gatherer |
-| 0x157 | 2 | `arcs_movec` | ARCS textport: moves the cursor† |
-| 0x15F | 6 | `arcs_bmove` | ARCS textport: moves a block of pixels† |
-| 0x170 | 1 | `arcs_color` | ARCS textport: color† |
-| 0x197 | 2 | `arcs_pnt2i` | ARCS textport: point† |
-| 0x1A6 | 12 | `arcs_bitmap` | ARCS textport: bitmap of a character† |
-| 0x1BA | 1 | `end_load_texture_bump` | Ends the exchange of textures† |
-| 0x1ED | 27 | `start_load_texture_bump` | Begins the exchange of textures† |
-| 0x1EF | 32 | `endtexeldata` | Last texels of a texture image |
-| 0x1FA | 1 | `stop_texture_bump` | Stops the exchange of textures† |
-| 0x1FF | 1 | `wg_flush_1` | Sends out the write gatherer |
-| 0x2FF | 1 | `wg_flush_2` | Same |
-| 0x306 | 6 | `tport_init` | Starts the textport |
-| 0x307 | 1 | `tport_char` | Draws a character of the textport |
-| 0x326 | 12 | `peek_poke` | Reads or writes memory, for tests† |
-| 0x399 | 3 | `fcg_war_3` | Has no effect; three words that fill a gap for the FCG† |
-| 0x3C1 | 2 | `fcg_war_2` | Same, two words |
-| 0x3CB | 1 | `fcg_war_1` | Same, one word |
-| 0x3F7 | 5 | `loaducode` | Loads Command Processor microcode |
-| 0x3FF | 1 | `wg_flush_3` | Sends out the write gatherer |
+| RE² | MP Bus | Words | Name | Function |
+|---|---|---|---|---|
+| 0x017 | `u.hi 4D` | 2 | `arcs_cmov2i` | Textport: position of a character |
+| 0x01D | `u.hi 61` | 4 | `arcs_mapcolor` | Textport: entry of the color map |
+| 0x033 | – | 1 | `opengl_get_tex_env` | No routine in the microcode |
+| 0x05D | `u.hi 7D` | 4 | `arcs_sboxfi` | Textport: filled rectangle |
+| 0x079 | `u.lo 79` | 1 | `opengl_swap` | Buffers of a context after a swap; through IRIX 5.2 and 6.0.1 |
+| 0x09B | – | 3 | `n3i` | No routine in the microcode |
+| 0x0FA | – | 1 | `opengl_get_map` | No routine in the microcode |
+| 0x0FF | – | 1 | `wg_flush_0` | Sends out the write gatherer |
+| 0x157 | `u.hi 0D` | 2 | `arcs_movec` | Textport: moves the cursor |
+| 0x15F | `u.hi A0` | 6 | `arcs_bmove` | Textport: moves a block of pixels |
+| 0x170 | `u.hi 56` | 1 | `arcs_color` | Textport: color |
+| 0x197 | `u.hi 20` | 2 | `arcs_pnt2i` | Textport: point |
+| 0x1A6 | – | 12 | `arcs_bitmap` | No routine in the microcode |
+| 0x1BA | `u.hi F8` | 1 | `end_load_texture_bump` | Ends the exchange of textures†; through IRIX 5.2 and 6.0.1 |
+| 0x1ED | `u.hi F7` | 3 + | `start_load_texture_bump` | Begins the exchange of textures†; through IRIX 5.2 and 6.0.1 |
+| 0x1EF | – | 32 | `endtexeldata` | No routine in the microcode |
+| 0x1FA | `u.hi F9` | 1 | `stop_texture_bump` | Stops the exchange of textures†; through IRIX 5.2 and 6.0.1 |
+| 0x1FF | – | 1 | `wg_flush_1` | Sends out the write gatherer |
+| 0x2FF | – | 1 | `wg_flush_2` | Same |
+| 0x326 | – | 12 | `peek_poke` | No routine in the microcode |
+| 0x399 | – | 3 | `fcg_war_3` | Has no effect; three words that fill a gap for the FCG† |
+| 0x3C1 | – | 2 | `fcg_war_2` | Same, two words |
+| 0x3CB | – | 1 | `fcg_war_1` | Same, one word |
+| 0x3FF | – | 1 | `wg_flush_3` | Sends out the write gatherer |
 
 ## Numbers of RealityEngine²
 
@@ -589,8 +601,7 @@ that the FCG itself carries out are listed in [Table 4-3](04-fcg.md#tab-fcg-own)
 row is given by the low six bits of the number, which also determine the number of data words, and
 the column by the upper bits. The command 0x14C, for example, is in the row 0x0C and the column
 0x140: it is `u.lo A9`, which sets the line width. The columns from 0x300 on contain kernel
-commands. A bullet stands for a command that exists only on RealityEngine², and a dash for a free
-number.
+commands. A bullet stands for a command of [Table F-4](#tab-fifo-re2), and a dash for a free number.
 
 <!-- table w=36,36,36,36,36,36,36,36,36,36,36,36,36,* wide tight -->
 <a id="tab-fifo-matrix"></a>**Table F-5** Numbers of RealityEngine² and Their MP Bus Equivalents
@@ -602,8 +613,8 @@ number.
 | 0x03 | 1 | `lo 70` | `lo 71` | `lo 76` | `hi F6` | `lo EB` | `hi B7` | `hi BF` | `lo F2` | – | `hi 04` | – | – |
 | 0x04 | 2 | `lo 20` | `lo 2A` | `lo 2F` | `lo 30` | `hi 30` | `hi 38` | `hi 41` | `hi 46` | `hi 39` | – | – | – |
 | 0x05 | 2 | `lo 31` | `lo 33` | `lo 35` | `lo 37` | `hi 4C` | `hi 69` | `hi 77` | `hi 78` | – | – | – | – |
-| 0x06 | 6 | `lo 10` | `lo 2D` | `hi 87` | `hi A3` | `lo 40` | `hi 54` | `hi 6A` | `hi 80` | • | – | – | – |
-| 0x07 | 1 | `lo 08` | `lo 09` | `lo 0D` | `lo 22` | `lo 05` | `lo 06` | `lo 07` | `lo 3D` | • | `hi 27` | `hi 28` | `hi 29` |
+| 0x06 | 6 | `lo 10` | `lo 2D` | `hi 87` | `hi A3` | `lo 40` | `hi 54` | `hi 6A` | `hi 80` | `hi 06` | – | – | – |
+| 0x07 | 1 | `lo 08` | `lo 09` | `lo 0D` | `lo 22` | `lo 05` | `lo 06` | `lo 07` | `lo 3D` | `hi 07` | `hi 27` | `hi 28` | `hi 29` |
 | 0x08 | 4 | `lo 0B` | `lo 14` | `lo 16` | `lo 1E` | `lo 3B` | `lo 44` | `lo 46` | `hi 11` | `hi 08` | `hi 1E` | – | – |
 | 0x09 | 1 | `lo 95` | `hi 40` | `hi 43` | `hi 01` | `lo 94` | `hi 3C` | `hi 3D` | `lo 84` | `hi 2A` | `hi 2B` | `hi 2C` | `hi 2D` |
 | 0x0A | 1 | `lo 57` | `lo 38` | `lo 4D` | `lo 52` | `lo 01` | `lo 02` | `lo 03` | `lo 04` | `hi 00` | – | `hi 13` | `hi 14` |
@@ -643,7 +654,7 @@ number.
 | 0x2C | 19 | – | – | – | – | `hi 8A` | `hi 8C` | – | – | – | – | – | `hi 21` |
 | 0x2D | 27 | – | – | – | – | `lo C0` | – | – | • | – | – | – | `hi 19` |
 | 0x2E | 30 | – | – | – | – | `lo 6D` | – | – | `hi 8E` | – | – | – | `hi 15` |
-| 0x2F | 32 | `hi 7B` | `hi 95` | • | • | `hi 62` | `hi 64` | `hi 65` | • | `hi 18` | `hi 1B` | `hi 1D` | `hi 26` |
+| 0x2F | 32 | `hi 7B` | `hi 95` | `hi C7` | `hi D5` | `hi 62` | `hi 64` | `hi 65` | • | `hi 18` | `hi 1B` | `hi 1D` | `hi 26` |
 | 0x30 | 1 | `lo BE` | `lo 9C` | `lo E5` | `lo F1` | `lo E8` | • | `lo C1` | `lo 9B` | – | – | – | – |
 | 0x31 | 1 | `lo A0` | `lo 98` | `lo 99` | `lo 9F` | `lo 87` | `lo 8A` | `lo 89` | `hi 59` | – | – | – | – |
 | 0x32 | 2 | `lo D4` | `lo 9D` | `lo 92` | `lo 13` | `lo BF` | `lo A2` | `lo F3` | `lo F4` | – | – | – | – |
@@ -651,7 +662,7 @@ number.
 | 0x34 | 3 | `lo 7B` | `lo F5` | `lo F6` | `lo 63` | `lo A6` | `lo D7` | `lo B5` | `lo AC` | – | – | – | – |
 | 0x35 | 4 | `lo 91` | `lo 75` | `lo 64` | `lo 66` | `lo F9` | `hi D3` | `hi D4` | `lo 90` | – | – | – | – |
 | 0x36 | 1 | `hi E2` | `hi 67` | `hi 72` | `lo B8` | `lo ED` | `lo CD` | `hi CC` | `lo A1` | – | – | – | – |
-| 0x37 | 5 | `hi 21` | `hi 2A` | – | – | `lo A8` | `hi 3E` | `hi 75` | `hi B9` | – | – | – | • |
+| 0x37 | 5 | `hi 21` | `hi 2A` | – | – | `lo A8` | `hi 3E` | `hi 75` | `hi B9` | – | – | – | `hi F7` |
 | 0x38 | 26 | – | – | – | – | `hi 60` | – | – | – | – | – | – | – |
 | 0x39 | 1 | `lo B3` | • | – | – | `hi 5F` | `lo B6` | `lo BB` | `lo B0` | – | – | – | – |
 | 0x3A | 1 | `hi E7` | `hi E8` | – | • | `hi C2` | `lo EF` | • | • | – | – | – | – |

@@ -45,8 +45,8 @@ network and executes them (*indirect rendering*). For IRIS GL programs on anothe
 | File | Contents |
 |---|---|
 | */usr/lib/libgl.so* | IRIS GL |
-| */usr/lib/libGL.so* | OpenGL: the entry points and GLX |
-| */usr/lib/libGLcore.so* | OpenGL: the routines that do the work |
+| */usr/lib/libGL.so* | OpenGL: GLX, the part that connects it to the X Window System |
+| */usr/lib/libGLcore.so* | OpenGL: the entry points and the routines that do the work |
 | */usr/lib/X11/dyDDX/re.so* | Device-dependent layer of the X server; the name depends on the system |
 | */usr/lib/X11/dyDDX/glx.so* | GLX extension of the X server |
 
@@ -68,8 +68,9 @@ through */var/arch/lib*. [Table 17-2](#tab-lib-arch) lists the directories.
 | Onyx with R8000 | *IP21RET* | *ret.so* |
 | Onyx with R10000 | *IP25RES* | *res.so* |
 
-These directories contain the libraries for programs of the o32 interface. Directories with the
-suffix 32 or 64, such as *IP19REV32*, contain those for the n32 and the 64-bit interface.
+These directories contain the libraries for programs of the o32 interface. From IRIX 6.1 on,
+directories with the suffix 32 or 64, such as *IP19REV32*, contain those for the n32 and the 64-bit
+interface. The IRIS GL does not exist for 64-bit programs.
 
 ## Storing Commands
 
@@ -113,11 +114,14 @@ swc1  $f14, 0x4000(zero)       # z
 ```
 
 <!-- ix three-way transfer: libraries; vector routines -->
-On the MP Bus, the vector forms of the routines do not load the data into registers at all.
+On the MP Bus, the vector forms of the routines are faster, because one transfer on the bus carries
+the whole vector. On a POWER Series system, they do not load the data into registers at all.
 **glVertex3fv()** stores a zero into the trigger page and a halfword to the first and to the last
 word of the vector, and the hardware moves the three words from the cache or from memory to the pipe
-(see [“Three-Way Transfers”](03-mpg.md#three-way-transfers)). This is why a program on a POWER
-Series or a Crimson system should pass its vertices by address.
+(see [“Three-Way Transfers”](03-mpg.md#three-way-transfers)). On a Crimson system, the routine loads
+the vector and sends it with two doubleword stores (see [“Pseudo Three-Way Transfers on
+Crimson”](03-mpg.md#pseudo-three-way-transfers-on-crimson)). This is why a program on a POWER Series
+or a Crimson system should pass its vertices by address.
 
 A library routine never looks at the fill level of the FIFO. If the pipe falls behind, the kernel
 stops the process in the middle of its stores and continues it later (see [“FIFO Flow
@@ -141,13 +145,15 @@ Behind each entry point of *libgl.so* are up to three routines. Their names begi
   **makeobj()** or **editobj()**. **callobj()** executes the calls one after the other.
 * `gl_d_color()` sends the call to the system that has the screen, by means of the DGL.
 
-The entry point looks at two variables and jumps to one of them.
+The entry point looks at two variables and jumps to one of them. Routines that never go into an
+object, such as **winopen()** and **getlwidth()**, have a routine that begins with `gl_g_` instead
+of the first two.
 
 For each window, the library keeps a copy of the state that the program sets. It serves two
-purposes. Routines such as **getcolor()** and **getlwidth()** answer from the copy and do not have
+purposes. Routines such as **getlstyle()** and **getlwidth()** answer from the copy and do not have
 to wait for the pipe, and when the program returns to a window with **winset()**, the library knows
-its configuration. State that only the pipe can know, such as the matrices and the position of
-characters, is read with the queries of [“Queries”](15-contexts.md#queries).
+its configuration. State that only the pipe can know, such as the matrices, the current color and
+the position of characters, is read with the queries of [“Queries”](15-contexts.md#queries).
 
 ### Opening a Window
 
@@ -162,7 +168,7 @@ the microcode does not set by itself.
 **mssize()**, **acsize()**, **stensize()**, and similar routines, into a pixel. The number of bits
 is given by the video format and by the number of raster memory boards; [“Layout of a
 Pixel”](10-image.md#layout-of-a-pixel) describes the possible layouts. If everything together does
-not fit, the library reduces some of the sizes.† The result is sent with the commands of [“Window
+not fit, the library reduces some of the sizes. The result is sent with the commands of [“Window
 Configuration”](14-commands.md#window-configuration), and the kernel receives the *display mode* of
 the window, which tells the XMAPs how to interpret the pixels. The program can read the sizes that
 it got with **getgconfig()**.
@@ -181,17 +187,20 @@ Most routines send exactly one command, whose name and data words are those of t
 |---|---|
 | **pnt()** | `bgnpoint`, `v3f`, `end` |
 | **poly()** | `move_f`, then `draw_f` for each vertex and for the closing edge |
-| **polf()** | `pmv_f`, `pdr_f` for each vertex, `pclos`, `end` |
+| **polf()** | `pmv_f`, `pdr_f` for each vertex, `pclos` |
 | **splf()** | As **polf()**, with a `color` before each vertex |
 | **rect()**, **sbox()** | `bgnclosedline`, four `v2f`, `end` |
-| **rectf()**, **sboxf()** | `bgnpolygon`, four `v2f`, `pclos`, `end` |
+| **rectf()**, **sboxf()** | `bgnpolygon`, four `v2f`, `pclos` |
 | **clear()**, **zclear()**, **czclear()** | `clear` with different functions (see [“Clearing, Finishing and Swapping”](14-commands.md#clearing-finishing-and-swapping)) |
-| **rcrv()** | `move_f`, `curveit` |
-| **rpatch()** | For each curve `multmatrix`, `move_f`, `curveit` |
-| **charstr()** | A `character` for each character, with its bitmap |
+| **rcrv()** | `pushmatrix`, `multmatrix`, `move_f`, `curveit`, `popmatrix` |
+| **rpatch()** | `pushmatrix`, `multmatrix` twice, `move_f`, `curveit`, and `popmatrix` for each curve |
+| **charstr()** | `beginstring`, a `character` for each character, with its bitmap, `endstring` |
 | **setpattern()** | `load_pattern` if the pattern has changed, `pattern` |
 | **fogvertex()** | `fogdef` or `fogspline`, `fog` |
 | **clipplane()** | `userclip_def`, `userclip_enab` |
+| **gselect()** | `pick`, `initnames` |
+| **pixelmap()** | `initpixelmap`, then `sendpixelmap` for each 32 entries |
+| **lrectread()**, **readpixels()**, **readRGB()**, **rectcopy()** | The command of the image, then `feed_cp_from_gef` |
 
 NURBS surfaces go the longest way. The library converts the surface to Bezier patches and sends the
 control points of each patch with the evaluator commands. Then it divides the part of the patch that
@@ -206,9 +215,10 @@ command `endstring` at the end of a string moves the position.
 ### Capabilities
 
 <!-- ix getgdesc(); capabilities of the graphics; GD_ constants; NBLINKS -->
-**getgdesc()** tells a program what the graphics system can do. The answers are constants of the
-library, except for the size of the screen and for `GD_MULTISAMPLE`, which depend on the video
-format. [Table 17-4](#tab-lib-getgdesc) lists them.
+**getgdesc()** tells a program what the graphics system can do. Most answers are constants of the
+library. The size of the screen and `GD_MULTISAMPLE` depend on the video format, and `GD_NSCRNS`,
+`GD_SCRNTYPE`, and `GD_TEXTPORT` on the system. For a constant that it does not know, the library
+returns -1. [Table 17-4](#tab-lib-getgdesc) lists the constants.
 
 <!-- table w=204,87,* wide tight -->
 <a id="tab-lib-getgdesc"></a>**Table 17-4** Answers of **getgdesc()** on RealityEngine
@@ -235,22 +245,24 @@ format. [Table 17-4](#tab-lib-getgdesc) lists them.
 | `GD_AFUNCTION`, `GD_AFUNCTION_MODES`, `GD_BLEND`, `GD_BLENDCOLOR`, `GD_CIFRACT`, `GD_DITHER`, `GD_FOGPIXEL`, `GD_FOGVERTEX`, `GD_LIGHTING_ATT2`, `GD_LIGHTING_SPOTLIGHT`, `GD_LIGHTING_TWOSIDE`, `GD_LINESMOOTH_CMODE`, `GD_LINESMOOTH_RGB`, `GD_LOGICOP`, `GD_PNTSMOOTH_CMODE`, `GD_PNTSMOOTH_RGB`, `GD_POLYMODE`, `GD_POLYSMOOTH`, `GD_READSOURCE`, `GD_READSOURCE_ZBUFFER`, `GD_SCRBOX`, `GD_STEREO`, `GD_STEREO_IN_WINDOW`, `GD_SUBPIXEL_LINE`, `GD_SUBPIXEL_PNT`, `GD_SUBPIXEL_POLY`, `GD_TEXTURE`, `GD_TEXTURE_3D`, `GD_TEXTURE_DETAIL`, `GD_TEXTURE_LUT`, `GD_TEXTURE_PERSP`, `GD_TEXTURE_SHARP`, `GD_ZDRAW_GEOM`, `GD_ZDRAW_PIXELS` | 1 | The feature exists |
 | `GD_ALPHA_OVERUNDER`, `GD_FRAMEGRABBER`, `GD_MUXPIPES`, `GD_NMMAPS`, `GD_OVERUNDER_SHARED`, `GD_PATSIZE_64`, `GD_PUP_TO_OVERUNDER` | 0 | The feature does not exist |
 
-**dither()** is accepted and has no effect, because colors with 12 bits do not need it. A program
-that depends on the command can enable it with an environment variable (see [“Environment
+**dither()** is accepted and has no effect. The frame buffer stores all bits that are computed, and
+when the Image Engines reduce the colors of a window to 10 bits for the display, they always dither
+them (see [Table 11-2](11-dg2.md#tab-dg2-display)). An environment variable makes **dither()** turn
+this last dithering on and off, as it did before IRIX 5.3 (see [“Environment
 Variables”](#environment-variables)).
 
 ## OpenGL
 
 <!-- ix OpenGL: structure of the library; __glven routines; software renderer; dispatch table,
      OpenGL -->
-The library *libGL.so* contains the entry points and GLX, the part that connects OpenGL to the X
-Window System. All real work is done in *libGLcore.so*. It consists of a *common part*, which is the
-same for all graphics systems of Silicon Graphics, and a *RealityEngine part*. The common part keeps
-the state of a context, checks arguments, manages display lists, and contains a complete software
-renderer. It calls every routine through tables in the context. When a program creates a context on
-a RealityEngine pipe, the RealityEngine part replaces the entries of the tables with its own
-routines. [Figure 17-2](#fig-lib-opengl) shows this structure, and [Table 17-5](#tab-lib-families)
-lists the families of routines with their number in IRIX 6.2.
+The library *libGL.so* contains GLX, the part that connects OpenGL to the X Window System. All
+routines whose names begin with `gl` are in *libGLcore.so*. It consists of a *common part*, which is
+the same for all graphics systems of Silicon Graphics, and a *RealityEngine part*. The common part
+keeps the state of a context, checks arguments, manages display lists, and contains a complete
+software renderer. Each entry point jumps to a routine through a table that belongs to the current
+context. When a context becomes current for a window on a RealityEngine pipe, the RealityEngine part
+fills the tables with its own routines. [Figure 17-2](#fig-lib-opengl) shows this structure, and
+[Table 17-5](#tab-lib-families) lists the families of routines with their number in IRIX 6.2.
 
 ![Figure 17-2](figures/lib-opengl.svg)
 
@@ -269,16 +281,17 @@ lists the families of routines with their number in IRIX 6.2.
 | `__glvenle_` | 11 | Execute from a display list; RealityEngine |
 | `__glvenDrawArrays` | 45 | Draw vertex arrays: one routine for each combination of arrays |
 
-The software renderer is not used for normal drawing. It works on a frame buffer in main memory, and
-remains available for the few operations that the microcode does not have.†
+The software renderer draws into GLX pixmaps, which lie in main memory. The library installs it when
+a context becomes current for a pixmap. A context for a window never uses it.
 
 ### Contexts
 
 <!-- ix rendering context, OpenGL: creation; GL_RENDERER string; renderer string -->
-When a context is created, the library reads the description of the pipe from the driver. The name
-of the board has to begin with `RE`; otherwise, the library that is installed does not fit the
-hardware, and the program ends with a message. The description also provides the string that
-**glGetString(GL_RENDERER)** returns. It consists of four parts, as in `REC/M/2/8`:
+When a context becomes current for the first time, the library reads the description of the pipe
+from the driver. The name of the board has to begin with `RE`; otherwise, the library that is
+installed does not fit the hardware, and the program ends with a message. The description also
+provides the string that **glGetString(GL_RENDERER)** returns. It consists of four parts, as in
+`REC/M/2/8`:
 
 * The name of the board: `RE` on POWER Series and SkyWriter, `REC` on Crimson, `REV`, `RET`, or
   `RES` on Onyx.
@@ -320,32 +333,37 @@ In IRIX 5.3 and 6.2 the library implements OpenGL 1.0, in IRIX 6.5 version 1.1.
 
 <!-- ix display list: OpenGL; glCallList(); glNewList(); display list: compilation; vertex array -->
 The routines for vertices, normals, colors, and texture coordinates send one command each, as
-[“Storing Commands”](#storing-commands) shows. On the MP Bus, a vertex array is drawn with one
-three-way transfer for each vertex if its elements are adjacent in memory, or for each attribute if
-they are not.†
+[“Storing Commands”](#storing-commands) shows. On POWER Series systems, a vertex array is drawn with
+one three-way transfer for each attribute of a vertex. On Crimson systems, two doubleword stores
+take its place.
 
 While a display list is open, the entries of the `__glvenlc_` family are active. They write the
 commands into a block of memory instead of the FIFO, each as a word with the number of the command,
 followed by its data. [Figure 17-3](#fig-lib-dlist) shows an example. The data has already the
 format of the pipe, so that the execution of the list is a mere copy: **glCallList()** sends the
-block with three-way transfers of up to 60 words, and the Command Processor finds the commands in
-the data (see [“In-Band Commands”](14-commands.md#in-band-commands)).
+block as plain data words, and the Command Processor finds the commands in the data (see [“In-Band
+Commands”](14-commands.md#in-band-commands)). On POWER Series systems, the library uses three-way
+transfers of up to 60 words, and on Crimson systems pseudo three-way transfers of up to 64 words. On
+Onyx systems, it stores the words.
 
 ![Figure 17-3](figures/lib-dlist.svg)
 
-<a id="fig-lib-dlist"></a>**Figure 17-3** A Display List of OpenGL
+<a id="fig-lib-dlist"></a>**Figure 17-3** A Display List of OpenGL (IRIX 5.3)
 
-**glBegin()** and **glEnd()** are kept as separate records, and are stored as normal commands when
-the list is executed. Routines that the pipe cannot execute by itself, such as **glTexImage2D()**
-and **glDrawPixels()**, become records that call the library.
+In IRIX 5.3, **glBegin()** and **glEnd()** are kept as separate records, and are stored as normal
+commands when the list is executed. From IRIX 6.2 on, they are commands of the block like the
+others, with a zero as their data word. Routines that the pipe cannot execute by itself, such as
+**glTexImage2D()** and **glDrawPixels()**, become records that call the library.
 
 ### Images and Textures
 
 <!-- ix glDrawPixels(): library; glTexImage2D(): library; packed pixels: conversion -->
 For **glDrawPixels()**, the library translates the format, the type, and the pixel storage modes of
 the program into the header of an image command and lets the Command Processor convert the pixels
-while they pass through. [“Images”](14-commands.md#images) describes the header. The data goes into
-the FIFO by three-way transfers or, for large images, by input DMA from the program's memory.
+while they pass through. [“Images”](14-commands.md#images) describes the header. The library stores
+the pixels into the FIFO word by word. It leaves images of more than 16,384 words (IRIX 5.3) or of
+24,576 words or more (IRIX 6.5) to the driver, which uses input DMA. On Crimson systems, all images
+pass through the pseudo three-way page.
 
 Textures need two steps. **glTexImage2D()** copies the texels into memory that belongs to the
 library. When a texture that has changed is used for the first time, the library chooses the format
@@ -371,9 +389,10 @@ pipe with `opengl_set_error` (`u.lo AD`), and the Geometry Engines keep the one 
 
 <!-- ix Xsgi; device-dependent layer; re.so module; dyDDX directory; X server: start -->
 The X server **Xsgi** consists of a device-independent part and of modules that it loads from
-*/usr/lib/X11/dyDDX* when it starts. For each graphics board, it loads the module that has the name
-of the board.† The module draws everything that belongs to the X protocol, and also performs the
-duties of the board manager: it sets the window planes and the color maps.
+*/usr/lib/X11/dyDDX* when it starts. The driver reports a name for each graphics board, such as
+`RE`. In lower case, it is the name of the module that the server loads for the board. The module
+draws everything that belongs to the X protocol, and also performs the duties of the board manager:
+it sets the window planes and the color maps.
 
 When the module starts, it sends these commands:
 
@@ -420,7 +439,7 @@ after the GC has been selected.
 |---|---|---|
 | **XFillRectangle()** | `venPolyFillRectSolid`, `venDrawSolidRects` | `x_fillrect4`, `x_fillrect` if one clipping rectangle suffices; otherwise `x_fillbox4`, `x_fillbox` |
 | The same, stippled or tiled | `venPolyFillRectStippledC`, `venPolyFillRectTiledC` | `x_select_stipple`, then the same; for a tile with several colors, a pass for each plane, with `x_misc` |
-| Window background and border | `venPaintWindowBackground`, `venPaintWindowBorder` | `x_fillbox4`, `x_fillbox`; a pattern is drawn once, and then doubled with `rectcopy_p` until it fills the window |
+| Window background and border | `venPaintWindowBackground`, `venPaintWindowBorder` (IRIX 5.3); `venDrawSolidRects`, `venTileRects` (later releases) | `x_fillbox4`, `x_fillbox`; a pattern is drawn once, and then doubled with `rectcopy_p` until it fills the window |
 | **XFillPolygon()**, wide lines | `venFillSpansSolid`, `venFillSpansStippledC` | `x_fillspan4`, `x_fillspan`; the device-independent part computes the spans |
 | **XDrawLine()**, width 0 | `venLineSS`, `venSegmentSS` | `x_segment` for sloping lines, `x_fillbox` for horizontal and vertical ones, `x_point` for the last point |
 | **XDrawPoints()** | `venPolyPoint` | `x_point8`, `x_point`; `x_ppoint8` for relative coordinates |
@@ -428,15 +447,16 @@ after the GC has been selected.
 | **XDrawImageString()** | `venImageGlyphBltTE8` and others | Terminal fonts: `x_text_init`, `x_imagetext`; other fonts: `x_glyph_init`, `x_glyph_backrect`, `x_glyph`, `x_glyph_end` |
 | **XDrawString()** | `venPolyGlyphBltSolidTE8` and others | The same with `x_polytext`, or without `x_glyph_backrect` |
 | **XCopyArea()** | `venCopyRect` | `pixmode`, `x_pixels_init`, `rectcopy_p`, `feed_cp_from_gef` |
-| **XPutImage()** | `venDrawImage`, `venDrawMonoImage` | `lrectwrite_p`; `x_drawmonoimage` for bitmaps |
-| **XGetImage()** | `venReadImage` | `lrectread_p`, `feed_cp_from_gef` |
+| **XPutImage()** | `venDrawImage`, `venDrawMonoImage` | `pixmode`, `x_pixels_init`, `lrectwrite_p`; for bitmaps `x_monoimage_init`, `x_drawmonoimage` |
+| **XGetImage()** | `venReadImage` | `pixmode`, `x_pixels_init`, `lrectread_p`, `feed_cp_from_gef` |
 
 A terminal font is one whose characters have all the same size and lie completely in their boxes.
 The module has functions for widths up to 6, 8, 10, 16 and 32 pixels. The width determines how many
 characters fit into a data word.
 
-A move of a window copies all bits of its pixels, not only those that the window displays. For this
-copy, the module selects a visual that includes every plane.
+A move of a window copies all bits of the color buffer, not only those that the window displays. For
+this copy, the module selects a visual that includes every color plane. In a double-buffered window,
+it copies both buffers.
 
 ### Windows and Planes
 
@@ -444,13 +464,15 @@ copy, the module selects a visual that includes every plane.
      visual -->
 When the arrangement of the windows changes, the device-independent part computes the visible part
 of every window. The module then writes the *display ID* of each window that got visible, box by
-box, into the window planes. Windows of GL programs that are partly covered also get a *clip ID*, up
-to the limit of the microcode; the others are clipped with the scissor (see
-[“Windows”](15-contexts.md#windows)).
+box, into the window planes. Each visible window of a GL program also gets a *clip ID*. There are 63
+for the normal planes, 15 for the overlay planes, and 7 for the underlay planes. If none is left,
+the module takes one from another window. The microcode compares the IDs only if the window is
+partly covered; otherwise the scissor suffices (see [“Windows”](15-contexts.md#windows)).
 
 A display ID stands for a pixel format and a color map. [Table 17-8](#tab-lib-visuals) shows the
-kinds of visuals from which the server builds its list. Each of them exists as a single- and a
-double-buffered visual, and with stereo buffers if the video format is a stereo format.†
+kinds of visuals from which the server builds its list. The overlay visuals, PseudoColor with 12
+bits, and TrueColor with 24 bits exist with single and with double buffering, the last two also with
+stereo buffers. All others have a single buffer. The list is the same for every video format.
 
 <!-- table w=96,78,* tight -->
 <a id="tab-lib-visuals"></a>**Table 17-8** Kinds of Visuals
@@ -458,14 +480,15 @@ double-buffered visual, and with stereo buffers if the video format is a stereo 
 | Planes | Depth | Use |
 |---|---|---|
 | Normal | 8 bits | PseudoColor and the other classes; the default |
-| Normal | 12 bits | PseudoColor |
-| Normal | 24 bits | TrueColor, DirectColor |
-| Overlay | 2 or 4 bits; 8 bits for the IRIS GL | PseudoColor; pixel value 0 is transparent |
-| Underlay | 2, 4, or 8 bits | For the IRIS GL |
+| Normal | 12 bits | All classes; OpenGL uses PseudoColor |
+| Normal | 24 bits | TrueColor, DirectColor; OpenGL uses TrueColor |
+| Overlay | 2, 4, or 8 bits | PseudoColor; with pixel value 0 transparent, or without a transparent value |
+| Underlay | 2, 4, or 8 bits | PseudoColor; not for OpenGL |
 | Popup | 2 bits | Menus of the window manager; pixel value 0 is transparent |
 
-The server's driver sets the property `SERVER_OVERLAY_VISUALS` of the root window. It tells a
-program which visuals belong to the overlay planes.
+The module sets the property `SERVER_OVERLAY_VISUALS` of the root window. It lists all visuals
+outside the normal planes, and those with a transparent value, each with its layer: 2 for the popup
+planes, 1 for the overlay planes, 0 for the normal planes, and -1 for the underlay planes.
 
 <!-- ix multisampling: visuals; GLX visuals; glxinfo -->
 The list of GLX visuals depends on the pixel size, because the samples have to fit into the pixel.
@@ -476,14 +499,17 @@ or 8 samples, and with large pixels 4, 8 or 16. The program **glxinfo** prints t
 
 <!-- ix color map: X server; InstallColormap; gamma: X server -->
 RealityEngine can show several color maps at the same time, one for each display ID. The module
-therefore gives every color map that a client creates a place in the color map memory of the display
-generator, as long as there is room, and windows with different maps have correct colors side by
-side.†
+divides the color map of the display generator into sections: six with 256 colors, three with 4,096
+colors, and one each for the overlay, the underlay and the popup planes. A color map gets a section
+when it is installed. If all sections of its size are in use, it takes the one whose map was
+installed the longest time ago. Windows with different maps can therefore have correct colors side
+by side. A DirectColor map of 24 bits goes into the alternate gamma table, through the driver.
 
 `venStoreColors` sends the entries that changed, between `x_bgncmap` and `x_endcmap`. The microcode
-puts them on a list of the display generator, which executes it in the next vertical blanking
-interval. When a window gets another color map or another mode, `venChangeDIDCmap` changes the entry
-of its display ID with `x_setcmap`; the pixels of the window remain as they are.
+puts them on the HLIST of the display generator, which carries out a few words in each horizontal
+blanking interval (see [“Display Lists”](11-dg2.md#display-lists)). When a window gets another color
+map or another mode, `venChangeDIDCmap` changes the entry of its display ID with `x_setcmap`; the
+pixels of the window remain as they are.
 
 The gamma table is not part of a color map. The server's option **-gamma** and the program **gamma**
 load it through the driver (see [Chapter 11, “The Display Generator”](11-dg2.md)).
@@ -511,7 +537,8 @@ for each pipe.
 
 With the option **+xinerama**, the X server of IRIX 6.5 joins all screens into one. X clients can
 then use windows that cover several monitors. The GL libraries still draw through the first pipe
-only.
+only. A program that runs with the environment variable `XINERAMA_AWARE` set to 1 sees the screens
+of the pipes as without the option, and can open a window on each of them.
 
 <!-- ix halfword, three-way: second pipe -->
 On a POWER Series system with two pipes, the halfword that starts a three-way transfer contains a
@@ -530,8 +557,8 @@ To present the images of all pipes at the same moment, two things are necessary:
 
 <!-- ix environment variables; RE_FOG_MODE variable; GL_GRROOT variable; VENICE_BUFFERS variable;
      VENICE_GL_PIPE_TRAP variable; GLDEBUG variable -->
-[Table 17-9](#tab-lib-env) lists variables that the libraries and the X server read when they start.
-They are meant for tests and for finding errors. Programs should not depend on them.
+[Table 17-9](#tab-lib-env) lists variables that the libraries and the X server read. They are meant
+for tests and for finding errors. Programs should not depend on them.
 
 <!-- table w=126,60,* wide tight -->
 <a id="tab-lib-env"></a>**Table 17-9** Environment Variables
@@ -540,15 +567,19 @@ They are meant for tests and for finding errors. Programs should not depend on t
 |---|---|---|
 | `GL_GRROOT` | IRIS GL | A directory that is put before */usr/gfx/ucode* in the names of files |
 | `GLRES` | IRIS GL | X resources, added to those of the program |
-| `RE_ENABLE_DITHERCMD` | IRIS GL | **dither()** sends its command |
-| `RE_FOG_MODE` | Both | Selects another method for fog (`fogconfig`, `u.hi 04`): 1, 0xDEAD, or 0xDEED. The method 0xDEAD needs the second revision of the IB chip |
+| `RE_ENABLE_DITHERCMD` | IRIS GL | **dither()** turns the dithering of the window on the display on and off |
+| `RE_FOG_MODE` | IRIS GL; OpenGL (IRIX 6) | Selects another method for fog (`fogconfig`, `u.hi 04`): 1, 0xDEAD, or 0xDEED. The method 0xDEAD needs the second revision of the IB chip |
 | `VENICE_BUFFERS` | IRIS GL | **gconfig()** prints the sizes and places of the buffers in the pixel |
-| `VENICE_GL_PIPE_TRAP` | IRIS GL | Name of a file. The library does not open the pipe, catches the faults of the stores, and writes the commands to the file† |
-| `DGLSERVER`, `DGLTYPE`, `DGLTSOCKET`, `DGLBUFSIZE`, `DGLDEBUG`, `DGLLOCAL` | IRIS GL | Server and transport for remote rendering |
-| `GLDEBUG` | OpenGL | Prints information about the visuals and about errors† |
-| `GLERRORABORT` | OpenGL | An OpenGL error ends the program† |
+| `VENICE_GL_PIPE_TRAP` | IRIS GL | Name of a file. The library catches the faults of stores to the addresses of the pipe, and writes the commands and data words to the file |
+| `DGLSERVER`, `DGLTYPE`, `DGLBUFSIZE`, `DGLDEBUG` | IRIS GL | For remote rendering: the server, the transport (`DGLLOCAL`, `DGLTSOCKET`, or `DGL4DDN`), the size of the buffer, and the level of messages |
+| `GLDEBUG` | OpenGL | Prints the sizes of the context's structures and the configuration of each window |
+| `GLERRORABORT` | OpenGL | An error that the library finds ends the program with **abort()** |
+| `GLFORCEDIRECT` | OpenGL | `y` makes every context direct, and `n` makes it indirect, whatever the program asks for |
+| `GLALLOWREMOTE` | OpenGL | With `n`, a program that gets an indirect context ends with a message |
+| `GLFORCEVISUALS` | OpenGL, 6.5 | Name of a file with a list of visuals that replaces that of the server† |
 | `GLFORCEZBITS` | OpenGL | Number of bits of the depth buffer in the software renderer |
-| `GLVENICE_SIMULATE` | OpenGL | The software renderer draws instead of the pipe† |
-| `VEN_X_LIMIT_MAIN_CID`, `VEN_X_LIMIT_OVERLAY_CID` | X server, 6.5 | Number of clip IDs that the server uses† |
-| `VEN_X_LIMIT_MAIN_DID`, `VEN_X_LIMIT_OVERLAY_DID` | X server, 6.5 | Number of display IDs that the server uses† |
-| `VEN_X_NO_PRIMED_CMAP` | X server, 6.5 | Color maps are not loaded in advance† |
+| `GLVENICE_SIMULATE` | OpenGL | Connects to no pipe, catches the faults of the stores, and prints the commands and data words that a program sends |
+| `DYNAMICDDXDIR` | X server | Directory of the device-dependent modules, in place of */usr/lib/X11/dyDDX*. The option **-ddxdir** of the server has priority |
+| `VEN_X_LIMIT_MAIN_CID`, `VEN_X_LIMIT_OVERLAY_CID` | X server | Number of clip IDs that the server uses, 1 to 64 and 1 to 15 |
+| `VEN_X_LIMIT_MAIN_DID`, `VEN_X_LIMIT_OVERLAY_DID` | X server | Number of display IDs that the server uses, 13 to 32 and 3 to 8 |
+| `VEN_X_NO_PRIMED_CMAP` | X server | Color maps of 12 bits are not loaded in advance† |

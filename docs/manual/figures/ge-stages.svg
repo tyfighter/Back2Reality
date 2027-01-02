@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 236" width="499.5" height="354">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 287" width="499.5" height="430.5">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="46" y="9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Template</text>
 <text x="160" y="9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Modules</text>
 <text x="286" y="9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle">Stage List</text>
-<path d="M108 16L212 16L212 220L108 220Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
+<path d="M108 16L212 16L212 271L108 271Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>
 <path d="M0 16L92 16L92 33L0 33Z" fill="none" stroke="#000000" stroke-width="0.6"/>
 <text x="46" y="27.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Clip test</text>
 <path d="M134 18L186 18L186 31L134 31Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
@@ -15,90 +15,112 @@
 <path d="M256 60.5L251.75 60.02L253.14 57.32Z" fill="#000000"/>
 <path d="M186 24.5L252.44 58.67" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M0 33L92 33L92 50L0 50Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="46" y="44.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Lighting, front</text>
-<path d="M134 35L186 35L186 48L134 48Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
-<text x="160" y="43.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">light_1_inf</text>
+<text x="46" y="44.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Faces</text>
+<path d="M134 35L186 35L186 48L134 48Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="160" y="43.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">0</text>
 <path d="M134 41.5L130.5 42.83L130.5 40.17Z" fill="#000000"/>
 <path d="M92 41.5L130.5 41.5" fill="none" stroke="#000000" stroke-width="0.4"/>
-<path d="M256 69L318 69L318 86L256 86Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
-<text x="287" y="79.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">light_1_inf</text>
-<path d="M256 77.5L251.75 77.02L253.14 74.32Z" fill="#000000"/>
-<path d="M186 41.5L252.44 75.67" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M0 50L92 50L92 67L0 67Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="46" y="61.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Lighting, back</text>
+<text x="46" y="61.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Normals</text>
 <path d="M134 52L186 52L186 65L134 65Z" fill="none" stroke="#000000" stroke-width="0.6"/>
 <text x="160" y="60.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">0</text>
 <path d="M134 58.5L130.5 59.83L130.5 57.17Z" fill="#000000"/>
 <path d="M92 58.5L130.5 58.5" fill="none" stroke="#000000" stroke-width="0.4"/>
 <path d="M0 67L92 67L92 84L0 84Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="46" y="78.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Texture generation</text>
-<path d="M134 69L186 69L186 82L134 82Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="160" y="77.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">0</text>
+<text x="46" y="78.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Lighting</text>
+<path d="M134 69L186 69L186 82L134 82Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="160" y="77.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">light_1_inf</text>
 <path d="M134 75.5L130.5 76.83L130.5 74.17Z" fill="#000000"/>
 <path d="M92 75.5L130.5 75.5" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M256 69L318 69L318 86L256 86Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="287" y="79.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">light_1_inf</text>
+<path d="M256 77.5L251.96 78.91L252.05 75.87Z" fill="#000000"/>
+<path d="M186 75.5L252 77.39" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M0 84L92 84L92 101L0 101Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="46" y="95.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Texture matrix</text>
+<text x="46" y="95.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Texture generation</text>
 <path d="M134 86L186 86L186 99L134 99Z" fill="none" stroke="#000000" stroke-width="0.6"/>
 <text x="160" y="94.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">0</text>
 <path d="M134 92.5L130.5 93.83L130.5 91.17Z" fill="#000000"/>
 <path d="M92 92.5L130.5 92.5" fill="none" stroke="#000000" stroke-width="0.4"/>
 <path d="M0 101L92 101L92 118L0 118Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="46" y="112.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Projection</text>
-<path d="M134 103L186 103L186 116L134 116Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
-<text x="160" y="111.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">project</text>
+<text x="46" y="112.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Texture matrix</text>
+<path d="M134 103L186 103L186 116L134 116Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="160" y="111.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">0</text>
 <path d="M134 109.5L130.5 110.83L130.5 108.17Z" fill="#000000"/>
 <path d="M92 109.5L130.5 109.5" fill="none" stroke="#000000" stroke-width="0.4"/>
-<path d="M256 86L318 86L318 103L256 103Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
-<text x="287" y="96.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">project</text>
-<path d="M256 94.5L252.41 96.82L251.77 93.85Z" fill="#000000"/>
-<path d="M186 109.5L252.09 95.34" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M0 118L92 118L92 135L0 135Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="46" y="129.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Fog</text>
+<text x="46" y="129.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Color of the back</text>
 <path d="M134 120L186 120L186 133L134 133Z" fill="none" stroke="#000000" stroke-width="0.6"/>
 <text x="160" y="128.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">0</text>
 <path d="M134 126.5L130.5 127.83L130.5 125.17Z" fill="#000000"/>
 <path d="M92 126.5L130.5 126.5" fill="none" stroke="#000000" stroke-width="0.4"/>
 <path d="M0 135L92 135L92 152L0 152Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="46" y="146.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Pixel grid</text>
-<path d="M134 137L186 137L186 150L134 150Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="160" y="145.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">0</text>
+<text x="46" y="146.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Projection</text>
+<path d="M134 137L186 137L186 150L134 150Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="160" y="145.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">project</text>
 <path d="M134 143.5L130.5 144.83L130.5 142.17Z" fill="#000000"/>
 <path d="M92 143.5L130.5 143.5" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M256 86L318 86L318 103L256 103Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="287" y="96.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">project</text>
+<path d="M256 94.5L253.59 98.04L251.85 95.55Z" fill="#000000"/>
+<path d="M186 143.5L252.72 96.79" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M0 152L92 152L92 169L0 169Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="46" y="163.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Depth cueing</text>
+<text x="46" y="163.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Fog</text>
 <path d="M134 154L186 154L186 167L134 167Z" fill="none" stroke="#000000" stroke-width="0.6"/>
 <text x="160" y="162.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">0</text>
 <path d="M134 160.5L130.5 161.83L130.5 159.17Z" fill="#000000"/>
 <path d="M92 160.5L130.5 160.5" fill="none" stroke="#000000" stroke-width="0.4"/>
 <path d="M0 169L92 169L92 186L0 186Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="46" y="180.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Texture scaling</text>
-<path d="M134 171L186 171L186 184L134 184Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
-<text x="160" y="179.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">scale_tex</text>
+<text x="46" y="180.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Pixel grid</text>
+<path d="M134 171L186 171L186 184L134 184Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="160" y="179.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">0</text>
 <path d="M134 177.5L130.5 178.83L130.5 176.17Z" fill="#000000"/>
 <path d="M92 177.5L130.5 177.5" fill="none" stroke="#000000" stroke-width="0.4"/>
-<path d="M256 103L318 103L318 120L256 120Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
-<text x="287" y="113.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">scale_tex</text>
-<path d="M256 111.5L254.13 115.35L252.05 113.14Z" fill="#000000"/>
-<path d="M186 177.5L253.09 114.24" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M0 186L92 186L92 203L0 203Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="46" y="197.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Selection</text>
+<text x="46" y="197.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Depth cueing</text>
 <path d="M134 188L186 188L186 201L134 201Z" fill="none" stroke="#000000" stroke-width="0.6"/>
 <text x="160" y="196.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">0</text>
 <path d="M134 194.5L130.5 195.83L130.5 193.17Z" fill="#000000"/>
 <path d="M92 194.5L130.5 194.5" fill="none" stroke="#000000" stroke-width="0.4"/>
 <path d="M0 203L92 203L92 220L0 220Z" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="46" y="214.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Setup</text>
+<text x="46" y="214.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Reciprocal of q</text>
 <path d="M134 205L186 205L186 218L134 218Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
-<text x="160" y="213.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">setup_tri</text>
+<text x="160" y="213.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">inv_q</text>
 <path d="M134 211.5L130.5 212.83L130.5 210.17Z" fill="#000000"/>
 <path d="M92 211.5L130.5 211.5" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M256 103L318 103L318 120L256 120Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="287" y="113.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">inv_q</text>
+<path d="M256 111.5L254.95 115.65L252.46 113.91Z" fill="#000000"/>
+<path d="M186 211.5L253.71 114.78" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M0 220L92 220L92 237L0 237Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="46" y="231.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Dispatch</text>
+<path d="M134 222L186 222L186 235L134 235Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="160" y="230.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">dispatch</text>
+<path d="M134 228.5L130.5 229.83L130.5 227.17Z" fill="#000000"/>
+<path d="M92 228.5L130.5 228.5" fill="none" stroke="#000000" stroke-width="0.4"/>
 <path d="M256 120L318 120L318 137L256 137Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
-<text x="287" y="130.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">setup_tri</text>
-<path d="M256 128.5L254.58 132.54L252.26 130.58Z" fill="#000000"/>
-<path d="M186 211.5L253.42 131.56" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="160" y="230" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">One column of 24</text>
+<text x="287" y="130.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">dispatch</text>
+<path d="M256 128.5L254.95 132.65L252.46 130.91Z" fill="#000000"/>
+<path d="M186 228.5L253.71 131.78" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M0 237L92 237L92 254L0 254Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="46" y="248.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Polygon mode</text>
+<path d="M134 239L186 239L186 252L134 252Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="160" y="247.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">0</text>
+<path d="M134 245.5L130.5 246.83L130.5 244.17Z" fill="#000000"/>
+<path d="M92 245.5L130.5 245.5" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M0 254L92 254L92 271L0 271Z" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="46" y="265.02" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">Setup</text>
+<path d="M134 256L186 256L186 269L134 269Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="160" y="264.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">setup_tri</text>
+<path d="M134 262.5L130.5 263.83L130.5 261.17Z" fill="#000000"/>
+<path d="M92 262.5L130.5 262.5" fill="none" stroke="#000000" stroke-width="0.4"/>
+<path d="M256 137L318 137L318 154L256 154Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="287" y="147.84" font-family="'Courier New', Courier, monospace" font-size="6.5"  text-anchor="middle">setup_tri</text>
+<path d="M256 145.5L255.25 149.71L252.64 148.15Z" fill="#000000"/>
+<path d="M186 262.5L253.95 148.93" fill="none" stroke="#000000" stroke-width="0.6"/>
+<text x="160" y="281" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">One column of 24</text>
 <path d="M320 75L323.5 73.67L323.5 76.33Z" fill="#000000"/>
 <path d="M322 58L328 58L328 75L323.5 75" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="287" y="148" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">Each stage jumps</text>
-<text x="287" y="155.8" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">to the next</text>
+<text x="287" y="165" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">Each stage jumps</text>
+<text x="287" y="172.8" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="6.5"  text-anchor="middle">to the next</text>
 </svg>

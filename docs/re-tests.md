@@ -279,10 +279,10 @@ On gt6 it labels every cut, 100 to 838, each script's count as the trace has it.
 | `<16`, `<16_1` | it differs by less |
 | `index`, `index1` | a colour-index pixel's index differs |
 | `ciflag` | one is flagged colour index and the other RGB; their indexes (R's 12 bits) are compared too, into `index` (the flag is the models' own, which the hardware hasn't, and a colour-index window shows either through its colour map; venice JIT's raster writes an image's indexes unflagged, venice HLE flagged), so a cut isn't counted as differing for the flag alone |
-| `popup`, `wid` | the popup planes or the window ID differ (the plane words' word 0, bits 15:14 and 7:3, one set for both buffers) |
+| `popup`, `wid` | the popup planes or the window ID differ (both in word 0 of the plane words, one set for both buffers) |
 | `depth`, `stencil`, `clipid` | the depth, stencil or clip ID differs |
 | `accum` | the accumulation buffer differs (both bands) |
-| `overlay`, `underlay`, `odid` | the plane words differ: the overlay's two banks (word 3), the underlay with its enable and clip IDs (word 2), or the overlay display ID with X's opaque-normal bits (word 0's bits 2:0 and 13:10) (the frame buffer's sixth band) |
+| `overlay`, `underlay`, `odid` | the plane words differ: the overlay's two banks (word 3), the underlay with its enable and clip IDs (word 2), or the overlay display ID with X's opaque-normal bits (both in word 0) (the frame buffer's sixth band) |
 | `alpha`, `a<16` | the alpha planes differ (a's bits 15:4, either buffer: [re-raster.md](re-raster.md#destination-alpha)), by 16/4095 or more, or by less |
 | `jit`, `hle` | (`--delta` only) how many pixels each replay changed since the cut before |
 
@@ -655,7 +655,7 @@ once, in its own process ([tools.md](tools.md#one-process)); the probes set its 
 | Trace (not in git) | Program | Probes go before |
 |---|---|---|
 | `build/re/bt2.mpgtrace` | backtrace (OpenGL), 4D/480 | `172:1`, its first glFinish (and gst1, gcp1, gpo2, im2, so1, ef3, pp5, pp6, gcu1-gcu3, rt3, vg2, vgd2, fb4, rq1-rq4, glm1) |
-| `build/re/hle/live/rec8.mpgtrace` | powerflip (IRIS GL), 4D/480 | `086:3`, its third acbuf (and rp1, sb1, cp1, ip1, vf1, gm1, vg1, vgd1, fbi4) |
+| `build/re/hle/live/rec8.mpgtrace` | powerflip (IRIS GL), 4D/480 (recorded again 2027-01-01) | `086:12`, its twelfth acbuf, an `AC_RETURN` (and rp1, sb1, cp1, ip1, vf1, gm1, vg1, vgd1, fbi4) |
 | `build/re/hle/live/hle9.mpgtrace` | chess (IRIS GL), 4D/480 | `149:1`, its first pick (u.hi 49) |
 | `build/quake/qt3.mpgtrace` | GLQuake, the Crimson | `172:1`, its first glFinish (se2q, pa1q, pa1qb, gst2, gcp2, gpo3, so2-so4, cz2, ac2, bb1); `06D@28928555`, its 446th bind, a texture bound (the other frame probes) |
 | `build/gltest/live/gt3/gt3.mpgtrace` | ogl (OpenGL), the Crimson | `172:K`, the glFinish of ogl's test K - 1, in that test's cell: 2 clear_mask (cm1), 5 poffset (po1, gpo1), 12 eval2 (ev1, ev2, qd1, qd2), 13 copypixels (zc1-zc3, cz1, cz3, rq6, im1, da1, rt2), 15 drawstencil (ds1), 16 drawdepth (zr1, dd1, dc1), 17 pixelmap (pm1), 21 accum (ac1, a24), 23 tex3d (t3d, tl1, tk1, tk2, lut2, cx1-cx3, lt1) |

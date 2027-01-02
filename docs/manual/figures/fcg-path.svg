@@ -54,7 +54,7 @@
 <path d="M102 174L105.5 172.67L105.5 175.33Z" fill="#000000"/>
 <path d="M122 174L118.5 175.33L118.5 172.67Z" fill="#000000"/>
 <path d="M105.5 174L118.5 174" fill="none" stroke="#000000" stroke-width="0.6"/>
-<text x="125" y="176.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >VME or second pipe</text>
+<text x="125" y="176.5" font-family="Palatino, 'Palatino Linotype', 'Book Antiqua', serif" font-size="7.5" >VME bus</text>
 <path d="M102 142L107.4 136L107.4 139L170.6 139L170.6 136L176 142L170.6 148L170.6 145L107.4 145L107.4 148Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
 <text x="140" y="133" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">FCI cable</text>
 <path d="M176 108L330 108L330 192L176 192Z" fill="#ededed" stroke="#000000" stroke-width="0.6"/>

@@ -1,7 +1,7 @@
 # SGI's diagnostics on the emulated machines
 
 SGI's own tests of its hardware, and how each emulated machine does in them: the CPU boards' PROM
-power-on tests, the standalone Interactive Diagnostic Environment (`ide`) on the IRIX Diagnostics
+power-on tests, the standalone Integrated Diagnostic Environment (`ide`) on the IRIX Diagnostics
 CDs, and the RealityEngine diagnostics in `/usr/diags/RE` with their reference images. Each
 result is described in the document of the part it tests; this page collects them, with every
 test SGI's scripts name, so that what fails or has never been run is in one place.
@@ -216,11 +216,11 @@ are tabled until RealityEngine diagnostics work resumes.
   pixel one step off fails it, and the six frames all would (worked out offline 2026-12-26:
   [re-tests.md](re-tests.md#sgis-gold-frames) "SGI's pass or fail"). Never run: the 2- and 4-RM
   frames. The programs are MIPS II, so the Power Series can't run them.
-- **`newtoy_crc`** (`gold/CRC_1`, ten tests): all ten fail SGI's check, which needs every
-  pixel's low 31 bits to be the hardware's. On the 4D/480 through venice HLE (2026-12-01 and
-  02), 0.89% (`ci_mess_xor`) to 99.81% (`afun_tex_cyl`) of the drawing area's pixels equal SGI's
-  ([re-hle.md](re-hle.md) "Against SGI's reference images"). Never run: `CRC_2` and
-  `CRC_4`.
+- **`newtoy_crc`** (`gold/CRC_1`, ten tests; 6.2's `param` has nine, no `xor_mess`, so its script
+  runs nine): all ten fail SGI's check, which needs every pixel's low 31 bits to be the hardware's.
+  On the 4D/480 through venice HLE (2026-12-01 and 02), 0.89% (`ci_mess_xor`) to 99.81%
+  (`afun_tex_cyl`) of the drawing area's pixels equal SGI's ([re-hle.md](re-hle.md) "Against SGI's
+  reference images"). Never run: `CRC_2` and `CRC_4`.
 - **The Triangle Bus tests' CRCs** (`pgcrc`, `tacrc`, `tdcrc`, `ibcrc` at the end of each `.gef`, and
   the display CRCs in their comments): never matched. That needs bit-exact internal datapaths and
   SGI's CRC polynomial ([re-raster-inventory.md](re-raster-inventory.md) "Reference results").

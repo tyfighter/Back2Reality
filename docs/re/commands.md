@@ -90,7 +90,6 @@ this page. How the columns are found and what they mean: [README.md](README.md).
 | [u.lo 52](#ulo-52) |  |  | pclos, polf, polf2, polf2i +15 | 1 | 3419 | 1C8 |  |
 | [u.lo 53](#ulo-53) |  | cp_x_circlepat | venPolyFillArc |  | 3A38 |  |  |
 | [u.lo 54](#ulo-54) |  | cp_x_circle | venPolyFillArc |  | 3A3F |  |  |
-| [u.lo 55](#ulo-55) |  |  |  |  | 2400 |  |  |
 | [u.lo 56](#ulo-56) | colormaterial | cp_opengl_color_material | glColorMaterial | 2 | 2EF3 | 574 |  |
 | [u.lo 57](#ulo-57) |  |  | glEvalMesh1, glEvalMesh2 |  | 4F89 |  |  |
 | [u.lo 58](#ulo-58) |  | cp_opengl_lines |  |  | 60FF |  |  |
@@ -256,10 +255,6 @@ this page. How the columns are found and what they mean: [README.md](README.md).
 | [u.lo F8](#ulo-f8) | rasterpos4i | cp_opengl_rp4i | glRasterPos4i, glRasterPos4s, glRasterPos4sv |  | 3489 |  |  |
 | [u.lo F9](#ulo-f9) | rectf | cp_opengl_rectf | glRectd, glRectdv, glRectf, glRectfv |  | 6520 |  |  |
 | [u.lo FA](#ulo-fa) | recti | cp_opengl_recti | glRecti, glRectiv, glRects, glRectsv |  | 6539 |  |  |
-| [u.lo FB](#ulo-fb) |  |  |  |  | 2400 |  |  |
-| [u.lo FC](#ulo-fc) |  |  |  |  | 2400 |  |  |
-| [u.lo FD](#ulo-fd) |  |  |  |  | 2400 |  |  |
-| [u.lo FE](#ulo-fe) |  |  |  |  | 2400 |  |  |
 | [u.lo FF](#ulo-ff) |  | cp_gpi_tex |  |  | 4F3D |  |  |
 | [u.hi 00](#uhi-00) |  | cp_wmpack | RGBwritemask, wmpack | 1 | 26FA | 1D4 | 8000 800E 800F 8044 ... |
 | [u.hi 04](#uhi-04) |  | cp_fogconfig |  | 1 | 31C3 | 100 | 4195 |
@@ -499,7 +494,7 @@ this page. How the columns are found and what they mean: [README.md](README.md).
 | [p.hi 32](#phi-32) |  | cp_indir |  |  | 2B8B |  |  |
 | [p.hi 37](#phi-37) |  | cp_opengl_validate_bank |  | 1 | 2A09 | 6A4 | 8000 8005 8040 8041 ... |
 | [p.hi F7](#phi-f7) |  |  | mpg_cp_loaducode |  | 2400 |  |  |
-| [p.hi FC](#phi-fc) |  |  | wg_flush | 32 (95%), 63+ (5%) | 2446 | 218 21C 2A4 2A8 ... | 1001 100C 3010 4184 ... |
+| [p.hi FC](#phi-fc) |  |  |  | 32 (95%), 63+ (5%) | 2446 | 218 21C 2A4 2A8 ... | 1001 100C 3010 4184 ... |
 | [p.hi FD](#phi-fd) |  | cp_soft_end_activate |  | 2 (98%), 1 (2%) | 2819 |  |  |
 | [p.hi FE](#phi-fe) |  | cp_soft_end_fifo |  | 1 | 2813 | 1C |  |
 | [p.hi FF](#phi-ff) |  |  |  |  | 243E |  |  |
@@ -1643,14 +1638,6 @@ Tag 0x054, FIFO offset 0x02A0 (user FIFO at 0x4000 in the GL libraries' map). SG
 - **X server:** `venPolyFillArc` (~2)
 
 CP dispatch: 3A3F in state 00; 24C2 in 63 other states.
-
-Not seen in the traces.
-
-## u.lo 55
-
-Tag 0x055, FIFO offset 0x02A8 (user FIFO at 0x4000 in the GL libraries' map).
-
-CP dispatch: bad command in 64 other states.
 
 Not seen in the traces.
 
@@ -3761,38 +3748,6 @@ Tag 0x0FA, FIFO offset 0x07D0 (user FIFO at 0x4000 in the GL libraries' map). Ty
 - **OpenGL:** `glRecti` (4), `glRectiv` (4), `glRects` (4), `glRectsv` (4)
 
 CP dispatch: 6539 in state 00; 24C0 in 63 other states.
-
-Not seen in the traces.
-
-## u.lo FB
-
-Tag 0x0FB, FIFO offset 0x07D8 (user FIFO at 0x4000 in the GL libraries' map).
-
-CP dispatch: bad command in 64 other states.
-
-Not seen in the traces.
-
-## u.lo FC
-
-Tag 0x0FC, FIFO offset 0x07E0 (user FIFO at 0x4000 in the GL libraries' map).
-
-CP dispatch: bad command in 64 other states.
-
-Not seen in the traces.
-
-## u.lo FD
-
-Tag 0x0FD, FIFO offset 0x07E8 (user FIFO at 0x4000 in the GL libraries' map).
-
-CP dispatch: bad command in 64 other states.
-
-Not seen in the traces.
-
-## u.lo FE
-
-Tag 0x0FE, FIFO offset 0x07F0 (user FIFO at 0x4000 in the GL libraries' map).
-
-CP dispatch: bad command in 64 other states.
 
 Not seen in the traces.
 
@@ -6644,8 +6599,6 @@ Not seen in the traces.
 ## p.hi FC
 
 Tag 0x3FC, FIFO offset 0x1FE0 (user FIFO at 0x4000 in the GL libraries' map).
-
-- **gfxinit:** `wg_flush` (1)
 
 CP dispatch: 2446 in states 00, 01.
 

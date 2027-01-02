@@ -40,48 +40,48 @@
 <path d="M41 122L41 126.5" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M14 130L68 130L68 150L14 150Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
 <text x="41" y="142.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">GEF</text>
-<path d="M14 157L68 157L68 177L14 177Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
-<text x="41" y="169.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">i860XP</text>
-<path d="M14 184L68 184L68 204L14 204Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
-<text x="41" y="196.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">DRAM, 2 MB</text>
-<path d="M28 150L28.99 152.6L27.01 152.6Z" fill="#000000"/>
-<path d="M28 157L27.01 154.4L28.99 154.4Z" fill="#000000"/>
-<path d="M28 152.6L28 154.4" fill="none" stroke="#000000" stroke-width="0.6"/>
-<path d="M28 177L28.99 179.6L27.01 179.6Z" fill="#000000"/>
-<path d="M28 184L27.01 181.4L28.99 181.4Z" fill="#000000"/>
-<path d="M28 179.6L28 181.4" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M14 160L39 160L39 204L14 204Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="26.5" y="180.44" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">i860</text>
+<text x="26.5" y="188.24" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">XP</text>
+<path d="M43 160L68 160L68 204L43 204Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="55.5" y="180.44" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">DRAM</text>
+<text x="55.5" y="188.24" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">2 MB</text>
+<path d="M41 150L41 155" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M26.5 160L25.51 157.4L27.49 157.4Z" fill="#000000"/>
+<path d="M55.5 160L54.51 157.4L56.49 157.4Z" fill="#000000"/>
+<path d="M26.5 157.4L26.5 155L55.5 155L55.5 157.4" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M72.5 236.5L71.17 233L73.83 233Z" fill="#000000"/>
 <path d="M68 140L72.5 140L72.5 233" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M103.5 130L102.17 126.5L104.83 126.5Z" fill="#000000"/>
 <path d="M103.5 122L103.5 126.5" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M76.5 130L130.5 130L130.5 150L76.5 150Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
 <text x="103.5" y="142.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">GEF</text>
-<path d="M76.5 157L130.5 157L130.5 177L76.5 177Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
-<text x="103.5" y="169.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">i860XP</text>
-<path d="M76.5 184L130.5 184L130.5 204L76.5 204Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
-<text x="103.5" y="196.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">DRAM, 2 MB</text>
-<path d="M90.5 150L91.49 152.6L89.51 152.6Z" fill="#000000"/>
-<path d="M90.5 157L89.51 154.4L91.49 154.4Z" fill="#000000"/>
-<path d="M90.5 152.6L90.5 154.4" fill="none" stroke="#000000" stroke-width="0.6"/>
-<path d="M90.5 177L91.49 179.6L89.51 179.6Z" fill="#000000"/>
-<path d="M90.5 184L89.51 181.4L91.49 181.4Z" fill="#000000"/>
-<path d="M90.5 179.6L90.5 181.4" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M76.5 160L101.5 160L101.5 204L76.5 204Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="89" y="180.44" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">i860</text>
+<text x="89" y="188.24" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">XP</text>
+<path d="M105.5 160L130.5 160L130.5 204L105.5 204Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="118" y="180.44" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">DRAM</text>
+<text x="118" y="188.24" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">2 MB</text>
+<path d="M103.5 150L103.5 155" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M89 160L88.01 157.4L89.99 157.4Z" fill="#000000"/>
+<path d="M118 160L117.01 157.4L118.99 157.4Z" fill="#000000"/>
+<path d="M89 157.4L89 155L118 155L118 157.4" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M135 236.5L133.67 233L136.33 233Z" fill="#000000"/>
 <path d="M130.5 140L135 140L135 233" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M166 130L164.67 126.5L167.33 126.5Z" fill="#000000"/>
 <path d="M166 122L166 126.5" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M139 130L193 130L193 150L139 150Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
 <text x="166" y="142.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">GEF</text>
-<path d="M139 157L193 157L193 177L139 177Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
-<text x="166" y="169.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">i860XP</text>
-<path d="M139 184L193 184L193 204L139 204Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
-<text x="166" y="196.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">DRAM, 2 MB</text>
-<path d="M153 150L153.99 152.6L152.01 152.6Z" fill="#000000"/>
-<path d="M153 157L152.01 154.4L153.99 154.4Z" fill="#000000"/>
-<path d="M153 152.6L153 154.4" fill="none" stroke="#000000" stroke-width="0.6"/>
-<path d="M153 177L153.99 179.6L152.01 179.6Z" fill="#000000"/>
-<path d="M153 184L152.01 181.4L153.99 181.4Z" fill="#000000"/>
-<path d="M153 179.6L153 181.4" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M139 160L164 160L164 204L139 204Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="151.5" y="180.44" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">i860</text>
+<text x="151.5" y="188.24" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">XP</text>
+<path d="M168 160L193 160L193 204L168 204Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="180.5" y="180.44" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">DRAM</text>
+<text x="180.5" y="188.24" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">2 MB</text>
+<path d="M166 150L166 155" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M151.5 160L150.51 157.4L152.49 157.4Z" fill="#000000"/>
+<path d="M180.5 160L179.51 157.4L181.49 157.4Z" fill="#000000"/>
+<path d="M151.5 157.4L151.5 155L180.5 155L180.5 157.4" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M197.5 236.5L196.17 233L198.83 233Z" fill="#000000"/>
 <path d="M193 140L197.5 140L197.5 233" fill="none" stroke="#000000" stroke-width="0.6"/>
 <text x="228.5" y="160" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle">. . .</text>
@@ -91,16 +91,16 @@
 <path d="M291 122L291 126.5" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M264 130L318 130L318 150L264 150Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
 <text x="291" y="142.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">GEF</text>
-<path d="M264 157L318 157L318 177L264 177Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
-<text x="291" y="169.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="bold" text-anchor="middle">i860XP</text>
-<path d="M264 184L318 184L318 204L264 204Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
-<text x="291" y="196.52" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" text-anchor="middle">DRAM, 2 MB</text>
-<path d="M278 150L278.99 152.6L277.01 152.6Z" fill="#000000"/>
-<path d="M278 157L277.01 154.4L278.99 154.4Z" fill="#000000"/>
-<path d="M278 152.6L278 154.4" fill="none" stroke="#000000" stroke-width="0.6"/>
-<path d="M278 177L278.99 179.6L277.01 179.6Z" fill="#000000"/>
-<path d="M278 184L277.01 181.4L278.99 181.4Z" fill="#000000"/>
-<path d="M278 179.6L278 181.4" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M264 160L289 160L289 204L264 204Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>
+<text x="276.5" y="180.44" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">i860</text>
+<text x="276.5" y="188.24" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">XP</text>
+<path d="M293 160L318 160L318 204L293 204Z" fill="#d1d1d1" stroke="#000000" stroke-width="0.6"/>
+<text x="305.5" y="180.44" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">DRAM</text>
+<text x="305.5" y="188.24" font-family="Helvetica, Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">2 MB</text>
+<path d="M291 150L291 155" fill="none" stroke="#000000" stroke-width="0.6"/>
+<path d="M276.5 160L275.51 157.4L277.49 157.4Z" fill="#000000"/>
+<path d="M305.5 160L304.51 157.4L306.49 157.4Z" fill="#000000"/>
+<path d="M276.5 157.4L276.5 155L305.5 155L305.5 157.4" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M322.5 236.5L321.17 233L323.83 233Z" fill="#000000"/>
 <path d="M318 140L322.5 140L322.5 233" fill="none" stroke="#000000" stroke-width="0.6"/>
 <path d="M0 236.5L333 236.5L333 249.5L0 249.5Z" fill="#ffffff" stroke="#000000" stroke-width="0.6"/>

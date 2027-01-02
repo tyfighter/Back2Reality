@@ -10,7 +10,7 @@ This chapter contains the following sections:
 * [“Levels of Testing”](#levels-of-testing)
 * [“The Diagnostics Package”](#the-diagnostics-package)
 * [“Running the Diagnostics”](#running-the-diagnostics)
-* [“The Interactive Diagnostic Environment”](#the-interactive-diagnostic-environment)
+* [“The Integrated Diagnostic Environment”](#the-integrated-diagnostic-environment)
 * [“Scan Chains”](#scan-chains)
 * [“Tests of the Geometry Board”](#tests-of-the-geometry-board)
 * [“Tests of the Raster Memory Boards”](#tests-of-the-raster-memory-boards)
@@ -30,7 +30,7 @@ the shortest to the longest test.
 | When | What Is Tested |
 |---|---|
 | The system is turned on | The PROM looks for the boards, loads its own microcode and checks that the pipe answers. If it does not, the system uses the serial console. See [“The Textport”](13-microcode.md#the-textport) |
-| **gfxinit** runs | Revisions of the boards, checksums of the microcode files, and the answer of each part after it has been loaded. See [“Graphics Initialization”](13-microcode.md#graphics-initialization) |
+| **gfxinit** runs | Revisions of the boards, the checksum of the display generator's EEPROM, and the header of each microcode file. After the start, a Geometry Engine reports in the system log that it runs. See [“Graphics Initialization”](13-microcode.md#graphics-initialization) |
 | The kernel finds that a pipe no longer works | The driver writes the state of the pipe to the system log. See [“Errors”](16-driver.md#errors) |
 | An operator runs **quick** or **full** | Each board alone, then all of them together |
 | An operator runs **ide** | Any single test, as often as desired |
@@ -54,10 +54,13 @@ Its files are in */usr/diags*. [Table 18-2](#tab-diag-dirs) lists the directorie
 | *RE/gold* | Reference images and their checksums, for one, two and four raster memory boards |
 
 The scripts read the kind of system from the environment variable `PRODUCT_ID`, which contains the
-name of the directory.
+name of the directory. The file */usr/diags/.grconfig* sets the variable from the output of
+**gfxinfo**. IRIX has a login account *diag*, which reads this file and offers to start the menu of
+the diagnostics. Without this account, read the file with the **source** command of the C shell
+before you start **quick** or **full**.
 
-The most important program is **ide**, the interactive diagnostic environment. [Table
-18-3](#tab-diag-programs) lists the others.
+The most important program is **ide**, the integrated diagnostic environment. [Table
+18-3](#tab-diag-programs) lists other programs.
 
 <!-- table w=93,* -->
 <a id="tab-diag-programs"></a>**Table 18-3** Diagnostic Programs
@@ -68,9 +71,9 @@ The most important program is **ide**, the interactive diagnostic environment. [
 | **newtoy** | Draws images from descriptions and compares their checksums |
 | **gestatus** | Shows the state of the Command Processor and the Geometry Engines, read over the scan chain |
 | **rmstatus** | Does the same for the raster memory boards |
-| **rmib** | Shows the revisions of the chips on the raster memory boards |
+| **rmib** | Tells which revision of the IB chip each raster memory board has, IB1 or IB2. The scripts use it to decide whether the checksums of these chips can be compared |
 | **imp**, **scr** | Convert the address of a word in the memory of an Image Engine to the position of the pixel on the screen, and a position to an address |
-| **jchain**, **jdrive**, **jreset** | Test a scan chain, drive the pins of a chip†, and reset the test logic |
+| **jchain**, **jdrive**, **jreset** | Work with a scan chain by commands: **jchain** reads the codes, samples and drives pins, and tests the wires; **jdrive** shifts single instructions and data into the chain; **jreset** resets the test logic |
 | **cputest** | Runs one test of the geometry board from each CPU in turn |
 | **autorun** | Runs all tests of one board or of the whole pipe from a list, once or without end |
 | **vs2ide**, **vs2ide_gl** | Test the Multi-Channel Option |
@@ -102,20 +105,21 @@ to the results of earlier tests. If the system has several pipes, the first item
 The scripts **quick** and **full** test the graphics from the host outward. Each step relies on the
 parts that the steps before it have tested:
 
-1. **gfxinit** loads the pipe and reports the revisions of the boards. A mismatch between raster
-   memory boards ends the test.
-2. The geometry board: registers of the host interface, scan chain, FIFO, microcode memory, Geometry
-   Engines, and all kinds of data transfer.
+1. **gfxinit** loads the pipe and reports the revisions of the boards. If RM4 and RM5 boards are
+   mixed, the test ends.
+2. The geometry board: registers of the host interface, scan chain, microcode memory, and the test
+   registers of the GEFs. On MP Bus systems, the FIFO and the three-way transfers follow.
 3. The raster memory boards: configuration, connections, readback, test streams with checksums,
    frame buffer memory and texture memory.
 4. The display generator: gate arrays, registers, display lists, cursor, and the header of the
    EEPROM.
 5. Image comparisons, five times each.
 
-**full** adds the long tests of the geometry board, the connections between the boards, and the
-memories of the display generator. If a test finds an error, both scripts stop at the end of the
-step. With the option **-r**, they repeat all steps until an error occurs or the operator interrupts
-them.
+**full** adds the memory and the processors of the Geometry Engines, all kinds of data transfer, the
+connections between the boards, and the memories and the data paths of the display generator. If a
+test finds an error, **quick** leaves out the rest of the step, and **full** goes on with the next
+test. After each step, both scripts show the errors in the log and ask the operator whether to
+continue. With the option **-r**, they repeat steps 2 through 5 until the operator ends them.
 
 The scripts **ge8**, **ge10**, **rm4** and **dg2** test a single board. Each presents a menu with a
 quick check, a full check, and items for groups of tests. A test can be repeated, which helps to
@@ -136,10 +140,12 @@ Fragment Generator with its Image Engines.
 ### Results
 
 <!-- ix ide.log file; checkidelog script; log files: diagnostics -->
-The results are written to */usr/tmp/ide.log0*. The digit is the number of the pipe. The log of the
-run before is kept as */usr/tmp/ide.oldlog0*. The script **checkidelog** looks for errors in a log,
-and tells the other scripts whether they can go on. Each message begins with the number of the
-subtest that wrote it. The tables in this chapter list these numbers.
+**ide** writes its errors to */usr/tmp/ide.log0*. The digit is the number of the pipe. The scripts
+for a single board collect everything that the tests print in a file of their own, such as
+*/usr/tmp/ge10.log0*, and keep the file of the run before as */usr/tmp/ge10.oldlog0*. The script
+**checkidelog** shows the errors in a log and asks the operator whether the test is to continue. An
+error message contains the number of the subtest that wrote it, for example `ERROR: (311)`. The
+tables in this chapter list these numbers.
 
 ### Other Scripts
 
@@ -150,17 +156,17 @@ subtest that wrote it. The tables in this chapter list these numbers.
 
 | Script | Function |
 |---|---|
-| **vof.csh** | Loads all video formats, one after the other, so that an operator can look at the monitor |
+| **vof.csh** | Loads nine video formats, one after the other, and runs demonstration programs in each, so that an operator can look at the monitor |
 | **ccomploop** | Runs the image comparisons in a loop (see [“Comparing Images”](#comparing-images)) |
 | **makegold** | Makes new reference images |
 | **newtoy_crc** | Runs **newtoy** and reports the images with wrong checksums |
 | **looksee** | Shows a series of demonstration programs to an operator, who judges the picture |
 | **oven.RE** | Runs CPU and graphics tests together for a long time, for the burn-in of new systems |
-| **check_rev** | Compares the revisions of the boards† |
+| **check_rev** | Checks that the geometry board has revision B of the Command Processor, which the Sirius Video option needs, and runs **rmib** |
 | **syncpipes** | Makes the tests on the pipes of a multipipe system wait for each other, so that they draw at the same time |
 | **vs2**, **sirius.RE** | Test the Multi-Channel Option and the Sirius Video option |
 
-## The Interactive Diagnostic Environment
+## The Integrated Diagnostic Environment
 
 <!-- ix ide program: commands; command interpreter: ide -->
 **ide** is a command interpreter with a language that resembles C. Every test is a command, and
@@ -183,8 +189,9 @@ ide>> quit
 
 | Statement | Function |
 |---|---|
-| `if (`*expr*`)` *cmd* `else` *cmd* | Runs one of two commands |
-| `while (`*expr*`)` *cmd* | Repeats a command while the expression is true |
+| `if (`*expr*`)` *cmd* `else` *cmd* | Runs one of two commands. Without `else`, the statement ends with `fi` |
+| `switch (`*expr*`) { case` *value*`:` … `}` | Selects one of several groups of commands |
+| `while (`*expr*`)` *cmd*, `do` *cmd* `while (`*expr*`)` | Repeat a command while the expression is true |
 | `for (`*expr*`;` *expr*`;` *expr*`)` *cmd* | Works like the statement of the C language |
 | `repeat` *n* *cmd* | Runs a command *n* times |
 | `{` *cmd*`;` *cmd* … `}` | Makes a group of commands |
@@ -207,6 +214,9 @@ Three variables of the interpreter decide what happens to messages. Each is a se
 * `logmask` selects those that are written to the log.
 * `exitmask` selects those that end the program.
 
+At the start, `printmask` is 7, and `logmask` and `exitmask` are 6, so that the first error ends
+**ide**.
+
 Three more variables control the course of a test:
 
 * `traplvl` tells a test whether to go on after an error: always (`TRAP_NONE`), unless the error is
@@ -215,9 +225,9 @@ Three more variables control the course of a test:
   this number is run.
 * `skiptst` contains the numbers of subtests to be left out.
 
-Most tests accept the option **-D** *level*, which prints more details, and **-E** *limit*, which
-ends the test after a number of errors. Tests of the Geometry Engines accept **-g** *number* to test
-only one of them. [Table 18-7](#tab-diag-env) lists the environment variables.
+The tests of the geometry board accept the option **-D** *level*, which prints more details. Some of
+them also accept **-E** *limit*, which ends the test after a number of errors, or **-g** *number*,
+which selects one Geometry Engine. [Table 18-7](#tab-diag-env) lists the environment variables.
 
 <!-- table w=126,* -->
 <a id="tab-diag-env"></a>**Table 18-7** Environment Variables of the Diagnostics
@@ -225,19 +235,24 @@ only one of them. [Table 18-7](#tab-diag-env) lists the environment variables.
 | Variable | Meaning |
 |---|---|
 | `PIPE` | Number of the pipe to be tested |
+| `RUNWM` | The tests run although an X server manages the pipe |
+| `PIXDENS`, `DPOT_VAL` | Size of the pixels, and position of the digital potentiometers, as for **gfxinit**; see [Table G-6](g-files.md#tab-env) |
 | `IDE_LOG` | Name of the log file |
 | `IDE_DEBUG_LEVEL` | Default for the option **-D** |
 | `IDE_SHORT_MSG` | If it is 1, a test that passes prints a single line |
 | `IDE_GE_ID` | Default for the option **-g** |
-| `IDE_REVISION`, `IDE_GE_EEPROM_ID`, `IDE_GE_EEPROM_REVISION` | Revision of the geometry board, and identification and revision of its EEPROM, that `PIO_regs` expects |
+| `IDE_REVISION`, `IDE_GE_EEPROM_ID` | Revision of the geometry board, and identification of its EEPROM, that `PIO_regs` expects |
 | `IDE_NUM_RMS`, `IDE_NUM_DGS` | Number of raster memory boards and display generators, if it is not to be read from the hardware |
 | `VSPAN` | Number of Fragment Generators to be used: 5, 10 or 20. **ide** divides it by 5 and uses the result in place of the number of raster memory boards |
 | `GL_GRROOT` | Directory that takes the place of the root directory in the names of microcode files |
 | `VENICE_NO_RESET` | The Geometry Engines are not loaded again before the tests |
 | `VENICE_SKIP_DGINIT` | The display generator is not initialized before the tests |
-| `VENICE_SKIP_IB_CRCS` | Checksums of the IB chips are not compared. Needed for boards with the first revision of the chip, IB1 |
-| `VENICE_PRINT_CRCS` | Prints the checksums that a test stream produces |
-| `VENICE_SHOW_VOFS`, `VENICE_PRINT_TIMES`, `VENICE_GE_DEBUG` | Print the video formats that are loaded, the time that tests take, and details of the Geometry Engine tests |
+| `VENICE_SKIP_IB_CRCS` | Checksums of the IB chips are not compared. Needed for boards with the second revision of the chip, IB2. The scripts set it if **rmib** finds such a board |
+| `VENICE_PRINT_CRCS` | If the checksums of a test stream are wrong, prints the captured and the expected ones |
+| `VENICE_SHOW_VOFS`, `VENICE_PRINT_TIMES` | Print the video formats that are loaded, and the time that tests take |
+| `VENICE_GE_DEBUG` | A number for the Geometry Engine microcode, which **ide** sends with the command `hush_hush` before the raster memory tests |
+| `VENICE_FORCE_IB1` | The IB chips are treated as chips of the first revision |
+| `IDE_TIMESTAMP_INFO` | Informative messages in the log get the time, too. Error messages always have it |
 
 ### Utilities
 
@@ -251,10 +266,10 @@ change it. [Table 18-8](#tab-diag-utils) lists the most useful ones.
 | Command | Function |
 |---|---|
 | `read_regs`, `read_ucode`, `read_gefregs` | Print the registers of the host interface, compare or print the microcode in the Command Processor's memory, and print the registers of the GEFs |
-| `pregs`, `wreg` | Print and write registers of the host interface |
-| `rloc`, `wloc`, `vloc` | Read, write and verify a location on the VC bus† |
-| `von`, `voff`, `vrestart`, `vshutdown` | Start and stop the video timing† |
-| `rmstatus`, `rmenable`, `rmdisable` | Print the state of the raster memory boards, and take a board in or out of the tests |
+| `pregs`, `wreg` | List the registers of the display generator with their names, addresses and sizes, and write one of them by its name |
+| `rloc`, `wloc`, `vloc` | Read, write and verify a location on the VC bus |
+| `von`, `voff`, `vrestart`, `vshutdown` | Start and stop the VOF, and start and stop the display generator during the vertical blanking interval |
+| `rmstatus`, `rmenable`, `rmdisable` | Print the state of the raster memory boards, and take a single chip in or out of the scan chain tests and the comparison of checksums |
 | `rmutil` | Starts a second interpreter, with the prompt `rmutil>>` |
 
 The commands of `rmutil` include:
@@ -292,9 +307,10 @@ else works on it. The diagnostics, **gfxinit** and the kernel use them for four 
 * To test the connections. In the state `EXTEST`, a chip drives its output pins with values from the
   chain, and the chips on the other end of the wires capture them. The test finds lines that are
   stuck at 0 or 1, and lines with a short to another line. Files with the extensions *.stuck* and
-  *.short* list the wires with the pins on both ends, so that a message can name them. Only wires
-  that have a pin with a test cell at each end can be tested. On the raster memory boards, the test
-  for shorts covers about one fifth of all wires.
+  *.short* contain the patterns for the chain, and a file with the extension *.netmap* names the
+  wire and the pin of each cell, so that a message can name them. Only wires that have a pin with a
+  test cell at each end can be tested. On the raster memory boards, the test for shorts covers about
+  one fifth of all wires.
 * To observe the pins while the board is working, for example the words that arrive at the Command
   Processor.
 * To read and write registers that are not on any bus: the checksums, the FIFO thresholds of the
@@ -337,11 +353,12 @@ first tests of every board.
 
 <!-- ix checksum: chips; signature; CRC -->
 The chips on the raster memory boards and the XMAPs can compute a checksum of the values on their
-output pins. A checksum covers every clock cycle in which the output is valid, so that a single
-wrong bit in a long test changes it. For the raster memory boards, register 0x7A on the Triangle Bus
-starts and stops the computation at an exact place in the stream of words. [Figure
-18-2](#fig-diag-crc) shows the paths in a Fragment Generator that have checksums, and [Table
-18-10](#tab-diag-crc) lists their names.
+output pins. An XMAP also computes one of the pixels that it receives from each Image Engine. A
+checksum covers every clock cycle in which the value is valid, so that a single wrong bit in a long
+test changes it. For the raster memory boards, register 0x7A on the Triangle Bus starts and stops
+the computation at an exact place in the stream of words. [Figure 18-2](#fig-diag-crc) shows the
+paths in a Fragment Generator that have checksums, and [Table 18-10](#tab-diag-crc) lists their
+names.
 
 ![Figure 18-2](figures/diag-crc.svg)
 
@@ -358,7 +375,8 @@ starts and stops the computation at an exact place in the stream of words. [Figu
 | IB | `ibcrc` | 16 | Paths to the 16 Image Engines |
 | IB | `ibcrc_rout` | 1 | Readback Bus |
 | IMP | `impcrc` | 16 | Outputs of the 16 Image Engines.† Revision 6 of the chip has no checksums |
-| XMAP | `xmap` | – | Color values to the DACs, for each of the ten chips |
+| XMAP | `xmap` | 16 | Inputs: the pixels of each Image Engine that the chip receives. With one board, every second value is 0 |
+| XMAP | `jtag` | 2 | All inputs together, and the color values to the DACs |
 
 The first wrong checksum along the path of the data points to the defective part. If the values of a
 TA chip are right and those of the TD chip are wrong, for example, then the fault is in the texture
@@ -368,8 +386,9 @@ memory, the TD chip, or the wires between them.
 
 <!-- ix geometry board: tests; PIO_regs test; GEF: tests; IDMA; tests; ODMA: tests -->
 [Table 18-11](#tab-diag-ge) lists the tests of the geometry board in the order in which **full**
-runs them. The names contain the kind of transfer that a test uses. PIO stands for stores by the
-CPU, IDMA for input DMA, ODMA for output DMA, and PB for the packet buffer of the Geometry Engines.
+runs them on MP Bus systems. `GE_DG` is not part of the scripts. The names contain the kind of
+transfer that a test uses. PIO stands for stores by the CPU, IDMA for input DMA, ODMA for output
+DMA, and PB for the packet buffer of the Geometry Engines.
 
 <!-- table w=108,51,48,* wide -->
 <a id="tab-diag-ge"></a>**Table 18-11** Tests of the Geometry Board
@@ -387,7 +406,7 @@ CPU, IDMA for input DMA, ODMA for output DMA, and PB for the packet buffer of th
 | `PB_dram_PIO` | 410–413 | All | Memory of the Geometry Engines: data lines, address lines, all bits, access to bytes |
 | `PIO_PIO` | 420–421 | All | Data from the host to the Geometry Engines and back by single words |
 | `three_way_PIO` | 430–436 | MP Bus | Three-way transfers with all alignments, to both pipes |
-| `ODMA_swap`, `ODMA` | 440–458 | All | Output DMA: data lines, flush, count, offsets, page table, order of bytes, largest transfer |
+| `ODMA_swap`, `ODMA` | 440, 450–458 | All | Output DMA: data lines, flush, count, offsets, page table, order of bytes, largest transfer |
 | `GEF_scan` | 460–464 | All | Test registers of the GEF: reading, writing, commands, data, addresses |
 | `GEF_PIO` | 470–476 | All | Output control of the GEF: passing on and holding the bus, diversion, end of packet; the processor's cache |
 | `GEF_conv_ODMA` | 480 | All | Number conversions of the GEF |
@@ -408,9 +427,10 @@ sends any amount of data, but the test then also relies on the output DMA. Many 
 a simpler way: the Geometry Engine stores a single word in the register `ODMA_COUNT` of the host
 interface, and the host reads the register until the word arrives.
 
-The tests of the Geometry Engines cannot rely on the graphics microcode. Each uses a small program
-of its own, which **ide** loads before the test. [“Diagnostic Microcode and
-Commands”](#diagnostic-microcode-and-commands) lists these programs.
+The first tests of the Geometry Engines and their memory, and the test of the processor, use small
+programs of their own, which **ide** loads before the test. The other tests load the diagnostic
+microcode of the Command Processor and the graphics microcode of the Geometry Engines. [“Diagnostic
+Microcode and Commands”](#diagnostic-microcode-and-commands) lists these programs.
 
 ## Tests of the Raster Memory Boards
 
@@ -428,14 +448,14 @@ Commands”](#diagnostic-microcode-and-commands) lists these programs.
 | `rmconnect` | 102–109 | Scan chain, identification codes, stuck lines, shorts, ready signals between the chips, board numbers, clocks, idle state |
 | `rmreadback` | 111 | Path from the Image Engines through the IB chips to the geometry board, without the frame buffer memory |
 | `syscon` | 119–121 | Lines of the Triangle Bus, of the Readback Bus, and of the video bus to the display generator. The last subtest does not support four boards |
-| `rmtbus` | 110 | About 100 test streams with checksums |
+| `rmtbus` | 110 | About 90 test streams with checksums |
 | `rmimp` | 115 | Test streams that also read pixels back |
 | `rmimpmem` | 112–114 | Frame buffer memory: data lines, address lines, all cells |
 | `rmtexmem` | 116–118 | Texture memory: data lines, address lines, all cells |
 
-The command `rmtest` runs all of these tests except `rmreadback` and `rmimp`. For `rmreadback`, the
-Image Engines run a special program that sends the contents of a register instead of a pixel, so
-that an error cannot come from the memory.
+The command `rmtest` runs all of these tests. For `rmreadback`, the Image Engines run a special
+program that sends the contents of a register instead of a pixel, so that an error cannot come from
+the memory.
 
 `rmconfig` reads two codes from the display generator. One tells which boards are present, and the
 other in which slots the bus is terminated. [Table 18-13](#tab-diag-rmconfig) lists the valid
@@ -466,17 +486,19 @@ Triangle Bus words that were recorded in simulations.† The streams are text fi
 example clears the lowest eight rows of the screen to black:
 
 ```
-# load_vof 1280x1024_60
+7a 000000000001
 # start CRC
 7f 800800000000
 7f 800900000000
 7f 419000000000
 7f 419100000000
-7f 4192000007f9
 7f 419300000007
 7f 419400000004
-# stop CRC
+7a 000000000000
 # extract CRC
+# pgcrc_0_0  00000000000000 000000000 000000000000
+...
+# end CRC
 ```
 
 Lines that begin with a number sign are comments, or commands to the program. [Table
@@ -487,19 +509,20 @@ Lines that begin with a number sign are comments, or commands to the program. [T
 
 | Command | Function |
 |---|---|
-| `# load_vof` *name* | Loads a video format |
-| `# pix_config` *values* | Sets the pixel size and the number of tiles in a row† |
-| `# clear` | Clears the frame buffer† |
-| `# start CRC`, `# stop CRC` | Start and stop the computation of checksums |
-| `# extract CRC` | Reads the checksums over the scan chains |
-| `# read` … | Reads pixels back |
+| `# load_vof` *file* | Loads a video format, for example *dg2/vof/640x480_60.u* |
+| `# pix_config` *width height size tiles* | Sets the size of the screen, the pixel size and the number of tiles in a row |
+| `# clear` | Clears the frame buffer |
+| `# start CRC` | Clears the checksums over the scan chains and prepares the chips to compute them |
+| `# extract CRC`, `# stop CRC` | Reads the checksums over the scan chains, and compares them with the values in the lines that follow |
+| `# read` *x0 x1 y0 y1 mask mask* | Reads a rectangle back. The masks select the words of a pixel.† The lines that follow contain the expected checksums |
+| `# DG CRC` | The lines that follow contain the expected checksums of the display generator |
 | `# pgcrc_`*r*`_`*c* *values* | Expected checksums of the PG chip in column *c* of board *r*. The other chips have lines of the same form |
-| `# xmap` *n* *values* | Expected checksums of XMAP *n* |
+| `# jtag` *n* *values*, `# xmap` *n* *values* | Expected checksums of XMAP *n* |
 | `# end CRC` | Ends the list of expected values |
 
 There are separate sets of streams for one, two and four boards, because the division of the pixels
-depends on the number of boards. Boards with an early revision of the TD or TA chip need different
-lists of streams.
+depends on the number of boards. Boards with an early revision of the TD chip need different lists
+of streams.
 
 ## Tests of the Display Generator
 
@@ -516,28 +539,31 @@ work.
 | `dg_init` | 10 | Loads the gate arrays and the video format of the EEPROM. Resets the raster memory boards and the XMAPs, so that their FIFOs for the display start together |
 | `dg_connect` | 10–14 | Scan chain, identification codes, stuck lines, shorts, clocks |
 | `dg_fma` | 10 | Address lines of the VC bus controller's SRAM |
-| `dg_mem` | 11–17 | All memories: SRAM of the VC bus controller, cursor glyphs, DACs, display ID tables and color maps of the XMAPs, table of the encoder |
+| `dg_mem` | 11–17 | All memories: SRAM of the VC bus controller, cursor glyphs, DACs, display ID tables, color maps and control SRAM of the XMAPs, table of the encoder |
 | `dg_regs` | 10–11 | Registers, with single bits set and cleared |
 | `dg_list` | 10–15 | Display lists for the vertical and the horizontal blanking interval: the number of calls and of words, the loading of the VDRC's table, cursor glyphs and color maps, and the FIFO of the HLIST |
 | `dg_cursor` | 10–12 | Loading, showing and moving the cursor |
-| `dg_xilinx` | 11–17 | Loading and reading back of each gate array |
+| `dg_xilinx` | 11–17 | Loading of one gate array, which the argument names: `vdrc`, `vof`, `dicntrl`, `vif` or `vfc`. Without an argument, as in the scripts, only the VDRC is loaded |
 | `dg_xmapmem` | 10–11 | Memories of the XMAPs, with more patterns than in `dg_mem` |
-| `dg_xmapcrc` | 10–12 | Checksums of the XMAPs for known pictures. The pictures use multisampling, stencil planes and the accumulation buffer, so that the test also finds defective Image Engines |
-| `dg_xmapdata` | 10 | Path from the XMAPs to the DACs. The board converts the analog signals back and reads the result |
+| `dg_xmapcrc` | 11 | Checksums of the XMAPs for known pictures. The pictures use multisampling, stencil planes and the accumulation buffer, so that the test also finds defective Image Engines |
+| `dg_xmapdata` | 10 | Path from the XMAPs to the DACs, each bit alone. The test registers of the DACs return the value after the gamma table |
 | `dg_promcheck` | 10 | Contents of the EEPROM |
 
-Four more tests are not part of the scripts for normal use. `dg_cal` calibrates the levels of the
-analog signals, `dg_grabsync` and `dg_grab` test the capture of fields. They need an external video
-source or a connection between output and input.† `dg_EEPROM` tests all cells of the EEPROM.
+Four more tests are not part of the scripts for normal use. `dg_cal` moves the digital
+potentiometers of red, green and blue up and down through all their steps, so that an engineer can
+measure the outputs. `dg_grab` and `dg_grabsync` capture the signals of the board with its own
+analog-to-digital converter: the reference voltage, the colors, the luminance and the composite
+signal, and the sync pulses. They need no external source. `dg_EEPROM` tests all cells of the
+EEPROM.
 
 > **Caution:** `dg_EEPROM` destroys the video format in the EEPROM. After the test, store a format
 > again with **setmon -x**. An EEPROM can be written only a limited number of times. Do not run this
 > test repeatedly.
 
 <!-- ix calibration: display generator; test pattern: ramp -->
-`dg_xmapdata` uses the analog-to-digital converter that the board has for its calibration. The test
-can therefore check the complete way of a color, including the gamma tables and the analog part,
-without an operator.
+`dg_xmapdata` reads the test registers of the DACs, which hold the digital value after the gamma
+table. The test can therefore check the way of a color up to the converter without an operator. The
+analog part is tested by `dg_grab`, which uses the analog-to-digital converter of the board.
 
 ## Comparing Images
 
@@ -617,11 +643,12 @@ button shows the marks, and the Esc key ends the program.
 ### Images of newtoy
 
 <!-- ix newtoy program: parameters; CRC_ directories -->
-**newtoy** covers more functions than the demonstration programs. A file in the directory *param*
-describes a series of images: the primitive, its size, the texture, the blending and other modes.
-The program draws them at random places with random attributes, always in the same sequence, and
-compares a checksum for each picture with a list in one of the directories *gold/CRC_1*, *CRC_2* and
-*CRC_4*.
+**newtoy** covers more functions than the demonstration programs. Each file in the directory *param*
+describes one picture: the position of the viewer, the model, the number of passes, and the texture,
+blending, fog and other modes. Some models consist of triangles with random vertices and colors,
+whose sequence is always the same. The program draws the picture, reads it back, and compares its
+checksum with the one in the file of the same name in the directory *gold/CRC_1*, *CRC_2* or
+*CRC_4*. Next to this file, the directory has the picture itself (*.img*).
 
 > **Note:** A difference of a single bit in one pixel is reported as an error. If the image
 > comparisons fail and all other tests pass, first make sure that the system runs with the microcode
@@ -640,7 +667,7 @@ Bus systems and *fcg_cpdiags.u* on Onyx systems, together with a program for the
 
 | File | Used For |
 |---|---|
-| *ge_ping_mpg.u* | First sign of life: sends a word to the host interface |
+| *ge_ping_mpg.u* | Sends a word to the host interface. The tests of IRIX 6.2 do not load it |
 | *ge_ping_gef.u* | Reads and writes registers of the GEF |
 | *ge_pbregs.u* | Registers of the packet buffer |
 | *ge_dram_data.u*, *ge_dram_addr.u*, *ge_dram_bits.u*, *ge_dram_bytes.u* | Dynamic memory |
@@ -658,15 +685,17 @@ numbers `p.hi 21` through `p.hi 32`. [Table 18-18](#tab-diag-commands) lists the
 |---|---|---|
 | `p.hi 21`, `22` | `tbus_in`, `tbus_out` | Send words to the Triangle Bus, and divert the output for the Triangle Bus to the host† |
 | `p.hi 23` | `geincr` | Goes on to the next Geometry Engine |
-| `p.hi 24` | `loop` | Puts the Command Processor in an endless loop, which only a privileged command or a reset can end |
+| `p.hi 24` | `loop` | Puts the Command Processor in an endless loop, which only a reset can end† |
 | `p.hi 25` | `geptr_ctl` | Sets the register that controls the rotation of the Geometry Engines† |
 | `p.hi 26` | `load_pb` | Loads the packet buffer |
-| `p.hi 27`–`29` | `passdata`, `passdatan`, `passdataw` | Pass a counted number of data words to Geometry Engines |
+| `p.hi 27` | `passdata` | Passes packets of 31 data words to the Geometry Engines without end, until a privileged command interrupts it. A counter of the Command Processor counts the words |
+| `p.hi 28`, `29` | `passdatan`, `passdataw` | Pass a counted number of data words to the Geometry Engines, `passdataw` into every second slot |
 | `p.hi 2A`, `2B` | `passcmd`, `passallcmd` | End a packet with any Geometry Engine command, for one or for all Geometry Engines |
 | `p.hi 2C`–`2E` | `passdefpixcmd`, `passpixcnt`, `passdefcmd` | Set the default pixel command, the pixel count and the default command of the GEF |
 | `p.hi 2F` | `passcntr0` | Passes the value of a counter of the Command Processor |
 | `p.hi 30` | `intr_idma` | Takes data without end, to test the interruption of an input DMA† |
 | `p.hi 32` | `indir` | Passes a complete packet: up to 31 data words and any Geometry Engine command |
 
-These commands are available only through the privileged page of the FIFO, which the kernel maps for
-the superuser when a diagnostic program asks for it.†
+These commands are available only through the privileged page of the FIFO. On MP Bus systems, the
+kernel maps this page for every graphics process of the superuser; on Onyx systems, only for a
+process that has identified itself as a diagnostic program.

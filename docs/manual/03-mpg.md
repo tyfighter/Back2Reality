@@ -77,25 +77,27 @@ process sees.
 ### Mapping into a Graphics Process
 
 <!-- ix mapping: graphics registers; user FIFO; privileged FIFO; rdata area -->
-A graphics process does not call the kernel to draw. When a process first opens the pipe, the kernel
-maps the user half of the command FIFO into its address space at a fixed virtual address, 0x2000,
-below the text of any program. [Table 3-2](#tab-mpg-map) lists the parts of this mapping. A process
-sees only the pages it may use; a store to one of the others causes a protection fault, which the
-kernel turns into a signal.
+A graphics process does not call the kernel to draw. While a process owns the pipe, the kernel maps
+the user half of the command FIFO and the areas that go with it into its address space. The
+libraries place this mapping at the virtual address 0x2000, below the text of any program; the user
+half of the FIFO is then at 0x4000. [Table 3-2](#tab-mpg-map) lists the parts of this mapping. A
+process sees only the pages it may use; a store to one of the others causes a protection fault,
+which the kernel turns into a signal.
 
 <a id="tab-mpg-map"></a>**Table 3-2** The Graphics Mapping of a Process on the MP Bus
 
 | Address | Size | Contents | Access |
 |---|---|---|---|
-| 0x2000 | 8 KB | Three-way hardware (trigger page) | All graphics processes |
+| 0x2000 | 8 KB | Three-way hardware. POWER Series: only the second page, 0x3000, is mapped; it is the trigger page. Crimson: the pseudo three-way page | All graphics processes |
 | 0x4000 | 4 KB | User FIFO: commands `u.lo` and `u.hi` | All graphics processes |
 | 0x5000 | 4 KB | Privileged FIFO: commands `p.lo` and `p.hi` | Superuser (diagnostics, **gfxinit**) |
 | 0x6000 | 4 KB | MPG registers | Superuser |
 | 0x7000 | 8 KB | Return data (*rdata*): main memory that the pipe fills by output DMA | All graphics processes |
 
-The return data area is ordinary memory that belongs to the context. A library that needs an answer
-from the pipe, such as a matrix or an error code, marks a word there, sends the query, and spins
-until the Geometry Engine's reply overwrites the mark.
+These addresses hold from IRIX 5.0 on. In IRIX 4.0.5 each of them is lower by 0x1000. The return
+data area is ordinary memory that belongs to the context. A library that needs an answer from the
+pipe, such as a matrix or an error code, marks a word there, sends the query, and spins until the
+Geometry Engine's reply overwrites the mark.
 
 ## The Command FIFO
 
@@ -109,13 +111,13 @@ operand. A tag of zero marks a plain data word, which belongs to the command bef
 
 <a id="fig-fifo-address"></a>**Figure 3-3** Address of a Store into the Command FIFO
 
-The low three address bits do not matter: the words of a double word store go to the same tag. A C
-program therefore declares the pipe as an array of 8-byte unions and stores any type it likes at the
-index of the command:
+The low three address bits do not matter: the two words of a doubleword store go to the same tag. A
+C program therefore declares the pipe as an array of 8-byte unions and stores any type it likes at
+the index of the command:
 
 ```
-pipe[LOAD_MATRIX].ui = first;           /* the command and its first word */
-pipe[0].ui = second;                    /* the words that follow it       */
+pipe[LOAD_MATRIX].i = first;            /* the command and its first word */
+pipe[0].i = second;                     /* the words that follow it       */
 ```
 
 A command with *n* words of data is one store at the command's address, which carries the first
@@ -134,15 +136,17 @@ ordinary processes away from them simply by not mapping it.
 | Region | Tags | Offset in the FIFO Window | Used by |
 |---|---|---|---|
 | `u.lo` | 0x000–0x0FF | 0x0000–0x07FF | IRIS GL, OpenGL and X server drawing commands |
-| `u.hi` | 0x100–0x1FF | 0x0800–0x0FFF | X server and OpenGL commands |
+| `u.hi` | 0x100–0x1FF | 0x0800–0x0FFF | IRIS GL, OpenGL and X server: state, textures, pixels and queries |
 | `p.lo` | 0x200–0x2FF | 0x1000–0x17FF | Diagnostics |
 | `p.hi` | 0x300–0x3FF | 0x1800–0x1FFF | Kernel, PROM, **gfxinit** and diagnostics |
 
 This manual writes a command as its region and the low 8 bits of its tag, for example `p.hi FF`.
-[Appendix F, “FIFO Commands”](f-fifocommands.md) lists the commands of all four regions. Two of them
-never reach the Command Processor: the MPG itself takes `p.hi FF`, which starts an input DMA, and
-the hardware ahead of the Command Processor takes `p.hi F7`, which loads the Command Processor's
-microcode.
+[Appendix F, “FIFO Commands”](f-fifocommands.md) lists the commands of `u.lo`, `u.hi` and `p.hi`.
+The region `p.lo` has none: the microcode answers the numbers of the kernel's commands there with a
+report of a privilege violation, as [“Invalid Commands”](05-cp.md#invalid-commands) describes. Two
+commands of `p.hi` never reach the Command Processor: the MPG itself takes `p.hi FF`, which starts
+an input DMA, and the hardware ahead of the Command Processor takes `p.hi F7`, which loads the
+Command Processor's microcode.
 
 ### Depth and Water Marks
 
@@ -171,8 +175,10 @@ The count does not include the last few words on the way to the Command Processo
 the memory of the FIFO as soon as they arrive, even if the Command Processor does not take them.
 When it stands still, the count is therefore five less than the number of words that were stored.
 
-`FIFO_COUNT`, `FIFO_READ_PTR` and `FIFO_WRITE_PTR` show the state of the FIFO to the kernel, which
-uses the count when it takes the pipe away from a process.
+`FIFO_COUNT`, `FIFO_READ_PTR` and `FIFO_WRITE_PTR` show the state of the FIFO to the host. IRIX uses
+only the count. The handler of the high-water interrupt reads it, and so do the programs that load
+microcode while the FIFO interrupts are off: before each word they wait until the FIFO holds no more
+than 200 words.
 
 ## Three-Way Transfers
 
@@ -213,12 +219,13 @@ as follows:
   command, exactly as a store at the command's address would. All later words are plain data. IRIS
   GL uses this form: a three-word vertex is one block with command 0x0F.
 * If the command field is zero, all words are plain data for a command that was sent before by an
-  ordinary store. The X server uses this form.
+  ordinary store. The X server uses this form, and so does IRIS GL for blocks of pixels.
 * The word count tells the MPG how many of the words that arrive belong to the block. Words of the
   last line that lie beyond it are dropped, and so are words of the first line that precede the
   start.†
-* The continuation bit marks a start that goes on with a block longer than two lines. Such a start
-  keeps the count of the block it continues.†
+* The continuation bit is clear in the first start of a block and set in every later special store
+  of the same block, the ends included. The MPG then ignores the command and the count, and goes on
+  with the block.†
 * The pipe bit selects one of two graphics boards, since both watch the same trigger. The MPG of the
   other pipe ignores the transfer.
 
@@ -245,7 +252,7 @@ into the page, which [Table 3-5](#tab-p3way) describes.
 | Store | Page Offset | Data | Address Bits 10:3 |
 |---|---|---|---|
 | Set | command × 8 | Words A and B | The halfword's command field |
-| Go | 0x1800 + count × 8 | Words C and D | The halfword's continuation, pipe and count fields |
+| Go | 0x1800 + low byte × 8 | Words C and D, or C alone | The halfword's low byte: continuation, pipe, and word count less 1 |
 
 The go store sends the line. Because the five registers (A, B, C, D and the halfword) belong to a
 process that may lose the processor between its set and its go, the kernel saves and restores them
@@ -258,7 +265,9 @@ For long transfers, such as pixels and textures, the MPG reads main memory itsel
 delivers its words to the FIFO's output as plain data words, so the Command Processor cannot tell
 them from words that a process stored.
 
-The kernel starts an input DMA with two FIFO stores:
+The kernel first sends the filler command `p.hi FC` with 32 words, behind which an interrupted
+handler of the Command Processor can resume; see [“Suspending a
+Handler”](05-cp.md#suspending-a-handler). It then starts the input DMA with two FIFO stores:
 
 1. It stores the physical address of an *IDMA vector list* with command `p.hi FF`. Each entry of the
    list is a pair of words: the physical address of a block of data and its length in words. The
@@ -276,8 +285,11 @@ Because both stores go through the FIFO, an input DMA takes its place in the com
 starts when the commands before it have left the FIFO, and the commands after it wait until it is
 done. `IDMA_SEQID` counts the transfers.†
 
-A block can have any length, but the pages of a program are not adjacent in memory. IRIX therefore
-makes one entry for each page of 4 KB. It divides large images into transfers of 21 pages.
+A block may be longer than a page,‡ but the pages of a program are not adjacent in memory. IRIX
+therefore makes one entry for each page of 4 KB. On POWER Series systems it divides large images
+into transfers of 21 pages. On a Crimson the processor stores all images itself, through the pseudo
+three-way page; there only contexts, pages of Geometry Engine memory, gamma tables and cursors go by
+input DMA.
 
 ### Stopping an Input DMA
 
@@ -331,7 +343,8 @@ there, and decrements the count.
 The count protects memory. The kernel locks a user's buffer and sends its length together with its
 page list; once the count has reached zero, the MPG drops every further word. If bit 23 of the count
 register is set, the first word that is dropped raises the ODMA overrun interrupt and clears the
-bit.‡
+bit.† IRIX leaves the interrupt off and looks at the bit instead: if it is clear in the count that a
+Geometry Engine reports for a feedback buffer, the buffer was too small.
 
 ### The Two Register Sets
 
@@ -351,10 +364,11 @@ save an open transfer with a graphics context.
 
 <!-- ix ping; ODMA_COUNT register; pipe: checking whether it is alive -->
 `ODMA_COUNT` is the only output DMA register that the host can read. This gives the kernel and the
-PROM a way to ask whether the pipe is alive. The host reads the register, sends the complement of
-its value with command `p.hi 08`, and reads the register again until the new value appears. The word
-has then traveled through the FIFO, the Command Processor, a Geometry Engine and the GEF's output
-bus, and the microcode in both processors has run.
+PROM a way to ask whether the pipe is alive. The host first makes sure that `FIFO_COUNT` is 0. It
+then reads the register, sends the complement of its value with command `p.hi 08`, waits 50
+milliseconds, and reads the register again. The pipe is alive if the new value has appeared. The
+word has then traveled through the FIFO, the Command Processor, a Geometry Engine and the GEF's
+output bus, and the microcode in both processors has run.
 
 ## The Packer
 
@@ -430,13 +444,15 @@ The protocol is a handshake on a single message buffer:
 1. The Geometry Engine writes zero to its interrupt register, `GEF_INTR` (MPG-side address 0x50).
 2. It sets up the page list, offset and count of the message and writes the code and the arguments
    to `ODMA_DATA`.
-3. It writes the interrupt configuration to `GEF_INTR` with the enable bit set. The MPG sends the
-   interrupt after the data have reached memory.†
+3. It writes to `ODMA_FLUSH`, sets the count to zero, and writes the interrupt configuration to
+   `GEF_INTR` with the enable bit set. The MPG sends the interrupt after the data have reached
+   memory.†
 4. The kernel's handler reads the message, then writes 0 to `GEF_INTR_CLEAR`. Until it does so, no
    Geometry Engine may write a new message.†
 
-`GEF_INTR_CLEAR` is the only acknowledgment the MPG needs. Handlers for the other sources do not
-write to the MPG at all.
+`GEF_INTR_CLEAR` is the only acknowledgment the MPG needs. Handlers for the other sources
+acknowledge nothing. They write to the MPG only for their own work: that of the FIFO switches the
+low-water interrupt on and off, and that of the retrace sends the cursor over the VC bus.
 
 ## Interrupts
 
@@ -470,8 +486,9 @@ half tells the causes apart. [Table 3-9](#tab-mpg-vectors) lists the vectors tha
 > through 7 identify themselves on the Sync Bus. A system with two RealityEngine pipes can therefore
 > have at most four processors.
 
-> **Caution:** Do not enable `VIDEO1_INTR`. An oversight in the design of the MPG makes it unusable;
-> the driver takes every retrace from `VIDEO0_INTR`.
+> **Caution:** Do not use `VIDEO1_INTR`. The header file forbids it because of an oversight in the
+> design of the MPG. IRIX's driver enables the interrupt all the same. Its handler wakes the waiting
+> processes at either interrupt, but it loads the cursor only at that of `VIDEO0_INTR`.
 
 ## Vertical Retrace
 
@@ -500,9 +517,11 @@ the board, and for diagnostics.
 To write on the VC bus:
 
 1. Write the VC bus address to `VCWRITE_ADDR` (0x700).
-2. Wait until `VC_FIFO_NOTFULL`, bit 1 of `VCREAD_STATUS` (0x01C), is set.
-3. Write the data to `VCWRITE_DATA` (0x704), or to `VCWRITE_FIFO` (0x708) to queue the write behind
-   others.
+2. Write the data to `VCWRITE_DATA` (0x704).
+
+A word for the HLIST of the DG2 (VC bus address 0xB080) must find room in the list. Before it writes
+such a word, software waits until `VC_FIFO_NOTFULL`, bit 1 of `VCREAD_STATUS` (0x01C), is set. A
+write to `VCWRITE_FIFO` (0x708) instead of `VCWRITE_DATA` waits for the room itself.‡
 
 To read:
 
@@ -535,9 +554,10 @@ The low byte, 0xEE, announces an EEPROM behind three address registers; the othe
 the offset of the first of these registers. To fetch a byte, software writes its address to offsets
 0x740, 0x744 and 0x748 and reads the data at 0x74C.
 
-The image begins with a header of three words: the magic number 0x11EE in the low half of the first,
-the length of the image in the second, and in the third the sum of all bytes from offset 16 to the
-end. The PROM copies the image to memory, checks the sum, and calls the entry point.
+The image begins with a header of four words: the magic number 0x11EE in the low half of the first,
+the length of the image in the second, in the third the sum of all bytes from offset 16 to that
+length, and in the fourth a revision number. The PROM copies the image to memory, checks the sum,
+and calls the entry point.
 
 The EEPROM is a flash part. The **flashprom** command programs it: it clears all bytes to zero,
 erases the chip, verifies that every byte reads 0xFF, and programs the new image byte by byte,

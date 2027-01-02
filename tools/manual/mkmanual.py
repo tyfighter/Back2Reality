@@ -849,7 +849,7 @@ class Book:
     def paginate(self, seq, y0, head):
         """lay lines on pages; the first page is there already and its first baseline is y0"""
         page = self.doc.pages[-1]
-        i, queue, top = 0, [], y0
+        i, queue, top = 0, [], y0               # queue: (group, its index in seq) for the next page
         n = len(seq)
         self.kinds[-1].update(head=head, sect=self.sect, new=False)
 
@@ -886,10 +886,10 @@ class Book:
                         return False
                 return True
             while queue:
-                if not group(queue[0]):
+                if not group(queue[0][0]):
                     if not placed:
                         self.warn.append('a figure or table taller than its page: ' + head)
-                        for l in queue[0]:
+                        for l in queue[0][0]:
                             place(l, None)
                         queue.pop(0)
                     break
@@ -901,7 +901,7 @@ class Book:
                 l = seq[i]
                 if isinstance(l, Group):
                     if queue or not group(l):
-                        queue.append(l)
+                        queue.append((l, i))
                     i += 1
                     continue
                 if l.page:
@@ -926,6 +926,7 @@ class Book:
                 if j and j < len(placed):
                     i = where[j]
                     del placed[j:], where[j:]
+                    queue = [q for q in queue if q[1] < i]      # (one behind it is met again)
                 elif not j and not late:
                     self.warn.append('%s: a page of lines that must not be parted' % head)
                 break

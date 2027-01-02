@@ -72,7 +72,7 @@
 ;            2026-12-10 they were W_TAG, and one that nothing followed waited: the toolchest's Help
 ;            icon, the last thing X draws on a quiet desktop, stayed missing (rm2's trace)
 ;    W_FC    p.hi FC: an own word of 0 (the kernel's, before a context restore) is 32 words, the
-;            restore's first word then in-band; 1 (the X server's wg_flush) is W_TAG
+;            restore's first word then in-band; 1 (the kernel's, before other input DMAs) is W_TAG
 ;  A tag the table doesn't have is logged once and taken as W_TAG.  A tagged store that comes
 ;  before a command has its N words ends it: a privileged one suspends a user command (cmd_end),
 ;  anything else cuts it short, logged once per tag (docs/re-cp.md "The context switch").  One
@@ -703,7 +703,7 @@ cmd_table:
   CMD 0x320, 3     ; p.hi 20                                     cp_ge_pagekey: the kernel, after ten p.hi 09s {0 or 1, 3, 10} (docs/re-ge.md); nothing to carry out
   CMD 0x337, W_TAG ; p.hi 37                                     cp.u version: 1 word in 5.3, 3 from 6.1 on (REPORT.md)
   CMD 0x339, 2     ; p.hi 39                                     p.hi 39 {bank, bank}: the banks on display of what OpenGL draws into and of what it reads (from patch 0918 on; gfx/hlegl.asm hgl_glbank)
-  CMD 0x3FC, W_FC  ; p.hi FC  wg_flush                           traced: 32 92 96 100 160 ...
+  CMD 0x3FC, W_FC  ; p.hi FC                                     traced: 32 92 96 100 160 ...
   CMD 0x3FD, W_TAG ; p.hi FD                                     traced: 1 2
   CMD 0x3FE, 1     ; p.hi FE                                     traced
 ;@@TABLE_END

@@ -100,7 +100,7 @@ From [cpdis.py:34](../tools/re/cpdis.py#L34). The syntax `[g][hl]` prints regist
 | Reg | Name | What is known |
 |---|---|---|
 | 0x00 | TEMP | A raw double's second word lands here (GUESS, ide p.hi 61) |
-| 0x09-0x0f | NONFILLPOLYMODE, LINESTYLE, POLYSMOOTH, RGBMODE, GLFLAT, CONCAVE, TEXTURING | cpdisasm's names (Ty); X uses `BEQ.I RGBMODE, 1, ...`. FLAGS 7 writes TEXTURING (GUESS). With 0x08, bits 0-7 of FLAGSRC (GUESS, [The context switch](#the-context-switch)) |
+| 0x09-0x0f | NONFILLPOLYMODE, LINESTYLE, POLYSMOOTH, RGBMODE, GLFLAT, CONCAVE, TEXTURING | cpdisasm's names (Ty); X uses `BEQ.I RGBMODE, 1, ...`. POLYSMOOTH (0x0b) is 1 while a polygon may be divided: u.hi 39, u.hi 3C and u.lo 94 set it while CONCAVE, NONFILLPOLYMODE and GLFLAT are all 0. LINESTYLE (0x0a) is u.hi 78's alone, so that IRIS GL's patterned line strips stay whole and OpenGL's (u.lo 9E) are divided (CONFIRMED 2027-01-01, cp10 0x3123-0x319f, 0x3260). FLAGS 7 writes TEXTURING (GUESS). With 0x08, bits 0-7 of FLAGSRC (GUESS, [The context switch](#the-context-switch)) |
 | 0x10 / 0x11 / 0x12 | FLAGSRC / FLAGCLR / FLAGSET | FLAGS n (GUESS, fitted to the ide's Flag Ops alone). A WR.D of FLAGSRC reads the mode flags 0x08-0x0f as its low 8 bits; a MOV or POP of it sets them |
 | 0x13 / 0x14 | CTR0 / CTR1 | 8 bits, saturating INC/DEC (ide Counter Ops; 8 bits from X's copy handlers) |
 | 0x17 | (PBARM) | `MOV [0][17], 1` arms the pixel-buffer columns (GUESS) |
@@ -129,7 +129,9 @@ The names PC and RESTART match the kernel's context structure: `struct venice_kp
 `cp_eol_offset`). The seven "float path" words are, by their count, the float path's seven
 registers: [3][00], [3][05], [3][06] and [3][01]-[3][04], the seven words libGLcore's float-path
 table gives each format and type, which u.hi 5F and 8A POP (INFERRED, [The float path's
-fields](#the-float-paths-fields)). Which register `cp_eol_offset` is, is not known.
+fields](#the-float-paths-fields)). `cp_eol_offset` is [3][17] (0x77), by its name and place: the
+bits of pad at the end of a row, which u.hi 8A and 8B POP as well (INFERRED, [The float path's
+fields](#the-float-paths-fields)).
 
 ### Microcode RAM and dispatch
 
@@ -146,12 +148,14 @@ page, bit 8 hi half, bits 7:0 the command; data words have tag 0
 - otherwise: `0x4000 | (state_hi << 10) | (region << 8) | cmd`, region = tag bits 9:8
   (cpdis.py: USER,XX / USER,HI / PRIV,LO / PRIV,HI).
 
-So `p.hi 07` is tag 0x307, FIFO offset 0x1838 (the Python model's `cptest.py`, retired
-`p_hi(n) = 0x1800 + 8n`). Most entries of most states point at a common handler; in the
-textport image it covers 18282 entries and sends GE command 0x4E4 ("bad cp cmd"); 0x4E8 "bad
-command order" and 0x4EC "cp priv violation" are the other error packets (Ty's notes, from the
-textport RE; INFERRED from the GE code's messages). SGI's `gecmds.h` has the same three numbers
-as `GE_BAD_CP_CMD`, `GE_BAD_CP_CMD_ORDER` and `GE_CP_PRIV_VIOLATION`.
+So `p.hi 07` is tag 0x307, FIFO offset 0x1838 (the Python model's `cptest.py`, retired `p_hi(n) =
+0x1800 + 8n`). Most entries of most states point at a common handler; in the textport image it
+covers 18282 entries and sends GE command 0x4E4 ("bad cp cmd"); 0x4E8 "bad command order" and 0x4EC
+"cp priv violation" are the other error packets (Ty's notes, from the textport RE; INFERRED from the
+GE code's messages). 0x4EC is p.lo's: the numbers of the kernel's commands have handlers there, 29
+in 5.3's `cp.u` and 31 since patch 918, which all send RESTART, PC, STATE and 0x300 + n with it
+(CONFIRMED 2027-01-01, cp10 0x2a52-0x2a91). SGI's `gecmds.h` has the same three numbers as
+`GE_BAD_CP_CMD`, `GE_BAD_CP_CMD_ORDER` and `GE_CP_PRIV_VIOLATION`.
 
 Dispatch consumes the command entry; its data word is the handler's first POP (INFERRED from
 the textport; [cp.c](../tools/re/repipe/cp.c)). A data entry (tag 0) at an idle CP is a
@@ -167,7 +171,7 @@ one to run, which is a taken branch's target when the STOP sits in the branch's 
 `GE_ENDTMESH` and `GE_CLEAR_VERTEX_LIST`, INFERRED names):
 
 ```
-BEQ CTR0, 9, x          ; a triangle-fan count of 9: close with 0x19c instead of 0x16c
+BEQ CTR0, 9, x          ; a triangle mesh with no vertex since its last cut: 0x19c instead of 0x16c
 STOP WR.D [00], POP     ; the branch's delay slot
 WR.I.NEXT.END [01], 0x016c
 x: WR.I.END [01], 0x019c  ; the STOP's delay slot when the branch is taken

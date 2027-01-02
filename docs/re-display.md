@@ -180,9 +180,11 @@ CPU's VC writes are `MPG_VCWRITE_DATA` and `MPG_VCWRITE_FIFO` ("vcbus write fifo
 
 On the hardware a horizontal blanking interval has time for a few HLIST words only. The kernel loads
 that number from the format's `hwalk_length`, 3 for 1280x1024_60, into 0xB060 (0) and 0xB040 (the
-number << 28: the VC bus controller takes its narrow registers from bits 31:28), one less than the
-file has: 2 in survey9's boot (CONFIRMED there and in 5.3's `venice_init_dg`, 2026-12-26; where the
-one is taken off hasn't been found). All the format files allow 0.7 to 0.9 microseconds a word.
+number << 28: the VC bus controller takes its narrow registers from bits 31:28). It is 2 in all our
+boots, because gfxinit allows no more unless bits 31:28 of `V_DG_SERIAL_CLK_EN_L` (0xA63C) read 0xA,
+the VC bus PROM's revision M (CONFIRMED 2027-01-01: 5.3's gfxinit `venice_loadsection_dg2_body`
+0x410F1C-0x410FAC, 5.3's `venice_init_dg`; the model reads 0 there). All the format files allow 0.7
+to 0.9 microseconds a word.
 
 **VLIST (0xB0A0)** ([raster.asm:10292](../gfx/raster.asm#L10292)): on the hardware a call queued for
 the retrace (venice.h comments). Here a call word (bits 31:30 = 2) runs `vl_run` at once from its
@@ -389,14 +391,17 @@ own table as the 2.41 table, and a program's own gamma relative to it.
   primary RAM.
 
 **Not modelled:** the alternate RAM and the IMP's `GAMMA` bit (venice.h: "DID bit for gamma
-selection", 0x02), which INFERRED drives the DAC's ALT input. In the traces looked at (prom, wm1,
-shad62) the alternate RAM is loaded more than once, first with entry a = a - 1 (0 at 0) and last
-with an inverted ramp, 255 - a, in each channel. In shad62's trace display ID 10 alone has
-`GAMMA`, and no regress screen's frame buffer has display ID 10 (those found on 15 screens: 0, 1,
-2, 9 and 12). Nor is the VLIST's timing: the kernel's chunk calls run at once here ([SRAM display
-lists](#sram-display-lists)), and the hardware runs them at the retrace (INFERRED from venice.h's
-`gammacnt`, "used to limit vlist processing"); in shad62's trace the calls find the table already
-stored. The alpha DAC's tables are kept for the read-back only.
+selection", 0x02), which INFERRED drives the DAC's ALT input. They are X's 24-bit DirectColor: the X
+server sets `GAMMA` in the display ID of those visuals alone (ID 10; visual codes with 0x40000), and
+loads a DirectColor map into the alternate RAM through the driver (`venInstall24DCColormap`,
+VENICE_LOAD_ALTGAMMA, ioctl 0x2719). CONFIRMED 2027-01-01 from the modules of 5.3, 6.2 and 6.5.22.
+In the traces looked at (prom, wm1, shad62) the alternate RAM is loaded more than once, first with
+entry a = a - 1 (0 at 0) and last with an inverted ramp, 255 - a, in each channel. In shad62's trace
+display ID 10 alone has `GAMMA`, and no regress screen's frame buffer has display ID 10 (those found
+on 15 screens: 0, 1, 2, 9 and 12). Nor is the VLIST's timing: the kernel's chunk calls run at once
+here ([SRAM display lists](#sram-display-lists)), and the hardware runs them at the retrace
+(INFERRED from venice.h's `gammacnt`, "used to limit vlist processing"); in shad62's trace the calls
+find the table already stored. The alpha DAC's tables are kept for the read-back only.
 
 ## What `present.comp` does
 
@@ -406,11 +411,11 @@ row 0 at the top, so frame buffer row h - 1 - y ([Video formats (VOF)](#video-fo
 display tables are the frame slot's copy (push constants: the slot, w and h, and the cursor's
 offsets):
 
-1. **Popup planes first:** if the pixel's popup bits (the plane words' word 0 bits 15:14, the
-   sixth band's b) are non-zero, its colour is colormap entry ((PDID >> 4) & 0x7FFF) + popup value:
-   the popup layer over everything, colour or index.
-   Then the overlay, and under the colour the underlay
-   ([Overlay and underlay](#overlay-and-underlay): the plane words, the frame buffer's sixth band).
+1. **Popup planes first:** if the pixel's popup bits (the plane words' word 0 bits 15:14 as the
+   models hold it, its bytes exchanged, the sixth band's b) are non-zero, its colour is colormap
+   entry ((PDID >> 4) & 0x7FFF) + popup value: the popup layer over everything, colour or index.
+   Then the overlay, and under the colour the underlay ([Overlay and
+   underlay](#overlay-and-underlay): the plane words, the frame buffer's sixth band).
 2. **Else colour index:** if a bit 0 or the IMP entry's `CIMODE` is set, the colour is colormap
    entry ((DID[id] >> 4) & 0x7FFF) + (r & (2^len - 1)), len = DID[id] & 0xF (0, unprogrammed: 8
    bits, GUESS), id being the pixel's window-ID planes (word 0's bits 7:3, the sixth band's b), as
@@ -456,17 +461,17 @@ IMP's entries (re.so's table at 0x5F9F1024); not compared with a real screen. Th
 raster's plane words ([re-raster.md](re-raster.md#overlay-underlay-and-popup-planes)). Each pixel,
 the first that applies (`present.comp`, raster.c `png`):
 
-1. **The popup planes** (word 0's bits 15:14) when they aren't 0, through the popup display ID
-   (XMAP 0x28).
+1. **The popup planes** (word 0's bits 7:6) when they aren't 0, through the popup display ID (XMAP
+   0x28).
 2. **The overlay**, when the IMP's entry for the pixel's overlay display ID n (0x20 + n, n word 0's
-   bits 2:0) has `ENABLE` (4) and the bank it shows isn't 0: bank 0 (word 3's high byte) when the
-   entry's `BUFFER` (1) is set, bank 1 (its low byte) when it's clear; through the XMAPs' overlay
+   bits 10:8) has `ENABLE` (4) and the bank it shows isn't 0: bank 0 (word 3's low byte) when the
+   entry's `BUFFER` (1) is set, bank 1 (its high byte) when it's clear; through the XMAPs' overlay
    display ID n (0x20 + n: a colormap offset and length, as a display ID's).
 3. **The underlay**, where the colour buffer shown is 0 (an index 0 under its display ID's length,
    or RGB 0 in each channel's top 8 bits), when `CONFIG_LO` (IMP 0x28) has the global underlay bit
-   (8), the pixel's underlay enable (word 2's bit 0) is set and its opaque-normal bit for the
-   buffer shown (word 0's bit 13 for buffer 0, 12 for buffer 1) clear; through the underlay display
-   ID (XMAP 0x29).
+   (8), the pixel's underlay enable (word 2's bit 8) is set and its opaque-normal bit for the buffer
+   shown (word 0's bit 5 for buffer 0, 4 for buffer 1) clear; through the underlay display ID (XMAP
+   0x29).
 4. **The colour buffer** ([What `present.comp` does](#what-presentcomp-does)).
 
 - **Which bank:** the X server loads its overlay display IDs 0 and 1 as 5 and 7 (`ENABLE`,
@@ -615,9 +620,12 @@ RM it is 10-bit RGB. The kernel checks the size first
 ([re-raster.md](re-raster.md#tiles-pixel-sizes-and-the-rm-count)), so a format too large for one RM,
 such as `1600x1200_60` (first row 1 0 0) or `1920x1080_60` (0 0 0), never has its first row read.
 
-The first rows follow a rule (INFERRED 2026-12-26 from all of 6.2's formats): width x line rate x bits
-a pixel (42, 32 or 26) may take 85% of 4,000 Mbit/s with one RM, and of twice that with two or four.
-`1280x1024_60` takes 3,435 with 42 bits; `1280x1024_72` would take 4,138.
+`vofc` computes the rows (CONFIRMED 2027-01-01 from 6.1's `vofc`, whose three tests give every
+format's nine entries): one RM delivers 142.85, 117.64 or 90.9 million pixels/s at 26, 32 or 42 bits
+(4,000 Mbit/s at two bits more each), two or four RMs twice that. A line's pixels must go out in
+1/1.15 of the line's time at the oscillator's nominal frequency (`1280x1024_60`: 14.08 of 14.67 us
+at 42 bits), the XMAPs' FIFO must not run empty, and the width rounded up to 80, 160 or 320 x the
+total lines x the rate must stay under 153.85, 125 or 90.9 million/s (twice that from two RMs).
 
 #### The rest of the two sections
 
@@ -632,7 +640,7 @@ whose writes to the VOF are the file's tables, but for the words marked.
 | | 0x04 | a line's period in picoseconds (15,649,452 for 1280x1024_60) |
 | | 0x08 | `V_DG_VOF_CNTRL`'s value |
 | | 0x0c | eight VIF registers for an external sync |
-| | 0x2c | three words for the genlock circuit, -1 where there is none (GUESS) |
+| | 0x2c | `vif_genlock_level` (the level for `V_DG_GENLOCK_LEVEL`, 0xA23B, or -1), then `encoder_x_offset` and `encoder_y_offset` again; no program of IRIX's loads them (CONFIRMED from the names in `vofc` and from the loaders of 5.3, 6.2 and 6.5.22) |
 | | 0x38 | three VIF registers for the internal reference |
 | body | 0x000, 0x040 | 64 vertical states: the number of lines, and the line type, a byte each |
 | | 0x080 | 16 line types' lengths in units of 5 pixels less 2, a halfword each |
@@ -706,12 +714,14 @@ one of SGI's.
 
 ## The VX2 and hyperpipe
 
-IRIX installs a folder of video formats named `vx2/` beside the VS2's `vs2/`
-(`usr/gfx/ucode/RE/`), and no manual found says what a VX2 is. By the driver it is the
-RealityEngine's video multiplexer for *hyperpipe* (INFERRED from the points below): two or three
-pipes draw successive frames, and one screen shows them in turn. The VS2, the board of the
-Multi-Channel Option, does the reverse: it splits one pipe's picture over several screens. Neither
-is emulated. What is known (read 2026-12-25):
+IRIX installs a folder of video formats named `vx2/` beside the VS2's `vs2/` (`usr/gfx/ucode/RE/`),
+and no manual found says what a VX2 is. By the driver it is the RealityEngine's video multiplexer
+for *hyperpipe* (INFERRED from the points below): two or three pipes draw successive frames, and one
+screen shows them in turn. The VS2, the board of the Multi-Channel Option, does the reverse: it
+splits one pipe's picture over several screens. Neither is emulated. (IRIX's driver looks for the
+VS2 at 16 fixed places of the VMEbus, 0x800000, 0x810000, 0x900000, 0x910000 and so on to 0xF10000,
+and knows it by the letters V and S at offsets 4 and 6: CONFIRMED 2027-01-01, `venice_MCOedtinit` of
+6.2 and 6.5.22.) What is known (read 2026-12-25):
 
 - **The control** is one bit on each DG2, `V_DG_SWAP_BUFFER` (0xA53C), written at every retrace.
   The driver points the permanent VLIST entry at one of four lists (`venice_resolve_perm_vlist`),
@@ -773,8 +783,9 @@ the model ignores 0xA53C and never runs the permanent entry; not tried).
 
 - **Colormap scaling:** 10-bit components x 4 reach 4092, not 4095, so a full-intensity colormap
   white is one LUT step below a 12-bit RGB white.
-- **The alternate RAM and the IMP's `GAMMA` bit:** whether `GAMMA` drives the DAC's ALT input,
-  and what a window with it would show; no trace has shown one ([Gamma](#gamma)).
+- **The IMP's `GAMMA` bit:** whether it drives the DAC's ALT input; no trace has shown a window with
+  it, a 24-bit DirectColor one ([Gamma](#gamma)).
+
 - **12 bits to the DAC's 10:** whether the DG2 drops the low two bits, rounds, or dithers (the
   IMP's `DITHER` bit).
 - **HLIST tags:** calls / returns / waits on HLIST are dropped; it isn't known whether the
@@ -782,8 +793,6 @@ the model ignores 0xA53C and never runs the permanent entry; not tried).
 - **The real cursor RAM layout** for crosshair mode is unknown. The DAC's read and blink masks
   ([Gamma](#gamma), the datasheet) are ignored at scan-out; IRIX lets every bit through.
 - **Whether a real gr_osview capture is before gamma** ([above](#what-presentcomp-does)).
-- **A format file's three words at its top section's 0x2c**, which only formats for genlock have: how
-  they are computed ([The rest of the two sections](#the-rest-of-the-two-sections)).
 - **The VX2** ([The VX2 and hyperpipe](#the-vx2-and-hyperpipe)): whether it was a board of its own
   or an addition to a VS2 (the VS2 formats in its sets and the cursor's colours on a VS2 point to a
   VS2's output stage behind it: INFERRED), what its letters stand for (GUESS: the X for the

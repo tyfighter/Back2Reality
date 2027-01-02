@@ -109,8 +109,10 @@ increase with the number of boards.
 | Texture memory, installed on the board | 20 MB | 80 MB |
 | Frame buffer memory | 40 MB | 40 MB |
 
-All raster memory boards of a pipe must have the same type; the diagnostics report a mixture as an
-error. The graphics initialization prints a warning if their revisions differ.
+All raster memory boards of a pipe must have the same type. If RM4 and RM5 boards are mixed, the
+graphics initialization prints the warning `RM revision mismatch` and treats all of them as RM4
+boards, so that only 4 MB of the texture memory of each Fragment Generator are used. The scripts of
+the diagnostics then refuse to continue.
 
 <!-- ix raster memory board: number of; interleaving: overview -->
 Each additional board increases the speed at which pixels are filled, the size of the frame buffer,
@@ -140,9 +142,11 @@ These options extend a pipe:
   Multi-Channel Option”](12-video.md#the-multi-channel-option)).
 * The *VX2* board connects the video outputs of two or three pipes, which draw successive images of
   one program (see [“Hyperpipe†”](12-video.md#hyperpipe)).†
-* *Digital video boards*, such as Sirius Video, exchange images with the geometry board and with the
-  display generator. The Command Processor receives their pixels over the data lines of the Readback
-  Bus.†
+* *Sirius Video* is a VMEbus board for live video. It sends pictures to the geometry board, and
+  receives the picture of the screen from the digital video output of the DG2 board. Its pixels
+  reach the Command Processor over 48 lines, as RGBA with 12 bits for each component for the frame
+  buffer, or as texels of 16 or 32 bits. These lines are part of the Readback Bus.† In a pipe with a
+  Multi-Channel Option, Sirius Video cannot receive the picture of the screen.
 
 ## Connections between the Boards
 
@@ -191,7 +195,10 @@ Raster memory boards are installed in this order:
 
 The slots determine the number that a board has in the pipe, and each number stands for certain
 columns of the screen. If a board is in a wrong slot, the software reports an illegal configuration
-and uses only one board. For the slots of the other systems, see the owner's guide of the system.
+and uses only one board. In an Onyx rack, each pipe has six slots in a row: the GE10 board, the DG2
+board, and four raster memory boards. The first pipe has the slots 16 to 21 of card cage 2, and the
+others have the slots 5 to 10 and 16 to 21 of card cage 3. For the slots of the other systems, see
+the owner's guide of the system.
 
 ## Choosing a Configuration
 
@@ -239,8 +246,9 @@ the pipes work independently of each other. The X server makes a screen of each 
 
 * A SkyWriter system has two pipes on the MP Bus. The number of the bus device tells them apart (see
   [“Address Space”](03-mpg.md#address-space)).
-* An Onyx system in a rack can have up to three pipes. An IO4 board has connections for two; a third
-  pipe needs a second IO4 board (see [“Address Windows”](04-fcg.md#address-windows)).
+* An Onyx system in a rack can have up to three pipes with RealityEngine², but only one with VTX.
+  The second and the third pipe are in an additional card cage. IRIX accepts two on one IO4 board; a
+  third pipe needs a second IO4 board (see [“Address Windows”](04-fcg.md#address-windows)).
 
 The pipes can show one large picture, if their video outputs are locked to each other (see [“The
 Pixel Clock and Genlock”](12-video.md#the-pixel-clock-and-genlock)). They can also cooperate as a
@@ -249,9 +257,9 @@ hyperpipe, in which each draws every second or third image.†
 ## Displaying the Configuration
 
 <!-- ix gfxinfo command; hinv command; revision: display -->
-The command **gfxinfo** prints a description of all pipes. With the option **-v**, it also reads the
-revisions of the chips over the scan chains. This is the output for a Crimson system with one RM5
-board:
+The command **gfxinfo** prints a description of all pipes. With the option **-v**, and only for the
+superuser, it also reads the revisions of the chips over the scan chains. This is the output for a
+Crimson system with one RM5 board:
 
 ```
 Graphics board 0 is "REC" graphics.
@@ -278,7 +286,9 @@ in [“Reading the Configuration”](13-microcode.md#reading-the-configuration).
 | RM | Number, type and revision of the raster memory boards |
 | Pixel depth | Size of a pixel in the frame buffer: small, medium or large |
 | Pixels | Number of bits that the display generator receives for each color component, with or without alpha |
-| Multi-Channel Option | Whether the video option board is in use |
+| Multi-Channel Option | Whether the video option board is in use. If it is, a line `MCO Display` for each channel stands in place of the line Display |
+| VTX Graphics Subsystem | Appears only on a VTX system |
+| Using only ... | Appears if `VENICE_SINGLE_GE` or `VSPAN` is set, which reduce the number of Geometry Engines or raster memory boards that are used |
 
 The command **hinv** lists the graphics pipes together with the other hardware of the system. On
 Onyx systems, it also shows the slot of the IO4 board and the number of the adapter to which a pipe

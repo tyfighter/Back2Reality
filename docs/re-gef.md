@@ -68,11 +68,11 @@ The GE sees the GEF at these addresses ([ge.c](../tools/re/repipe/ge.c),
 | 0x0000-0x7fff | GEF RAM, 32 KiB. 0x00-0xff are the same bytes as 0x2000-0x20ff (the "canonical" address); the rest is itself. `gemem.h` names the parts `ge.u` uses: `GE_XSGI_AREA` 0x1000 ("fast area reserved for Xsgi"), `GE_INPUT_PACKET` 0x2000, `GE_FAST_2_20K` 0x3000-0x7fff; under `ge.u`'s paging the first and last are DRAM pages ([re-ge.md](re-ge.md#geus-page-tables)) | GUESS: `ge.u` keeps ~1900 r0-relative variables here (dispatch table pointer at 0x3824, X foreground mode at 0x1314 apart from 0x3314); its polygon code works at 0x4000-0x42ff, hence more than 16 KiB |
 | 0x2000 | `GEF_PBCMD`: a read takes the next packet's command, writing the slots the CP set into 0x2080 + 4n; with none queued the GE blocks | INFERRED (textport, `ge.u`); "Command 0x2000" is in the diagnostics' GEF table |
 | 0x2004 | `GEF_PBNOP` (Nop): reads 0xa0000000, an i860 nop | diagnostics' GEFRegs table |
-| 0x2008 | `GEF_PBCMD_NOSWAP`: the command of the packet last popped | GUESS (`ge_pbregs.u` expects 0x6800001f there); SGI's name, the command without a swap, fits it |
+| 0x2008 | `GEF_PBCMD_NOSWAP`: the command of the packet last popped | CONFIRMED (`ge_pbregs.u` expects 0x6800001f there, the command of the packet it runs in); SGI's name is the command without a swap |
 | 0x2010 | `GEF_PBPIXCNT` (5 bits): how many stream entries (pixels, 64 bits each) the packet last popped has. The CP counts them as it writes them, and sends the count with the packet ([re-cp.md](re-cp.md#destinations-wri-and-wrd)) | CONFIRMED 2026-12-23: 6.5.22's `fcg_ge.u` sends it to the kernel in the context save, and `fcg_cp.u`'s restore puts it back into the packet's count |
 | 0x2080 + 4n | `GEF_PBDAT(n)` (packet slot n, `GEF_PBDAT_BASE` + 4n, 32 words): the packet buffer, a RAM (unwritten slots keep their contents); also executed from (packet-buffer programs) | INFERRED (GE8prom bootstrap, diagnostics' packet programs) |
 | 0xFFFFFF80 + 4n | Packet slot n again, for loads and stores, while `GEF_MODE` bit 3, `GEF_MODE_PB_CODE_MODE`, is set (`GEF_MODE_DEFAULT`, the value at reset, is 8) | that the buffer shows in low and in high memory: CONFIRMED (SGI's pb_pio(1): the Packet Buffer Regs test compares the two); the address and the bit: INFERRED from PB_PIO Random Packet, the DRAM tests and the bit's name |
-| 0x01000000-0x01001fff | `GE_CONTROL_REGS`, the GEF control registers: read back what was written; reset values `GEF_MODE` (0x08) = 8, `GEF_DRAMCTL` (0x18) = 0x180, `GEF_DFLEN` (0x24) = 1, `GEF_DFWP` (0x1024) = 0x3000000, the rest 0 | names `ge_gef.h`; reset values from the diagnostics' GEFRegs table; behaviour beyond read-back not modelled |
+| 0x01000000-0x01001fff | `GE_CONTROL_REGS`, the GEF control registers: read back what was written; reset values `GEF_MODE` (0x08) = 8, `GEF_DRAMCTL` (0x18) = 0x180, `GEF_DFLEN` (0x24) = 1, `GEF_DFWP` (0x1024) = 0x3000000, and 0 for the others that the diagnostics check (not checked: 0x10, 0x28, 0x30, 0x38, 0x3c, 0x1010, 0x1018, 0x1028, 0x1030, 0x1048) | names `ge_gef.h`; reset values from the diagnostics' GEFRegs table; behaviour beyond read-back not modelled |
 | 0x0100000c | `GEF_OUTCTL_READ_ADDR`: reads back MPG-side `GEF_OUTCTL` (0x72) & 0x77f0f, exactly the bits of its five fields ([below](#outctl-and-the-output-bus)) | diagnostics' GEF_PIO Walk OUTCTL (passes); the fields `ge_gef.h` |
 | 0x02000000-0x02ffffff | `GE_OUTPUT_FIFO`: output stores (below) | INFERRED (textport) |
 | anything else | read 0, write ignored | |
@@ -82,15 +82,17 @@ The DRAM FIFO's registers (`GEF_DFSIZE`, `GEF_DFLEN`, `GEF_DFRP`, `GEF_DFWP`, `G
 (`GE_DRAM_FIFO_SIZE` 0x20000) fit Ty's picture of a packet ring in DRAM, but nothing models one:
 packets go straight to the slots. As `ge_gef.h`'s fields read (INFERRED 2026-12-26), the chip has an
 input FIFO of 256 entries (`GEF_IFPTR`'s 8-bit pointers), an entry a word with its slot, and
-continues it in the DRAM when it fills: `GEF_DFSIZE` counts 64 bytes, `GEF_DFLEN` 4 KiB, and the
-pointers 8-byte entries, so that 0x20000 holds 16,384. Every control register with its fields is in
-the manual's [Table 7-2](manual/07-gef.md#tab-gef-regs). `ge_gef.h` names the other control registers
-too, none of them modelled beyond read-back: `GEF_PBSWAP`, `GEF_OUTFIFO`, the diagnostics'
-`GEF_DGCMD` / `GEF_DGADR` / `GEF_DGDATA`, and the read-only `GEF_IFPTR`, `GEF_IFMAX`, `GEF_OFPTR`,
-`GEF_OFMAX`, `GEF_INFIFO`, `GEF_WRBUF`, `GEF_PMFULL`, `GEF_PMDEAD`, `GEF_WBPTR`. The one that is
-modelled is `GEF_PBDEFCMD` (0x01001000), the CP's default command as it was when the packet left
-(CONFIRMED as `GEF_PBPIXCNT` is): with it and the count the context save hands an
-unfinished packet to the kernel ([re-cp.md](re-cp.md#what-a-caught-handler-takes-along)).
+continues it in the DRAM when it fills: `GEF_DFSIZE` counts 64 bytes, `GEF_DFLEN` 4 KiB less 1, and
+the pointers 8-byte entries, so that 0x20000 holds 16,384. `ge.u` lets it hold half of them:
+KCOMM_SETUP (0x038) sets `GEF_DFLEN` 0x1f and `GEF_DFSIZE` 0x400, 64 KiB (5.3 0xFFEACC38). Every
+control register with its fields is in the manual's [Table 7-2](manual/07-gef.md#tab-gef-regs).
+`ge_gef.h` names the other control registers too, none of them modelled beyond read-back:
+`GEF_PBSWAP`, `GEF_OUTFIFO`, the diagnostics' `GEF_DGCMD` / `GEF_DGADR` / `GEF_DGDATA`, and the
+read-only `GEF_IFPTR`, `GEF_IFMAX`, `GEF_OFPTR`, `GEF_OFMAX`, `GEF_INFIFO`, `GEF_WRBUF`,
+`GEF_PMFULL`, `GEF_PMDEAD`, `GEF_WBPTR`. The one that is modelled is `GEF_PBDEFCMD` (0x01001000),
+the CP's default command as it was when the packet left (CONFIRMED as `GEF_PBPIXCNT` is): with it
+and the count the context save hands an unfinished packet to the kernel
+([re-cp.md](re-cp.md#what-a-caught-handler-takes-along)).
 
 ## Output stores
 
@@ -292,7 +294,7 @@ ODMA and interrupt details are in [re-mpg.md](re-mpg.md) and the header of
 | 0x50 | `MPG_GEF_INTR` | Host Interrupt | `vector 7:0 \| CPU 11:8 \| enable 12`; with enable, sends the GEF interrupt through the SBCC (0x10d0 = vector 0xD0, pipe 0) | inferred; layout like the CPU-side configs in `venice_mpg.h` |
 | 0x60-0x63 | `G_ODMA_DATA` / `G_ODMA_OFFSET` / `MPG_ODMA_TABLE` / `G_ODMA_COUNT` | ODMA Data / Offset / Page Table Pointer / Word Count | the ODMA transfer into host pages; 0x63 = count, bit 23 overrun interrupt enable (`G_ODMA_INTR_ENABLE`); the host reads it at MPG 0x200 (the ping's answer) | inferred (`ge.u`, kernel, diagnostics); bit 23's name `ge_g.h` |
 | 0x64 | `G_ODMA_FLUSH` | ODMA Flush | taken, nothing | |
-| 0x65 | `G_ODMA_LITTLE` | ODMA Little Endian | word pairs swap (GUESS) | |
+| 0x65 | `G_ODMA_LITTLE` | ODMA Little Endian | word pairs swap (CONFIRMED: odma(1), [re-mpg.md](re-mpg.md)) | |
 | 0x66 | `G_ODMA_SWAP` | ODMA Swap | exchanges the two ODMA register sets | diagnostics ODMA_swap / ODMA Swap (pass) |
 | 0x67-0x6a | `G_ODMA_OFFSET_SAVE` / `G_ODMA_COUNT_SAVE` / `MPG_ODMA_TABLE_SAVE` / `MPG_ODMA_LITTLE_SAVE` | Offset / WC / PTP / LE Save | the other ODMA set's position / count / list (LE: the Little Endian bit) out as one ODMA data word; the count is how a GL pick's PICKFEED message reports its hits ([re-pick.md](re-pick.md)) | inferred (`ge.u`, kernel; chess live, 2026-11-13); `MPG_ODMA_LITTLE_SAVE` a GUESS |
 | 0x70 | `GEF_TBUS_START` | | not taken, logged (no store seen) | name only (`ge_gef.h` stores a double 0.0 there) |
@@ -305,16 +307,17 @@ STATS 9, IDMA 10); the GE sends the code as the first ODMA data word.
 
 ### FeedCP (0x11 / 0x12)
 
-GUESS: `ge.u`'s copies feed the CP u.hi 83 this way ([pipe.asm:37](../gfx/pipe.asm#L37),
-[pipe.c](../tools/re/repipe/pipe.c)). The low words of `G_FEED_CP` stores collect (up to 64; the
-diagnostics' MPG1_func "GEF to CP" feeds 20, and with 16 kept its words 14 on came back wrong;
-high words ignored); a `G_FEED_CP_END` store adds its own word and the collection goes into the CP
-FIFO: the first word & 0x3ff is a command tag, the second its own data word, the rest data words.
-For a copy the words are 0x183, the width in 10-pixel leaps - 1, 0, 0, 0, then (rows - 1) >> 8.
-The CP then streams the raster's readback back to
-the GEs ([re-cp.md](re-cp.md)). SGI's names fit the round trip (INFERRED: the microcode report's
-Appendices A and B): the CP's u.hi FF is `cp_feed_cp_from_gef`, which sends the GEs
-`GE_FEED_CP_FROM_GEF` (0x058), and u.hi 83 is `cp_do_read`.
+CONFIRMED 2027-01-01 (SGI's mpg1_func(1): the GEF sends the CP data that consist of a command;
+`ge.u` 5.3 0xFFEAA2F0 writes its list to 0x11 and the last word to 0x12): `ge.u`'s copies feed the
+CP u.hi 83 this way ([pipe.asm:37](../gfx/pipe.asm#L37), [pipe.c](../tools/re/repipe/pipe.c)). The
+low words of `G_FEED_CP` stores collect (up to 64; the diagnostics' MPG1_func "GEF to CP" feeds 20,
+and with 16 kept its words 14 on came back wrong; high words ignored); a `G_FEED_CP_END` store adds
+its own word and the collection goes into the CP FIFO: the first word & 0x3ff is a command tag, the
+second its own data word, the rest data words. For a copy the words are 0x183, the width in 10-pixel
+leaps - 1, 0, 0, 0, then (rows - 1) >> 8. The CP then streams the raster's readback back to the GEs
+([re-cp.md](re-cp.md)). SGI's names fit the round trip (INFERRED: the microcode report's Appendices
+A and B): the CP's u.hi FF is `cp_feed_cp_from_gef`, which sends the GEs `GE_FEED_CP_FROM_GEF`
+(0x058), and u.hi 83 is `cp_do_read`.
 
 ### The packer (0x20-0x31)
 
@@ -435,7 +438,9 @@ GEFRegs End Packet. 0x72 is `GEF_OUTCTL` (OUTCTL), written at 0x2018390 and read
 `GEF_OUTCTL_READ_ADDR` 0x0100000c; its fields are `GEF_NUM` 3:0, `MPG_DEST_ADR` 14:8, `MPG_DIVERT`
 16, `PG_DIVERT` 17 and `HOLD_BUS` 18, together exactly the 0x77f0f the models read back. A diverted
 word carries the GEF's number (31:28), MPG or PG (23), the register (22:16) and the data's high bits
-(15:0) (`GEF_DIVERTED_DATA_*`). 0x70 is `GEF_TBUS_START`, not seen.
+(15:0) (`GEF_DIVERTED_DATA_*`); it comes second, after bits 31:0 of the data (CONFIRMED 2027-01-01:
+ide's GEF_conv_ODMA and GEF_ODMA's Divert tests compare them so). 0x70 is `GEF_TBUS_START`: 5.3's
+`ge.u` stores it in INIT_CONTEXT, only in its simulation mode (0xFFE8C4D0).
 
 **What an ENDPKT is.** SGI's `gecmds.h` notes for every GE command whether the GE ends it with an
 ENDPKT: all of a broadcast's GEs, only the active one, all and an extra one from the active GE, or

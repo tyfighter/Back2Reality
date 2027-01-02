@@ -38,11 +38,15 @@ how the pipe tells the commands from the data. The libraries use three methods t
 
 * **Stores.** The processor stores one word after the other into the FIFO window. Most state
   commands are sent this way.
-* **Three-way transfers.** The library starts a transfer of a whole vector or block from the
-  program's memory. Vertices, normals, colors, texture coordinates and matrices are sent this way.
+* **Three-way transfers.** On POWER Series systems, the library starts a transfer of a whole vector
+  or block from the program's memory. Vertices, normals, colors, texture coordinates and matrices
+  are sent this way. On Crimson systems, pseudo three-way transfers take their place, and on Onyx
+  systems stores.
 * **Input DMA.** The library stores the command and its header and leaves the rest of the data to
-  the kernel. This method is used for textures and large images. The X server, for example, uses it
-  for images of more than 10,240 words.
+  the kernel. This method is used for textures and large images: by the X server for images of more
+  than 10,240 words, and by OpenGL for images of more than 16,384 words in IRIX 5.3, and of 24,576
+  words or more in IRIX 6.5. With IRIX 6.2 on Crimson systems, the processor stores all images and
+  textures.
 
 ### In-Band Commands
 
@@ -62,7 +66,8 @@ vertices of its display lists in the form of such records:
 0000000F  x   y   z         glVertex3f()
 ```
 
-**glCallList()** sends the records in blocks of up to 60 words with three-way transfers. The kernel
+**glCallList()** sends the records as plain data: on POWER Series systems with three-way transfers
+of up to 60 words, on Crimson systems with pseudo three-way transfers of up to 64 words. The kernel
 uses the same form to restore the state of the Command Processor when it returns the pipe to a
 process (see [Chapter 15, “Graphics Contexts, Feedback, and Queries”](15-contexts.md)).
 
@@ -91,10 +96,11 @@ commands of OpenGL were added in the gaps.
 | `u.lo 01`–`09` | IRIS GL primitives |
 | `u.lo 0A`–`4A` | Vertices, normals, colors, texture coordinates |
 | `u.lo 4B`–`52` | IRIS GL materials, old-style drawing |
+| `u.lo 53`, `54` | X server: small circles |
 | `u.lo 56`–`BF` | OpenGL; matrices and state that both libraries use |
 | `u.lo C0`–`EE` | X server; some OpenGL commands in the gaps |
 | `u.lo F1`–`FA` | OpenGL buffers, raster positions, rectangles |
-| `u.hi 00`–`5B` | IRIS GL state |
+| `u.hi 00`–`5B` | IRIS GL state; evaluators; old-style drawing |
 | `u.hi 5D`–`6A` | Textures and texture generation |
 | `u.hi 6B`–`71` | IRIS GL queries |
 | `u.hi 72`–`7B` | Finish, text, line styles and patterns |
@@ -125,9 +131,9 @@ Stream”](04-fcg.md#the-command-stream)), so the numbers were assigned by lengt
 | 15–19 | 0x27 (15), 0x28, 0x29 (16), 0x2A (17), 0x2B (18), 0x2C (19) |
 | 26–32 | 0x38 (26), 0x2D (27), 0x2E (30), 0x2F (32) |
 
-The value 0x00 is reserved for the commands of the FCG itself. A command that is followed by a
-variable amount of data, such as an image, has the length of its fixed part in the table and uses
-the variable flag.
+The value 0x00 is reserved for the commands of the FCG itself and for `feed_cp_from_gef` (0x180). A
+command that is followed by a variable amount of data, such as an image, has the length of its fixed
+part in the table and uses the variable flag.
 
 <!-- table w=108,66,72,* tight -->
 <a id="tab-cmd-examples"></a>**Table 14-3** Numbers of Some Commands on Both Pipes
@@ -220,8 +226,9 @@ separate ones, because the libraries define integer colors differently.
 | `opengl_edge_flag` | `u.lo BE` | 1 | Edge flag of the vertices that follow |
 
 The two commands with seven words, `cv6f` and `nv6f`, replace the most frequent pairs of commands.
-The library detects that a normal is followed by a vertex and sends both in one transfer. The
-commands `u.lo 3A` through `4A` do the same for **bgnpolygon()** and the first vertex.
+When the library of IRIX 5.3 plays back a display list and finds a normal or a color that is
+followed by a vertex, it sends both in one transfer. The commands `u.lo 3A` through `4A` combine
+**bgnpolygon()** with the first vertex in the same way, but the library does not use them.
 
 <!-- ix color: limits; color index mode: commands -->
 Colors above 1.0 are drawn with the full intensity of 4095. Negative colors are not limited, and
@@ -270,8 +277,8 @@ Two IRIS GL commands change the treatment of polygons. `concave` (`u.hi 39`) ena
 divides polygons with inward corners correctly. `polymode` (`u.hi 3C`) selects how polygons are
 drawn: 1 filled, 2 only the vertices, 3 only the edges, and 4 *hollow*. In the hollow mode, each
 triangle is drawn in three passes with the help of a bit in the stencil planes, so that only pixels
-inside the polygon are changed. OpenGL sends `opengl_polygon_mode` (`u.lo 9D`) with the face and the
-mode.
+inside the polygon are changed. The window must have stencil planes for this, and they must contain
+0 before. OpenGL sends `opengl_polygon_mode` (`u.lo 9D`) with the face and the mode.
 
 ### Old-Style Drawing
 
@@ -290,9 +297,10 @@ commands. Each has three data words, the third of which is zero for the two-dime
 | Polygon, move | `u.hi 1B` | `u.hi 1C` | `u.hi 1D` | `u.hi 1E` |
 | Polygon, draw | `u.lo 4E` | `u.lo 4F` | `u.lo 50` | `u.lo 51` |
 
-`pclos` (`u.lo 52`) closes an old-style polygon. Unless the program has called **glcompat()** to
-prevent it, the Geometry Engines fill the polygon and then draw each edge as a line, because
-programs of the earlier systems expect the edges to be part of the polygon.
+`pclos` (`u.lo 52`) closes an old-style polygon. The Geometry Engines fill the polygon and then draw
+its edges as solid lines of one pixel width, whatever the line width and the line style. The library
+also ends **polf()**, **rectf()** and similar routines with this command. It sends `end` instead if
+the program has turned the old style off with **glcompat()**.
 
 `curveit` (`u.hi 1F`) draws a curve with *n* segments. The library has multiplied the current matrix
 by a matrix of forward differences. For each segment, the Geometry Engines add its rows, and the
@@ -399,7 +407,7 @@ Frame Buffer”](10-image.md).
 | Line stipple | `lstipple` (`u.hi 78`): on, pattern; `lsrepeat` (`u.hi 79`); `resetls` (`u.hi 3D`) | `opengl_line_stipple` (`u.lo 9E`): factor, pattern |
 | Polygon pattern | `load_pattern` (`u.hi 7B`): 32 rows; `pattern` (`u.hi 7A`): on | `opengl_pattern` (`u.lo B3`): a flag and 32 rows |
 | Antialiasing | `linesmooth`, `pntsmooth`, `polysmooth` (`u.hi 59`, `5A`, `5B`) | `opengl_hint` (`u.lo BF`): target, hint |
-| Polygon offset | `displacepixel` (`u.hi 4A`): factor | The same; from IRIX 6.2 on also `u.hi 2B`: factor, bias, 0 |
+| Polygon offset | `displacepixel` (`u.hi 4A`): factor | In IRIX 5.3 the same; from IRIX 6.2 on `u.hi 2B`: factor, bias, and 0 for **glPolygonOffsetEXT()** or 1 for **glPolygonOffset()** of IRIX 6.5, whose bias counts steps of the depth buffer |
 | Fog | `fogdef` (`u.hi 54`): mode, two parameters, color; `fog` (`u.hi 53`): on | `opengl_fogf`, `opengl_fogi` (`u.lo A7`, `A8`): parameter, four values |
 | Depth cueing | `depthcue` (`u.hi 51`): on; `rgbrange` (`u.hi 52`): two depths, three slopes, three offsets | – |
 | Sample mask | Part of `multisample` (`u.hi 44`) | `u.lo 97`: inverted, value, 0 |
@@ -431,17 +439,21 @@ are in the pixel. OpenGL sends them when a context becomes current.
 | `opengl_config` | `u.lo BD` | 4–18 | OpenGL's description of the window: 12-bit color, drawing mode, double-buffered, stereo, samples, sizes of the other buffers. The number of words depends on the release |
 | `opengl_draw_buffer` | `u.lo F1` | 1 | Buffer as in **glDrawBuffer()** |
 | `opengl_read_buffer` | `u.lo F2` | 1 | Buffer as in **glReadBuffer()** |
-| `ildraw` | `u.hi 40` | 1 | Selects a hidden buffer of the ImageVision Library |
+| `ildraw` | `u.hi 40` | 1 | Selects a hidden buffer of the ImageVision Library (see [“Layout of a Pixel”](10-image.md#layout-of-a-pixel)) |
 
 The drawing mode is 0x10 for the normal planes, 0x20 for the popup planes, 0x40 for the overlay and
-0x80 for the underlay planes, and 0x100 for the cursor. The commands `mmode`, `blendfunction` and
-others have their own value for each drawing mode, as the IRIS GL defines it.
+0x80 for the underlay planes, and 0x100 for the cursor. The IRIS GL keeps the color, the write mask
+and the choice of buffers separately for each drawing mode, and **drawmode()** sends those of the
+new mode. The matrices, the blending function and most other states are the same in all drawing
+modes.
 
 <!-- ix bank: front and back buffer -->
 There is an important difference between the libraries. The IRIS GL knows which of the two color
 *banks* is on display, and names the banks explicitly in `loadbanks` after each swap. OpenGL names
-only the front or the back buffer. The kernel tells the microcode with `opengl_validate_bank` (`p.hi
-37`) which bank is the front buffer.
+only the front or the back buffer. The kernel tells the microcode which bank is the front buffer. In
+IRIX 5.3 it uses `opengl_validate_bank` (`p.hi 37`) for this. Since patch 918, the command `p.hi 39`
+contains the banks for drawing and for reading, and `p.hi 37` the position of the window that is
+read.
 
 ## Clearing, Finishing and Swapping
 
@@ -462,14 +474,16 @@ selects the function, as [Table 14-12](#tab-cmd-clear) shows.
 | 6 | Diagnostics | Writes one of the pixel words with a constant |
 | 7 | **glTagSampleBufferSGIX()** | Sets the tags of all samples (see [“Multisampled Pixels”](10-image.md#multisampled-pixels)) |
 
-Clears with functions 2 and 3 use the current color, depth function and masks. `czclear` ignores the
-write masks and gives the depth directly. The microcode draws all of them as rectangles that the
-scissor of the window limits (see [“Fills”](10-image.md#fills)).
+Function 3 uses the current color, the write masks, and the polygon pattern if one is on. Function 2
+writes the largest depth, 0x7FFFFFFF, if the depth mask allows it. `czclear` ignores the write masks
+and gives the depth directly. The microcode draws all of them as rectangles that the scissor of the
+window limits (see [“Fills”](10-image.md#fills)).
 
 OpenGL sets its clear values with `opengl_clear_data` (`u.lo 88`, which buffer and four values),
 `opengl_clear_depth` (`u.lo 89`) and `opengl_clear_stencil` (`u.lo 8A`). `opengl_clear` (`u.lo 87`)
 contains the mask of **glClear()** and clears all selected buffers together, including the
-accumulation buffer.
+accumulation buffer. If it clears color and depth at once, neither the write masks of color nor the
+depth mask are applied.
 
 `acbuf` (`u.lo 86`) starts an operation of the accumulation buffer. Its data words are the operation
 and a floating point value.
@@ -478,9 +492,9 @@ and a floating point value.
 A swap takes three steps. The library first sends `finish` (`u.hi 72`), which closes all primitives
 that are still waiting in the Geometry Engines. It then calls the kernel, which schedules the swap
 for a vertical retrace (see [Chapter 16, “The Kernel Driver”](16-driver.md)). After the call, the
-new buffers are announced with `loadbanks` or `opengl_validate_bank`. With 1 as its data word,
-`finish` also makes a Geometry Engine write to the shared page of the program. **glFinish()** waits
-for this.
+new buffers are announced with `loadbanks`, `opengl_validate_bank`, or, since patch 918, `p.hi 39`.
+With 1 as its data word, `finish` also makes a Geometry Engine write to the shared page of the
+program. **glFinish()** waits for this.
 
 ## Raster Position, Text and Bitmaps
 
@@ -488,7 +502,9 @@ for this.
 Characters and bitmaps are drawn at a *raster position*, which the IRIS GL calls the *character
 position*. `cmov` (`u.hi 73`, four floats) and `opengl_rp2f` through `opengl_rp4i` (`u.lo F3`
 through `F8`) set it. It is transformed and clipped like a vertex. If it is outside the viewing
-volume, the position is invalid, and what follows is not drawn.
+volume, the position is invalid: strings, bitmaps and the images of OpenGL are not drawn, and
+strings and bitmaps do not move it. The rows of `pixelwrite` are still drawn, at the last valid
+position.
 
 A string or bitmap is enclosed in two commands. Between them are the glyphs, one command for each.
 [Table 14-13](#tab-cmd-text) lists them. The closing command moves the raster position.
@@ -503,15 +519,17 @@ A string or bitmap is enclosed in two commands. Between them are the glyphs, one
 | `endstring` | `u.hi 77` | 2 | Movement of the character position in *x* and *y* |
 | `opengl_beginstring` | `u.lo B0` | 1 | |
 | `opengl_character` | `u.lo AE` | 32 | Width and height; offset in *x* and *y*, as floats; 28 rows, the lowest first |
-| `opengl_character_unpack` | `u.lo AF` | 38 | The same with rows in the program's own format, and the parameters to unpack them |
+| `opengl_character_unpack` | `u.lo AF` | 38, 66 | The same with rows in the program's own format, and the parameters to unpack them |
 | `opengl_endstring` | `u.lo B1` | 2 | Movement of the raster position in *x* and *y* |
 
 The format word of `character` is 0 if two rows of up to 16 pixels are packed in a word, and 1 for
 rows of up to 32 pixels. Bitmaps of **glBitmap()** that are larger than 32 × 28 pixels are divided
 into tiles of this size.
 
-A glyph is drawn with the current color, as if each of its pixels were a point at the depth of the
-raster position. Fog, texture and the tests on fragments apply to it.
+A glyph is drawn as if each of its pixels were a point at the depth of the raster position. Fog,
+texture and the tests on fragments apply to it. A string of the IRIS GL has the color that is
+current at `beginstring`. A bitmap of OpenGL has the color and the texture coordinates that were
+current when the raster position was set.
 
 ## Images
 
@@ -524,9 +542,10 @@ a pixel (see [“Pixel Data”](05-cp.md#pixel-data)).
 There are two forms. The *packed* form, with the suffix `_p`, sends 16-bit components through the
 shortest path. The *floating point* form, with the suffix `_f`, converts each component to a
 floating point number for the operations of the Geometry Engines. The libraries choose the second
-form when the image must be scaled or biased, looked up in a table, or convolved, and when the
-program has enabled a feature such as texture or the depth test, which requires that each pixel is
-drawn as a point. [Table 14-14](#tab-cmd-imgp) and [Table 14-15](#tab-cmd-imgf) show both headers.
+form when the image must be scaled or biased, looked up in a table, or convolved. OpenGL also
+chooses it for zoomed images, and when the program has enabled texture, fog, the alpha test or the
+depth test. With fog or one of these tests, each pixel is drawn as a point. [Table
+14-14](#tab-cmd-imgp) and [Table 14-15](#tab-cmd-imgf) show both headers.
 
 <!-- table w=46,* tight -->
 <a id="tab-cmd-imgp"></a>**Table 14-14** Header of `lrectwrite_p` (`u.hi 8B`)
@@ -534,11 +553,11 @@ drawn as a point. [Table 14-14](#tab-cmd-imgp) and [Table 14-15](#tab-cmd-imgf) 
 | Words | Contents |
 |---|---|
 | 0, 1 | Width and height |
-| 2, 3 | *x* and *y* of the lower left pixel in the window; on the screen for the X server |
+| 2, 3 | *x* and *y* of the lower left pixel in the window; on the screen for the X server; 0 from OpenGL, whose images begin at the raster position |
 | 4 | Number of components |
 | 5 | 1 if components have 32 bits |
 | 6 | 1 if red is the last component in memory |
-| 7 | 0x0F000000, and the number of bits to skip at the beginning in bits 23:16†; bit 30 is set for images of 1 bit |
+| 7 | 0x0F000000, and the number of bits to skip at the beginning in bits 23:16; bit 30 is set for images of 1 bit |
 | 8, 9 | Bits in a pixel (twice) |
 | 10, 11 | Order word; second order word for pixels of 32-bit components |
 | 12 | Number of data words |
@@ -553,7 +572,7 @@ drawn as a point. [Table 14-14](#tab-cmd-imgp) and [Table 14-15](#tab-cmd-imgf) 
 |---|---|
 | 0–3 | Width, height, *x*, *y* |
 | 4, 5 | Number of components, type of the components |
-| 6 | Flag: draw the pixels as points† |
+| 6 | 1 if the image is convolved |
 | 7 | 1 if the order of the components must be reversed |
 | 8–14 | Seven words for the unpacker: layout of the fields (see [“Texture Images and Converted Pixels”](05-cp.md#texture-images-and-converted-pixels)) |
 | 15 | Number of data words |
@@ -592,7 +611,7 @@ It sends six of the modes before each image, because the modes belong to the con
 [Table 14-17](#tab-cmd-transfer) lists the commands for pixel transfer and the extensions of the
 imaging libraries.
 
-<!-- table w=100,60,48,* wide tight -->
+<!-- table w=104,60,48,* wide tight -->
 <a id="tab-cmd-transfer"></a>**Table 14-17** Commands for Pixel Transfer
 
 | Command | Number | Words | Contents |
@@ -600,10 +619,11 @@ imaging libraries.
 | `rectzoom` | `u.hi 84` | 2 | Zoom factors in *x* and *y* |
 | `pixeltransfer` | `u.hi 8F` | 2 | Parameter and value: 0 use of the pixel maps; 1–8 scale and bias of red, green, blue and alpha |
 | `unpacker_params` | `u.hi F6` | 1 | 0x201 if the bytes of the image must be swapped, otherwise 0 |
-| `initpixelmap` | `u.hi 94` | 2 | Number of a pixel map, size (up to 4096) |
+| `initpixelmap` | `u.hi 94` | 2 | IRIS GL: number of a pixel map, size (up to 4096) |
+| `opengl_pixelmap_setup` | `u.lo B5` | 3 | OpenGL: number of a pixel map, place of its first entry, size |
 | `sendpixelmap` | `u.hi 95` | 32 | 32 entries of the map |
 | `convolve` | `u.hi 8E` | varies | Parameters and weights of a convolution filter |
-| `histogram`, `minmax` | `u.hi 90`, `92` | varies | Start, stop or reset a histogram or a search for the extremes |
+| `histogram`, `minmax` | `u.hi 90`, `92` | 2 | Start, stop or reset a histogram or a search for the extremes; from IRIX 6.2 on, OpenGL uses `u.hi 22` (4 words) and `u.hi 23` (3 words) |
 | `gethistogram`, `getminmax` | `u.hi 91`, `93` | 2 | Send the results to the program |
 
 ### Other Image Commands
@@ -615,7 +635,7 @@ image) draws pixels of 16 bits. `pixelwrite` (`u.hi 7F`, 8 words and the row) dr
 the row.
 
 Reading and copying begin in the frame buffer, not in the program. The library sends one of the
-commands in [Table 14-18](#tab-cmd-read), and then `feed_from_gef` (`u.hi FF`), which starts the
+commands in [Table 14-18](#tab-cmd-read), and then `feed_cp_from_gef` (`u.hi FF`), which starts the
 Geometry Engines. They send the command `do_read` (`u.hi 83`) to the Command Processor, which
 distributes the pixels as they arrive from the raster memory boards.
 
@@ -624,15 +644,16 @@ distributes the pixels as they arrive from the raster memory boards.
 
 | Command | Number | Words | Contents |
 |---|---|---|---|
-| `lrectread_p`, `lrectread_f` | `u.hi 87`, `86` | 6, 8 | Width, height, *x*, *y*; the second form adds two words for the format†; height – 1, width – 1 |
+| `lrectread_p`, `lrectread_f` | `u.hi 87`, `86` | 6, 8 | Width, height, *x*, *y*; the second form adds the number of components and 1 if the image is convolved; height – 1, width – 1 |
 | `rectread` | `u.hi 80` | 6 | The same for pixels of 16 bits |
 | `readpixels`, `readrgb` | `u.hi 81`, `82` | 2 | Number of pixels from the character position; the number less 1 |
 | `rectcopy_p` | `u.hi 89` | 8 | Width, height; *x* and *y* of the source; *x* and *y* of the destination; height – 1, width – 1 |
-| `rectcopy_f` | `u.hi 88` | varies | The same, with the words of the floating point form |
+| `rectcopy_f` | `u.hi 88` | 10 | The same, with the number of components and the convolution flag before the last two words |
 
 The pixels of a read go to a page that the program shares with the pipe, if they fit in it. For
-reads of more than 2047 words, the kernel locks the program's buffer in memory and sets up an output
-DMA. [Chapter 15, “Graphics Contexts, Feedback, and Queries”](15-contexts.md) describes both ways.
+reads of more than 2047 words (4095 words with IRIX 6.5 on Onyx systems), the kernel locks the
+program's buffer in memory and sets up an output DMA. [Chapter 15, “Graphics Contexts, Feedback, and
+Queries”](15-contexts.md) describes both ways.
 
 ## Textures
 
@@ -654,13 +675,13 @@ program defines the texture, and keeps the result.
 
 | Words | Contents |
 |---|---|
-| 0 | Bank in bit 20, offset in the bank in units of 2 words |
-| 1 | The offset again |
-| 2 | 3† |
+| 0 | Bank in bit 20 |
+| 1 | Offset in the bank, in units of 2 words |
+| 2 | 3, for bits 22:21 of register 0x3010 |
 | 3 | Number of data words that belong to the texture |
 | 4, 5 | Width and height |
 | 6 | Texel format: 1 `I_16`, 2 `I_12A_4`, 3 `IA_8`, 4 `RGB_5`, 5 `RGBA_4`, 6 `IA_12`, 7 `RGBA_8`, 8 `RGB_12`, 9 `RGBA_12` |
-| 7, 8 | 0; order word 0x02461111 |
+| 7, 8 | Not used, normally 0; order word 0x02461111 |
 | 9 | Number of data words that follow, a multiple of 32 |
 | 10 | Number of blocks of 32 words, less one |
 | 11 | 31 |
@@ -674,7 +695,7 @@ Two other commands leave the conversion to the Geometry Engines:
   Engines can also write the converted texels back to a buffer of the library, which sends them with
   `textureload` if the texture must be loaded again.
 * `framebuffertextureload` (`u.hi 60`, 26 words) takes the texels from the frame buffer. It is
-  followed by `feed_from_gef`, like a copy. **fbsubtexload()**, **glCopyTexImage2DEXT()** and
+  followed by `feed_cp_from_gef`, like a copy. **fbsubtexload()**, **glCopyTexImage2DEXT()** and
   **glCopyTexSubImage2DEXT()** use it, and also **texdef2d()** with the property
   `TX_FRAMEBUFFER_SRC`.
 
@@ -684,10 +705,10 @@ The commands `u.hi 64` through `67` load the tables of the sharpen, detail and b
 ### Binding
 
 <!-- ix texturing command; tevdef(); glTexEnv(); load_pgs_reg command -->
-The command `texturing` (`u.lo 6D`) has 30 data words. With the exception of the first, they are the
-values of texture registers on the raster memory boards, in the order of [Table
-14-20](#tab-cmd-bind). The Geometry Engines broadcast them as passthrough words. `texturing_off`
-(`u.hi 5D`) disables textures.
+The command `texturing` (`u.lo 6D`) has 30 data words. Words 0, 2 and 3 are for the Geometry
+Engines. The others are the values of texture registers on the raster memory boards, in the order of
+[Table 14-20](#tab-cmd-bind). The Geometry Engines broadcast them as passthrough words.
+`texturing_off` (`u.hi 5D`) disables textures.
 
 <!-- table w=46,86,* tight -->
 <a id="tab-cmd-bind"></a>**Table 14-20** Data Words of `texturing`
@@ -696,22 +717,25 @@ values of texture registers on the raster memory boards, in the order of [Table
 |---|---|---|
 | 0 | – | Flags for the Geometry Engines |
 | 1 | 0x7200 | Internal format |
-| 2, 3 | – | Scales of *s* and *t*: the width and height of level 0 |
-| 4 | 0x1003 | Width of a strip |
+| 2, 3 | – | Factors for *s* and *t*: 1.0, or the number of tiles in each direction for a texture with the property `TX_TILE` |
+| 4 | 0x1003 | Width of a strip; for a three-dimensional texture, also the number of slices that are interleaved† |
 | 5 | 0x1005 | Size and last level |
-| 6–10 | 0x1006–0x100A | Interleave of three-dimensional textures; wrapping or clamping |
+| 6, 7 | 0x1006, 0x1007 | Place of a tile in the whole texture, for the property `TX_TILE`; otherwise 0 |
+| 8–10 | 0x1008–0x100A | Wrapping or clamping of *s*, *t* and *r* |
 | 11 | 0x300B | Filters |
 | 12 | 0x3010 | Bank and place of level 0 |
 | 13–25 | 0x1011–0x101D | Places of the other levels |
-| 26 | 0x101E | Place of the detail texture |
-| 27 | 0x2001 | Number of components |
+| 26 | 0x101E | Place of the detail texture, or of the odd columns of a texture for the bicubic filter |
+| 27 | 0x2001 | Form of the shadow comparison: 1 less or equal, 0 greater or equal |
 | 28 | 0x4184 | Texture environment |
-| 29 | 0x418F | Fragment modes |
+| 29 | 0x418F | 1 if the texture environment leaves the alpha of the fragment as it is |
 
 `load_pgs_reg` (`u.hi 9D`) changes a single one of these registers, or one of the registers for the
 fragment modes, and `load_pgs_reg_field` (`u.hi 9E`) some of its bits. Their first data word is an
 index into a table of register addresses. The microcode keeps a copy of each register, so that the
-fields can be combined.
+fields can be combined. OpenGL's library has three more commands, which send the registers that
+depend on one call: `opengl_texenv` (`u.lo D4`), `opengl_texparameter` (`u.lo D7`) and
+`opengl_teximage_0` (`u.lo DA`).
 
 Texture coordinate generation is a function of the Geometry Engines. `texgen_def` (`u.hi 6A`)
 contains the coordinate, the mode (2 contour, 3 linear, 4 sphere map) and a plane equation, and
@@ -808,7 +832,8 @@ and a size is (*width* << 16) | *height*.
 | `x_glyph` | `u.lo E4` | 7 + *n* | A single character of any width |
 | `x_drawmonoimage` | `u.lo E0` | 9 + *n* | Image with 1 bit for each pixel, drawn in the foreground and background colors |
 
-Wide lines, dashed lines and arcs are divided into spans by the server.
+Wide lines, dashed lines and large filled arcs are divided into spans by the server, and large arcs
+of zero width into points.
 
 <!-- ix text: X server; x_imagetext command -->
 **Text** has two paths. For fonts with characters of a fixed width, the server combines the rows of
@@ -817,7 +842,8 @@ three up to 10, two up to 16, and one up to 32 pixels. A whole line of a termina
 single command, `x_imagetext` or `x_polytext`. Its header contains the position, the size of a
 character, and the numbers of words, groups and characters. For other fonts, one `x_glyph` command
 is sent for each character. A setup command precedes each path: `x_text_init` (`u.hi C2`) or
-`x_glyph_init` (`u.hi C3`). The second path is closed by `x_glyph_end` (`u.hi C6`).
+`x_glyph_init` (`u.hi C3`). The second path is closed by `x_glyph_end` (`u.hi C6`). In the same way,
+`x_monoimage_init` (`u.hi C1`) precedes `x_drawmonoimage`.
 
 **Images** are sent with the commands of the graphics libraries: `lrectwrite_p` for **XPutImage()**,
 `lrectread_p` for **XGetImage()**, and `rectcopy_p` for **XCopyArea()**. Before each of them,
@@ -837,16 +863,17 @@ lists the operations.
 |---|---|
 | 0x01, 0x02 | Writes a display ID to the normal or the overlay planes |
 | 0x11, 0x12, 0x14 | Writes a clip ID for the normal, the overlay or the underlay planes |
-| 0xC1, 0xD1 | Marks the normal planes as opaque, or removes the mark |
+| 0xC1, 0xD1 | Marks the normal planes as opaque, or removes the mark† |
 | 0xD2, 0xF2 | Clears the flags, or the colors, of the overlay planes |
-| 0xE4, 0xF4 | Enables or disables the underlay planes |
+| 0xE4, 0xF4 | Enables or disables the underlay planes† |
 | 0xF8 | Clears the popup planes |
 
 The commands for color maps lead to the display generator instead of the frame buffer. `x_bgncmap`
-(`u.lo E7`) contains the index of the first entry, and each `x_cmap` (`u.lo E8`) a color.
-`x_endcmap` (`u.lo E9`) starts the list, which the display generator executes during the next
-vertical blanking interval. `x_setcmap` (`u.lo EA`) changes an entry of the display ID table: its
-number and two values that select the color map and the pixel format. [Chapter 11, “The Display
+(`u.lo E7`) contains the index where the map begins, and each `x_cmap` (`u.lo E8`) the index of an
+entry and the colors from there on. `x_endcmap` (`u.lo E9`) ends the series. The words go to the
+HLIST of the display generator, which carries out a few of them in each horizontal blanking
+interval. `x_setcmap` (`u.lo EA`) changes an entry of the display ID table: its number and two
+values that select the color map and the pixel format. [Chapter 11, “The Display
 Generator”](11-dg2.md) describes the tables.
 
 When the server starts, `x_xinit` (`u.hi C0`) tells the microcode the width and height of the
@@ -866,11 +893,11 @@ without a kernel or with its help, use them too. [Table 14-24](#tab-cmd-priv) gi
 |---|---|---|
 | `init_cp`, `init_ge`, `ge_bootstrap`, `ge_load`, `ge_goto` (`p.hi 01`–`05`), microcode load (`p.hi F7`) | Loading and starting the microcode | [“Graphics Initialization”](13-microcode.md#graphics-initialization) |
 | `kcomm_setup`, `gef_intr`, `checkpipesync` (`p.hi 0B`, `0A`, `08`) | Messages from the Geometry Engines | [“Messages to the Kernel”](03-mpg.md#messages-to-the-kernel) |
-| `init_context`, `switch_context`, `act_context`, `deact_context` and others (`p.hi 0C`–`19`, `FD`, `FE`) | Context switching | [Chapter 15, “Graphics Contexts, Feedback, and Queries”](15-contexts.md) |
+| `init_context`, `switch_context`, `act_context`, `deact_context` and others (`p.hi 0C`–`0E`, `13`–`1B`, `FD`, `FE`) | Context switching | [Chapter 15, “Graphics Contexts, Feedback, and Queries”](15-contexts.md) |
 | `start_pickfeed`, `finish_pickfeed` (`p.hi 11`, `12`) | Buffers for feedback, selection and large reads | [Chapter 15, “Graphics Contexts, Feedback, and Queries”](15-contexts.md) |
 | `ge_page`, `ge_pageload`, `ge_pagekey` (`p.hi 09`, `0F`, `20`) | Paging the memory of the Geometry Engines | [Chapter 16, “The Kernel Driver”](16-driver.md) |
 | `validateclip` (`p.hi 1D`) | Position, size and clipping of the window | [Chapter 15, “Graphics Contexts, Feedback, and Queries”](15-contexts.md) |
-| `dispmode`, `retrace_seqid`, `opengl_validate_bank` (`p.hi 1E`, `1F`, `37`) | Swapping buffers | [Chapter 16, “The Kernel Driver”](16-driver.md) |
+| `dispmode`, `retrace_seqid`, `opengl_validate_bank` (`p.hi 1E`, `1F`, `37`); since patch 918 also `p.hi 39` | Swapping buffers | [Chapter 16, “The Kernel Driver”](16-driver.md) |
 | Filler (`p.hi FC`), input DMA (`p.hi FF`) | Input DMA | [“Input DMA”](03-mpg.md#input-dma) |
 | `p.hi 21`–`32` | Diagnostics | [Chapter 18, “Diagnostics”](18-diagnostics.md) |
 
@@ -891,7 +918,7 @@ fill       x_select_gc; x_fillbox4 …; x_fillbox
 text       x_select_gc; x_cliprect {box}; x_text_init; x_imagetext;
            x_cliprect {0xFFFFFF, 0, 0, 0}
 scroll     x_select_gc {0}; pixmode (6 times); x_pixels_init;
-           rectcopy_p; feed_from_gef; pixmode (twice)
+           rectcopy_p; feed_cp_from_gef; pixmode (twice)
 map window x_wid {1, display ID, box}; x_wid {0x11, clip ID, box}
 ```
 

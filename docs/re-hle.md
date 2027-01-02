@@ -384,12 +384,13 @@ copies into texture memory, of the depth or a colour buffer (`raster_gl_tcopy`, 
 
 ## Where the meaning comes from
 
-- **The command map** ([re/commands.md](re/commands.md)): `cp.u` accepts 498 commands (256
-  u.lo, 160 u.hi, 29 p.lo, 53 p.hi). 222 have a known sender in `libGLcore.so` (OpenGL),
-  `libgl.so` (IRIS GL), `re.so` (the X server) or `gfxinit`, and the sender's name is the API
-  call ([re/opengl.md](re/opengl.md), [re/irisgl.md](re/irisgl.md), [re/xserver.md](re/xserver.md)).
-  For the 150 the traces sent it also gives the words, the GE state each changes and what
-  reached the raster.
+- **The command map** ([re/commands.md](re/commands.md)): IRIX 5.3's `cp.u` accepts 492 commands
+  (251 u.lo, 160 u.hi, 29 p.lo, which only report a violation of the kernel's privilege, and 52
+  p.hi); patch 918's and 6.2's accept 503. 222 have a known sender in `libGLcore.so` (OpenGL),
+  `libgl.so` (IRIS GL), `re.so` (the X server) or `gfxinit`, and the sender's name is the API call
+  ([re/opengl.md](re/opengl.md), [re/irisgl.md](re/irisgl.md), [re/xserver.md](re/xserver.md)). For
+  the 150 the traces sent it also gives the words, the GE state each changes and what reached the
+  raster.
 - **The APIs**: OpenGL 1.x and IRIS GL. A command's words are its call's arguments, in the
   order the sender stores them (the senders' listings, IDA).
 - **The JIT**: whatever the microcode does that no API says (the kernel's context switches, the
@@ -423,8 +424,8 @@ the lines):
   versions, until the pair is known: then the release's count (`ver_apply`,
   [Microcode versions](#microcode-versions));
 - p.hi FC: an own word of 0 (the kernel's, before a context restore) takes 32 words, and the
-  restore's first word comes in-band after it; 1 (the X server's `wg_flush`) takes everything
-  up to the next tag.
+  restore's first word comes in-band after it; 1 (the kernel's, before any other input DMA) takes
+  everything up to the next tag.
 
 A tag that isn't in the table is logged once and taken up to the next tagged store. A tagged
 store that comes before a command has all its N words ends it: a privileged one (the kernel's
@@ -721,24 +722,26 @@ colour buffers 0 and 1, the depth and the plane words
 #### Reads by DMA
 
 A read longer than the rdata page (2,047 words in 5.3) goes through the kernel. VENICE_DMAREAD
-(`venice_dmaread`, 5.3 kernel 0x8016C874) locks the user's buffer a piece at a time and sends, for
-each piece, p.hi 11 {page list, offset, count}, the library's u.hi 87 (the rows that fit), u.hi FF
-{0xFEED} (a PIO read's word is 0xDEADBEEF) and p.hi 12 {CPU, 5, cookie}; it returns the words
-written and an overflow flag from the PICKFEED message's count left (the WC Save). ge.u tells the
-two kinds of read apart by the open buffer, not by FF's word (5.3's ge.u, IDA): START_PICKFEED
-(GE 0x50, 0xFFE97BE0) keeps p.hi 11's count in the context (+ 0x6B4C), FINISH_PICKFEED (GE 0x54,
-0xFFE97CB0) and GE_INIT_CONTEXT (GE 4, in `sub_FFE9DD00`) set it to 0, and each read's set-up
-(GE_READPIXELS' `sub_FFEB7C10`, GE_READRGB's `sub_FFEB7F00`, GE_RECTREAD's `sub_FFEB8A00`;
-GE_PIXEND and GE_GETHISTOGRAM test it too: SGI's names, `gecmds.h`) points the ODMA at the rdata
-page (`sub_FFE979A8`) only while it is 0. A read with the buffer open goes out as ODMA data into
-the buffer, with no flag after it. glGetHistogramEXT's larger tables would go the same way; the
-HLE's u.hi 91 doesn't (tables over 0x7FF words answer zeros:
-[re/hle-opengl.md](re/hle-opengl.md#ext_histogram-and-ext_minmax)). The HLE does the
-same: the bank's `pf_n` (p.hi 11 sets it, p.hi 12 and p.hi 13 clear it) sends u.hi FF's answer to
-`dma_read`, which stores it as 0x60 words, the answer as `hx_read` makes it with the reading
-context's state, at most the count and one more word (past the count the MPG drops each word, the
-first with the overrun interrupt: [re-mpg.md](re-mpg.md)). X's reads over 2,047 words take the same
-path with X's state (none is in the traces).
+(`venice_dmaread`, 5.3 kernel 0x8016C874) locks the user's buffer and sends p.hi 11 {page list,
+offset, count}, the commands that the library gives it, u.hi 87 and u.hi FF {0xFEED} (a PIO read's
+word is 0xDEADBEEF), and p.hi 12 {CPU, 5, cookie}. The caller divides a large read: libgl's
+`lrectread` and `rectread` into at most 0x7F000 words of whole rows, X's `venReadImage` into at most
+0x7F000 bytes; libGLcore reads the whole rectangle at once. The kernel returns the words written and
+an overflow flag from the PICKFEED message's count left (the WC Save). ge.u tells the two kinds of
+read apart by the open buffer, not by FF's word (5.3's ge.u, IDA): START_PICKFEED (GE 0x50,
+0xFFE97BE0) keeps p.hi 11's count in the context (+ 0x6B4C), FINISH_PICKFEED (GE 0x54, 0xFFE97CB0)
+and GE_INIT_CONTEXT (GE 4, in `sub_FFE9DD00`) set it to 0, and each read's set-up (GE_READPIXELS'
+`sub_FFEB7C10`, GE_READRGB's `sub_FFEB7F00`, GE_RECTREAD's `sub_FFEB8A00`; GE_PIXEND and
+GE_GETHISTOGRAM test it too: SGI's names, `gecmds.h`) points the ODMA at the rdata page
+(`sub_FFE979A8`) only while it is 0. A read with the buffer open goes out as ODMA data into the
+buffer, with no flag after it. glGetHistogramEXT's larger tables would go the same way; the HLE's
+u.hi 91 doesn't (tables over 0x7FF words answer zeros:
+[re/hle-opengl.md](re/hle-opengl.md#ext_histogram-and-ext_minmax)). The HLE does the same: the
+bank's `pf_n` (p.hi 11 sets it, p.hi 12 and p.hi 13 clear it) sends u.hi FF's answer to `dma_read`,
+which stores it as 0x60 words, the answer as `hx_read` makes it with the reading context's state, at
+most the count and one more word (past the count the MPG drops each word, the first with the overrun
+interrupt: [re-mpg.md](re-mpg.md)). X's reads over 2,047 words take the same path with X's state
+(none is in the traces).
 
 newtoy's CRC pass reads the screen after each test's save in three pieces, rows 0-405, 406-811 and
 812-1023 of its window, at 32 bits a pixel (PM_SIZE 0x20: ABGR, or the index in colour-index mode):

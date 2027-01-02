@@ -31,7 +31,7 @@ Earlier releases contain most of them. The files are in the directory */usr/gfx/
 | 640x496_60 | 640 × 496 | 800 × 525 | 25.200 | 31.50 | 60 | L / L / L |
 | 640x512_60 | 640 × 512 | 800 × 555 | 26.640 | 33.30 | 60 | L / L / L |
 | 640x640_60 | 640 × 640 | 830 × 674 | 33.565 | 40.44 | 60 | M / L / L |
-| 640x1024_60 | 640 × 1024 | 840 × 1,065 | 53.676 | 63.90 | 60 | M / L / L |
+| 640x1024_60 | 640 × 1024 | 840 × 1,065 | 53.676 | 63.90 | 60 | L / L / L |
 | 720x544_60 | 720 × 512 | 900 × 537 | 28.998 | 32.22 | 60 | M / L / L |
 | 745x224_60 | 745 × 224 | 950 × 420 | 23.940 | 25.20 | 60 | L / L / L |
 | 800x600_60 | 800 × 600 | 1,000 × 630 | 37.800 | 37.80 | 60 | M / L / L |
@@ -81,8 +81,12 @@ Earlier releases contain most of them. The files are in the directory */usr/gfx/
 | 1280x1024_50f | 1280 × 1024 | 1,800 × 1,250 | 112.500 | 62.50 | 50 | S / M / L |
 | 1280x1024_60f | 1280 × 1024 | 1,680 × 1,050 | 105.840 | 63.00 | 60 | S / M / L |
 
-1280x1024_failsafe has the timing of 1280x1024_60, but does not depend on the internal reference
-circuit.‡ The picture of 720x544_60 has 512 lines in spite of its name.
+1280x1024_failsafe is the same as 1280x1024_60, except for two settings of the genlock circuit. The
+picture of 720x544_60 has 512 lines in spite of its name.
+
+The directory also contains *dg21130x5_60*, a picture of 1130 × 5 pixels with the timing of
+1280x1024_60. Up to IRIX 6.0.1, 1280x960_180qi was the only field sequential format with interlace.
+The three formats in the table replaced it in IRIX 6.1, which also added 1920x1080_60.
 
 ## Information for the Software
 
@@ -90,7 +94,8 @@ circuit.‡ The picture of 720x544_60 has 512 lines in spite of its name.
 12-9](12-video.md#tab-video-info) for each format:
 
 * *Monitor* is the constant that **getmonitor()** returns, from the file */usr/include/gl/get.h*.
-  Formats without an entry return `SGI_VIDEO_FORMAT_OTHER`.
+  Formats without an entry contain `SGI_VIDEO_FORMAT_OTHER`, or –1 in the case of 720x544_60 and
+  800x600_60.
 * *HLIST* is the number of words that the HLIST can carry out in each line.
 * *Cursor* contains the values of `cursor_fudge_x` and `cursor_fudge_y`.
 * *Composite* is the origin of the composite output. A dash means that the format cannot be used
