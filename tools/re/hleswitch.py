@@ -97,7 +97,7 @@ def records(path):
         if t >> 16 == 0xffff: i += n; continue
         k = n * (w[i + lay.GL_ENTS] if t == lay.DRAW_GL else 1)
         r = w[i:i + k].tolist(); i += k
-        per = {0: 3, 1: 2, 2: 1}.get(r[lay.GL_KIND]) if t == lay.DRAW_GL else None
+        per = {0: 3, 9: 2, 2: 1}.get(r[lay.GL_KIND]) if t == lay.DRAW_GL else None
         if not per: out.append(tuple(r)); continue
         v, s, at = r[lay.GL_VERTS], r[lay.GL_STRIDE], r[lay.GL_VTX]
         state = hash(tuple(r[lay.GL_KIND:lay.GL_VTX] + r[lay.GL_VTX + 1:at]))

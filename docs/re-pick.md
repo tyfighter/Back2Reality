@@ -19,7 +19,9 @@ gives back. The code was read with IDA (Sources).
   selecting a piece, moving it and the Hint button all work ([below](#checked-chess-2026-11-13));
   through the HLE offline and live (hle9, 2026-11-28). Feedback and OpenGL's selection: the HLE
   against venice JIT by injection into bt2's, qt3's, rec8's and hle9's state, word for word but for
-  the [differences](#differences-the-hle-keeps) (2026-12-03); not run live.
+  the [differences](#differences-the-hle-keeps) (2026-12-03); not run live. Under the polygon modes,
+  the program's clip planes and culling, both libraries' feedback and picking the same way
+  (2027-01-01, IRIX 5.3's and 6.2's GEs; probes fb5, fbi4, se3, pk1).
 - **Evidence:** INFERRED from three `ge.u` users of the save registers and the kernel's PICKFEED
   handler ([The MPG](#the-mpg-the-save-registers)); what `G_ODMA_OFFSET_SAVE` and
   `MPG_ODMA_LITTLE_SAVE` send is a GUESS.
@@ -297,23 +299,24 @@ selection and feedback", gfx/hle.asm):
   is the GEs', one for all contexts and both APIs, 32 bits (IRIS GL's records carry
   its low 16), 0 skipped, and **starts at 1** (ge.u's data at 0xFFF13C34). A pop of an empty stack
   does nothing (it had stepped the number).
-- **In select mode** `rec_flush` draws nothing: `pick_rec` takes the record's primitives through its
-  matrix (P x V, the pick matrix in P) into clip coordinates in doubles, and clips each to -k w <=
-  x, y <= k w, -w <= z <= w, k = 1.000375 as `GE_PICK` sets it (Sutherland-Hodgman; a segment as its
-  two edges, a point alone). The first that leaves anything, after a change of the names, writes the
-  hit record by ODMA (`hit_put`): `depth << 16 | seq`, then the names two a word. One record a
-  change: ge.u's GEs each write their own, which libgl drops.
+- **In select mode** `rec_flush` draws nothing: `fb_rec`, which serves both libraries' selection and
+  feedback, takes the record's primitives through its matrix (P x V, the pick matrix in P) and clips
+  each to [the pick volume](#the-pick-volume). The first that leaves anything, after a change of the
+  names, writes the hit record by ODMA (`hit_put`): `depth << 16 | seq`, then the names two a word.
+  One record a change: ge.u's GEs each write their own, which libgl drops.
 - **Checked:** rec10 (chess with the JIT, live: the e2 pawn, e4, Hint; chess's log "My move is: e7e5",
   "Hint: g1f3") through the HLE offline: its four pickfeeds' ODMA words are the GEs' word for word: none
   for the button bar, then `0001001D 000C0000` (square 12), `0001006F 001C0000` (square 28),
   `00010095 00640000` (button 100). Live (hle9: rec_p10.txt's clicks with `--hle`, under the
   validation layer, the log empty, a clean shutdown): chess played e2-e4 and answered Hint.
-- **The character position** (2026-12-05): in select mode IRIS GL's `cmov` (u.lo 3D-3F, `hgl_cmov`)
-  is a pick point: the HLE sends it as a one-point record, which `pick_rec` takes as any point, and
-  draws nothing for the characters that follow. INFERRED from 6.2's ge.u: `GE_CMOV`
-  (`sub_FFE81D78`) transforms and clips the position in select mode as a point is, and
-  `GE_CHARACTER` (`sub_FFE81490`) draws nothing there. gt5's igl `select` picks a `cmov` among its
-  names: its picture and the hit words it reads back are the JIT's.
+- **The character position** (2026-12-05): in select mode IRIS GL's `cmov` (u.hi 73, `hgl_cmov`) is
+  a pick point: the HLE sends it as a one-point record, which `fb_rec` takes as any point, and draws
+  nothing for the characters that follow. CONFIRMED from 6.2's ge.u and by injection (2027-01-01,
+  probe pk1): `GE_CMOV` (`sub_FFE81D78`) sends the position through the routine that `GE_PICK` put
+  there (`sub_FFE813E8`: a point's limits, the hit), and `GE_CHARACTER` (`sub_FFE81490`) draws
+  nothing there. The command goes to every GE, so each writes the hit; libgl drops the repeats, and
+  the HLE writes one. gt5's igl `select` picks a `cmov` among its names: its picture and the hit
+  words it reads back are the JIT's.
 - **Not made:** other primitives that don't go through a GL record in select mode.
   Feedback and OpenGL's selection:
   [below](#feedback-and-opengls-selection-2026-12-03).
@@ -368,8 +371,9 @@ the GEs' triangles. A vertex:
 - z: (z x 0.5) x r(w) + 0.5 in singles, with no depth range (a point at z 0 under
   glDepthRange(0.25, 0.75) gave 0.5);
 - w: r(r(w));
-- the colour: 4 words, each at most 1 (2.0 fed back as 1, -1.0 as -1), or the index alone in
-  colour-index mode (the mode when glFeedbackBuffer came);
+- the colour: 4 words, each at most 1 (2.0 fed back as 1, -1.0 as -1), or in colour-index mode (the
+  mode when glFeedbackBuffer came) the index alone, the window's largest at most and then 1/2 more
+  (CONFIRMED by injection on 5.3, 6.2 and 6.5.22, 2027-01-01: 3 is 3.5, -2 is -1.5);
 - the texture coordinate: s, t, r, q after the texture matrix, unscaled;
 - as the type has them (`gls.fbtype`'s flags): 2D x, y; 3D z after them; 3D_COLOR then the colour;
   3D_COLOR_TEXTURE then the texture coordinate; 4D_COLOR_TEXTURE w after z.
@@ -391,9 +395,60 @@ Both APIs, both modes (bt2's and rec8's state, by injection: CONFIRMED but where
   edge's new vertex is (out x d_in - in x d_out) x r(d_in - d_out), r the GEs' reciprocal, each
   word in singles (`FFE645D8` / `FFE64760`). The clipped polygon goes out as a fan from its first
   vertex (one vertex past x = 1: two triangles). A point outside writes nothing.
-- **Culling**: the triangle's area in normalised device coordinates, its sign the window's; front
-  when > 0 (a clockwise triangle under glCullFace(BACK) writes nothing).
-- **Polygon mode** LINE: each edge not hidden, a segment clipped; POINT: each vertex inside.
+- **The program's clip planes** (`clipplane`, glClipPlane) cut after those six, in both libraries,
+  in feedback and in select mode. Their order only says at which corner the cut polygon's fan
+  begins: the GEs take them in the order in which they were turned on, the last in the list taking
+  the place of one turned off (CONFIRMED 2027-01-01, 84 random cases of 84).
+- **Culling** counts in both libraries, in feedback and in select mode: the triangle's area in
+  normalised device coordinates, its sign the window's; front when >= 0 (a clockwise triangle under
+  glCullFace(BACK) writes nothing). A triangle without an area, whatever the order of its corners,
+  is counter-clockwise, in drawing too (CONFIRMED 2027-01-01).
+- **Concave polygons** (`concave(1)`) are decomposed as in drawing
+  ([re/hle-irisgl.md](re/hle-irisgl.md#concave-polygons); CONFIRMED 2027-01-01: darts and stars of
+  3, 5 and 7 points).
+
+### Polygon modes
+
+**OpenGL's feedback gives what glPolygonMode draws** (CONFIRMED by injection into gt6, IRIX 6.2,
+2027-01-01: 48 cases and 780 random ones; probe fb5). Each triangle is clipped first, then what is
+left of it goes out by the mode of its face:
+- **FILL**: the fan, POLYGON_TOKEN and 3.0 a triangle.
+- **LINE**: a LINE_TOKEN for each edge that shows, in order from the clipped polygon's first vertex.
+  The cut along a plane is such an edge too, also one of no length where the plane goes through a
+  corner. The quad's diagonal, a fan's inner edges and the edges that glEdgeFlag hides don't show.
+- **POINT**: a POINT_TOKEN for each corner whose starting edge shows, so each of a polygon's corners
+  once, the cut's ends, and the point where a plane crosses the hidden diagonal. Separate triangles,
+  strips and fans give each triangle's three. A quad's order is v3, v0, v1, v2.
+- A GL_POLYGON of 7 or more corners under POINT, and one of 13 and more under LINE, repeats some of
+  them by flags that an earlier primitive left:
+  [hle-opengl.md](re/hle-opengl.md#glpolygonmode-ulo-9d).
+
+**IRIS GL's feedback ignores `polymode`** (CONFIRMED by injection, IRIX 5.3's and 6.2's GEs,
+2027-01-01: 103 cases; probe fbi4): POINT, LINE and HOLLOW polygons go out as the filled ones'
+triangles, and so do old-style polygons (u.lo 52), without their outline. Of an old-style polygon's
+last batch of four corners (of 14, 24, 34 ...) the GEs make a quad's two triangles, (v3, v0, v1) and
+(v1, v2, v3) of the four; the HLE goes on with its fan.
+
+**Picking** comes out the same under every mode, in OpenGL too: a polygon that covers the whole
+region, its own edges and corners outside, has the edges and corners of its cuts there (probe se3).
+
+### The pick volume
+
+CONFIRMED by injection (IRIX 5.3's and 6.2's GEs, 2027-01-01; probes se3, pk1):
+- **Polygons, and OpenGL's points**: -k w <= x, y <= k w, -w <= z <= w, k = 1.000375, as `GE_PICK`
+  sets it, then the program's clip planes.
+- **Lines** the same; but one that lies wholly past one of the planes x, y = +-w is no hit, even
+  within k w. The HLE says hit there: 0.0375% of the region's size.
+- **IRIS GL's points and its character position** are tested as the viewport's pixels: one on the
+  left or the lower edge is out, one on the right or the upper edge in. Both limits lie 1/2048 pixel
+  past the edge, as the lines of the vertex grid do. 6.2's `sub_FFE8C7B0` compares with the four
+  limits that `sub_FFEA1298` makes of the viewport and the screen mask; what a screen mask inside
+  the viewport does isn't asked (GUESS: nothing).
+
+`GE_PICK` (6.2: `sub_FFEA87F0`) puts routines of its own where drawing has its clippers: polygons'
+at the context + 0x3FD0-0x3FE0 and + 0x4000 (`sub_FFE8C530`), lines' at + 0x3FE8, 0x3FF0, 0x3FF4 and
+0x4004 (`sub_FFE8C670`), points' at + 0x3FEC (`sub_FFE8C7B0`), the character position's at + 0x4008
+(`sub_FFE813E8`). `sub_FFEA89D0` writes the hit. `GE_FEEDBACK` is 6.2's `sub_FFEA85E0`.
 
 ### OpenGL's selection
 
@@ -452,13 +507,26 @@ the HLE's too). IRIS GL's `clear` and `acbuf` draw in either mode (rec8's, by in
   probably starts at 0 (INFERRED). libGLcore drops seq, so no program sees it.
 - **One clipped colour a ulp off** (rec8: alpha 0x444CC001 against 0x444CC000): `ge.u`'s
   interpolation is pipelined dual operations, not followed exactly.
+- **IRIS GL's colours from bytes** (`cpack`) are a ulp lower from the GEs: 0xFF gives 4094.9998, for
+  they multiply by 4095 / 255 in one step (all releases, 2027-01-01).
+- **IRIS GL's texture coordinates with texturing off** are what the GE's vertex table held (0 in
+  rec8's and hle9's state, left-overs in gt5's and gr3's), but a coordinate that `texgen` makes is
+  given all the same. The HLE writes 0.
+- **The order of the program's clip planes**: by number in the HLE, so that a polygon cut by several
+  may begin its fan at another corner (5 random cases of 780).
+- **A polygon of 13 or more corners** cut or outlined: [above](#polygon-modes).
+- **Lines just past the pick region**: [above](#the-pick-volume).
+- **IRIS GL's `cmov` in feedback mode**: the GEs write 163.0, 3.0 and the position's x, y and z for
+  it; the characters after it write nothing and are drawn (CONFIRMED by injection 2027-01-01, rec8
+  and gt5). On 5.3 the three are the position's (x and y 1/32 pixel less than its place, one outside
+  the clip volume the last one's again), on 6.2 the same numbers every time, wherever the `cmov`
+  went, so a program can't use them there. The HLE writes nothing and draws nothing.
+- **5.3's z range**: OpenGL's selection there gives a polygon that a program's plane cuts the z of
+  one corner alone, its own slip; the HLE gives the range, as 6.2's GEs do.
 
 **GUESSES**: segments clipped with the polygon clipper's arithmetic (`ge.u`'s line clipper not
-read); polygon mode LINE's edges of a clipped triangle (`ge.u`'s clipper marks the edges it makes
-along a plane, not followed); IRIS GL's colour-index colours (the index as it is); characters write
-nothing; a zero-area triangle under culling is a back face; a quad strip's order; `pclos` in
-feedback ends the polygon; the passthroughs only in feedback mode (`ge.u` writes OpenGL's in any
-mode).
+read); IRIS GL's colour-index colours (the index as it is); the passthroughs only in feedback mode
+(`ge.u` writes OpenGL's in any mode).
 
 ## Checking a pick
 

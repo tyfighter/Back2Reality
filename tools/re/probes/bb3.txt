@@ -1,0 +1,251 @@
+# bb3: IRIS GL's draws into both colour buffers at once (bb2) in a colour-index window (igl's, gt5
+# 172:93: IRIX 6.2, here laid out with two buffers), cells of 32 x 32 over index 0x135 in bank 0 and
+# 0x29A in bank 1, two of each kind, the first with bank 0 the first named, the second with bank 1:
+# polygons plain, under logic ops, writemask, both and a pattern, and clears under writemask, with
+# the pattern (cl6) and with stencil planes.  A logic op takes the first bank's index for both
+14F D28434A
+12E 1.0 0.0 383.0 0.0 255.0 4EFF7FF0 CA7FDFFE
+8B 1
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+132 0
+141 1 0
+143 3
+146 7 0
+13E 0 0 0 0 0
+17A 0
+82 FFF
+12F 0 0 FF 7F
+1A2 1 10 1 0 0 0 0 0
+23 135
+85 3 0 0
+1A2 1 10 1 1 0 0 0 1
+23 29A
+85 3 0 0
+17B 80018001 40034003 20072007 100F100F 081F081F 043F043F 027F027F 01FF01FF AAAAAAAA 55555555 CCCCCCCC 33333333 F0F0F0F0 0F0F0F0F FF00FF00 00FF00FF 80018001 40034003 20072007 100F100F 081F081F 043F043F 027F027F 01FF01FF AAAAAAAA 55555555 CCCCCCCC 33333333 F0F0F0F0 0F0F0F0F FF00FF00 00FF00FF
+23 1C3
+# a polygon
+12F 0 0 1F 1F
+1A2 1 10 2 0 1 0 0 0
+04 0
+0F -1.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 1.0 0
+0F -1.0 1.0 0
+08 0
+12F 20 0 3F 1F
+1A2 1 10 2 1 0 0 0 1
+04 0
+0F -1.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 1.0 0
+0F -1.0 1.0 0
+08 0
+# logicop(LO_XOR)
+12F 40 0 5F 1F
+1A2 1 10 2 0 1 0 0 0
+143 6
+04 0
+0F -1.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 1.0 0
+0F -1.0 1.0 0
+08 0
+143 3
+12F 60 0 7F 1F
+1A2 1 10 2 1 0 0 0 1
+143 6
+04 0
+0F -1.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 1.0 0
+0F -1.0 1.0 0
+08 0
+143 3
+# logicop(LO_AND)
+12F 80 0 9F 1F
+1A2 1 10 2 0 1 0 0 0
+143 1
+04 0
+0F -1.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 1.0 0
+0F -1.0 1.0 0
+08 0
+143 3
+12F A0 0 BF 1F
+1A2 1 10 2 1 0 0 0 1
+143 1
+04 0
+0F -1.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 1.0 0
+0F -1.0 1.0 0
+08 0
+143 3
+# logicop(LO_OR)
+12F C0 0 DF 1F
+1A2 1 10 2 0 1 0 0 0
+143 7
+04 0
+0F -1.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 1.0 0
+0F -1.0 1.0 0
+08 0
+143 3
+12F E0 0 FF 1F
+1A2 1 10 2 1 0 0 0 1
+143 7
+04 0
+0F -1.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 1.0 0
+0F -1.0 1.0 0
+08 0
+143 3
+# logicop(LO_NDST)
+12F 0 20 1F 3F
+1A2 1 10 2 0 1 0 0 0
+143 A
+04 0
+0F -1.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 1.0 0
+0F -1.0 1.0 0
+08 0
+143 3
+12F 20 20 3F 3F
+1A2 1 10 2 1 0 0 0 1
+143 A
+04 0
+0F -1.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 1.0 0
+0F -1.0 1.0 0
+08 0
+143 3
+# writemask(0xF0)
+12F 40 20 5F 3F
+1A2 1 10 2 0 1 0 0 0
+82 F0
+04 0
+0F -1.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 1.0 0
+0F -1.0 1.0 0
+08 0
+82 FFF
+12F 60 20 7F 3F
+1A2 1 10 2 1 0 0 0 1
+82 F0
+04 0
+0F -1.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 1.0 0
+0F -1.0 1.0 0
+08 0
+82 FFF
+# LO_XOR under writemask(0xF0)
+12F 80 20 9F 3F
+1A2 1 10 2 0 1 0 0 0
+143 6
+82 F0
+04 0
+0F -1.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 1.0 0
+0F -1.0 1.0 0
+08 0
+143 3
+82 FFF
+12F A0 20 BF 3F
+1A2 1 10 2 1 0 0 0 1
+143 6
+82 F0
+04 0
+0F -1.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 1.0 0
+0F -1.0 1.0 0
+08 0
+143 3
+82 FFF
+# patterned, LO_XOR
+12F C0 20 DF 3F
+1A2 1 10 2 0 1 0 0 0
+143 6
+17A 1
+04 0
+0F -1.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 1.0 0
+0F -1.0 1.0 0
+08 0
+143 3
+17A 0
+12F E0 20 FF 3F
+1A2 1 10 2 1 0 0 0 1
+143 6
+17A 1
+04 0
+0F -1.0 -1.0 0
+0F 1.0 -1.0 0
+0F 1.0 1.0 0
+0F -1.0 1.0 0
+08 0
+143 3
+17A 0
+# clear
+12F 0 40 1F 5F
+1A2 1 10 2 0 1 0 0 0
+85 3 0 0
+12F 20 40 3F 5F
+1A2 1 10 2 1 0 0 0 1
+85 3 0 0
+# clear under writemask(0xF0), LO_XOR not heeded
+12F 40 40 5F 5F
+1A2 1 10 2 0 1 0 0 0
+143 6
+82 F0
+85 3 0 0
+82 FFF
+143 3
+12F 60 40 7F 5F
+1A2 1 10 2 1 0 0 0 1
+143 6
+82 F0
+85 3 0 0
+82 FFF
+143 3
+# patterned clear under writemask(0xF0)
+12F 80 40 9F 5F
+1A2 1 10 2 0 1 0 0 0
+82 F0
+17A 1
+85 3 0 0
+17A 0
+82 FFF
+12F A0 40 BF 5F
+1A2 1 10 2 1 0 0 0 1
+82 F0
+17A 1
+85 3 0 0
+17A 0
+82 FFF
+# patterned clear with stencil planes
+12F C0 40 DF 5F
+1A2 1 10 2 0 1 0 0 0
+13E 20 8 0 0 0
+17A 1
+85 3 0 0
+17A 0
+13E 0 0 0 0 0
+12F E0 40 FF 5F
+1A2 1 10 2 1 0 0 0 1
+13E 20 8 0 0 0
+17A 1
+85 3 0 0
+17A 0
+13E 0 0 0 0 0

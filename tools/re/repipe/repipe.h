@@ -121,7 +121,9 @@ void cp_free(CP *c);
 void cp_store(CP *c, uint32_t offset, uint32_t data);
 uint64_t cp_run(CP *c);
 void cp_readback(CP *c, int64_t x0, int64_t x1, int64_t y0, int64_t y1, int kind);
-int rdkind(uint32_t p8005, uint32_t p8040);       // util.c: what a read returns (cp.c rbentry)
+int ms_samples(const uint32_t *pt, int *c8);      // util.c: a pixel's samples, by the passthroughs
+uint32_t rd_prog(const uint32_t *pt);             // a read's program (its first word)
+int rdkind(const uint32_t *pt);                   // what a read returns (cp.c rbentry)
 int cp_fifo_empty(CP *c);
 void cp_set_on_send(CP *c, void (*f)(void *ctx, int g), void *ctx);
 

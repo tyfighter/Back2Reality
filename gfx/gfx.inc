@@ -131,80 +131,76 @@ RM1_SC4D                equ (RM1_XG << 4 | RM1_XF << 1 | RM1_XC) << 12
 ;   clip ID is bits 29:24 (0x8000's, when bit 0 of it says the window is obscured: raster.c
 ;   clip_fail); not a Snap, which only reads; bit 11 (Tri, Edge and Image records, and venice
 ;   HLE's X Fills: gfx/hlex.asm lop_now): a logic op, GL's 4-bit code in bits 15:12 (raster.asm
-;   lop_bits, raster.c logic_op), over each written buffer's stored pixel, each 12-bit channel or
+;   lop_bits, raster.c logic_op), over one written buffer's stored pixel ([19]), each 12-bit channel or
 ;   a colour index's index, before the colour mask (raster.comp put); bit 16 (raster.asm pmode,
 ;   every record made in a multisample layout; venice HLE's in a multisampled context, hlegl.asm
 ;   clipt): put tags the pixel, its samples then its draw bank's colour (below, DRAW_MSFILL; gl.frag
 ;   tags a pixel it writes single-sampled).  (Bits 8 and 9 set the
 ;   window and clip IDs and a = 3 cleared the popup planes until 2026-12-06: X's fills of them, now
 ;   plane words, Fill [8] bit 6.)
-;   [19] buf: the colour buffer written,
-;   0 (pixel words 4-6), 1 (words 7-9) or 2 = both; new_entry sets the drawing state's
-;   (raster.asm pmode), fills their table's (raster.comp put); 3 = none (a triangle with no colour
-;   buffer enabled: only its depth and stencil tests write)
+;   [19] buf: the colour buffers written, 0 (pixel words 4-6), 1 (words 7-9) or 2 = both; 3 = none (a
+;   triangle with no colour buffer enabled: only its depth and stencil tests write).  Blending and the
+;   logic op take one stored pixel for all that is written, as ge.u's programs do (docs/re-raster.md "The
+;   draws' buffers"): buffer 1's with [19] = 1, else 0's, or with bit 2 set (4, 5, 6) the other's.  The
+;   colour mask keeps each buffer's own bits (raster.comp put)
 ; Fill: every pixel of [x0, x1] x [y0, y1] (inclusive) gets the colour; and [8] != 0 writes the
 ; depth from [9] (bit 0: its bits 31:8, bit 2: bits 7:0; pixel words d / d + 1), bit 1 without the
-; colour (a Z clear), bit 3 the stencil (word d + 2): [10] = value | mask << 8, the bits under
-; the mask set to the value's; bit 4 the accumulation buffer, set to the colour (AC_CLEAR: raster.c
-; fill, R.facc); bit 5 a 24-bit one's, set to [11..13] (R, G, B: raster.asm td_fill, with bit 1).  [25..26] a colour mask as a Tri's (RGB: the stored bits kept where a channel's
-; mask is clear; a colour index's where R's is, since 2026-12-05; 0, none): glClear under
-; glColorMask, glIndexMask, IRIS GL's wmpack and writemask, venice HLE's and the GEs' masked
-; writes (raster.asm td_fill, docs/re-raster.md "Masked writes").
-; Bit 6, the plane words 0-3 (above; raster.c fill, plane_fill): [20 + w] = M | V << 16 for word w,
-; written (word & ~M) | (V & M), none where M = 0; with bit 1, nothing else (X's window-ID, clip-ID
-; and overlay fills, ge.u's overlay and underlay clears, venice HLE's u.lo E6: gfx/hlex.asm).
-; Fill [17] = the pixels' A: bit 0 clear = 12-bit RGB, its alpha in bits 15:4 (raster.asm
-; fill_alpha: the packing's), 1 = colour index (r = the index, through the DG2's colormap when
-; shown: present.comp; the stored alpha kept), 2 | k << 4 = a plane draw (raster.asm pmode, raster.c
-; plane_kind): r's low bits into the planes k names, the colour kept: k = 0 the popup planes (2
-; bits), 1 the overlay's bank 0 (8 bits, word 3's high byte), 2 its bank 1 (word 3's low byte), 3
-; the underlay (word 2's high byte); with bit 6 only the bits of the mask in bits 15:8 (the popup
-; planes' its bits 1:0; without it every bit: venice HLE's popup draws, 2); glyphs, Tris and
-; Images' indexes ([4]) use it the same way (a Tri's and an Edge's RGB alpha comes from the A plane,
-; an Edge's flat one in [17]: raster.asm flat_alpha).  An RGB write writes the alpha planes as a
-; fourth channel through the logic op and A's lane of the colour mask ([26] bits 27:16).
-; Snap: [x0, x1] x [y0, y1] of the frame buffer, of buffer [19] (raster.comp get), into the copy
-; buffer (a readback, 0x4194 = 0xC: the pixels as they are now, for the references the copy then
-; writes).  [17]: 0 the pixel as get() has it, with the popup planes in A's bits 3:2 (which a plane
-; draw's copy of a pixel takes); 2 | k << 4, a plane draw's state (as Fill's [17]): the value of
-; the planes k names in R, as an index, A = 3 (bit 1: a plane value, which a plane draw's copy
-; takes); 4, X's ReadDisplay of pixel word 0 or 2 (raster.asm snap_note): the plane words 0-3 in
-; R, G, B, A (raster.asm raster_snap_pixel); 5, its other words: the pixel, A = bit 0 an index |
-; the window ID << 8; 6, a depth or stencil read's (raster.asm raster_read_kind): the depth band's
-; pixel as it is, the depth's bits 15:0 in R and 31:16 in G, the stencil in B, the clip ID in A
-; (raster.asm raster_read_entry).
-; Image: a run of an XY_Image span's pixels (raster.asm image_pixel; docs/re-renderer.md "How a
-; list is drawn"): [1] x0, [2] y, [3] x1 (the last pixel's x), [7] n = x1 - x0 + 1; [5] the kind: 0 values
-; (R, G, B = the word's 12-bit fields 0, 1, 2), 1 colour indices (R = field 0, a 12-bit index, A =
-; [4]: 1, or 2 = the popup planes), 2 references (the copy buffer's pixel at (field 2, field 1),
-; what a Snap kept: field 3 = 0xFFE; its colour and alpha, or with [4]'s low bits 2 | k << 4, a
-; plane draw's: the reference's plane value, A bit 1's R or else its popup planes, into the planes
-; k names, as a Fill's [17]), 3 stencil indexes
-; (glDrawPixels(GL_STENCIL_INDEX): field 0's bits 7:0 into the
-; pixel's stencil where [4]'s bits 7:0, the write mask, are set; no colour: raster.c's XY_Image
-; under 0x8005 bit 15), 4 a copy onto itself (raster.asm inplace: each pixel colour buffer [21]
-; bit 0's own, its colour and alpha, at the same place, blended and logic-opped over buffer [21]
-; bit 1's pixel where bit 2 is set, else the buffer written's; no data entries, [20] the
-; rectangle's rows);
-; [20] the rows each pixel fills from y (the vertical zoom, register 0x0F: raster.c;
-; signed, downwards when negative, 0 = 1, at most 1024 either way); [19] buf.  Values and references
-; go through the image engines' part of the fragment stage (raster.c img_put; docs/re-raster.md
-; "Images' fragment operations"): [11] / [12] the stencil test as a Tri's (no depth test), [22..24]
-; blending as a Tri's (RGBA; the source alpha a value's field 3, a reference's its stored alpha,
-; written as the alpha: docs/re-raster.md "Destination alpha"), [18]'s logic op and [25..26] the
-; colour mask as a Tri's (an index's too), [19] = 3 with no colour buffer.  [6]
-; is raster.asm's count of the state (img_gen), which the shaders don't read.  Then
-; ceil(n / 13) data entries (type 0; none for kind 4): pixel i is entry 1 + i / 13's words 1 + 2 j,
-; 2 + 2 j, j = i mod 13, the Load Data word as it came (bits 31:0, 47:32).  A reference record is a
-; Copy for vk.asm's batches.
-; venice HLE makes those words as the GEs send them, GL's images (gfx/hlegl.asm img_row, cp_refs)
-; and X's (gfx/hlex.asm hx_image, hx_go) alike: IMG_ABGR lo, hi, v, tmp a 32-bit 0xAABBGGRR value
-; v, each channel << 4 (lo = R << 4 | G << 16 | B << 28, hi = B >> 4 | A << 8; v and tmp
-; clobbered); IMG_IDX lo, hi, v an index, v's low 12 bits in every field (v clobbered); IMG_REFW
-; lo, hi, x, ysh, planes a reference to the Snap's pixel at column x (its 12 bits, kept) and row
-; ysh (its 12 bits << 12, kept): field 2 x, field 1 y, field 3 0xFFE, field 0 the x but 0 for a
-; plane draw's planes (planes' bits 3:0 2: the GEs send none; GUESS that the raster doesn't read
-; it).  Each a register pair lo, hi (hi's bits 15:0)
+; colour (a Z clear), bit 3 the stencil (word d + 2): [10] = value | mask << 8, the bits under the
+; mask set to the value's; bit 4 the accumulation buffer, set to the colour (AC_CLEAR: raster.c
+; fill, R.facc); bit 5 set to [11..13] (R, G, B: a 24-bit one, or a 12-bit one in a multisample
+; layout: raster.asm td_fill, with bit 1).  [25..26] a colour mask as a Tri's (RGB: the stored bits
+; kept where a channel's mask is clear; a colour index's where R's is, since 2026-12-05; 0, none):
+; glClear under glColorMask, glIndexMask, IRIS GL's wmpack and writemask, venice HLE's and the GEs'
+; masked writes (raster.asm td_fill, docs/re-raster.md "Masked writes").  Bit 6, the plane words 0-3
+; (above; raster.c fill, plane_fill): [20 + w] = M | V << 16 for word w, written (word & ~M) | (V &
+; M), none where M = 0; with bit 1, nothing else (X's window-ID, clip-ID and overlay fills, ge.u's
+; overlay and underlay clears, venice HLE's u.lo E6: gfx/hlex.asm).  Fill [17] = the pixels' A: bit
+; 0 clear = 12-bit RGB, its alpha in bits 15:4 (raster.asm fill_alpha: the packing's), 1 = colour
+; index (r = the index, through the DG2's colormap when shown: present.comp; the stored alpha kept),
+; 2 | k << 4 = a plane draw (raster.asm pmode, raster.c plane_kind): r's low bits into the planes k
+; names, the colour kept: k = 0 the popup planes (2 bits), 1 the overlay's bank 0 (8 bits, word 3's
+; high byte), 2 its bank 1 (word 3's low byte), 3 the underlay (word 2's high byte); with bit 6 only
+; the bits of the mask in bits 15:8 (the popup planes' its bits 1:0; without it every bit: venice
+; HLE's popup draws, 2); glyphs, Tris and Images' indexes ([4]) use it the same way (a Tri's and an
+; Edge's RGB alpha comes from the A plane, an Edge's flat one in [17]: raster.asm flat_alpha).  An
+; RGB write writes the alpha planes as a fourth channel through the logic op and A's lane of the
+; colour mask ([26] bits 27:16).  Snap: [x0, x1] x [y0, y1] of the frame buffer, of buffer [19]
+; (raster.comp get), into the copy buffer (a readback, 0x4194 = 0xC: the pixels as they are now, for
+; the references the copy then writes).  [17]: 0 the pixel as get() has it, with the popup planes in
+; A's bits 3:2 (which a plane draw's copy of a pixel takes); 2 | k << 4, a plane draw's state (as
+; Fill's [17]): the value of the planes k names in R, as an index, A = 3 (bit 1: a plane value,
+; which a plane draw's copy takes); 4, X's ReadDisplay of pixel word 0 or 2 (raster.asm snap_note):
+; the plane words 0-3 in R, G, B, A (raster.asm raster_snap_pixel); 5, its other words: the pixel, A
+; = bit 0 an index | the window ID << 8; 6, a depth or stencil read's (raster.asm raster_read_kind):
+; the depth band's pixel as it is, the depth's bits 15:0 in R and 31:16 in G, the stencil in B, the
+; clip ID in A (raster.asm raster_read_entry).  Image: a run of an XY_Image span's pixels
+; (raster.asm image_pixel; docs/re-renderer.md "How a list is drawn"): [1] x0, [2] y, [3] x1 (the
+; last pixel's x), [7] n = x1 - x0 + 1; [5] the kind: 0 values (R, G, B = the word's 12-bit fields
+; 0, 1, 2), 1 colour indices (R = field 0, a 12-bit index, A = [4]: 1, or 2 = the popup planes), 2
+; references (the copy buffer's pixel at (field 2, field 1), what a Snap kept: field 3 = 0xFFE; its
+; colour and alpha, or with [4]'s low bits 2 | k << 4, a plane draw's: the reference's plane value,
+; A bit 1's R or else its popup planes, into the planes k names, as a Fill's [17]), 3 stencil
+; indexes (glDrawPixels(GL_STENCIL_INDEX): field 0's bits 7:0 into the pixel's stencil where [4]'s
+; bits 7:0, the write mask, are set; no colour: raster.c's XY_Image under 0x8005 bit 15), 4 a copy
+; onto itself (raster.asm inplace: each pixel colour buffer [21]'s own, its colour and alpha, at the
+; same place, or with [21] = 2 the copy buffer's; no data entries, [20] the rectangle's rows); [20]
+; the rows each pixel fills from y (the vertical zoom, register 0x0F: raster.c; signed, downwards
+; when negative, 0 = 1, at most 1024 either way); [19] buf.  Values and references go through the
+; image engines' part of the fragment stage (raster.c img_put; docs/re-raster.md "Images' fragment
+; operations"): [11] / [12] the stencil test as a Tri's (no depth test), [22..24] blending as a
+; Tri's (RGBA; the source alpha a value's field 3, a reference's its stored alpha, written as the
+; alpha: docs/re-raster.md "Destination alpha"), [18]'s logic op and [25..26] the colour mask as a
+; Tri's (an index's too).  [6] is raster.asm's count of the state (img_gen), which the shaders don't
+; read.  Then ceil(n / 13) data entries (type 0; none for kind 4): pixel i is entry 1 + i / 13's
+; words 1 + 2 j, 2 + 2 j, j = i mod 13, the Load Data word as it came (bits 31:0, 47:32).  A
+; reference record is a Copy for vk.asm's batches. venice HLE makes those words as the GEs send
+; them, GL's images (gfx/hlegl.asm img_row, cp_refs) and X's (gfx/hlex.asm hx_image, hx_go) alike:
+; IMG_ABGR lo, hi, v, tmp a 32-bit 0xAABBGGRR value v, each channel << 4 (lo = R << 4 | G << 16 | B
+; << 28, hi = B >> 4 | A << 8; v and tmp clobbered); IMG_IDX lo, hi, v an index, v's low 12 bits in
+; every field (v clobbered); IMG_REFW lo, hi, x, ysh, planes a reference to the Snap's pixel at
+; column x (its 12 bits, kept) and row ysh (its 12 bits << 12, kept): field 2 x, field 1 y, field 3
+; 0xFFE, field 0 the x but 0 for a plane draw's planes (planes' bits 3:0 2: the GEs send none; GUESS
+; that the raster doesn't read it).  Each a register pair lo, hi (hi's bits 15:0)
 %macro IMG_ABGR 4.nolist
   mov %1, %3
   and %1, 0xff
@@ -255,160 +251,155 @@ RM1_SC4D                equ (RM1_XG << 4 | RM1_XF << 1 | RM1_XC) << 12
   or %2, 0xffe0
 %endmacro
 ; (The types and every record's word names: layout.inc, DRAW_FILL .. DRAW_MSST, DR_*, FILL_*,
-; SNAP_*, IMG_*, IMAGE_*, TRI_*, EDGE_*, the tables', MSST_*, MSF_*, GL_*.)
-; GL: venice HLE's GL draw (gfx/hlegl.asm), drawn by the graphics pipeline (gl.vert / gl.frag;
-; vk.asm gl_run), never in a compute batch.  The header, then its data in the entries after it,
-; all 28 words of each: [1] its entries in all (the header too); [2] the vertices, [3] the
-; primitives: 0 triangles, 1 lines, 2 points, and IRIS GL's polymode: 3 triangles drawn as their
-; edges, 4 as their vertices (vk.asm: polygon mode LINE / POINT; [17] the line width / point
-; size; culled as triangles); 5 smooth lines (linesmooth, OpenGL's LINE_SMOOTH: the smooth block,
-; [7] bit 13): each segment's two vertices drawn as the RE's band, a rectangle of two triangles
-; (6 vertices a segment, the triangles' pipeline; gl.vert), the coverage gl.frag's; 6 smooth points
-; (pntsmooth, POINT_SMOOTH; the smooth block): each vertex the RE's square, 6 vertices; 7 smooth
-; triangles (polysmooth, POLYGON_SMOOTH; no block): each triangle grown by gl.vert (smooth_tri), gl.frag
-; drawing a pixel where any of the RE's 64 samples is inside it, its alpha times their count / 64
-; (docs/re-raster.md "Antialiasing"); 11 multisampled lines ([7] bit 29: the multisample block,
-; below): each segment the RE's true rectangle, six vertices (gl.vert ms_seg), 12 multisampled
-; points: each vertex the RE's square, six vertices (ms_point), gl.frag drawing the samples inside
-; them, as it does those inside a multisampled record's triangles (kind 0: grown, gl.vert
-; smooth_tri); [4] a vertex's words (8 to 64); [5] the first
-; vertex's word and [6] the matrix's (16 floats, column-major: clip = M v, GL's clip z), both
-; counted from the record's first word; [7] flags: bit 0 RGB (else colour index), bit 1 the RE's
-; 1/16-pixel vertex grid, bit 2 a plane draw (PUPDRAW, OVERDRAW, UNDERDRAW: the index into the
-; planes bits 18:17 name, as a Tri's a = 2 | k << 4: 0 the popup planes, 1 the overlay's bank 0, 2
-; its bank 1, 3 the underlay, under the mask in bits 26:19; gl.frag, raster.comp plane_put; until
-; 2026-12-06 the popup planes alone, no mask), bits 3 / 4 cull back / front faces,
-; bit 5 lit (the lighting block, gl.vert: its first word [25], its lights [26]), bit 6 two-sided
-; lighting, bit 7 textured, bit 8 patterned, bit 9 stencilled or colour-masked (the texture
-; block, the pattern block, then the fragment block, from [27]: below; bit 27 the sharpen and
-; detail block between the texture and pattern blocks), bit 10 with bit 1 OpenGL's
-; vertex grid, else IRIS GL's (the middle of a 1/16-pixel cell; they differ in what is near a line:
-; gl.vert snap, docs/re/hle-opengl.md),
-; bit 15 (without bit 1) IRIS GL's subpixel(FALSE): each vertex at its pixel's centre, a
-; line's ends nudged out so both end pixels draw (the GEs' edges: docs/re-raster.md "Line stipple"),
-; bit 16 lighting places (GL_F_LPOS: 4 words a vertex after the vertices, the object coordinates
-; gl.vert lights it at; with bit 5 a flat-shaded vertex's are its provoking vertex's, as the GEs
-; light a flat primitive once, there: docs/re/hle-opengl.md "Flat shading under lighting"),
-; bit 29 multisampled (GL_F_MS: the multisample block, below), bit 30 round points (GL_F_RPT: the
-; round point block, below), bit 31 fast spheres (GL_F_SPH, below);
-; [8..11] the scissor x0, y0, x1, y1 (inclusive, raster pixels); [12..15] the
-; viewport x, y, w, h (floats, raster pixels, y up from the bottom row: x and y aren't clipped to
-; it); [16] the depth test: bit 0 on, bits 3:1 the compare, bit 4 the write; and the alpha test:
-; bit 5 on, bits 8:6 the compare (AF_*, the depth's order: alpha against ref), bits 19:12 the ref
-; (0..255, against the alpha at 8 bits); [17] the line width (lines) or point size (points; float, 1 to
-; 64); [18] wid (bit 10: the clip-ID test, as the others'); [19] buf (3 none: the depth alone);
-; [20] / [21] the depth's scale and offset (floats: depth = floor(z_ndc [20] + [21])); [22..24]
-; blending, as a Tri's.  A vertex: x, y, z, w, then R, G, B, A in 0..1 (or the colour index in R);
-; lit or textured (its words read only then, the stride 16 or more) the normal (3 words, 1 unused),
-; then the texture coordinate in level 0's texels (u, v; 2 unused).  The texture block
-; (GL_TB_WORDS): [0] the texture's type (the raster's 0x7200: 3 IA_8, 4 I_12A_4, 5 RGB_5, 6 RGBA_4,
-; 9 RGBA_8, 0x400 a shadow texture, 0x500 a bicubic one; bits 5:4, the lookup table's mode,
-; cleared: [20] has them), [1..3] the raster's 0x1005, 0x300B, 0x3010 and [4..16]
-; 0x1011-0x101D, as u.lo 6D gives them (docs/re/hle-irisgl.md "u.lo 6D"); [17..19] the decoded
-; texture: its place at TEXR, the filter word (a Tri's [16] but bits 31:16: sharpen or detail in
-; bits 4:3 drawn from the sharpen and detail block, docs/re-raster.md "Sharpen and detail") and its
-; size and clamps as a Tri's
-; [12] low half (log2 W | log2 H << 4 | 0x100 | s clamps << 9 | t clamps << 10; 0: none, drawn
-; untextured), which raster.asm raster_gl_tex writes as the record enters the draw list; [20] the
-; environment (bits 1:0 a Tri's: 0 modulate, 1 blend, 2 decal of an RGB texture, 3 decal; bit 2 no
-; alpha, u.lo 6D's word 29 = 1, the raster's 0x418F: the fragment's alpha not multiplied by the
-; texel's, a decal still mixing by the texel's: docs/re-raster.md "A texture without alpha"; a Tri's
-; 0x800 has the JIT's older reading, the texels' alpha 1; bits 4:3 the lookup table's mode and 6:5
-; the format's kind, a Tri's [21] bits 13:12 and 15:14, with [7] bit 28; bits 10:7 the component
-; select's code, a Tri's [20] bits 15:12; bit 11 a shadow texture's LEQUAL, 0x2001 bit 0, a Tri's
-; [16] bit 15: hlegl.asm tex_block), [21] / [22] its
-; colour (a Tri's [20] / [21]); [23] / [24] / [25] the raster's 0x1008 / 0x1009 / 0x100A, u.lo 6D's
-; words 8 / 9 / 10 (set: s / t / r clamp to the edge; r a 3D texture's, type 0x200 | the format).
-; The sharpen and detail block (GL_XB_WORDS; [7] bit 27, with bit 7, right after the texture block,
-; 0x300B's magnification sharpen or detail, or a bicubic texture, type 0x100 | the format:
-; hlegl.asm xmag_block): [0..63] the raster's 0x2080-0x20BF as u.hi 66 / 67 last sent them,
-; sharpen's table then detail's, a bicubic texture's all 64 (a Tri's DRAW_TEXF), [64] 0x101E (the
-; detail texture's place, or a bicubic texture's odd columns', in the bank opposite level 0's),
-; [65] the decoded detail texture's place at TEXR (raster_gl_tex: raster.asm tex_xfind; 0 none, its
-; bits cleared from the filter word).  The lookup table block (GL_TL_WORDS; [7] bit 28, with bit 7,
-; after the sharpen and detail block or where it would be, the type's bits 5:4 set: hlegl.asm
-; tlut_block): the raster's 0x2100-0x21FF as u.hi 63 last sent them (docs/re-raster.md "Texture
-; lookup tables").  The pattern block (GL_PB_WORDS, triangles only): rows 0-31, pixel (x, y) drawn when bit
-; 31 - (x & 31) of row y & 31 is set (IRIS GL's setpattern, anchored to the screen as a Tri's flag
-; 8).  The fragment block (GL_FB_WORDS; [7] bit 9, after the pattern block or where it would be),
-; the stencil and the colour mask in a Tri's encodings (raster.comp tests, masked): [0] the
-; stencil test, bit 5 on, bits 10:8 the compare, 13:11 / 16:14 / 19:17 the fail / zfail / zpass
-; ops (0 keep, 1 zero, 2 replace, 3 incr, 4 decr, 5 invert), 27:20 the write mask; [1] bits
-; 23:16 the ref, 31:24 the mask ((ref & mask) compare (stencil & mask)); [2] / [3] the colour
-; mask as a Tri's [25] / [26] (0 in [2]: none; a pixel keeps the stored bits where its channel's
-; mask is clear); [4] displacepolygon's factor s (a float, triangles: the depth moved by s (its
-; largest slope a pixel + 1)); [5] / [6] OpenGL's polygon offset (IRIX 6.2's glPolygonOffsetEXT and
-; 6.5's glPolygonOffset, u.hi 2B, with its enable on: hlegl.asm pof_on), floats: the depth moved by
-; [5] x its largest slope a pixel + [6] steps (the GEs', docs/re/hle-opengl.md "Polygon offset"), the
-; slope a triangle's own, and for polygon mode LINE's and POINT's lines and points (kinds 10 and 4)
-; their polygon's (gl.vert pm_offset).  The fog block (GL_GB_WORDS; [7] bit 11, RGB and OpenGL's
-; colour index, last: after the fragment block or where it would be): [0] the mode (1 linear, 2 exp,
-; 3 exp2), [1] the density, [2] / [3] the start and end (floats), [4..6] the fog colour (R, G, B in
-; 0..1), [7] OpenGL's fog index (a float: gl.vert's colour-index fog),
-; [8..11] the modelview's z row (eye z = row . v: gl.vert), [12..15] the projection's words 10, 11,
-; 14 and 15 (column-major: clip z = [12] ze + [14], clip w = [13] ze + [15]; all 0 in IRIS GL's
-; single matrix mode).  gl.frag takes the GEs' table: entry i = round(255 f(d)) for the eye
-; distance d at window depth (i << 23) - 2^31 through the projection, the pixel's f between entries
-; (z + 2^31) >> 23 and the next by its depth's low bits, C = (C f + Cfog (255 - f)) / 255 rounded
-; (docs/re-raster.md "Fog"); with no projection, the colour toward the fog's by f of |eye z|.  The clip-plane block (GL_CB_WORDS; [7] bit 12, last: after the fog block or
-; where it would be): [0] the planes on (bits 5:0), [1 + 4 i] plane i in the record's object
-; space (a, b, c, d: gl.vert's distance a x + b y + c z + d w, gl.frag keeping the pixels where
-; each plane on gives 0 or more).  A textured record whose texture is a shadow texture (its block's
-; [0] 0x400) has a vertex's texture words (u, v, r, q) homogeneous, r in 24.8 depth units, divided
-; a pixel at a time (gl.frag: tex_shadow).  The multisample block (GL_MB_WORDS; [7] bit 29: an RGB
-; NORMALDRAW record of a context drawing multisampled, hlegl.asm ms_on, ms_block; after the
+; SNAP_*, IMG_*, IMAGE_*, TRI_*, EDGE_*, the tables', MSST_*, MSF_*, GL_*.)  GL: venice HLE's GL
+; draw (gfx/hlegl.asm), drawn by the graphics pipeline (gl.vert / gl.frag; vk.asm gl_run), never in
+; a compute batch.  The header, then its data in the entries after it, all 28 words of each: [1] its
+; entries in all (the header too); [2] the vertices, [3] what they are drawn as (GL_KIND; gl.vert
+; makes two triangles of a line and of a point, but for kind 2): plain ones: 0 triangles, 9 lines,
+; the RE's band, 2 points, the device's own; smooth ones (docs/re-raster.md "Antialiasing"): 7
+; triangles (polysmooth, POLYGON_SMOOTH), grown by gl.vert (smooth_tri), gl.frag drawing a pixel
+; where any of the RE's 64 samples is inside, its alpha times their count / 64; 5 lines (linesmooth,
+; LINE_SMOOTH), a rectangle, and 6 points (pntsmooth, POINT_SMOOTH), a square, their coverage
+; gl.frag's (the smooth block, [7] bit 13); multisampled ones ([7] bit 29, the multisample block): 0
+; triangles, 11 lines, the RE's true rectangle, 12 points, its square, gl.frag drawing the samples
+; inside them; GL_K_POLY (16) + a line's or a point's kind: polygon mode LINE or POINT (IRIS GL's
+; polymode, HOLLOW's edges too): triangles, drawn as the lines along their edges or the points at
+; their corners, as the planes leave them (gl.vert cut, docs/re-hle.md "Polygon modes"), culled as
+; triangles; [4] a vertex's words (8 to 64); [5] the first vertex's word and [6] the matrix's (16
+; floats, column-major: clip = M v, GL's clip z), both counted from the record's first word; [7]
+; flags: bit 0 RGB (else colour index), bit 1 the RE's 1/16-pixel vertex grid, bit 2 a plane draw
+; (PUPDRAW, OVERDRAW, UNDERDRAW: the index into the planes bits 18:17 name, as a Tri's a = 2 | k <<
+; 4: 0 the popup planes, 1 the overlay's bank 0, 2 its bank 1, 3 the underlay, under the mask in
+; bits 26:19; gl.frag, raster.comp plane_put; until 2026-12-06 the popup planes alone, no mask),
+; bits 3 / 4 cull back / front faces, bit 5 lit (the lighting block, gl.vert: its first word [25],
+; its lights [26]), bit 6 two-sided lighting, bit 7 textured, bit 8 patterned, bit 9 stencilled or
+; colour-masked (the texture block, the pattern block, then the fragment block, from [27]: below;
+; bit 27 the sharpen and detail block between the texture and pattern blocks), bit 10 with bit 1
+; OpenGL's vertex grid, else IRIS GL's (the middle of a 1/16-pixel cell; they differ in what is near
+; a line: gl.vert snap, docs/re/hle-opengl.md), bit 15 (without bit 1) IRIS GL's subpixel(FALSE):
+; each vertex at its pixel's centre, a line's ends nudged out so both end pixels draw (the GEs'
+; edges: docs/re-raster.md "Line stipple"), bit 16 lighting places (GL_F_LPOS: 4 words a vertex
+; after the vertices, the object coordinates gl.vert lights it at; with bit 5 a flat-shaded vertex's
+; are its provoking vertex's, as the GEs light a flat primitive once, there: docs/re/hle-opengl.md
+; "Flat shading under lighting"), bit 29 multisampled (GL_F_MS: the multisample block, below), bit
+; 30 round points (GL_F_RPT: the round point block, below), bit 31 fast spheres (GL_F_SPH, below);
+; [8..11] the scissor x0, y0, x1, y1 (inclusive, raster pixels); [12..15] the viewport x, y, w, h
+; (floats, raster pixels, y up from the bottom row: x and y aren't clipped to it); [16] the depth
+; test: bit 0 on, bits 3:1 the compare, bit 4 the write; and the alpha test: bit 5 on, bits 8:6 the
+; compare (AF_*, the depth's order: alpha against ref), bits 19:12 the ref (0..255, against the
+; alpha at 8 bits); [17] the line width or point size (a float; a point of kind 2 is drawn from 1 to
+; 64); [18] wid (bit 10: the clip-ID test, as the others'); [19] buf (3 none: the depth alone); [20]
+; / [21] the depth's scale and offset (floats: depth = floor(z_ndc [20] + [21])); [22..24] blending,
+; as a Tri's.  A vertex: x, y, z, w, then R, G, B, A in 0..1 (or the colour index in R); lit or
+; textured (its words read only then, the stride 16 or more) the normal (3 words, 1 unused), then
+; the texture coordinate in level 0's texels (u, v; 2 unused).  The texture block (GL_TB_WORDS): [0]
+; the texture's type (the raster's 0x7200: 3 IA_8, 4 I_12A_4, 5 RGB_5, 6 RGBA_4, 9 RGBA_8, 0x400 a
+; shadow texture, 0x500 a bicubic one; bits 5:4, the lookup table's mode, cleared: [20] has them),
+; [1..3] the raster's 0x1005, 0x300B, 0x3010 and [4..16] 0x1011-0x101D, as u.lo 6D gives them
+; (docs/re/hle-irisgl.md "u.lo 6D"); [17..19] the decoded texture: its place at TEXR, the filter
+; word (a Tri's [16] but bits 31:16: sharpen or detail in bits 4:3 drawn from the sharpen and detail
+; block, docs/re-raster.md "Sharpen and detail") and its size and clamps as a Tri's [12] low half
+; (log2 W | log2 H << 4 | 0x100 | s clamps << 9 | t clamps << 10; 0: none, drawn untextured), which
+; raster.asm raster_gl_tex writes as the record enters the draw list; [20] the environment (bits 1:0
+; a Tri's: 0 modulate, 1 blend, 2 decal of an RGB texture, 3 decal; bit 2 no alpha, u.lo 6D's word
+; 29 = 1, the raster's 0x418F: the fragment's alpha not multiplied by the texel's, a decal still
+; mixing by the texel's: docs/re-raster.md "A texture without alpha"; a Tri's 0x800 has the JIT's
+; older reading, the texels' alpha 1; bits 4:3 the lookup table's mode and 6:5 the format's kind, a
+; Tri's [21] bits 13:12 and 15:14, with [7] bit 28; bits 10:7 the component select's code, a Tri's
+; [20] bits 15:12; bit 11 a shadow texture's LEQUAL, 0x2001 bit 0, a Tri's [16] bit 15: hlegl.asm
+; tex_block), [21] / [22] its colour (a Tri's [20] / [21]); [23] / [24] / [25] the raster's 0x1008 /
+; 0x1009 / 0x100A, u.lo 6D's words 8 / 9 / 10 (set: s / t / r clamp to the edge; r a 3D texture's,
+; type 0x200 | the format).  The sharpen and detail block (GL_XB_WORDS; [7] bit 27, with bit 7,
+; right after the texture block, 0x300B's magnification sharpen or detail, or a bicubic texture,
+; type 0x100 | the format: hlegl.asm xmag_block): [0..63] the raster's 0x2080-0x20BF as u.hi 66 / 67
+; last sent them, sharpen's table then detail's, a bicubic texture's all 64 (a Tri's DRAW_TEXF),
+; [64] 0x101E (the detail texture's place, or a bicubic texture's odd columns', in the bank opposite
+; level 0's), [65] the decoded detail texture's place at TEXR (raster_gl_tex: raster.asm tex_xfind;
+; 0 none, its bits cleared from the filter word).  The lookup table block (GL_TL_WORDS; [7] bit 28,
+; with bit 7, after the sharpen and detail block or where it would be, the type's bits 5:4 set:
+; hlegl.asm tlut_block): the raster's 0x2100-0x21FF as u.hi 63 last sent them (docs/re-raster.md
+; "Texture lookup tables").  The pattern block (GL_PB_WORDS, triangles only): rows 0-31, pixel (x,
+; y) drawn when bit 31 - (x & 31) of row y & 31 is set (IRIS GL's setpattern, anchored to the screen
+; as a Tri's flag 8).  The fragment block (GL_FB_WORDS; [7] bit 9, after the pattern block or where
+; it would be), the stencil and the colour mask in a Tri's encodings (raster.comp tests, masked):
+; [0] the stencil test, bit 5 on, bits 10:8 the compare, 13:11 / 16:14 / 19:17 the fail / zfail /
+; zpass ops (0 keep, 1 zero, 2 replace, 3 incr, 4 decr, 5 invert), 27:20 the write mask; [1] bits
+; 23:16 the ref, 31:24 the mask ((ref & mask) compare (stencil & mask)); [2] / [3] the colour mask
+; as a Tri's [25] / [26] (0 in [2]: none; a pixel keeps the stored bits where its channel's mask is
+; clear); [4] displacepolygon's factor s (a float, triangles: the depth moved by s (its largest
+; slope a pixel + 1)); [5] / [6] OpenGL's polygon offset (IRIX 6.2's glPolygonOffsetEXT and 6.5's
+; glPolygonOffset, u.hi 2B, with its enable on: hlegl.asm pof_on), floats: the depth moved by [5] x
+; its largest slope a pixel + [6] steps (the GEs', docs/re/hle-opengl.md "Polygon offset"), the
+; slope a triangle's own, and for polygon mode LINE's and POINT's lines and points their polygon's
+; (gl.vert pm_offset).  The fog block (GL_GB_WORDS; [7] bit 11, RGB and OpenGL's colour index, last:
+; after the fragment block or where it would be): [0] the mode (1 linear, 2 exp, 3 exp2), [1] the
+; density, [2] / [3] the start and end (floats), [4..6] the fog colour (R, G, B in 0..1), [7]
+; OpenGL's fog index (a float: gl.vert's colour-index fog), [8..11] the modelview's z row (eye z =
+; row . v: gl.vert), [12..15] the projection's words 10, 11, 14 and 15 (column-major: clip z = [12]
+; ze + [14], clip w = [13] ze + [15]; all 0 in IRIS GL's single matrix mode).  gl.frag takes the
+; GEs' table: entry i = round(255 f(d)) for the eye distance d at window depth (i << 23) - 2^31
+; through the projection, the pixel's f between entries (z + 2^31) >> 23 and the next by its depth's
+; low bits, C = (C f + Cfog (255 - f)) / 255 rounded (docs/re-raster.md "Fog"); with no projection,
+; the colour toward the fog's by f of |eye z|.  The clip-plane block (GL_CB_WORDS; [7] bit 12, last:
+; after the fog block or where it would be): [0] the planes on (bits 5:0), [1 + 4 i] plane i in the
+; record's object space (a, b, c, d: gl.vert's distance a x + b y + c z + d w, 0 or more on the side
+; kept: gl.frag keeps a triangle's pixels or samples by it, clip_mask, gl.vert cuts lines, points
+; and polygon modes' triangles, cut).  A textured record whose texture is a shadow texture (its
+; block's [0] 0x400) has a vertex's texture words (u, v, r, q) homogeneous, r in 24.8 depth units,
+; divided a pixel at a time (gl.frag: tex_shadow).  The multisample block (GL_MB_WORDS; [7] bit 29:
+; an RGB NORMALDRAW record of a context drawing multisampled, hlegl.asm ms_on, ms_block; after the
 ; clip-plane block or where it would be): raster.asm's DRAW_MSST words [1..17] as the GEs would have
 ; set them, [0] N (4, 8 or 16) | RGB 8/8/8 << 8 | alpha to one << 9 | 0x400 when [7..16] aren't all
 ; ones, [1..4] the samples' places (MaskSel1-4; all 0, the pixel's middle, under IRIS GL's centre
-; point, u.hi 44's coverage 2, and OpenGL's MULTISAMPLE_SGIS off), [5] / [6] the multisample
-; store's w and h
-; (vof.asm g_mss_w, g_mss_h), [7..14] the alpha-to-mask table, [15..16] the sample masks.  gl.frag
-; draws such a record's fragments into the samples as raster.comp's frag draws a Tri's
-; (docs/re-hle.md "Multisampling"): a triangle (kind 0) covers the samples inside it, a line (11)
-; or a point (12) those inside its rectangle or square, any other kind every sample of a pixel it
-; draws; a pixel outside the store is drawn single-sampled where the primitive covers its middle.
-; The smooth block (GL_SB_WORDS; [7] bit 13, kinds 5 and 6,
-; last: after the multisample block or where it would be): [0] S, the band's or square's half size in
-; pixels (a float: (size + 1) / 2 for SML_ON / SMP_ON, size / 2 + 1 for the smoothers; under size 1,
-; 1 and 1.5), then the coverage table, ge.u's (hlegl.asm sm_block; docs/re-raster.md
-; "Antialiasing").  A line's, [1..16]: entry k in byte k & 3 of word 1 + (k >> 2), for the distance
-; (k + 1/2) / 64 S from the middle.  A point's, [1..48]: its 16 x 16 grid, entry (i, j) for
-; ((i + 1/2) / 16 S, (j + 1/2) / 16 S), in byte i & 3 of word 4 j + (i >> 2), the 48 words with j < 8
-; or i >= 8 (at [1 + 4 j + (i >> 2)] for j < 8, else [33 + 2 (j - 8) + (i >> 2) - 2]).  gl.vert makes a
-; line's band S pixels to each side of the segment and half a pixel past each end, a point's square
-; S pixels to each side of it; gl.frag scales the fragment's alpha by the entry for (min(16 |dx| /
-; S, 15), min(16 |dy| / S, 15)), the two swapped when j >= 8 and i < 8 (a line's: min(64 |d| / S,
-; 63)), as 7 bits of coverage, (entry + 1) >> 1 of 128, a line's less within a pixel of its ends,
-; before the alpha test and the blending.  The line stipple block (GL_LS_WORDS + a
-; word a segment for kinds 1 and 5; [7] bit 14, last: after the smooth block or where it would be):
-; [0] the 16-bit pattern, [1] the repeat (1 .. 256), then kinds 1 / 5: [2 + s] segment s's count at
-; its first pixel drawn (the pixels the line's earlier segments drew, from 0: hlegl.asm ls_seg).
-; Kind 8 (polymode's edges stippled, triangles drawn as a line list, gl.vert's edge pull) counts
-; each triangle's edges from 0 around it (gl.vert ls_len).  gl.frag draws a pixel whose distance
-; i = max(|dx|, |dy|) from the segment's first pixel drawn (gl.vert ls_first) makes bit
-; ((count + i) / repeat) & 15 of the pattern set (docs/re-raster.md "Line stipple": the RE's rule).
-; The round point block (GL_RB_WORDS + the table; [7] bit 30, GL_F_RPT, kind 12 with bit 29: IRIS
-; GL's round multisampled points, u.hi 07; last: after the line stipple block or where it would be):
-; [0] D, the footprint's side (2, 3 or 5 pixels), then the GEs' table for the context's sample
-; places and the point's size, two 16-bit masks a word, the first in the low half: for each place of
-; the point's middle in its pixel (6 x 6 for D = 2, 8 x 8 for 3 and 5, a row of places at a time)
-; the D x D pixels' masks, the rows from the bottom (GL_RB_T2 / T3 / T5 words; hlegl.asm rp_block,
-; rp_build).  gl.vert (ms_point) covers the footprint and gl.frag (rp_mask) takes each pixel's mask
-; from the table in place of the sample masks (docs/re-raster.md "Round points").
-; [7] bit 31 (GL_F_SPH, kind 0, no block of its own; the texture block when bit 7 is set): IRIS GL's
-; fast spheres (hlegl.asm hgl_sphdraw, sph_flush), two triangles a sphere in NDC under the identity
-; matrix, each vertex's words GL_V_SPH (8-11) the sphere's depth (24 bits), its radius in depth
-; units, its colour R | G << 12 and B (12 bits each); gl.frag draws from the texel instead of the
-; texture environment (docs/re/hle-irisgl.md "Fast spheres").  gl_run draws a record only when what
-; it names lies inside it (docs/re/hle-irisgl.md; gfx/hlegl.asm makes them).
-; Edge: an edge primitive (XY_Point / XY_Line with 0x418E = 0 or 3; XY_Line otherwise, the glyph rows
-; a stipple) or a glyph (XY_Point otherwise),
-; 2 entries (3 with rows), the others' type 0 (raster.asm edge / glyph; docs/re-renderer.md "How a
-; list is drawn").  Rows: from ys, dy = 0, 1, ... in the scan direction fy (a glyph's: up), the first run
-; of rows with an x interval (dx = 0 .. n, x = x0 + fx dx) where exactly one of E1, E2 and exactly
-; one of E3, E3 + E4 is >= 0 (raster.c span: E = e + dE/dx dx + dE/dy dy); a primitive's run
-; counts only rows on the screen, a glyph's must start before dy = 33 (raster.c prim / glyph).
-; edgerun.comp finds the run and narrows the box's rows to it, raster.comp the pixels, in the box.
+; point, u.hi 44's coverage 2, and OpenGL's MULTISAMPLE_SGIS off), [5] / [6] the multisample store's
+; w and h (vof.asm g_mss_w, g_mss_h), [7..14] the alpha-to-mask table, [15..16] the sample masks.
+; gl.frag draws such a record's fragments into the samples as raster.comp's frag draws a Tri's
+; (docs/re-hle.md "Multisampling"): a triangle (kind 0) covers the samples inside it, a line (11) or
+; a point (12) those inside its rectangle or square, a character's point (2) every sample of a
+; pixel; a pixel outside the store is drawn single-sampled where the primitive covers its middle.
+; Nothing smooth has this block: the GEs smooth nothing there.  The smooth block (GL_SB_WORDS; [7]
+; bit 13, smooth lines' and points', polygon mode's too, last: after the multisample block or where
+; it would be): [0] S, the band's or square's half size in pixels (a float: (size + 1) / 2 for
+; SML_ON / SMP_ON, size / 2 + 1 for the smoothers; under size 1, 1 and 1.5), then the coverage
+; table, ge.u's (hlegl.asm sm_block; docs/re-raster.md "Antialiasing").  A line's, [1..16]: entry k
+; in byte k & 3 of word 1 + (k >> 2), for the distance (k + 1/2) / 64 S from the middle.  A point's,
+; [1..48]: its 16 x 16 grid, entry (i, j) for ((i + 1/2) / 16 S, (j + 1/2) / 16 S), in byte i & 3 of
+; word 4 j + (i >> 2), the 48 words with j < 8 or i >= 8 (at [1 + 4 j + (i >> 2)] for j < 8, else
+; [33 + 2 (j - 8) + (i >> 2) - 2]).  gl.vert makes a line's band S pixels to each side of the
+; segment and half a pixel past each end, a point's square S pixels to each side of it; gl.frag
+; takes the entry for (min(16 |dx| / S, 15), min(16 |dy| / S, 15)), the two swapped when j >= 8 and
+; i < 8 (a line's: min(64 |d| / S, 63)), as 7 bits of coverage, (entry + 1) >> 1 of 128, a line's
+; less within a pixel of its ends, which scales an RGB fragment's alpha before the alpha test and
+; the blending, or is a colour index's low four bits, all of it 15 (not in the planes).  The line
+; stipple block (GL_LS_WORDS + a word a segment of a line's record; [7] bit 14, last: after the
+; smooth block or where it would be): [0] the 16-bit pattern, [1] the repeat (1 .. 256), then [2 +
+; s] segment s's count at its first pixel drawn (the pixels the line's earlier segments drew, from
+; 0: hlegl.asm ls_seg); gl.vert counts polygon mode's edges itself (pm_count).  gl.frag draws a
+; pixel i steps along the segment's major axis from its first one drawn (gl.vert ls_d; less than 0
+; before it) where bit ((count + i) / repeat) & 15 of the pattern is set (docs/re-raster.md "Line
+; stipple": the RE's rule).  The round point block (GL_RB_WORDS + the table; [7] bit 30, GL_F_RPT,
+; kind 12, polygon mode's in an OpenGL context too: IRIS GL's round multisampled points, u.hi 07,
+; OpenGL's under glHint(GL_POINT_SMOOTH_HINT, GL_NICEST); last: after the line stipple block or
+; where it would be): [0] D, the footprint's side (2, 3 or 5 pixels), then the GEs' table for the
+; context's sample places and the point's size, two 16-bit masks a word, the first in the low half:
+; for each place of the point's middle in its pixel (6 x 6 for D = 2, 8 x 8 for 3 and 5, a row of
+; places at a time) the D x D pixels' masks, the rows from the bottom (GL_RB_T2 / T3 / T5 words;
+; hlegl.asm rp_block, rp_build).  gl.vert (ms_point) covers the footprint and gl.frag (rp_mask)
+; takes each pixel's mask from the table in place of the sample masks (docs/re-raster.md "Round
+; points").  [7] bit 31 (GL_F_SPH, kind 0, no block of its own; the texture block when bit 7 is
+; set): IRIS GL's fast spheres (hlegl.asm hgl_sphdraw, sph_flush), two triangles a sphere in NDC
+; under the identity matrix, each vertex's words GL_V_SPH (8-11) the sphere's depth (24 bits), its
+; radius in depth units, its colour R | G << 12 and B (12 bits each); gl.frag draws from the texel
+; instead of the texture environment (docs/re/hle-irisgl.md "Fast spheres").  gl_run draws a record
+; only when what it names lies inside it (docs/re/hle-irisgl.md; gfx/hlegl.asm makes them).  Edge:
+; an edge primitive (XY_Point / XY_Line with 0x418E = 0 or 3; XY_Line otherwise, the glyph rows a
+; stipple) or a glyph (XY_Point otherwise), 2 entries (3 with rows), the others' type 0 (raster.asm
+; edge / glyph; docs/re-renderer.md "How a list is drawn").  Rows: from ys, dy = 0, 1, ... in the
+; scan direction fy (a glyph's: up), the first run of rows with an x interval (dx = 0 .. n, x = x0 +
+; fx dx) where exactly one of E1, E2 and exactly one of E3, E3 + E4 is >= 0 (raster.c span: E = e +
+; dE/dx dx + dE/dy dy); a primitive's run counts only rows on the screen, a glyph's must start
+; before dy = 33 (raster.c prim / glyph).  edgerun.comp finds the run and narrows the box's rows to
+; it, raster.comp the pixels, in the box.
 ;   header: [1..4] the box x0, y0, x1, y1 (the scissor and the screen, and the x range); [5..7]
 ;     the colour (the glyph colour: a 12-bit index when [17] says so); [8] ys, [9] x0, [10] n
 ;     (signed: a glyph's x1 - x0, nothing when negative), [11] fx, [12] fy; [13] flags (1 line
@@ -522,13 +513,13 @@ RM1_SC4D                equ (RM1_XG << 4 | RM1_XF << 1 | RM1_XC) << 12
 ;   An accumulation buffer operation (flag 64; raster.asm acc_fill, raster.c acc_op / acc_poly): 2
 ;     entries, the header and entry 1's edges; [11] = 0, no pattern, no blending or mask.  Bits
 ;     10:8 of [10]: 1 accumulate, 2 clear-accumulate (both from colour buffer [19]), 3 IRIS GL's
-;     return and 7 OpenGL's (into buffer [19]), 4 multiply, 5 add; [20] its weight (0x8008); 6 the
+;     return and 7 OpenGL's (into those of [19]), 4 multiply, 5 add; [20] its weight (0x8008); 6 the
 ;     clear on ge.u's many-rectangle path (raster.asm raw_acc), the value in [5..7] as a fill's
 ;     colour.  The accumulation buffer is the frame buffer's fourth band (raster.comp: R, G, B each
 ;     a signed 16-bit value, in the library's own colour units: IRIS GL's 0-255, OpenGL's 0-4095).
 ;     Op 0, a 24-bit buffer's operation (raster.asm acc24_op, raster.c acc24): [21] the operation
 ;     (bits 3:0: 1 accumulate, 2 load, both from colour buffer [19]; 3 negate, 4 multiply under 1, 5
-;     multiply over 1, 6 add; 7 return, 8 return at 2^24, into buffer [19], 2 both; 9 venice HLE's
+;     multiply over 1, 6 add; 7 return, 8 return at 2^24, into those of [19]; 9 venice HLE's
 ;     clear, the value in [11..13]; 16 the negative program, 32 IRIS GL's return), [11..15]
 ;     0x8008-0x800C; the value offset binary (0x800000 = 0), its low 12 bits in the fourth band and
 ;     its high 12 in the fifth.
@@ -557,8 +548,7 @@ RM1_SC4D                equ (RM1_XG << 4 | RM1_XF << 1 | RM1_XC) << 12
 ;     writes, the depth the plane at its place; the fragment's colour (the pixel's middle's, or a
 ;     covered sample's where the middle is outside: raster.c colour_at; its alpha 4095 with [1] bit
 ;     9) blended, logic-opped and masked over each sample that passed (8 bits a channel, A 4095, in
-;     RGB 8/8/8); the samples' average into the draw bank's buffer (both with [19] = 2), the tag
-;     cleared.
+;     RGB 8/8/8); the samples' average into the buffers of [19], the tag cleared.
 ;   DRAW_MSFILL (raster.asm ms_fill; two entries): the box [1..4]; [5] N | RGB 8/8/8 << 8 | the
 ;     colour buffers written << 16 (bit b: buffer b) | 0x100000 with the depth; [6 + 3 b + k]
 ;     buffer b's pixel word k (from 4 + b x 3, or b x 2 in RGB 8/8/8), its value | mask << 16, as
@@ -580,6 +570,9 @@ TEX_WMAX                equ 65536               ; download words kept
 DRAW_MAX                equ 65536               ; entries; raster.asm calls vk_draw when full
 DRAW_SEND               equ 4096                ; the entries from which a list goes as soon as the Vulkan
                                                 ; thread has nothing to do (raster.asm raster_put, vk_send)
+LAYERS                  equ 63 / 2 - 2          ; the pictures besides the frame buffer, each as large, for what is
+                                                ; drawn into pixel buffers: one for every two of their
+                                                ; numbers, 6 to 63 (vk.asm lay_to)
 ; (DRAW_WORDS and draw_t, a record's header as a structure: layout.inc)
 
 ; The display tables after the gamma table in vk.asm's disp_master (DID_BASE .. DISPLAY_WORDS, the
@@ -832,7 +825,13 @@ VF_VP2560               equ 16                  ; glViewport takes up to 2560 x 
                                                 ; patch 1702), not 2048 x 2048 (hgl_glvp)
 VF_CMAD                 equ 32                  ; COLOR_MATERIAL's AMBIENT_AND_DIFFUSE on the front alone
                                                 ; keeps the lights' ambient products (ge.u since 6.2's
-                                                ; patch 1442: gfx/hlegl.asm light_block)
+                                                ; patch 1442: gfx/hlegl.asm light_block), and a
+                                                ; glPopAttrib's mode counts at once (hgl_glpopa)
+VF_STRCOL               equ 64                  ; a lit string (charstr) keeps the last unlit one's
+                                                ; colour (6.2's and 6.5's ge.u: hgl_strbgn)
+VF_CHECK                equ 128                 ; glLight's, glFog's and glTexGen's values checked, the
+                                                ; fog's colour cut to 0 .. 1 (6.2's and 6.5's ge.u:
+                                                ; hgl_gllight, hgl_glfogf, hgl_gltexgen)
 
 ; ── venice HLE: a GL context's host read (u.hi 87, then u.hi FF: gfx/hle.asm h_pixgo) ─────────────
 ; gfx/hlegl.asm hgl_rdmode fills it from the context's state, gfx/hlex.asm hx_read answers with it.
@@ -843,7 +842,8 @@ struc rdm_t
   .bpp:      resd 1                             ; bits a pixel in the answer: 8, 16 or 32 (RDK_GL and
                                                 ; RDK_FLOAT up to 128)
   .kind:     resd 1                             ; RDK_*: what a pixel's bits hold
-  .shr:      resd 1                             ; ... less this many low bits (readRGB's of a plane)
+  .shr:      resd 1                             ; ... less this many low bits (readRGB's of a plane);
+                                                ; 0x100: no row ends with the rest of a word (rectread's)
   .band:     resd 1                             ; vk_read_fb's source: 0 / 1 a colour buffer, 3 the depth
   .ttob:     resd 1                             ; 1: the answer's first row is the top, else the bottom
   .gn:       resd 1                             ; RDK_GL, RDK_FLOAT: the components a pixel (1-4) ...

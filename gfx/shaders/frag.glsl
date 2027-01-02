@@ -95,10 +95,12 @@ uvec4 blend(uint m, ivec4 s, ivec4 dc, ivec4 k, int rnd)
 // a stored pixel o as blend's destination: R, G, B and its alpha (A's bits 15:4)
 ivec4 dst4(uvec4 o) { return ivec4(ivec3(o.rgb), int(o.a >> 4)); }
 
-// The logic op (raster.c lopf; the record's [18], ew: bit 11 on, GL's 4-bit code in bits 15:12): bit 3
-// - (2 s + d) of the code is the result for the source bit s and the stored bit d (of o), on each
-// 12-bit channel.  It replaces blending, as ge.u's program does (docs/re-raster.md "Logic ops").
-// lopped: a colour index's on the index alone (R; G and B the source's).
+// The logic op (raster.c lopf; the record's [18], ew: bit 11 on, GL's 4-bit code in bits 15:12):
+// bit 3 - (2 s + d) of the code is the result for the source bit s and the stored bit d (of o), on
+// each 12-bit channel.  It replaces blending, as ge.u's program does (docs/re-raster.md "Logic
+// ops"). lopped: the pixel c, in a stored one's form (RGB with its alpha in A's bits 15:4, or A bit
+// 0 set and an index in R), through it, where it is on, over the stored o: RGB and the alpha, or
+// the index alone.
 uvec3 lop(uint ew, uvec3 s, uvec3 o)
 {
     uint op = (ew >> 12) & 15u;
@@ -109,30 +111,28 @@ uvec3 lop(uint ew, uvec3 s, uvec3 o)
     if ((op & 1u) != 0u) r |= s & o;
     return r & 0xfffu;
 }
-uvec3 lopped(uint ew, uvec3 s, bool rgb, uvec3 o)
+uvec4 lopped(uint ew, uvec4 c, uvec4 o)
 {
-    uvec3 r = lop(ew, s, o);
-    return rgb ? r : uvec3(r.r, s.g, s.b);
+    if ((ew & 0x800u) == 0u) return c;
+    uvec3 r = lop(ew, c.rgb, o.rgb);
+    if ((c.a & 1u) != 0u) return uvec4(r.r, c.gba);
+    return uvec4(r, lop(ew, uvec3(c.a >> 4), uvec3(o.a >> 4)).r << 4);
 }
 
 // A colour mask's lanes (raster.c put; gfx.inc Tri [25..26], a GL record's fragment block [2..3]): R
 // in w0's bits 11:0, G 27:16, B in w1's 11:0, the alpha planes' 27:16; w0's bit 31 turns it on
 uvec4 cm_lanes(uint w0, uint w1) { return uvec4(w0 & 0xfffu, (w0 >> 16) & 0xfffu, w1 & 0xfffu, (w1 >> 16) & 0xfffu); }
 
-// One buffer's stored pixel o written (raster.c put; blended first, where it is, by the includer): RGB
-// the colour c with its alpha a (12 bits each) through the logic op (ew) and the colour mask (cmon:
-// cm, the alpha planes' lane cm.a), as A's bits 15:4; a colour index c.r through the logic op and its
-// mask (cm.r), A bit 0 set and the stored alpha planes kept (0 where gl.frag doesn't read the pixel
-// back, passing o 0: nothing reads a colour-index window's alpha planes)
-uvec4 put_px(uvec3 c, uint a, bool rgb, uvec4 o, uint ew, bool cmon, uvec4 cm)
+// The pixel c (lopped's form; blended and logic-opped already, over one buffer's pixel: bins.glsl
+// op_buf1) as it is written into a buffer that has o there (raster.c put): under the colour mask
+// (cmon: cm), RGB each lane, the alpha planes' too, an index R's alone, the stored alpha planes
+// kept (gl.frag passes an o of 0 where it doesn't read the pixel back: nothing reads a colour-index
+// window's alpha planes)
+uvec4 put_px(uvec4 c, uvec4 o, bool cmon, uvec4 cm)
 {
-    bool lo = (ew & 0x800u) != 0u;
-    uvec3 n = lo ? lopped(ew, c, rgb, o.rgb) : c;
-    if (!rgb) return uvec4(cmon ? uvec3((o.r & ~cm.r) | (n.r & cm.r), n.g, n.b) : n, 1u | (o.a & 0xfff0u));
-    uint na = a, oa = o.a >> 4;
-    if (lo) na = lop(ew, uvec3(a), uvec3(oa)).r;
-    if (cmon) { n = (o.rgb & ~cm.rgb) | (n & cm.rgb); na = (oa & ~cm.a) | (na & cm.a); }
-    return uvec4(n, na << 4);
+    if ((c.a & 1u) != 0u) return uvec4(cmon ? (o.r & ~cm.r) | (c.r & cm.r) : c.r, c.gb, 1u | (o.a & 0xfff0u));
+    if (!cmon) return c;
+    return uvec4((o.rgb & ~cm.rgb) | (c.rgb & cm.rgb), ((o.a >> 4 & ~cm.a) | (c.a >> 4 & cm.a)) << 4);
 }
 
 // The planes a plane draw's k names (raster.c plane_put; PUPDRAW, OVERDRAW, UNDERDRAW) in the plane

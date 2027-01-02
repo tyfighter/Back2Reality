@@ -16,54 +16,54 @@
 // op on the planes' value, as frag.glsl's plane_write: no blend or colour mask), bit 3 cull back
 // faces, bit 4 front faces, bit 6 two-sided lighting (back faces take gl.vert's back colour) (the
 // pipeline's front face is counter-clockwise with raster y up: IRIS GL's, docs/re/hle-irisgl.md
-// "u.hi 38");
-// [16] the depth test: bit 0 on, bits 3:1 the compare (ZF_*: 0 never, 1 <, 2 ==, 3 <=, 4 >, 5 !=,
-// 6 >=, 7 always), bit 4 the write, the depth floor(z_ndc [20] + [21]) compared as signed 32-bit
-// values, stored only when the test is on and passes (hle-irisgl.md "u.hi 3E"); [18] bit 10 the
-// clip-ID test (bits 29:24, as the other records); [19] the colour buffer: 0, 1, 2 both, 3 none;
-// [22] blending (as a Tri's: 0x80000000 | sfactor | dfactor << 4 | equation << 8, raster.c's BF_*
-// numbers; 0 none) with the constant in [23] / [24]; textured (bit 7) the texture block at [27]
-// (gfx.inc: [17..19] the decoded texture's place at TEXR, filter word and size W x H, 0 none; [20] the
-// environment, [21] / [22] its colour), the texel filtered as raster.comp filters a Tri's
-// (tex.glsl: u, v in 16.16 level-0 texels, rho the largest of their four derivatives a pixel),
-// sharpened or detailed under magnification as raster.comp's (the filter word's bits 4:3, the
-// table and the detail texture's place from the sharpen and detail block after the texture block,
-// [7] bit 27: tex.glsl tex_xmag, docs/re-raster.md "Sharpen and detail"), or bicubic (bits 4:3 3:
-// tex.glsl tex_bicubic, the table the block's [0..63], docs/re-raster.md "Bicubic textures"),
-// and put through the environment as raster.comp does (modulate, blend, decal; the alpha the
-// texel's for the blend, but under a decal, which mixes by the texel's alpha; with the block's
-// no-alpha bit, u.lo 6D's word 29, the fragment's alpha isn't multiplied by the texel's, and a
-// decal still mixes by it: docs/re-raster.md "A texture without alpha"); patterned (bit 8) the
-// pattern block after it (pixel
-// (x, y) drawn when bit 31 - (x & 31) of row y & 31 is set); [16] bits 5-19 the alpha test (the
-// alpha at 8 bits, rounded, against bits 19:12 by bits 8:6's compare); bit 9 the fragment block
-// after them (gfx.inc: the stencil test and the colour mask in a Tri's encodings, applied as
-// frag.glsl's zs_test and put_px apply them: the stencil (8 bits, the depth band's B) tested first,
-// its fail op on a failure, then the depth test and its zfail / zpass op; a colour channel whose
-// mask is clear keeps the stored bits, in each buffer written; [3] bits 27:16 the alpha's).  The
-// colour comes as 12-bit integers (gl.vert), rounded here to undo the interpolation's error; a
-// colour index in R.  frag.glsl put_px: a colour-index pixel's A bit 0 set; an RGB pixel's A bits
-// 15:4 its alpha (the alpha planes, 2026-12-06: the fragment's alpha, blended, through the logic op
-// and the mask as a fourth channel; docs/re-raster.md "Destination alpha").  A colour index read
-// back (the logic op, a mask) keeps the stored alpha, else writes 0 (the alpha planes under a
-// colour-index window: nothing reads them, raster.comp's keep them).
-// A smooth line or point ([3] = 5 / 6, gl.vert smooth_corner / smooth_point): its quads face the
-// front, and the alpha is scaled by the smooth block's coverage for lc, the distance across a line
-// or the offset from a point (docs/re-raster.md "Antialiasing").  A smooth triangle ([3] = 7, gl.vert
-// smooth_tri): a pixel is drawn when any of the RE's 64 samples is inside the triangle, its alpha
-// scaled by their count / 64 (tri_cover).
-// A multisampled record ([7] bit 29: gfx.inc's multisample block; docs/re-hle.md "Multisampling")
-// draws its fragments into the samples of the multisample store (binding 6, smp: sample s of pixel
-// (x, y) at (y w + x) SP_MSS + s, R | G << 16, B | A << 16, the depth, the stencil) as raster.comp's
-// frag draws a Tri's: a triangle (kind 0, grown by gl.vert's smooth_tri) covers the samples whose
-// places are inside it (ms_tri), a line or a point (11, 12) those inside its rectangle or square
-// (ms_rect), any other kind every sample of a pixel it draws; the alpha-to-mask table and the sample
-// mask keep some of them (the block's [0] bit 10) and alpha to one makes the alpha 4095 (bit 9); the
-// alpha test once, then each sample's stencil and depth tests and writes, the depth the plane at the
-// sample's place; the fragment's colour (the pixel's middle's) blended, logic-opped and masked over
-// each sample that passed (RGB 8/8/8: 8 bits, the alpha 4095), then the samples' average, truncated,
-// into the buffer(s).  A tagged pixel (the plane band's A bit 0 clear: a clear, an image or a
-// single-sampled write since, [18] bit 16) has its samples take the draw bank's colour first.
+// "u.hi 38"); [16] the depth test: bit 0 on, bits 3:1 the compare (ZF_*: 0 never, 1 <, 2 ==, 3 <=,
+// 4 >, 5 !=, 6 >=, 7 always), bit 4 the write, the depth floor(z_ndc [20] + [21]) compared as
+// signed 32-bit values, stored only when the test is on and passes (hle-irisgl.md "u.hi 3E"); [18]
+// bit 10 the clip-ID test (bits 29:24, as the other records); [19] the colour buffers (bins.glsl
+// buf0; 3 none); [22] blending (as a Tri's: 0x80000000 | sfactor | dfactor << 4 | equation << 8,
+// raster.c's BF_* numbers; 0 none) with the constant in [23] / [24]; textured (bit 7) the texture
+// block at [27] (gfx.inc: [17..19] the decoded texture's place at TEXR, filter word and size W x H,
+// 0 none; [20] the environment, [21] / [22] its colour), the texel filtered as raster.comp filters
+// a Tri's (tex.glsl: u, v in 16.16 level-0 texels, rho the largest of their four derivatives a
+// pixel), sharpened or detailed under magnification as raster.comp's (the filter word's bits 4:3,
+// the table and the detail texture's place from the sharpen and detail block after the texture
+// block, [7] bit 27: tex.glsl tex_xmag, docs/re-raster.md "Sharpen and detail"), or bicubic (bits
+// 4:3 3: tex.glsl tex_bicubic, the table the block's [0..63], docs/re-raster.md "Bicubic
+// textures"), and put through the environment as raster.comp does (modulate, blend, decal; the
+// alpha the texel's for the blend, but under a decal, which mixes by the texel's alpha; with the
+// block's no-alpha bit, u.lo 6D's word 29, the fragment's alpha isn't multiplied by the texel's,
+// and a decal still mixes by it: docs/re-raster.md "A texture without alpha"); patterned (bit 8)
+// the pattern block after it (pixel (x, y) drawn when bit 31 - (x & 31) of row y & 31 is set); [16]
+// bits 5-19 the alpha test (the alpha at 8 bits, rounded, against bits 19:12 by bits 8:6's
+// compare); bit 9 the fragment block after them (gfx.inc: the stencil test and the colour mask in a
+// Tri's encodings, applied as frag.glsl's zs_test and put_px apply them: the stencil (8 bits, the
+// depth band's B) tested first, its fail op on a failure, then the depth test and its zfail / zpass
+// op; a colour channel whose mask is clear keeps the stored bits, in each buffer written; [3] bits
+// 27:16 the alpha's).  The colour comes as 12-bit integers (gl.vert), rounded here to undo the
+// interpolation's error; a colour index in R.  frag.glsl put_px: a colour-index pixel's A bit 0
+// set; an RGB pixel's A bits 15:4 its alpha (the alpha planes, 2026-12-06: the fragment's alpha,
+// blended, through the logic op and the mask as a fourth channel; docs/re-raster.md "Destination
+// alpha").  A colour index read back (the logic op, a mask) keeps the stored alpha, else writes 0
+// (the alpha planes under a colour-index window: nothing reads them, raster.comp's keep them).
+// Lines and points, a polygon mode's too, come clipped, culled and in their face's colour from
+// gl.vert; triangles ([3] = 0 and 7) are culled and clipped by the user's planes here.  A smooth
+// line or point ([3] = 5 / 6, gl.vert smooth_line / smooth_point): the alpha is scaled by the
+// smooth block's coverage for the distance across a line or the offset from a point
+// (docs/re-raster.md "Antialiasing").  A smooth triangle ([3] = 7, gl.vert smooth_tri): a pixel is
+// drawn when any of the RE's 64 samples is inside the triangle, its alpha scaled by their count /
+// 64 (tri_cover).  A multisampled record ([7] bit 29: gfx.inc's multisample block; docs/re-hle.md
+// "Multisampling") draws its fragments into the samples of the multisample store (binding 6, smp:
+// sample s of pixel (x, y) at (y w + x) SP_MSS + s, R | G << 16, B | A << 16, the depth, the
+// stencil) as raster.comp's frag draws a Tri's: a triangle (kind 0, grown by gl.vert's smooth_tri)
+// covers the samples whose places are inside it (ms_tri), a line or a point (11, 12) those inside
+// its rectangle or square (ms_rect), a character's points (2) every sample of a pixel; the
+// alpha-to-mask table and the sample mask keep some of them (the block's [0] bit 10) and alpha to
+// one makes the alpha 4095 (bit 9); the alpha test once, then each sample's stencil and depth tests
+// and writes, the depth the plane at the sample's place; the fragment's colour (the pixel's
+// middle's) blended, logic-opped and masked over each sample that passed (RGB 8/8/8: 8 bits, the
+// alpha 4095), then the samples' average, truncated, into the buffer(s).  A tagged pixel (the plane
+// band's A bit 0 clear: a clear, an image or a single-sampled write since, [18] bit 16) has its
+// samples take its colour first, in the buffer that the operations take.
 //
 // Nearly all of those are drawn by pipelines of N samples a pixel (SP_RS: vk.asm GM_ROWS, gl_pass),
 // the triangles, lines and points (kinds 0, 11, 12) whose scissor lies in the store.  There the device
@@ -103,23 +103,23 @@ layout(location = 4) in vec4 cda;                    // (the clip planes' distan
 layout(location = 5) in vec2 cdb;
 layout(location = 2) in vec4 tc;                     // (the texture coordinate: level 0's texels, over
                                                      // tc.w: a shadow texture's (u, v, r, q))
-layout(location = 6) noperspective in vec2 lc;       // (a smooth line's distance across in x, a smooth
-                                                     // point's offset: gl.vert)
-layout(location = 9) flat in vec4 lsd;               // (line stipple: the segment's first pixel drawn,
-                                                     // its count, w 1 for a y-major segment: gl.vert
-                                                     // ls_d)
-layout(location = 7) flat in ivec4 pta;              // (a smooth triangle's vertices in 1/256 pixels and
-layout(location = 8) flat in ivec4 ptb;              // its winding: gl.vert smooth_tri; a round point's
-                                                     // footprint in pta: ms_point)
+layout(location = 9) flat in vec3 lsd;               // (line stipple: gl.vert ls_d)
+layout(location = 7) flat in ivec4 pta;              // (a smooth or multisampled triangle's vertices in
+layout(location = 8) flat in ivec4 ptb;              // 1/1024 pixels and its winding: gl.vert
+                                                     // smooth_tri; a round point's footprint in pta:
+                                                     // ms_point)
 layout(location = 10) flat in vec4 msa;              // (a multisampled line's ends or point's centre in
-layout(location = 11) flat in vec4 msb;              // raster pixels, msb.x half its width or side:
-                                                     // gl.vert ms_seg, ms_point; msa.x polygon mode
-                                                     // LINE's or POINT's polygon offset: pm_offset;
-                                                     // a smooth line's ends in msa: smooth_corner)
+layout(location = 11) flat in vec2 msb;              // raster pixels, msb.x half its width or side:
+                                                     // gl.vert ms_line, ms_point; a smooth line's ends
+                                                     // in msa: smooth_line; msb.y polygon mode LINE's
+                                                     // or POINT's polygon offset: pm_offset)
 
 #include "bins.glsl"
 #include "tex.glsl"
 #include "frag.glsl"
+
+const float LC_HAIR = 1.0 / 16384.0;                 // (a smooth line's or point's distance on the edge of
+                                                     // a coverage entry goes this far to one side: main)
 
 // The record's block whose flag is f (layout.glsl blk_off, the blocks' order): its first word
 uint blk(uint flags, uint f) { uint h = pc.base; return h + d[h + GL_BLOCKS] + blk_off(flags, f); }
@@ -127,15 +127,13 @@ uint blk(uint flags, uint f) { uint h = pc.base; return h + d[h + GL_BLOCKS] + b
 // table; the lookup table block's)
 uint tab_word(uint tab, uint j) { return d[tab + j]; }
 
-// One buffer's pixel o written (frag.glsl put_px): RGB blended first, over this buffer's own pixel and
-// rounded (frag.glsl blend), unless the logic op replaces blending (ge.u's program)
-uvec4 put_buf(uvec3 c, uint a, bool rgb, uvec4 o, uint ew, uint bm, ivec4 k, bool cmon, uvec4 cm)
+// The pixel v (in a stored one's form) over the stored o: an RGB one blended and rounded (frag.glsl
+// blend), unless the logic op replaces blending (lopped; ge.u's program)
+uvec4 op_px(uvec4 v, uvec4 o, uint ew, uint bm, ivec4 k)
 {
-    if (rgb && bm != 0u && (ew & 0x800u) == 0u) {
-        uvec4 r = blend(bm, ivec4(ivec3(c), int(a)), dst4(o), k, 2047);
-        c = r.rgb; a = r.a;
-    }
-    return put_px(c, a, rgb, o, ew, cmon, cm);
+    if ((v.a & 1u) != 0u || bm == 0u || (ew & 0x800u) != 0u) return lopped(ew, v, o);
+    v = blend(bm, dst4(v), dst4(o), k, 2047);
+    return uvec4(v.rgb, v.a << 4);
 }
 
 // The fog factor GL's way (the fog block's mode fm, density fd, start fs, end fe) at eye distance ez
@@ -158,15 +156,15 @@ float fog_ent(float i, float s20, float s21, vec4 p, uint fm, float fd, float fs
 }
 
 // A smooth triangle (kind 7) at pixel p: how many of the RE's 64 samples are inside it, raster.c
-// tri_cover's count (the middles of an 8 x 8 grid's cells, (2 i + 1) / 16 of the pixel, i and j 0..7),
-// exactly, from its vertices in 1/256 pixels: on edge a -> b, E = w ((b - a) x (s - a)), w the winding,
-// is > 0 inside, and a sample on an edge is inside when E's gradient (gx, gy) points to -x, or
-// straight down when level (a plain triangle's tie rule, raster.c tri_span).  A pixel whose extreme
-// samples settle it (none in, or all) is counted without the loop.
+// tri_cover's count (the middles of an 8 x 8 grid's cells, (2 i + 1) / 16 of the pixel, i and j
+// 0..7), exactly, from its vertices in 1/1024 pixels: on edge a -> b, E = w ((b - a) x (s - a)), w
+// the winding, is > 0 inside, and a sample on an edge is inside when E's gradient (gx, gy) points
+// to -x, or straight down when level (a plain triangle's tie rule, raster.c tri_span).  A pixel
+// whose extreme samples settle it (none in, or all) is counted without the loop.
 int tri_cover(ivec2 p)
 {
     i64vec2 v[3] = i64vec2[3](i64vec2(pta.xy), i64vec2(pta.zw), i64vec2(ptb.xy));
-    int64_t o = int64_t(ptb.z), sx = int64_t(p.x) * 256 + 16, sy = int64_t(p.y) * 256 + 16;
+    int64_t o = int64_t(ptb.z), sx = int64_t(p.x) * 1024 + 64, sy = int64_t(p.y) * 1024 + 64;
     int64_t base[3], gx[3], gy[3];
     bool tie[3], all = true;
     for (int e = 0; e < 3; e++) {
@@ -175,8 +173,8 @@ int tri_cover(ivec2 p)
         gx[e] = -ey; gy[e] = ex;
         tie[e] = gx[e] < 0 || (gx[e] == 0 && gy[e] < 0);
         base[e] = ex * (sy - a.y) - ey * (sx - a.x);
-        int64_t hi = base[e] + max(224 * gx[e], int64_t(0)) + max(224 * gy[e], int64_t(0));
-        int64_t lo = base[e] + min(224 * gx[e], int64_t(0)) + min(224 * gy[e], int64_t(0));
+        int64_t hi = base[e] + max(896 * gx[e], int64_t(0)) + max(896 * gy[e], int64_t(0));
+        int64_t lo = base[e] + min(896 * gx[e], int64_t(0)) + min(896 * gy[e], int64_t(0));
         if (tie[e] ? hi < 0 : hi <= 0) return 0;
         all = all && (tie[e] ? lo >= 0 : lo > 0);
     }
@@ -186,7 +184,7 @@ int tri_cover(ivec2 p)
         for (int i = 0; i < 8; i++) {
             bool ins = true;
             for (int e = 0; e < 3; e++) {
-                int64_t w = base[e] + 32 * gx[e] * int64_t(i) + 32 * gy[e] * int64_t(j);
+                int64_t w = base[e] + 128 * gx[e] * int64_t(i) + 128 * gy[e] * int64_t(j);
                 ins = ins && (tie[e] ? w >= 0 : w > 0);
             }
             if (ins) n++;
@@ -194,14 +192,15 @@ int tri_cover(ivec2 p)
     return n;
 }
 
-// A multisampled triangle (kind 0; gl.vert smooth_tri: pta / ptb) at pixel p: bit s where sample s's
-// place (ms_pos: eighths of a pixel from the middle, 32 of the 1/256 pixels) is inside it, tested as
-// tri_cover tests the RE's 64 (raster.comp ms_cover: the point-sampled mask); with mid the pixel's
-// middle alone, all ones or none (a pixel outside the multisample store, drawn single-sampled)
+// A multisampled triangle (kind 0; gl.vert smooth_tri: pta / ptb) at pixel p: bit s where sample
+// s's place (ms_pos: eighths of a pixel from the middle, 128 of the 1/1024 pixels) is inside it,
+// tested as tri_cover tests the RE's 64 (raster.comp ms_cover: the point-sampled mask); with mid
+// the pixel's middle alone, all ones or none (a pixel outside the multisample store, drawn
+// single-sampled)
 uint ms_tri(ivec2 p, uint mb, uint n, bool mid)
 {
     i64vec2 v[3] = i64vec2[3](i64vec2(pta.xy), i64vec2(pta.zw), i64vec2(ptb.xy));
-    int64_t o = int64_t(ptb.z), sx = int64_t(p.x) * 256 + 128, sy = int64_t(p.y) * 256 + 128;
+    int64_t o = int64_t(ptb.z), sx = int64_t(p.x) * 1024 + 512, sy = int64_t(p.y) * 1024 + 512;
     int64_t base[3], gx[3], gy[3];
     bool tie[3], im = true;
     for (int e = 0; e < 3; e++) {
@@ -218,7 +217,7 @@ uint ms_tri(ivec2 p, uint mb, uint n, bool mid)
         ivec2 ij = ms_pos(mb + GL_MB_POS, s);
         bool ins = true;
         for (int e = 0; e < 3; e++) {
-            int64_t w = base[e] + 32 * gx[e] * int64_t(ij.x) + 32 * gy[e] * int64_t(ij.y);
+            int64_t w = base[e] + 128 * gx[e] * int64_t(ij.x) + 128 * gy[e] * int64_t(ij.y);
             ins = ins && (tie[e] ? w >= 0 : w > 0);
         }
         if (ins) m |= 1u << s;
@@ -226,7 +225,7 @@ uint ms_tri(ivec2 p, uint mb, uint n, bool mid)
     return m;
 }
 
-// A multisampled line's or point's samples (kinds 11, 12; gl.vert ms_seg, ms_point) at pixel p: bit
+// A multisampled line's or point's samples (kinds 11, 12; gl.vert ms_line, ms_point) at pixel p: bit
 // s where sample s's place is inside the RE's rectangle (msa's ends, msb.x to each side) or square
 // (centre msa.xy, msb.x to each side), each pair of opposite edges half-open as a band of the GEs'
 // (one edge >= 0, the other < 0: raster.comp ms_edge; which side keeps a tie GUESS); with mid the
@@ -315,6 +314,21 @@ void ms_zput4(uint ix, uint m, ivec4 z)
 vec4 at_mid(vec4 v) { return v - (dFdxFine(v) + dFdyFine(v)) * 0.0625; }
 float at_mid(float v) { return v - (dFdxFine(v) + dFdyFine(v)) * 0.0625; }
 
+// The fragment's samples on the kept side of four clip planes, a bit each: n of them at their
+// places (the multisample block at mb), or for n 0 the pixel's middle alone, all ones or none.  v:
+// gl.vert's distances over w, as which they are linear in the screen.  (The GEs clip the polygon
+// itself, so that in a multisampled window its samples smooth the cut.)
+uint clip_mask(vec4 v, uint mb, uint n)
+{
+    vec4 o = SP_RS != 0u ? at_mid(v) : v, dx = -dFdxFine(v), dy = -dFdyFine(v);   // (the raster's x and y)
+    uint m = 0u;
+    for (uint s = 0u; s < max(n, 1u); s++) {
+        vec2 q = n != 0u ? vec2(ms_pos(mb + GL_MB_POS, s)) / 8.0 : vec2(0.0);
+        if (all(greaterThanEqual(o + dx * q.x + dy * q.y, vec4(0.0)))) m |= 1u << s;
+    }
+    return n != 0u ? m : m != 0u ? ~0u : 0u;
+}
+
 // Pixel p's 16 x 16 tile marked for resolve.comp, as bin.comp marks one for raster.comp
 void tile_mark(ivec2 p)
 {
@@ -339,19 +353,18 @@ void main()
          bm = d[h + DR_BLEND] & SP_BLEND;
     // the inputs at the RE pixel's middle (at_mid: an N-sample pipeline's): a perspective one's value
     // over w and its 1 / w taken back
-    vec4 icol = col, icolb = colb, itc = tc, icda = cda, ifc = vec4(fz, cdb, 0.0);
-    float iw = gl_FragCoord.w, izf = gl_FragCoord.z;
+    vec4 icol = col, icolb = colb, itc = tc;
+    float iw = gl_FragCoord.w, izf = gl_FragCoord.z, ifz = fz;
     if (SP_RS != 0u) {
         float iw0 = at_mid(iw);
         icol = at_mid(col); icolb = at_mid(colb);
-        itc = at_mid(tc * iw) / iw0; icda = at_mid(cda * iw) / iw0; ifc = at_mid(ifc * iw) / iw0;
+        itc = at_mid(tc * iw) / iw0; ifz = at_mid(fz * iw) / iw0;
         iw = iw0; izf = at_mid(izf);
     }
-    uint kind = d[h + GL_KIND];                         // a smooth line's or point's quads face the
-    bool sml = is_kind(kind, 5u) || is_kind(kind, 6u);  // front, as the lines' and points' records do
-    bool front = sml || kind >= 8u || gl_FrontFacing;   // (8-10, lines from polymode's edges and wide
-    bool cull = kind < 8u && (((flags & GL_F_CULLB) != 0u && !front) || ((flags & GL_F_CULLF) != 0u && front));   // ones:
-                                                        // gl.vert culls them as their triangles)
+    uint kind = d[h + GL_KIND];
+    bool tri = is_kind(kind, 0u) || is_kind(kind, 7u);  // (only triangles have faces here: gl.vert has
+    bool front = !tri || gl_FrontFacing;                // culled and coloured the lines and points)
+    bool cull = tri && (flags & (front ? GL_F_CULLF : GL_F_CULLB)) != 0u;
     ivec2 p = ivec2(W - 1, H - 1) - ivec2(gl_FragCoord.xy);   // (the raster pixel: the framebuffer is the
                                                         // screen turned half a turn, gl.vert main)
     int cov = is_kind(kind, 7u) && ptb.z != 0 ? tri_cover(p) : 64;   // (a smooth triangle's samples inside)
@@ -359,7 +372,7 @@ void main()
     // msk, when it's RGB and not a plane draw and the pixel is inside the store (msr): in an N-sample
     // pipeline (SP_RS) those the device has in the fragment; in another a triangle (kind 0, grown)
     // covers those inside it, a line or a point (11, 12) too (in either: gl.vert grows those in both),
-    // a round point (12 under GL_F_RPT) its table's (rp_mask), any other kind all of them; outside
+    // a round point (12 under GL_F_RPT) its table's (rp_mask), a character's all of them; outside
     // the store the pixel is drawn single-sampled where its middle is inside, a round point's where
     // its mask has any sample (cov 0 or 64)
     bool fms = (flags & GL_F_MS) != 0u, msr = fms && (flags & (GL_F_RGB | GL_F_PLANE)) == GL_F_RGB;
@@ -371,15 +384,15 @@ void main()
         msr = SP_MSS != 0u && msn != 0u && uint(p.x) < mw && uint(p.y) < mh
             && at * SP_MSS + SP_MSS <= uint(smp.length());
     }
-    bool rpt = is_kind(kind, 12u) && (flags & GL_F_RPT) != 0u;
+    bool mpt = is_shape(kind, 12u), mln = mpt || is_shape(kind, 11u), rpt = mpt && (flags & GL_F_RPT) != 0u;
     uint rpm = rpt ? rp_mask(flags, p) : 0u;
     if (SP_RS != 0u) {
         msk = msr ? uint(gl_SampleMaskIn[0]) : 0u;
         if (rpt) msk &= rpm;
-        else if (is_kind(kind, 11u) || is_kind(kind, 12u)) msk &= ms_rect(p, mb, msn, is_kind(kind, 12u), false);
-    } else if (fms && ((kind == 0u && ptb.z != 0) || is_kind(kind, 11u) || is_kind(kind, 12u))) {
-        msk = kind == 0u ? ms_tri(p, mb, msn, !msr)
-            : rpt ? (msr ? rpm : (rpm != 0u ? ~0u : 0u)) : ms_rect(p, mb, msn, is_kind(kind, 12u), !msr);
+        else if (mln) msk &= ms_rect(p, mb, msn, mpt, false);
+    } else if (fms && ((tri && ptb.z != 0) || mln)) {
+        msk = tri ? ms_tri(p, mb, msn, !msr)
+            : rpt ? (msr ? rpm : (rpm != 0u ? ~0u : 0u)) : ms_rect(p, mb, msn, mpt, !msr);
         if (!msr && msk == 0u) cov = 0;
     }
     if (msr) msk &= (1u << msn) - 1u;
@@ -451,7 +464,7 @@ void main()
     if (rgb && (flags & GL_F_FOG) != 0u) {
         uint gb = blk(flags, GL_F_FOG);
         uint fm = d[gb + GL_GB_MODE];
-        float ez = abs(ifc.x), fd = uintBitsToFloat(d[gb + GL_GB_DENS]);
+        float ez = abs(ifz), fd = uintBitsToFloat(d[gb + GL_GB_DENS]);
         float fs = uintBitsToFloat(d[gb + GL_GB_START]), fe = uintBitsToFloat(d[gb + GL_GB_END]);
         vec4 pj = vec4(uintBitsToFloat(d[gb + GL_GB_PROJ]), uintBitsToFloat(d[gb + GL_GB_PROJ + 1u]),
                        uintBitsToFloat(d[gb + GL_GB_PROJ + 2u]), uintBitsToFloat(d[gb + GL_GB_PROJ + 3u]));
@@ -473,50 +486,66 @@ void main()
     }
     // a smooth line or point (kinds 5, 6; gfx.inc's smooth block, last): the alpha times the RE's
     // coverage, its entry in 7 bits, rounded (raster.c prim, the JIT's: CONFIRMED by SGI's frames),
-    // before the alpha test and the blending; RGB alone (hlegl.asm makes no others).  A line's entry
-    // min(|lc.x| / S x 64, 63); a point's (min(|lc.x| / S x 16, 15), min(|lc.y| / S x 16, 15)) in its
-    // 48 words (frag.glsl smooth_entry, gfx.inc).  Within a pixel of a line's end, half a pixel past
-    // its vertex, the distance to it scales the coverage in 32nds of a pixel, rounded down at the
-    // first end and up at the second, the other way about on a line that falls (the GEs' edges' signs).
-    // OpenGL's polygon mode POINT under POINT_SMOOTH (kind 4 with the smooth block, [7] bit 13:
-    // hlegl.asm rec_flush) a point's, its offset from the vertex gl_PointCoord's over the square's
-    // side ([17]; the RE's square, centred on the vertex as smooth_point's)
-    bool smv = is_kind(kind, 4u) && (flags & GL_F_SMOOTH) != 0u;
-    if ((sml || smv) && rgb) {
-        uint sb = blk(flags, GL_F_SMOOTH);
+    // before the alpha test and the blending; an index (not a plane draw's) has it as its low four
+    // bits, all of it 15 (raster.c frag_px).  A smooth triangle's (kind 7) is its samples' count.  A
+    // point's entry is (min(|t.x| / S x 16, 15), min(|t.y| / S x 16, 15)) in its 48 words (frag.glsl
+    // smooth_entry, gfx.inc), t its offset from the middle; a line's min(|t| / S x 64, 63), t the
+    // distance across it.  Both are taken from msa, the GEs' own middle or ends (interpolated ones are
+    // off by the corners' rounding, 1/512 pixel): on the RE's grid many fall on an entry's edge.  The
+    // GEs' E1 + E2 (raster.comp: |E1 + E2| >> 14) steps by slopes of whole units: where these are exact,
+    // S 1, 2, 4, it is the entry past the edge; else the one past it on a line's right, a point's left and
+    // below it, and the one before it on the other side, the other way about on a line straight to the
+    // left, which they scan upwards too (CONFIRMED by their registers, 6.2, 2027-01-01; S 2.5, whose
+    // slopes round otherwise, stays an entry off on a line straight up).
+    // Within a pixel of a line's end, half a pixel past its vertex, the distance to it scales the coverage
+    // in 32nds of a pixel, rounded down at the first end and up at the second, the other way about on a
+    // line that falls (the GEs' edges' signs); a whole number of them stays on a line along x or y, and
+    // the slopes of a diagonal one fall short of it
+    int c7 = is_kind(kind, 7u) ? 2 * cov : 256;         // (of 128; 256: not smooth)
+    bool sml = is_shape(kind, 5u);
+    if (sml || is_shape(kind, 6u)) {
+        uint sb = blk(flags, GL_F_SMOOTH), cv;          // (the indexes bounded, a NaN's too)
         float S = max(uintBitsToFloat(d[sb + GL_SB_S]), 1e-6);
-        uint cv;                                        // (the indexes bounded, a NaN's too)
+        vec2 q = vec2(p) + 0.5, t = q - msa.xy;
+        float hair = -LC_HAIR;
         int m = 32;
-        if (is_kind(kind, 5u)) {
-            uint k = min(uint(clamp(abs(lc.x) / S * 64.0, 0.0, 63.0)), 63u);
-            cv = (d[sb + GL_SB_TAB + (k >> 2u)] >> (8u * (k & 3u))) & 0xffu;
-            vec2 dv = msa.zw - msa.xy, q = vec2(p) + 0.5;
-            float L = length(dv);
+        if (sml) {
+            vec2 dv = msa.zw - msa.xy;
+            float L = length(dv), o = dv.x * dv.y == 0.0 ? 1.0 / 1024.0 : -1.0 / 1024.0;
             vec2 dir = L > 1e-6 ? dv / L : vec2(1.0, 0.0);
-            vec2 e = vec2(dot(q - msa.xy, dir), dot(msa.zw - q, dir)) * 32.0 + 16.0;   // (first end, second:
-            if (dv.y < 0.0) e = e.yx;                   // whole numbers on lines along x or y, so with 1/1024
-                                                        // against the floats' error)
-            m = clamp(int(clamp(min(floor(e.x + 1.0 / 1024.0), ceil(e.y - 1.0 / 1024.0)), 0.0, 32.0)), 0, 32);
+            vec2 e = vec2(dot(t, dir), dot(msa.zw - q, dir)) * 32.0 + 16.0;     // (first end, second)
+            if (dv.y < 0.0) e = e.yx;
+            if (dv.y == 0.0 && dv.x < 0.0) hair = LC_HAIR;
+            m = clamp(int(clamp(min(floor(e.x + o), ceil(e.y - o)), 0.0, 32.0)), 0, 32);
+            t.x = t.y * dir.x - t.x * dir.y;            // (to its left)
+        }
+        if ((floatBitsToUint(S) & 0x7fffffu) != 0u) t += hair;
+        t = (abs(t) + 0.5 * LC_HAIR) / S;
+        if (sml) {
+            uint k = min(uint(clamp(t.x * 64.0, 0.0, 63.0)), 63u);
+            cv = (d[sb + GL_SB_TAB + (k >> 2u)] >> (8u * (k & 3u))) & 0xffu;
         } else {
-            vec2 l = smv ? (gl_PointCoord - 0.5) * uintBitsToFloat(d[h + GL_SIZE]) : lc;
-            uvec2 se = smooth_entry(min(uint(clamp(abs(l.x) / S * 16.0, 0.0, 15.0)), 15u),
-                                    min(uint(clamp(abs(l.y) / S * 16.0, 0.0, 15.0)), 15u));
+            uvec2 se = smooth_entry(min(uint(clamp(t.x * 16.0, 0.0, 15.0)), 15u),
+                                    min(uint(clamp(t.y * 16.0, 0.0, 15.0)), 15u));
             cv = (d[sb + GL_SB_TAB + se.x] >> se.y) & 0xffu;
         }
-        sa = sa * (int((cv + 1u) >> 1) * m >> 5) >> 7;
+        c7 = int((cv + 1u) >> 1) * m >> 5;
     }
-    if (is_kind(kind, 7u) && rgb) sa = sa * cov / 64;   // a smooth triangle's count (raster.c poly)
+    if (c7 <= 128) {
+        if (rgb) sa = sa * c7 >> 7;
+        else if ((flags & GL_F_PLANE) == 0u) c.r = (c.r & ~15u) | uint(min(c7 >> 3, 15));
+    }
     ivec4 k = blend_k(d[h + DR_BKRG], d[h + DR_BKBA]);
     float zoff = 0.0, pof = 0.0, pob = 0.0;             // displacepolygon: the fragment block's [4];
     if ((flags & GL_F_FRAG) != 0u) {                    // OpenGL's polygon offset: [5], [6]
         uint fk = blk(flags, GL_F_FRAG);
         zoff = uintBitsToFloat(d[fk + GL_FB_DISP]); pof = uintBitsToFloat(d[fk + GL_FB_POF]); pob = uintBitsToFloat(d[fk + GL_FB_POB]);
     }
-    bool pml = is_kind(kind, 4u) || is_kind(kind, 10u);     // (polygon mode LINE's and POINT's: gl.vert)
     float zb = zoff != 0.0 ? zr + zoff * (dzm + 1.0)    // (offset: s (the largest slope + 1), INFERRED
-             : pof != 0.0 || pob != 0.0 ? zr + (pml ? msa.x : pof * dzm + pob) : zr;   // from shad's
-    int z = 0;                                          // maps; OpenGL's: factor x slope + constant, the
-    if ((zm & 1u) != 0u)                                // GEs', INFERRED by injection: po1)
+             : pof != 0.0 || pob != 0.0                 // from shad's maps; OpenGL's: factor x slope +
+             ? zr + (is_poly(kind) ? msb.y : pof * dzm + pob) : zr;   // constant, the GEs', INFERRED by
+    int z = 0;                                          // injection, po1: a polygon mode's edge or
+    if ((zm & 1u) != 0u)                                // corner has its polygon's from gl.vert)
         z = int(clamp(floor(zb), -2147483648.0, 2147483520.0));
     // a fast sphere (GL_F_SPH, hlegl.asm hgl_sphdraw) from libsphere's texel (R the highlight and G
     // the diffuse light, each halved, B the height, the texel 0 outside the disc), as the library
@@ -534,18 +563,21 @@ void main()
         if (stx.a == 0u) cov = 0;
     }
     bool pass = !cull && cov > 0;
-    if ((flags & GL_F_CLIP) != 0u)                      // the clip planes (gl.vert's distances)
-        pass = pass && all(greaterThanEqual(icda, vec4(0.0))) && all(greaterThanEqual(ifc.yz, vec2(0.0)));
+    if (tri && (flags & GL_F_CLIP) != 0u) {             // the clip planes (gl.vert's distances)
+        uint n = msr ? msn : 0u;
+        n = clip_mask(cda * gl_FragCoord.w, mb, n) & clip_mask(vec4(cdb, 0.0, 0.0) * gl_FragCoord.w, mb, n);
+        msk &= n;
+        pass = pass && n != 0u;
+    }
     if ((flags & GL_F_PAT) != 0u) {                     // the pattern (a Tri's flag 8, screen-anchored)
         uint pb = blk(flags, GL_F_PAT);
         pass = pass && ((d[pb + (uint(p.y) & 31u)] >> (31u - (uint(p.x) & 31u))) & 1u) != 0u;
     }
-    if ((flags & GL_F_STIP) != 0u && (kind == 1u || kind == 5u || kind >= 8u)) {   // line stipple (the block,
-        uint lb = blk(flags, GL_F_STIP);                // last): the RE's rule,
-        int rep = max(int(d[lb + GL_LS_REP]), 1);       // pixel i steps along the major axis (lsd.w 1:
-        int si = int(lsd.z) + (lsd.w != 0.0 ? abs(p.y - int(lsd.y)) : abs(p.x - int(lsd.x)));   // y) from the
-                                                        // first one drawn taking bit
-        int q = si >= 0 ? si / rep : -((rep - 1 - si) / rep);   // ((count + i) / repeat) & 15 (floored)
+    if ((flags & GL_F_STIP) != 0u) {                    // line stipple (lines' alone; the block,
+        uint lb = blk(flags, GL_F_STIP);                // last): the RE's rule, the pixel's count
+        int rep = max(int(d[lb + GL_LS_REP]), 1);       // (gl.vert ls_d) over the repeat (floored), & 15
+        int si = int(dot(lsd, vec3(p, 1.0)));           // its bit of the pattern
+        int q = si >= 0 ? si / rep : -((rep - 1 - si) / rep);
         pass = pass && ((d[lb + GL_LS_PAT] >> uint(q & 15)) & 1u) != 0u;
     }
     // multisampled: the masks (frag.glsl ms_amask) and alpha to one (raster.comp frag); a round
@@ -571,6 +603,8 @@ void main()
     bool rd = (ew & 0x800u) != 0u || (rgb && bm != 0u) || cmon;   // (the stored colour is read: only for
                                                         // the logic op, blending or a mask)
     bool m8 = msr && (d[mb + GL_MB_N] & 0x100u) != 0u;
+    uvec4 px = uvec4(c, rgb ? uint(sa) << 4 : 1u);      // the fragment as a stored pixel, and the buffers:
+    ivec2 p1 = p + ivec2(BAND_C1 * W, 0), po = op_buf1(eb) ? p1 : p;   // 1's place, and the operations'
     // an N-sample pipeline's fragment (SP_RS): all that can be is worked out here, before the interlock:
     // its samples go, the clip ID's test made (nothing in the pass writes the clip IDs, or the tags),
     // their colour mv, for no logic op, blending or mask, their depths, and its tile marked for resolve.comp
@@ -582,7 +616,7 @@ void main()
     if (SP_RS != 0u && pass
         && ((ew & 0x400u) == 0u || imageLoad(fb, p + ivec2(BAND_ZS * W, 0)).a == ((ew >> 24) & 63u))) {
         go = msk;
-        mv = ms_pack(ms_keep(uvec4(c, uint(sa) << 4), m8)) | uvec2(MS_NEW, 0u);
+        mv = ms_pack(ms_keep(px, m8)) | uvec2(MS_NEW, 0u);
         if (zon) {
             z0 = ms_z4(d[mb + GL_MB_POS], zb, zdx, zdy);
             if (SP_RS > 4u) z1 = ms_z4(d[mb + GL_MB_POS + 1u], zb, zdx, zdy);
@@ -592,8 +626,8 @@ void main()
             }
         }
         if (cw && rd) {                                 // (a tagged pixel: the samples the pass hasn't
-            tag = (imageLoad(fb, p + ivec2(BAND_PW * W, 0)).a & 1u) == 0u;   // drawn are its draw bank's
-            if (tag) bk = imageLoad(fb, eb == 1u ? p + ivec2(BAND_C1 * W, 0) : p);   // colour)
+            tag = (imageLoad(fb, p + ivec2(BAND_PW * W, 0)).a & 1u) == 0u;   // drawn are its buffer's
+            if (tag) bk = imageLoad(fb, po);            // colour)
         }
         if (cw) tile_mark(p);
     }
@@ -623,7 +657,7 @@ void main()
                 uint s = ix + uint(findLSB(mm));
                 uvec2 q = smp[s].xy;
                 uvec4 o = tag && (q.x & MS_NEW) == 0u ? bk : ms_col(uvec4(q.x & ~MS_NEW, q.y, 0u, 0u));
-                uvec4 v = ms_keep(put_buf(c, uint(sa), true, o, ew, bm, k, cmon, cm), m8);
+                uvec4 v = ms_keep(put_px(op_px(px, o, ew, bm, k), o, cmon, cm), m8);
                 smp[s].xy = ms_pack(v) | uvec2(MS_NEW, 0u);
             }
         if (zw) {                                       // the depths
@@ -653,16 +687,11 @@ void main()
                 ivec2 q = p + ivec2(BAND_PW * W, 0);        // index into the planes [7] bits 18:17 name,
                 uint pk = (flags >> 17) & 3u, pm = (flags >> 19) & 0xffu;   // under the mask in bits 26:19
                 imageStore(fb, q, plane_write(imageLoad(fb, q), pk, pm, c.r & 0xffu, ew));
-            } else {                                        // the colour and its alpha (put_buf): the
-                uint a = uint(sa);                          // pixel read back only for rd
-                if (eb != 1u) {
-                    uvec4 c0 = rd ? imageLoad(fb, p) : uvec4(0u);
-                    imageStore(fb, p, put_buf(c, a, rgb, c0, ew, bm, k, cmon, cm));
-                }
-                if (eb != 0u) {
-                    uvec4 c1 = rd ? imageLoad(fb, p + ivec2(BAND_C1 * W, 0)) : uvec4(0u);
-                    imageStore(fb, p + ivec2(BAND_C1 * W, 0), put_buf(c, a, rgb, c1, ew, bm, k, cmon, cm));
-                }
+            } else {                                        // the colour and its alpha, over the operations'
+                uvec4 o = rd ? imageLoad(fb, po) : uvec4(0u);   // pixel (read back only for rd), into each
+                px = op_px(px, o, ew, bm, k);               // buffer under the mask with its own
+                if (buf0(eb)) imageStore(fb, p, put_px(px, cmon && po != p ? imageLoad(fb, p) : o, cmon, cm));
+                if (buf1(eb)) imageStore(fb, p1, put_px(px, cmon && po == p ? imageLoad(fb, p1) : o, cmon, cm));
                 if ((ew & 0x10000u) != 0u) {                // (a multisampled context's pixel written
                     ivec2 pq = p + ivec2(BAND_PW * W, 0);   // single-sampled: tagged, its samples the
                     uvec4 pw = imageLoad(fb, pq);           // buffer's at the next multisampled fragment;
@@ -691,9 +720,9 @@ void main()
             if (eb != 3u && pss != 0u) {                    // the colour into each sample that passed
                 ivec2 pq = p + ivec2(BAND_PW * W, 0);
                 uvec4 pw = imageLoad(fb, pq);
-                if ((pw.a & 1u) == 0u) {                    // (tagged: the samples the draw bank's colour
-                    uvec2 g = ms_pack(imageLoad(fb, eb == 1u ? p + ivec2(BAND_C1 * W, 0) : p));   // first, the
-                    for (uint s = 0u; s < msn; s++) smp[at * SP_MSS + s].xy = g;   // pixel untagged)
+                if ((pw.a & 1u) == 0u) {                    // (tagged: the samples the buffer's colour
+                    uvec2 g = ms_pack(imageLoad(fb, po));   // first, the pixel untagged)
+                    for (uint s = 0u; s < msn; s++) smp[at * SP_MSS + s].xy = g;
                     pw.a |= 1u;
                     imageStore(fb, pq, pw);
                 }
@@ -702,15 +731,15 @@ void main()
                     uint ix = at * SP_MSS + s;
                     uvec4 sc = ms_col(smp[ix]);
                     if (((pss >> s) & 1u) != 0u) {          // (frag.glsl ms_keep: RGB 8/8/8 keeps 8
-                        uvec4 v = ms_keep(put_buf(c, uint(sa), true, sc, ew, bm, k, cmon, cm), m8);   // bits)
+                        uvec4 v = ms_keep(put_px(op_px(px, sc, ew, bm, k), sc, cmon, cm), m8);   // bits)
                         smp[ix].xy = ms_pack(v);
                         sc = v;
                     }
                     sum += ms_term(sc, m8);
                 }
                 uvec4 rp = ms_resolve(sum, msn, m8);        // (the resolve, truncated)
-                if (eb != 1u) imageStore(fb, p, rp);
-                if (eb != 0u) imageStore(fb, p + ivec2(BAND_C1 * W, 0), rp);
+                if (buf0(eb)) imageStore(fb, p, rp);
+                if (buf1(eb)) imageStore(fb, p1, rp);
             }
         }
     }

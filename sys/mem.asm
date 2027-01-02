@@ -48,6 +48,7 @@
 
 %include "mem.inc"
 %include "cold.inc"                               ; (sys/: shorter instructions)
+%include "logf.inc"                               ; (sys/: LOG)
 
 default rel
 bits 64
@@ -56,7 +57,6 @@ global mem_start, g_mem_base, g_mem_end, g_mem_n, g_mem_tab, g_blk_n, g_blk_tab
 
 extern VirtualAlloc, VirtualFree, GetLargePageMinimum, GetCurrentProcess, GetLastError
 extern LoadLibraryA, GetProcAddress, ExitProcess, AcquireSRWLockExclusive, ReleaseSRWLockExclusive
-extern log_str, log_dec, log_nl, log_flush        ; (sys/log.asm)
 
 global mem_get, mem_take, mem_give, mem_commit, mem_arrays
 
@@ -108,10 +108,6 @@ s_opentok:  db "OpenProcessToken", 0
 s_lookpriv: db "LookupPrivilegeValueA", 0
 s_adjpriv:  db "AdjustTokenPrivileges", 0
 s_lockmem:  db "SeLockMemoryPrivilege", 0
-s_noplace:  db "mem: no addresses for the emulator's memory", 0
-s_nomem:    db "mem: no memory for ", 0
-s_nomem2:   db " (MiB: ", 0
-s_nomem3:   db ")", 0
 
 section .text
 
@@ -195,10 +191,7 @@ mem_start:
   add rsp, 40
   ret
 .none:
-  lea rcx, [s_noplace]
-  call log_str
-  call log_nl
-  call log_flush
+  LOG "mem: no addresses for the emulator's memory", NL, FLUSH
   mov ecx, 1
   call ExitProcess
 
@@ -400,20 +393,10 @@ mem_get:
   setnz dl
   BACK 32, rbx, rsi, rdi, r12, r13
 .fail:
-  lea rcx, [s_nomem]
-  call log_str
-  mov rcx, r13
-  call log_str
-  lea rcx, [s_nomem2]
-  call log_str
-  mov rcx, r12
-  add rcx, (1 << 20) - 1
+  lea rcx, [r12 + (1 << 20) - 1]
   shr rcx, 20
-  call log_dec
-  lea rcx, [s_nomem3]
-  call log_str
-  call log_nl
-  call log_flush
+  LOG "mem: no memory for ", STR r13, " (MiB: ", DEC rcx, ")", NL, "mem: Windows has no more: ", \
+      "end other programs, or give the machine less memory or fewer processors", NL, FLUSH
   mov ecx, 1
   call ExitProcess
 

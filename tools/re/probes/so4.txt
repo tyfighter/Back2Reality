@@ -7,8 +7,9 @@
 # tall, alphas 1/32 to 31/32.
 # Then 7 copies with the raster position on the source, each 16 x 16 in its slot of a 4 x 4 grid,
 # bottom row first.  Onto FRONT_AND_BACK ge.u's program has a part for each buffer, BACK's first,
-# each blending or logic-opping with the one destination buffer it reads, FRONT, where GL takes
-# each buffer's own; and the GEs send the rectangle whole through the scissor, which GL cuts:
+# each blending or logic-opping with the one destination buffer it reads, FRONT, as a draw into both
+# does; but from BACK the second part reads what the first has just written, where venice HLE's one
+# read has the BACK from before; and the GEs send the rectangle whole through the scissor, which GL cuts:
 #   row 0: BACK onto FRONT_AND_BACK under (ONE, ONE); FRONT onto FRONT_AND_BACK under (ONE, ONE);
 #          BACK onto FRONT_AND_BACK under (DST_ALPHA, ONE_MINUS_DST_ALPHA) and under
 #          glBlendEquationEXT(LOGIC_OP) XOR

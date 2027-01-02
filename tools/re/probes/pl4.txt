@@ -1,0 +1,196 @@
+# pl4: IRIS GL's patterned clear (cl6) in OVERDRAW, PUPDRAW and UNDERDRAW, in igl's overlay cell (gt5
+# 1a2:102: IRIX 6.2, the cell (256 .. 319, 320 .. 383)), sixteen cells of 16 x 16, each over an index of
+# its own by a clear without the pattern: the pattern's 1 bits alone, the index cut to the mode's
+# planes and under writemask, no logic op; czclear takes no pattern
+1A2 1 40 1 0 1 0 0 0
+137 0
+150 3.0
+12E 1.0 256.0 319.0 320.0 383.0 4EFF7FF0 CA7FDFFE
+8B 1
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+132 0
+141 1 0
+143 3
+146 7 0
+13E 0 0 0 0 0
+17A 0
+17B 80018001 40034003 20072007 100F100F 081F081F 043F043F 027F027F 01FF01FF AAAAAAAA 55555555 CCCCCCCC 33333333 F0F0F0F0 0F0F0F0F FF00FF00 00FF00FF 80018001 40034003 20072007 100F100F 081F081F 043F043F 027F027F 01FF01FF AAAAAAAA 55555555 CCCCCCCC 33333333 F0F0F0F0 0F0F0F0F FF00FF00 00FF00FF
+14B 2 4 2
+# 0: OVERDRAW
+12F 100 140 10F 14F
+1A2 1 40 1 0 1 0 0 0
+82 3
+23 1
+85 3 0 0
+17A 1
+23 2
+85 3 0 0
+17A 0
+# 1: under a mask
+12F 110 140 11F 14F
+1A2 1 40 1 0 1 0 0 0
+82 3
+23 1
+85 3 0 0
+17A 1
+82 1
+23 2
+85 3 0 0
+17A 0
+# 2: under no bit
+12F 120 140 12F 14F
+1A2 1 40 1 0 1 0 0 0
+82 3
+23 1
+85 3 0 0
+17A 1
+82 0
+23 2
+85 3 0 0
+17A 0
+# 3: an index past its planes
+12F 130 140 13F 14F
+1A2 1 40 1 0 1 0 0 0
+82 3
+23 1
+85 3 0 0
+17A 1
+23 6
+85 3 0 0
+17A 0
+# 4: logicop(LO_XOR)
+12F 100 150 10F 15F
+1A2 1 40 1 0 1 0 0 0
+82 3
+23 1
+85 3 0 0
+17A 1
+143 6
+23 3
+85 3 0 0
+143 3
+17A 0
+# 5: czclear: no pattern
+12F 110 150 11F 15F
+1A2 1 40 1 0 1 0 0 0
+82 3
+23 1
+85 3 0 0
+17A 1
+85 4 2 7f800000
+17A 0
+# 6: with stencil planes
+12F 120 150 12F 15F
+1A2 1 40 1 0 1 0 0 0
+82 3
+23 1
+85 3 0 0
+17A 1
+13E 20 8 0 0 0
+23 2
+85 3 0 0
+13E 0 0 0 0 0
+17A 0
+# 7: into no buffer
+12F 130 150 13F 15F
+1A2 1 40 1 0 1 0 0 0
+82 3
+23 1
+85 3 0 0
+17A 1
+1A2 1 40 0 0 1 0 0 0
+23 2
+85 3 0 0
+17A 0
+# 8: PUPDRAW
+12F 100 160 10F 16F
+1A2 1 20 1 0 0 0 0 0
+82 3
+23 1
+85 3 0 0
+17A 1
+23 2
+85 3 0 0
+17A 0
+# 9: under a mask
+12F 110 160 11F 16F
+1A2 1 20 1 0 0 0 0 0
+82 3
+23 1
+85 3 0 0
+17A 1
+82 2
+23 3
+85 3 0 0
+17A 0
+# 10: an index past its planes
+12F 120 160 12F 16F
+1A2 1 20 1 0 0 0 0 0
+82 3
+23 1
+85 3 0 0
+17A 1
+23 6
+85 3 0 0
+17A 0
+# 11: logicop(LO_XOR)
+12F 130 160 13F 16F
+1A2 1 20 1 0 0 0 0 0
+82 3
+23 1
+85 3 0 0
+17A 1
+143 6
+23 3
+85 3 0 0
+143 3
+17A 0
+# 12: UNDERDRAW
+12F 100 170 10F 17F
+1A2 1 80 1 0 0 0 0 0
+82 F
+23 5
+85 3 0 0
+17A 1
+23 A
+85 3 0 0
+17A 0
+# 13: under a mask
+12F 110 170 11F 17F
+1A2 1 80 1 0 0 0 0 0
+82 F
+23 5
+85 3 0 0
+17A 1
+82 3
+23 A
+85 3 0 0
+17A 0
+# 14: an index past its planes
+12F 120 170 12F 17F
+1A2 1 80 1 0 0 0 0 0
+82 F
+23 5
+85 3 0 0
+17A 1
+23 1A
+85 3 0 0
+17A 0
+# 15: with stencil planes
+12F 130 170 13F 17F
+1A2 1 80 1 0 0 0 0 0
+82 F
+23 5
+85 3 0 0
+17A 1
+13E 20 8 0 0 0
+82 3
+23 A
+85 3 0 0
+13E 0 0 0 0 0
+17A 0
+82 3
+1A2 1 40 1 0 1 0 0 0
+14B 2 0 2

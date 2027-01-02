@@ -68,6 +68,7 @@ WSTR w_nodlg,   "Windows' file dialog doesn't open."
 WSTR w_gone,    "The graphics driver was reset or replaced, or has no memory left. The picture stands ", \
                 "still from here on, but the machine is still running. To see it again, switch it off and on."
 WSTR w_error,   "error %u"
+WSTR w_empty,   "The file is empty."
 WSTR w_dots,    "..."
 
 section .bss
@@ -154,13 +155,18 @@ dlg_gone:
   add rsp, 40
   ret
 
-; rax = dlg_error(ecx = an error of Windows', rdx = room for DLG_WORDS units): its words for it, there
+; rax = dlg_error(ecx = an error of Windows', rdx = room for DLG_WORDS units): its words for it,
+; there.  Of an empty file that is to be mapped it says that the volume has been altered
+; (ERROR_FILE_INVALID): ours
 dlg_error:
   push rbx
   push rsi
   sub rsp, 72
   mov ebx, ecx
   mov rsi, rdx
+  lea rdx, [w_empty]
+  cmp ecx, 1006
+  je .ours
   mov ecx, 0x1200                                 ; FORMAT_MESSAGE_FROM_SYSTEM, _IGNORE_INSERTS
   xor edx, edx
   mov r8d, ebx
@@ -179,8 +185,9 @@ dlg_error:
   mov word [rsi + rax*2 + 2], 0
   jmp .out
 .number:
-  mov rcx, rsi
   lea rdx, [w_error]
+.ours:
+  mov rcx, rsi
   mov r8d, ebx
   call wsprintfW
 .out:

@@ -316,8 +316,9 @@ and [xfs.py](../tools/xfs.py) read files from a disk without IRIX
 A machine can be on your network like any other computer. B2R needs [Npcap](https://npcap.com) for
 that, installed without its option to restrict access to administrators.
 
-1. In the machine's settings, *Network*, *Bridged to Ethernet*. If you run several machines at the
-   same time, each needs a station address of its own.
+1. In the machine's settings, *Network*, *Automatic*, or one of this PC's adapters by its name. It
+   has to be one with a cable: most Wi-Fi adapters can't carry a second computer. If you run several
+   machines at the same time, each needs a station address of its own.
 2. In IRIX, as root: **chkconfig autoconfig_ipaddress on**, and restart. IRIX 6.2 and 6.5 then get
    their address from your router. IRIX 5.3's program for that got no answer from the one router it
    was tried with: give it a fixed address, in `/etc/hosts`.
@@ -329,6 +330,9 @@ that, installed without its option to restrict access to administrators.
    $ROUTE $QUIET add default ROUTER                      (IRIX 5.3 and 6.2)
    $CAP_NET "$ROUTE $QUIET add default ROUTER"           (IRIX 6.5)
    ```
+
+If the cable isn't plugged in, the machine starts all the same, and joins the network when it is. It
+joins again by itself after the PC has slept.
 
 IRIX gets no security fixes any more, and its accounts begin without passwords. Keep it inside your
 own network.
@@ -408,6 +412,9 @@ can drive a machine with [drive.py](../tools/drive.py)
 |---|---|
 | "B2R needs Vulkan 1.3" | The graphics card's driver is too old or missing |
 | A machine ends as soon as it starts, and its *Log* says "the graphics card or its driver can't draw a RealityEngine" | The same, or the card itself is too old. A newer driver may help |
+| A machine ends as soon as it starts, and its *Log* says "there is too little free graphics memory" | Each display takes 400 MB of the graphics card's memory, and more for a larger desktop. End other programs that draw, or give the machine one display |
+| A machine ends, and its *Log* says "no memory for ..." | Windows has no more memory to give. End other programs, or give the machine less memory or fewer processors |
+| IRIX doesn't reach the network | The *Log* says what the network does: no Npcap, no adapter with a cable, an adapter that is away, or "sending fails" where an adapter takes nothing from a second computer. Its name in the settings has to be one that Windows has |
 | "The graphics driver was reset or replaced", and the picture stands still | Windows starts the driver again when it is updated, or when a program has kept the graphics card busy for more than two seconds. IRIX still runs: [shut it down](#shutting-down), then start the machine again |
 | The *Log* says "so SGI's microcode draws (--jit), which is slower" | The driver lacks `VK_EXT_fragment_shader_interlock`, which the fast drawing needs. A newer driver may have it |
 | "The files can't be copied into the library", "The machine's folder can't be made" | Windows doesn't let B2R write into its folder in *Documents*. If *Controlled folder access* is on (*Windows Security*, *Virus & threat protection*, *Manage ransomware protection*), it keeps out programs that Windows doesn't know: allow `b2r.exe` there, or choose a folder elsewhere with `b2r --library FOLDER` |

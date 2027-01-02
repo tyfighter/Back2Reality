@@ -208,13 +208,14 @@ alignb 16
 dia:       resq 1                                 ; the window's frame, or 0
 dia_mach:  resd 1                                 ; whose settings they are
 nets_n:    resd 1                                 ; the PC's Ethernet adapters; -1: not looked up yet
+nets_live: resd 1                                 ; 1: one of them is connected
 npcap:     resd 1                                 ; 1: Npcap is there
 pc_mb:     resd 1                                 ; this PC's memory, 0: not looked up yet
 draft_ptr: array mach_t_size                      ; the settings as they are now, and the machine's folder
 before_ptr: array set_t_size                      ;   and as they were
 nets:      resw NETS * 128
 nets_up:   resb NETS                              ; 1: it is connected
-title:     resw 96
+title:     resw 96                                ; (even: CreateWindowExW refuses a name on an odd address)
 path:      resw PATHS
 path2:     resw PATHS
 small_text: resw 512
@@ -1241,8 +1242,14 @@ FN page_net, 32, rbx, rsi
   cmp dword [rbx + set_t.ether], ETHER_NONE
   je .out
   cmp dword [npcap], 0
-  jne .address
+  jne .cable
   ROW "Npcap isn't installed on this PC", "The network needs it. It is on npcap.com, free for your own use", IC_WARN
+.cable:
+  cmp dword [rbx + set_t.ether], ETHER_AUTO
+  jne .address
+  cmp byte [nets_live], 0
+  jne .address
+  ROW "This PC isn't connected by a cable now", "The machine joins the network once it is. Wi-Fi can't carry a second computer", IC_WARN
 .address:
   ROW "Station address", "One of its own, if several emulated machines are on the network"
   lea rcx, [rbx + set_t.mac]
@@ -1262,6 +1269,7 @@ FNEND
 ; nets_look: this PC's Ethernet adapters, by the names that Windows shows, and whether Npcap is there (host/net.asm)
 FN nets_look, 32 + 32, rbx, rsi, rdi
   mov dword [nets_n], 0
+  mov byte [nets_live], 0
   lea rcx, [path2]
   mov edx, PATHS
   call GetSystemDirectoryW
@@ -1313,6 +1321,7 @@ FN nets_look, 32 + 32, rbx, rsi, rdi
   call w_copy
   cmp dword [rbx + 104], 1                        ; OperStatus: IfOperStatusUp
   sete al
+  or [nets_live], al
   lea rcx, [nets_up]
   mov [rcx + rsi], al
   inc dword [nets_n]

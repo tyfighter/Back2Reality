@@ -403,7 +403,7 @@ tex_cur:    resd 1                                ; passthrough 0x3010 when that
 tex_dl:     resd 1                                ; the last 0x3010 a download began under (.texstart)
 tc_base:    resd 1                                ; g_texw's index of that download's start (tc_word)
 tc_on:      resd 1                                ; 1: a read just ran, so a download is a texture copy (tc_word)
-tc_zread:   resd 1                                ; that read was of the depth (0x8040 bit 1 clear)
+tc_zread:   resd 1                                ; not 0: that read was of the depth, by its bank
 tc_sx0:     resd 1                                ; its rectangle, ordered (raster.c R.sx0 ...)
 tc_sx1:     resd 1
 tc_sy0:     resd 1
@@ -418,7 +418,7 @@ tc_kind:    resd 1                                ; this copy's (0: not told): k
 tc_org:     resd 1                                ; W << 8 | H << 20, s0 | t0 << 16 and s1 | t1 << 16
 tc_fin:     resd 1
 tc_mode:    resd 1                                ; TCM_*: how its words are made (tc_shape)
-tc_rbuf:    resd 1                                ; the colour buffer its read took (rbuf)
+tc_rbuf:    resd 1                                ; what its read took (rd_place)
 tc_nsl:     resd 1                                ; told: the kind's slices a texel, a strip's columns,
 tc_cols:    resd 1                                ; a row pair's words in a strip and a strip's words
 tc_rpw:     resd 1                                ; (docs/re-raster.md "Texel kinds": tc_shape)
@@ -469,7 +469,8 @@ bk_ba:      resd 1
 cm_on:      resd 1                                ; its colour mask (tab_blend, gfx.inc [25..26])
 cm_rg:      resd 1                                ; R | G << 16
 cm_b:       resd 1                                ; B | A << 16
-nocol:      resd 1                                ; it writes no colour buffer (tab_blend)
+wbuf:       resd 1                                ; the colour buffers a draw writes, its records' buf
+                                                  ; (gfx.inc [19]: tab_blend, raw_depth)
 snap_x0:    resd 1                                ; the last read's rectangle (DRAW_SNAP),
 snap_x1:    resd 1                                ; inclusive, clipped to the screen
 snap_y0:    resd 1
@@ -503,7 +504,11 @@ p8004:      resd 1                                ; passthrough 0x8004: bits 5:3
                                                   ; bit 2 the depth write
 rd_raw:     resd 1                                ; 0x8005 written since 0x8004 / 0x4183: ReadDisplay's read (snap_note)
 p8005:      resd 1                                ; passthrough 0x8005: bits 5:0 the depth's first
-                                                  ; pixel word (GL's layout, raster.c header)
+                                                  ; pixel word (GL's layout, raster.c header); in a
+                                                  ; pixel buffer a window's (pb_layout),
+p8005w:     resd 1                                ; and as written
+pb_n:       resd 1                                ; the number of the pixel buffer drawn into, or 0
+gl_win:     resd 1                                ; not 0: that, or a window with a clip ID (.cimode)
 p8003:      resd 1                                ; passthrough 0x8003: the stencil test (raster.c)
 zsref:      resd 1                                ; its stencil ref << 16 | mask << 24
 psrc:       resd 8                                ; 0x8008 .. 0x800F: the fills' source registers
@@ -533,9 +538,11 @@ palign:     resd 1                                ; 0x4182
 palign_y:   resd 1                                ; 0x4183
 fill_op:    resd 1                                ; the value written to 0x4194
 tab_end:    resd 1                                ; a 4 clear's span: its last pixel - x0
-dbuf:       resd 1                                ; the colour buffer draws write (pmode)
+dbuf:       resd 1                                ; the colour buffer draws write whose program names
+                                                  ; none (pmode)
 clipchk:    resd 1                                ; every entry's [18] test (pmode, gfx.inc), or 0
-rbuf:       resd 1                                ; the colour buffer reads take (pmode)
+rbuf:       resd 1                                ; the colour buffer reads take (pmode),
+rprog:      resd 1                                ; and the first word of their program
 p807f_set:  resd 1                                ; 0x807F has been written (pmode)
 tab_wrap:   resd 1                                ; a wrapped 4 clear's second piece: its last pixel
 tab_from0:  resd 1                                ; 1: the piece being made starts at x = 0
@@ -558,12 +565,11 @@ img_left:   resd 1                                ; 1 + x0 of a span going leftw
 IMG_FS      equ 9                                 ; (img_state's words)
 img_gen:    resd 1                                ; the fragment states made (img_state): an Image
                                                   ; record's [6], so a record holds one
-img_fs:     resd IMG_FS                           ; ... the last: [11], [12], [18]'s logic op, [19] (3:
-img_fsn:    resd IMG_FS                           ; no colour buffer, else 0), [22..26]; and the new one
+img_fs:     resd IMG_FS                           ; ... the last: [11], [12], [18]'s logic op, [19],
+img_fsn:    resd IMG_FS                           ; [22..26]; and the new one
 ip_k:       resd 1                                ; inplace: the next word of 0x8040's table (ip_part)
-ip_s:       resd 1                                ; and the part's source buffer, its destination
-ip_d:       resd 1                                ; (d << 1 | 4 where it isn't w, else 0), the
-ip_w:       resd 1                                ; buffer it writes, its blending (bmode's form),
+ip_s:       resd 1                                ; and the part's source buffer, the one it writes
+ip_w:       resd 1                                ; (a record's buf), its blending (bmode's form),
 ip_bm:      resd 1                                ; logic op (lop_bits' form) and merge under the
 ip_lop:     resd 1                                ; colour mask
 ip_mg:      resd 1
@@ -634,8 +640,10 @@ dac_addr:   resd 1                                ; the RGB DAC's address
 g_dg_cur_x: resd 1
 g_dg_cur_y: resd 1
 alignb 8
+pb_at:      resq 1                                ; the pixel buffers drawn into so far: bit n number n
 rst_1:                                            ; (what follows isn't a capture's)
 te_det:     resq 4                                ; tri_rows: the corners' determinants
+to_n:       resd 1                                ; what the list's last DRAW_TO names (draw_to)
 g_rd_kind:  resd 1                                ; the last read's kind (RK_*: raster_read_kind)
 zr_ok:      resd 1                                ; raster_read_entry's fetch: made,
 zr_gen:     resd 1                                ; g_rb_gen after it,
@@ -664,15 +672,15 @@ fm_v:       resq 2                                ; its masked colour words' val
 fm_m:       resq 2                                ; buffer, 48 bits: A, B, G, R from bit 47 down
 fpmv:       resd 4                                ; its plane words' M | V << 16 (gfx.inc Fill
                                                   ; [20..23])
-a24_u:      resd 3                                ; a 24-bit clear's value, R G B
+a24_u:      resd 3                                ; ... and its value, R G B
 td_wr:      resd 1                                ; an entry writes (op 2-7)
 tab_c:      resd 1                                ; an entry is of kind 0xC
 td_mx:      resd 1                                ; the largest block
 td_n:       resd 1                                ; the entries, to the last
-td_n3:      resd 1                                ; an entry isn't op 3 (no 24-bit clear)
+td_n3:      resd 1                                ; an entry isn't op 3 (no accumulation clear)
 td_p5:      resd 1                                ; the plane words with an op-5 entry
 td_z:       resd 1                                ; the depth's words written: bit 0 d, bit 2 d + 1
-td_a24:     resd 1                                ; it is a 24-bit accumulation buffer's clear
+td_a24:     resd 1                                ; it is an accumulation buffer's clear (acc24_clear)
 fsten:      resd 1                                ; the stencil: 0 none, 1 with other words, 2 alone
 fsrc:       resd 1                                ; ... its first entry's source register
 fpw:        resd 1                                ; the plane words 0-3 written (bit w word w)
@@ -683,7 +691,7 @@ td_fz11:    resd 1
 tp_sa:      resd 1                                ; each plane word's op-2 sources a and b, a byte
 tp_sb:      resd 1                                ; a word, 0xFF none
 td_src:     resb 64                               ; each word's op-3 source, 0xFF none
-td_w:       resw 6                                ; (td_fill: a 24-bit clear's six words)
+td_w:       resw 6                                ; (td_fill: an accumulation clear's words)
 td_e:       resw 128                              ; the entries, inverted (ms_fill)
 lt_bm:      resd 1                                ; the 0x8044 list's blending (bmode),
 lt_bkrg:    resd 1                                ; its constant (bk_rg, bk_ba),
@@ -691,7 +699,7 @@ lt_bkba:    resd 1
 lt_cm:      resd 1                                ; colour mask (cm_on, cm_rg, cm_b),
 lt_cmrg:    resd 1
 lt_cmb:     resd 1
-lt_nocol:   resd 1                                ; no colour buffer (nocol),
+lt_wbuf:    resd 1                                ; the colour buffers it writes,
 lt_lop:     resd 1                                ; logic op (lop_bits)
 lt_texd:    resd 1                                ; and kind-0xD entry (frag_tex)
 alignb 8
@@ -723,8 +731,8 @@ PIPE_STATE_END
 
 section .text
 
-; new_entry() -> rax = the next draw_t, zeroed, its buf = dbuf (flushes through vk_draw when
-; full).  Clobbers rcx, rdx, xmm0; a flush, every volatile register.
+; new_entry() -> rax = the next draw_t, zeroed but for its wid, the clip test (flushes through vk_draw
+; when full).  Clobbers rcx, rdx, xmm0; a flush, every volatile register.
 new_entry:
   mov eax, [g_draw_n]
   cmp eax, DRAW_MAX
@@ -749,8 +757,6 @@ new_entry:
   vmovdqu [rax + 64], xmm0
   vmovdqu [rax + 80], xmm0
   vmovdqu [rax + 96], xmm0
-  mov ecx, [dbuf]
-  mov [rax + draw_t.buf], ecx
   mov ecx, [clipchk]
   mov [rax + draw_t.wid], ecx
   ret
@@ -821,8 +827,8 @@ raster_put:
   pop rsi
   ret
 
-; new_entries(ecx = k, 1..8) -> rax = the first of the next k draw_ts, consecutive and zeroed, the
-; first's buf set as new_entry does (flushes through vk_draw first when they don't all fit: a
+; new_entries(ecx = k, 1..8) -> rax = the first of the next k draw_ts, consecutive and zeroed but
+; for the first's wid, as new_entry's (flushes through vk_draw first when they don't all fit: a
 ; record's entries never straddle a flush).  Clobbers rcx, rdx, r8, xmm0; a flush, every volatile
 ; register.
 new_entries:
@@ -835,10 +841,123 @@ new_entries:
   add r8, 16
   dec ecx
   jnz .zero
-  mov ecx, [dbuf]
-  mov [rax + draw_t.buf], ecx
   mov ecx, [clipchk]
   mov [rax + draw_t.wid], ecx
+  ret
+
+; ── Pixel buffers (docs/re-raster.md "Pixel buffers") ───────────────────────────────────────────
+; A pixel buffer (GLX_SGIX_pbuffer) is pixels no window shows: of the words that every pixel of the
+; screen has, some that no visual takes, at the screen's top left corner.  X gives it a number, 6 or
+; more, for the first of them, counted from word 4, where a window's colours are, and ge.u adds the
+; number to every place in its layout, 0x8005.  Here each has a picture of its own (vk.asm lay_to)
+; and a window's layout, so nothing else in this file knows of them.
+
+; pb_layout(eax = 0x8005, just written): what is drawn into from here on, pb_n, and p8005 as it
+; would be in a window.  The first word drawn, bits 17:12, is a window's 4 with the number added, so
+; 10 or more, and lies before the depth's, bits 5:0.  A window has 10 or more there too, for its
+; depth or its accumulation buffer drawn raw: bits 11:0 are as they were then, and so is what is
+; drawn into.  Clobbers the volatile registers.
+pb_layout:
+  mov r8d, eax
+  xchg r8d, [p8005w]
+  xor r8d, eax                                    ; (what differs from the last)
+  mov edx, [pb_n]
+  FIELD ecx, eax, 12, 63
+  cmp ecx, 10
+  jb .window
+  test r8d, 0xfff
+  jz .number
+  mov r8d, eax
+  and r8d, 63
+  sub r8d, ecx                                    ; its colours' words
+  jbe .window
+  lea edx, [rcx - 4]
+  or r9, -1                                       ; they are its own now: no other is found there
+  bzhi r9, r9, r8                                 ; any more (rd_place)
+  shlx r9, r9, rdx
+  andn r9, r9, [pb_at]
+  bts r9, rdx
+  mov [pb_at], r9
+  jmp .number
+.window:
+  xor edx, edx
+.number:
+  mov [pb_n], edx
+  test edx, edx
+  jz draw_own
+  mov ecx, 5                                      ; the five places, the number taken from those
+.place:                                           ; that have it
+  mov r8d, eax
+  and r8d, 63
+  sub r8d, edx
+  cmp r8d, 4
+  jl .not_its
+  sub eax, edx
+.not_its:
+  ror eax, 6
+  dec ecx
+  jnz .place
+  ror eax, 32 - 5 * 6
+  mov [p8005], eax
+draw_own:                                         ; (pb_n's)
+  mov ecx, [pb_n]
+
+; draw_to(ecx = a pixel buffer's number, 0 the frame buffer): what the records after this draw into
+; and read from, a DRAW_TO record when that isn't so already.  It counts as drawing (g_draw_seq): an
+; earlier read's pixels are its Snap's then, not what is in the picture drawn into now.  Clobbers
+; the volatile registers.
+draw_to:
+  cmp ecx, [to_n]
+  je .out
+  mov [to_n], ecx
+  call new_entry
+  mov dword [rax + draw_t.type], DRAW_TO
+  mov ecx, [to_n]
+  mov [rax + draw_t.x0], ecx
+.out:
+  ret
+
+; rd_place(ecx = a bank) -> eax = what a read takes: a pixel buffer's number << 8 | the colour
+; buffer in it.  Its program's bits 3:0 (rprog's; an in-place pair's, ip_part), inverted, name its
+; bank (CONFIRMED from 6.5.22's ge.u, 0xFFE7EB48): 0 and 1 the colour buffers of what is drawn into
+; (rbuf); 2 to 7 the words that many times 3 (RGB 8/8/8: 2) behind the first one drawn, a colour
+; buffer, or the depth, which isn't looked for here (raster_read_kind); 8 the word that 0x8005's
+; bits 11:6 name.  ge.u takes one of 0 to 7 if it can, and else 8.  Clobbers rcx, r8-r10.
+rd_place:
+  mov eax, [pb_n]
+  shl eax, 8
+  or eax, [rbuf]
+  cmp ecx, 1
+  jbe .out
+  mov r8d, [p8005w]
+  FIELD r9d, r8d, 6, 63
+  cmp ecx, 8
+  je .word
+  ja .out
+  mov r10d, 3
+  sub r10d, [ms8]
+  imul r10d, ecx
+  FIELD r9d, r8d, 12, 63
+  add r9d, r10d
+  and r8d, 63
+  cmp r9d, r8d
+  je .out                                         ; (the depth)
+.word:
+  sub r9d, 3                                      ; the last one that begins at the word or before
+  bzhi r8, [pb_at], r9                            ; it
+  bsr r8, r8
+  jnz .found
+  cmp ecx, 8
+  jne .out
+  xor r8d, r8d                                    ; (none: a window's)
+.found:
+  xor eax, eax
+  dec r9d
+  cmp r9d, r8d                                    ; (past its first: its second colour buffer)
+  setne al
+  shl r8d, 8
+  or eax, r8d
+.out:
   ret
 
 ; pmode(): the plane mode, after 0x8000, 0x8005, 0x800E, 0x800F or the plane table's first word
@@ -852,15 +971,17 @@ new_entries:
 ; 0x800E bits 7:0 its bank 1, bits 19:12 the underlay when 0x8040 bit 0 is clear (X's underlay
 ; visuals, UNDERDRAW), else bits 19:18 the popup planes (X's popup visual, PUPDRAW, 4Dwm's menus),
 ; each under that mask (until 2026-12-06 all of them the popup planes, GUESS).  ci_a = 2 then, and
-; pl_a the entries' a (gfx.inc [17]); else 1.
-; It also sets clipchk from 0x8000's clip ID and bit 0 (raster.c clip_fail), and the colour buffers
-; of a GL RGB window (P8000_CLIP) or of X's drawing (bit 14, a table
-; loaded; else 0): rbuf, the one reads
-; take, 1 (pixel words 7-9) when 0x8040's first word's low entry has bit 0 clear (inverted: set);
-; dbuf, the one draws write, the same from 0x807F (0x8040 until 0x807F is written).  IRIS GL's
-; loadbanks sets 0x8040 from the read source and 0x807F from the draw bank (raster.c word:
-; GUESS fitted to buttonfly, which reads where it draws, and INFERRED from snoop, which doesn't).
+; pl_a the entries' a (gfx.inc [17]); else 1.  It also sets clipchk from 0x8000's clip ID and bit 0
+; (raster.c clip_fail), rprog, the first word of a read's program, 0x8040's, in a multisample layout
+; 0x807C's (CONFIRMED by injection: docs/re-raster.md "Multisampling"), and the colour buffers of a
+; GL RGB window (gl_win) or of X's drawing (bit 14, a table loaded; else 0): rbuf, the one reads
+; take, 1 (pixel words 7-9) when rprog's bit 0 is clear (inverted: set); dbuf, the one a draw writes
+; whose own program names none (tab_blend), the same from 0x807F (0x8040 until 0x807F is written).
+; IRIS GL's loadbanks sets 0x8040 from the read source and 0x807F from the draw bank (raster.c
+; banks: GUESS fitted to buttonfly, which reads where it draws, and INFERRED from snoop, which
+; doesn't).
 pmode:
+  mov edx, [p8040]
   mov eax, [p8000]
   xor ecx, ecx
   test eax, 1
@@ -871,24 +992,24 @@ pmode:
   cmp dword [msn], 0                              ; a multisample layout: [18] bit 16, put tags the
   je .nomss                                       ; pixel (its samples the buffer's: raster.c put)
   or ecx, 0x10000
+  mov edx, [p8040 + 0x3c*4]
 .nomss:
   mov [clipchk], ecx
+  mov [rprog], edx
   xor eax, eax
   xor ecx, ecx
-  test dword [p8000], P8000_CLIP
-  jnz .sel
+  cmp [gl_win], eax
+  jne .sel
   test dword [p8000], 0x4000                      ; X's drawing with a table loaded follows them too:
   jz .buf                                         ; it copies a double-buffered window twice, once
   cmp dword [p8040], 0                            ; per buffer (raster.c)
   je .buf
 .sel:
-  test dword [p8040], 1
+  test edx, 1
   sete al                                         ; (reads)
   mov edx, [p8040 + 0x3f*4]                       ; 0x807F
   cmp dword [p807f_set], 0
   cmove edx, [p8040]
-  cmp dword [msn], 0                              ; (a multisample layout's: 0x807C's, raster.c
-  cmovne edx, [p8040 + 0x3c*4]                    ; word)
   test edx, 1
   sete cl                                         ; (draws)
 .buf:
@@ -1059,7 +1180,9 @@ td_check:
 ;            a .. a + 5 (a = 7 or 10, the colour buffers' end, or past them d - 6, the six words below
 ;            the depth's first) from sources 0 - 5, a source pair 0x8008 + 2k, 0x8009 + 2k two words,
 ;            P[31:24]:P[19:12] then P[7:0]:Q[27:20], the first three the value's high 12 bits, the
-;            last three its low, each three packed as a colour buffer's; a24_u the value for R, G, B
+;            last three its low, each three packed as a colour buffer's; a24_u the value for R, G, B.
+;            In a multisample layout a 12-bit buffer's too, three words; either ends where the
+;            samples' colours begin, 0x8005 bits 11:6 (and a colour buffer's writes the tags as well)
 ;   fcmask   the colour words (4 - 9) it writes under a mask, bit w: glClear under glColorMask
 ;            (INFERRED 2026-12-04 by injection: docs/re-raster.md "Masked writes").  A word's op-5
 ;            entry on source b, after an op-2 entry of the same word on source a, writes it as
@@ -1109,6 +1232,16 @@ td_fill:
 .lo:
   not ebx
   movzx ebx, bx                                   ; the entry, inverted
+  mov edx, [pb_n]                                 ; (a pixel buffer's words: a window's)
+  test edx, edx
+  jz .own
+  FIELD eax, ebx, 3, [imp_wm]
+  sub eax, edx
+  cmp eax, 4
+  jl .own
+  shl edx, 3
+  sub ebx, edx
+.own:
   lea rax, [td_e]
   mov [rax + rcx*2], bx
   mov eax, ebx                                    ; kind 0xC (stored bits 15:12)
@@ -1235,12 +1368,23 @@ td_fill:
   btr rax, rcx
 .fw:
   mov [fwords], rax
-  cmp dword [td_n3], 0                            ; a 24-bit clear: six entries, all op 3, words
-  jne .a24_no                                     ; a .. a + 5 from sources 0 - 5
-  cmp dword [td_n], 6
-  jne .a24_no
+  cmp dword [td_n3], 0                            ; an accumulation buffer's clear: six entries (or
+  jne .a24_no                                     ; three), all op 3, words a .. from sources 0 on
   lea r8, [td_src]
-  mov ebx, 7                                      ; a
+  mov r9d, [td_n]
+  FIELD ebx, [p8005], 6, 63                       ; a multisample layout's: to where its samples'
+  sub ebx, r9d                                    ; colours begin
+  cmp dword [msn], 0
+  je .a24_ss
+  cmp r9d, 3
+  je .a24_a
+  cmp r9d, 6
+  je .a24_a
+  jmp .a24_no
+.a24_ss:
+  cmp r9d, 6
+  jne .a24_no
+  lea ebx, [r9 + 1]                               ; a: 7
   cmp byte [r8 + 7], 0
   je .a24_a
   mov ebx, 10
@@ -1249,16 +1393,14 @@ td_fill:
   lea ebx, [r12 - 6]                              ; (d - 6, past 10)
   cmp ebx, 10
   jle .a24_no
-  cmp byte [r8 + rbx], 0
-  jne .a24_no
 .a24_a:
+  add rbx, r8
   xor edx, edx
 .a24_chk:
-  lea rax, [r8 + rbx]
-  cmp [rax + rdx], dl
+  cmp [rbx + rdx], dl
   jne .a24_no
   inc edx
-  cmp edx, 6
+  cmp edx, r9d
   jb .a24_chk
   lea r8, [td_w]                                  ; the words: w[k], 16 bits each
   xor ecx, ecx
@@ -1281,10 +1423,11 @@ td_fill:
 .a24_ws:
   mov [r8 + rcx*2], ax
   inc ecx
-  cmp ecx, 6
+  cmp ecx, r9d
   jb .a24_wd
+  mov ebx, r9d
   lea r9, [a24_u]                                 ; each three (x, y, z): R = z[11:0], G = y[7:0]:
-  xor ecx, ecx                                    ; z[15:12], B = x[3:0]:y[15:8]
+  xor ecx, ecx                                    ; z[15:12], B = x[3:0]:y[15:8] (a24_u 0 before)
 .a24_grp:
   movzx eax, word [r8 + rcx*2 + 4]                ; z
   mov edx, eax
@@ -1301,20 +1444,15 @@ td_fill:
   and edx, 15
   shl edx, 8
   or edx, r10d                                    ; B
-  test ecx, ecx
-  jnz .a24_low
-  shl r11d, 12
-  shl eax, 12
-  shl edx, 12
-  mov [r9], r11d
-  mov [r9 + 4], eax
-  mov [r9 + 8], edx
-  mov ecx, 3
-  jmp .a24_grp
-.a24_low:
+  shl dword [r9], 12
   or [r9], r11d
+  shl dword [r9 + 4], 12
   or [r9 + 4], eax
+  shl dword [r9 + 8], 12
   or [r9 + 8], edx
+  add ecx, 3
+  cmp ecx, ebx
+  jb .a24_grp
   mov dword [td_a24], 1
 .a24_no:
   xor eax, eax                                    ; fponly: the plane words are all it writes
@@ -1446,8 +1584,8 @@ pw_merge:
   mov [r11], eax
   ret
 
-; td_list(): the fragment operations' list, as its readers take it (raster.c blend_state,
-; mask_state, no_colour and logic_op, which say how ge.u builds the list; tex_fmt):
+; td_list(): the fragment operations' list, as its readers take it (raster.c blend_state, mask_state,
+; draw_buf and logic_op, which say how ge.u builds the list; tex_fmt):
 ;   lt_bm    the blending (bmode, gfx.inc [22]; 0 none): more than two entries, one of them the
 ;            equation (bits 11:8 8 add, 9 subtract, 0xE min / max by bit 7; low 7 bits 0x21 or 0x11,
 ;            bit 0 the frame's buffer); the first entries with low byte 0x04 / 0x0C are sfactor /
@@ -1458,8 +1596,12 @@ pw_merge:
 ;   lt_cm    a colour mask: the last entry & 0x7FFE is 0x0FA0 (merge under the mask); lt_cmrg /
 ;            lt_cmb the masks, R = 0x800F[27:16], G = 0x800E[7:0]:0x800F[31:28], B = 0x800E[19:8],
 ;            A = 0x800E[31:20] (the alpha planes)
-;   lt_nocol no colour buffer: the list is just 0000 800s, whatever the blending and the mask
-;            (IRIS GL's backbuffer(FALSE), DECODED by injection)
+;   lt_wbuf  the colour buffers it writes (docs/re-raster.md "The draws' buffers", CONFIRMED by
+;            injection): a pair of entries each, whose second has bits 6:5 = 01 or bits 6:2 = 11100 and
+;            names the buffer in bits 1:0 (2 and 3 a stereo window's right ones, which aren't kept), the
+;            last written the one whose stored pixel the operations take: 8 | the records' buf
+;            (gfx.inc [19]).  3 none: no such pair, and the last is 0000 800s (backbuffer(FALSE),
+;            glDrawBuffer(GL_NONE)); 0 when the list doesn't say (tab_blend)
 ;   lt_lop   the logic op, a record's [18] (0x800 | op << 12; 0 none): the function entry, the last
 ;            or, when the last is the merge under a colour mask (0x8FA1), the third from last, is a
 ;            logic op when its bit 11 is clear and its low 7 bits (bit 0 aside) are 0x21 (0x11
@@ -1470,10 +1612,59 @@ pw_merge:
 ; In a multisample layout (msn) the list starts at 0x8040's high half, and a low half (each pair's
 ; second entry) with bits 3:0 = 0xC, inverted, is read with them clear: ge.u's single-sample list
 ; with 0xC where the frame's buffer was (raster.c imp_prog, which has the evidence; INFERRED
-; 2026-12-11 by injection).  With no last entry, none of them.  Clobbers rax, rbx, rcx, rdx, rsi,
-; rdi, r8 - r15 (tab_dec keeps them).
+; 2026-12-11 by injection); the buffers are in a list of their own there, 0x8050's.  With no last
+; entry, none but lt_wbuf.  Clobbers rax, rbx, rcx, rdx, rsi, rdi, r8 - r15 (tab_dec keeps them).
 td_list:
   lea rsi, [p8040]
+  xor ebx, ebx                                    ; the buffers, a bit each,
+  xor edi, edi                                    ; and the last
+  mov ecx, 4
+  cmp dword [msn], 0
+  je .pair
+  mov ecx, 16
+.pair:
+  mov eax, [rsi + rcx*4]
+  not eax
+  test eax, eax                                   ; (the last entry a pair's first: no such list)
+  js .pairs
+  mov edx, eax
+  and edx, 0x60
+  cmp edx, 0x20
+  je .names
+  mov edx, eax
+  and edx, 0x7c
+  cmp edx, 0x70
+  jne .named
+.names:
+  mov edi, eax
+  and edi, 3
+  bts ebx, edi
+.named:
+  test eax, 0x8000
+  jnz .pairs
+  inc ecx
+  cmp ecx, 64
+  jb .pair
+.pairs:
+  test ebx, ebx
+  jnz .wbuf
+  and eax, 0x8000f770
+  cmp eax, 0x8000
+  jne .nobuf
+  mov dword [lt_wbuf], 3
+  jmp .nobuf
+.wbuf:
+  dec ebx                                         ; (buffers 0 and 1: 0, 1, 2 both, or 3)
+  and ebx, 3
+  cmp ebx, 3
+  je .wbuf1
+  xor edi, ebx                                    ; (bit 2: the other one's pixel)
+  and edi, 1
+  lea ebx, [rbx + rdi*4]
+.wbuf1:
+  or ebx, 8
+  mov [lt_wbuf], ebx
+.nobuf:
   xor r9d, r9d                                    ; the entries
   mov ebx, -1                                     ; the sfactor's entry
   mov edi, -1                                     ; the dfactor's
@@ -1608,19 +1799,6 @@ td_list:
   lea eax, [rdx + 0x800]
 .lop:
   mov [lt_lop], eax
-  cmp r9d, 2                                      ; two entries: no colour buffer when they are
-  jne .col                                        ; 0000 800s (stored ffff 7ffx), the list's
-  mov eax, [rsi + 4*4]                            ; first word (0x8044, or 0x8040 in a
-  cmp dword [msn], 0                              ; multisample layout)
-  je .nc
-  mov eax, [rsi]
-.nc:
-  and eax, 0xffff7ff0
-  cmp eax, 0xffff7ff0
-  jne .out
-  mov dword [lt_nocol], 1
-  ret
-.col:
   cmp r9d, 3
   jb .out
   mov eax, r11d                                   ; a colour mask: merge under it
@@ -1772,6 +1950,7 @@ imp_size:
   cmp ecx, r9d
   cmova r9d, ecx                                  ; (else the larger of 15 and d + 2)
 .top:
+  add r9d, [pb_n]
   lea r10, [p8040]
   lea r11, [p8040_raw]
   xor r8d, r8d
@@ -2127,8 +2306,13 @@ raster_word:
   xor ecx, ecx
   test dword [p4184], 0x400
   setnz cl
-  mov eax, [p8000]                                ; (bit 14 in anything but a GL RGB window ...)
-  and eax, P8000_CLIP | 0x4000
+  mov eax, [p8000]                                ; (bit 14 in anything but a GL RGB window, or a
+  mov edx, eax                                    ; pixel buffer ...)
+  and eax, P8000_CLIP
+  or eax, [pb_n]
+  mov [gl_win], eax
+  and edx, 0x4000
+  or eax, edx
   cmp eax, 0x4000
   sete al
   mov r8d, [psrc + 6*4]                           ; (... or one of X's: its colour mask, 0x800E,
@@ -2183,19 +2367,20 @@ raster_word:
   mov dword [td_ok], 0                            ; (a new decode: tab_dec)
   test ecx, ecx
   jz pmode                                        ; (its first entry: the plane mode)
-  cmp ecx, 0x3c                                   ; (0x807C: a multisample layout's draw bank)
+  cmp ecx, 0x3c                                   ; (0x807C: a multisample layout's reads)
   je pmode
   cmp ecx, 0x3f
   jne .tab0_out
-  mov dword [p807f_set], 1                        ; (0x807F: the buffer draws write)
+  mov dword [p807f_set], 1                        ; (0x807F: pmode's dbuf)
   jmp pmode
 .tab0_out:
   ret
 .pt_8005:
   mov dword [td_ok], 0                            ; (a new decode: tab_dec)
   mov dword [rd_raw], 1                           ; (snap_note)
+  call pb_layout                                  ; (a pixel buffer's: a window's)
   call ms_layout                                  ; (a multisample layout: its bank, the tags)
-  jmp pmode
+  jmp .cimode
 .pt_8001:                                         ; the pixel size (imp_size; 0x60 isn't sent, and
   shr eax, 5                                      ; is taken as large: raster.c imp_sz)
   and eax, 3
@@ -2335,7 +2520,7 @@ raster_word:
   mov edx, [p8040]                                ; reads a stored pixel with nothing to combine:
   not edx                                         ; B = 001b, A a factor's xx0C or a register
   mov ecx, edx                                    ; load's 8000 / 4000 (raster.c fill)
-  and ecx, 0xfffe
+  and ecx, 0xfff0
   cmp ecx, 0x0010
   jne .fill_prog
   shr edx, 16
@@ -2347,7 +2532,12 @@ raster_word:
   je inplace
 .fill_prog:
   cmp dword [msn], 0                              ; a multisample layout's fill: its samples' words
-  jne ms_fill                                     ; too (raster.c ms_fill, before imp_size)
+  je .fill_1                                      ; too (raster.c ms_fill, before imp_size), but for
+  call tab_dec                                    ; the accumulation buffer's clear
+  cmp dword [td_a24], 0
+  je ms_fill
+  jmp .fill_prog0
+.fill_1:
   cmp dword [imp_d], 0                            ; medium or large pixels: the fill on the table with
   jne .fill_sized                                 ; the words it can't hold dropped (imp_size)
 .fill_prog0:
@@ -2399,7 +2589,7 @@ raster_word:
   call new_entry
   mov r9, rax
   mov dword [r9 + draw_t.type], DRAW_FILL
-  ; a 24-bit accumulation buffer's clear (raster.c fill, acc24_clear): [8] = 32 | 2, the value in
+  ; an accumulation buffer's clear (raster.c fill, acc24_clear): [8] = 32 | 2, the value in
   ; [11..13], nothing else written (no colour, depth, stencil or window IDs)
   cmp dword [td_a24], 0
   je .fa24_none
@@ -2611,8 +2801,8 @@ raster_word:
   mov [r9 + draw_t.y0], eax
   mov eax, [py1]
   mov [r9 + draw_t.y1], eax
-  test dword [p8000], P8000_CLIP
-  jnz .fill_rgb
+  cmp dword [gl_win], 0
+  jne .fill_rgb
   test dword [p8000], 7 << 21
   jnz .fill_prom
   cmp dword [ci_a], 2
@@ -2766,14 +2956,21 @@ raster_word:
                                                   ; its trace are bit 11's sign (docs/re-raster.md
                                                   ; "The readback path"; before 2026-12-01 bits
                                                   ; 11:0, unsigned: 0xFFF to 404 went downwards)
+  mov ecx, [rprog]
+  not ecx
+  and ecx, 15
+  call rd_place                                   ; whose pixels
+  mov [tc_rbuf], eax
   mov ecx, [p8005]                                ; what it returns: references (the colour), or
-  mov edx, [p8040]                                ; the depth's or the stencil's values
+  mov edx, [rprog]                                ; the depth's or the stencil's values
   call raster_read_kind                           ; (raster_read_entry)
   mov [g_rd_kind], eax
+  movzx ecx, byte [tc_rbuf + 1]
+  call draw_to
   call new_entry                                  ; the pixels as they are now
   dec dword [g_draw_seq]                          ; (a Snap draws nothing)
   mov dword [rax + draw_t.type], DRAW_SNAP
-  mov ecx, [rbuf]                                 ; (from the buffer reads take: pmode)
+  movzx ecx, byte [tc_rbuf]
   mov [rax + draw_t.buf], ecx
   mov ecx, esi                                    ; (x0 > x1 or y0 > y1: read leftwards or
   mov edx, edi                                    ; downwards, the CP's business; the snap
@@ -2793,9 +2990,13 @@ raster_word:
   mov [rax + draw_t.y1], edx
   call snap_note                                   ; (for a host read's pixels)
   mov dword [tc_on], 1                            ; a download now is a texture copy of this
-  xor ecx, ecx                                    ; read (tc_word), of the depth when 0x8040 bit 1
-  test dword [p8040], 2                           ; is clear (INFERRED: raster.c tex_copy)
-  sete cl
+  xor ecx, ecx                                    ; read (tc_word), of the depth when that is one
+  cmp dword [g_rd_kind], RK_DEPTH                 ; of its program's banks (raster.c tex_copy), as
+  jne .read_z                                     ; in IRIS GL: OpenGL has no such copy, and the
+  mov ecx, [rprog]                                ; words that follow its reads aren't one's
+  not ecx
+  and ecx, 3
+.read_z:
   mov [tc_zread], ecx
   mov ecx, [rax + draw_t.x0]                      ; (the rectangle as ordered)
   mov [tc_sx0], ecx
@@ -2807,21 +3008,20 @@ raster_word:
   mov [tc_sy1], ecx
   mov dword [tc_x0], TC_X0_UNSET
   xor ecx, ecx                                    ; what GE 0 told of the copy that sent this read
-  xchg ecx, [tc_pkind]                            ; (tc_pseudo; 0: none told), and which colour
-  mov [tc_kind], ecx                              ; buffer it reads
+  xchg ecx, [tc_pkind]                            ; (tc_pseudo; 0: none told)
+  mov [tc_kind], ecx
   mov ecx, [tc_porg]
   mov [tc_org], ecx
   mov ecx, [tc_pfin]
   mov [tc_fin], ecx
-  mov ecx, [rbuf]
-  mov [tc_rbuf], ecx
   call tc_shape
+  call draw_own
   mov rax, [g_raster_readback]
   test rax, rax
   jz .read_out
   mov ecx, [g_rd_kind]
-  mov [rsp + 32], ecx                             ; (its kind, and g_draw_seq at it: its Snap's,
-  mov ecx, [g_draw_seq]                           ; for raster_read_entry)
+  mov [rsp + 32], ecx                             ; (its kind, and g_draw_seq at its Snap, for
+  mov ecx, [snap_seq]                             ; raster_read_entry)
   mov [rsp + 40], ecx
   mov ecx, esi
   mov edx, edi
@@ -2987,12 +3187,13 @@ raster_word:
 
 ; inplace(): op 0 under ge.u's in-place program, a copy onto itself (raster.c inplace, which gives
 ; the program; docs/re-raster.md "Copies onto themselves"): one Image record of kind IMAGE_SELF over
-; the rectangle (gfx.inc) for each part of the program, a buffer written (ip_part), each pixel colour
-; buffer s's own through the image engines' part of the fragment stage (img_state's stencil test;
-; the part's own blending, logic op and merge, over buffer d's pixel where d isn't w) into w at the
-; same place.  The rectangle as the GEs send it, not cut to the scissor (an op-0 rectangle's rule,
-; GUESS), its y signed as a read's (INFERRED for reads), cut to the screen.  Nothing in a plane
-; draw's state (not seen).  Clobbers the volatile registers.
+; the rectangle (gfx.inc) for each part of the program, a buffer written (ip_part), each pixel
+; colour buffer s's own through the image engines' part of the fragment stage (img_state's stencil
+; test; the part's own blending, logic op and merge) into w at the same place.  A source in another
+; picture, a pixel buffer's or from one the window's, is kept by a Snap first.  The rectangle as the
+; GEs send it, not cut to the scissor (an op-0 rectangle's rule, GUESS), its y signed as a read's
+; (INFERRED for reads), cut to the screen.  Nothing in a plane draw's state (not seen).  Clobbers
+; the volatile registers.
 inplace:
   cmp dword [ci_a], 2
   je .out0
@@ -3053,6 +3254,27 @@ inplace:
   call ip_part
   test eax, eax
   jz .out
+  mov ecx, [ip_s]                                 ; s: a buffer of what is drawn into, or another
+  cmp ecx, 1                                      ; bank
+  jbe .own
+  call rd_place
+  movzx ecx, al
+  mov [ip_s], ecx
+  movzx ecx, ah
+  cmp ecx, [pb_n]
+  je .own
+  call draw_to                                    ; (another picture's)
+  call new_entry
+  mov dword [rax + draw_t.type], DRAW_SNAP
+  mov [rax + draw_t.x0], esi
+  mov [rax + draw_t.y0], ebx
+  mov [rax + draw_t.x1], edi
+  mov [rax + draw_t.y1], r12d
+  mov ecx, 2                                      ; the copy buffer's pixels
+  xchg ecx, [ip_s]
+  mov [rax + draw_t.buf], ecx
+  call draw_own
+.own:
   mov ecx, 1
   call new_entries                                ; the record alone, no data entries
   mov dword [rax + draw_t.type], DRAW_IMAGE
@@ -3069,10 +3291,9 @@ inplace:
   sub ecx, ebx
   mov [rax + 20*4], ecx                           ; the rows (at most the screen's, as rowsof)
   mov ecx, [ip_s]
-  or ecx, [ip_d]
-  mov [rax + 21*4], ecx                           ; s, d
+  mov [rax + 21*4], ecx
   mov ecx, [ip_w]
-  mov [rax + draw_t.buf], ecx                     ; w
+  mov [rax + draw_t.buf], ecx
   lea rdx, [img_fs]                               ; the stencil test, as image_pixel's records
   mov ecx, [rdx + 0*4]
   mov [rax + 11*4], ecx
@@ -3134,13 +3355,13 @@ inplace:
   ret
 
 ; ip_part() -> eax = 1 with the next part of the in-place program from word ip_k of 0x8040's table
-; (raster.c ip_parts: a part ends at its write, B & 0x7e = 0x20), its source ip_s and destination
-; ip_d (the buffers of its operand pairs: a blend's sfactor pair reads s and its dfactor pair d, a
-; logic op's first d and its second s, a plain copy's one pair s; ip_d = d << 1 | 4 where d isn't
-; w, a FRONT_AND_BACK part's, else 0), the buffer written ip_w, its blending ip_bm (tab_blend's
-; bmode form, 0 for none: RGB alone), its logic op ip_lop (lop_bits' form, 0 for none or COPY) and
-; ip_mg (it merges under the colour mask); ip_k past it.  0 when there is none (past the last
-; pair).  Clobbers rcx, rdx, r8-r11.
+; (raster.c ip_parts: a part ends at its write, B & 0x7e = 0x20), its source ip_s and its
+; destination d (the banks of its operand pairs: a blend's sfactor pair reads s and its dfactor
+; pair d, a logic op's first d and its second s, a plain copy's one pair s), the buffer written ip_w
+; (with bit 2 where d isn't it, a FRONT_AND_BACK part's: a record's buf), its blending ip_bm
+; (tab_blend's bmode form, 0 for none: RGB alone), its logic op ip_lop (lop_bits' form, 0 for none
+; or COPY) and ip_mg (it merges under the colour mask); ip_k past it.  0 when there is none (past
+; the last pair).  Clobbers rcx, rdx, r8-r11.
 ip_part:
   push rbx
   push rsi
@@ -3192,7 +3413,7 @@ ip_part:
   test edx, 0x10
   jz .chk
   mov r8d, edx
-  and r8d, 1
+  and r8d, 15
   jmp .chk
 .nsf:
   cmp esi, 0x180                                  ; 019b, 0F9b, 0E1b, 0E9b: the second, the
@@ -3239,7 +3460,7 @@ ip_part:
   test r11d, 0x10
   jz .d2
   mov edx, r11d
-  and edx, 1                                      ; d: the second pair's (a blend's)
+  and edx, 15                                     ; d: the second pair's (a blend's)
 .d2:
   cmp esi, 17
   je .sd
@@ -3252,14 +3473,12 @@ ip_part:
   mov eax, [ip_w]                                 ; (no pair read: w)
 .s1:
   mov [ip_s], eax
-  xor eax, eax                                    ; ip_d
   cmp edx, -1
   je .d1
   cmp edx, [ip_w]
   je .d1
-  lea eax, [rdx*2 + 4]
+  or dword [ip_w], 4
 .d1:
-  mov [ip_d], eax
   mov dword [ip_bm], 0
   mov dword [ip_lop], 0
   cmp esi, 16
@@ -3395,34 +3614,35 @@ ip_factor:
   pop rbx
   ret
 
-; u32 raster_read_kind(u32 p8005 ecx, u32 p8040 edx) -> eax: what a read for the CP (0x4194 = 0xC,
-; 0x4196 = 1) returns, by the read program's registers (docs/re-raster.md "The readback path"):
-; RK_DEPTH when 0x8040 bit 1 is clear, the Z buffer (IRIS GL's loadbanks, u.hi A2, with read source
-; -1: readsource(SRC_ZBUFFER), 0x8040 ...EC or ...ED; shad's depth copies into texture), or when
-; 0x8005's word field (bits 17:12) is its depth's first word (bits 5:0) and 0x8040 bit 0 is set
-; (OpenGL's reads and copies of the depth: ge.u's sub_FFEAE640 points the field there, 0x8040
-; ...EF); RK_STENCIL the same with 0x8040 bit 0 clear (of the stencil: ge.u's sub_FFEAE7E8 and
-; sub_FFEB12C8 clear it for those reads alone, ...EE); else RK_REF, the colour, which the CP sends
-; as references, and a raw read (0x8005 bits 11:0 clear: X's ReadDisplay).  INFERRED 2026-12-08
-; from IRIX 6.2's ge.u (the master's) and every read in the recorded traces: in gt5's and gt6's
-; OpenGL reads 0x8000 bits 23:21 are 7 for the depth's and 0 for the stencil's, and no X or
-; IRIS GL colour read clears 0x8040 bit 1 or points the word field at the depth.  Clobbers r8.
+; u32 raster_read_kind(u32 p8005 ecx, u32 prog edx) -> eax: what a read for the CP (0x4194 = 0xC,
+; 0x4196 = 1) returns, by 0x8005 and the first word of the read's program (rprog; docs/re-raster.md
+; "The readback path"): RK_DEPTH when the bank that the program names (rd_place) begins at the
+; depth's first word (0x8005 bits 5:0).  IRIS GL's readsource(SRC_ZBUFFER), loadbanks' read source
+; -1, and OpenGL on IRIX 5.3 name it so: bank 1 in a window of one buffer (0x4287, ...EE), 2 in one
+; of two (0x434A, 0x428A, ...ED), 3 behind an accumulation buffer (0x440D, ...EC); OpenGL's reads from
+; 6.2 on move the word that banks are counted from (bits 17:12) there, and read bank 0 (ge.u's
+; sub_FFEAE640).  RK_STENCIL with that word there and bank 1 (sub_FFEAE7E8 and sub_FFEB12C8 clear the
+; program's bit 0 for the stencil alone); else RK_REF, the colour, which the CP sends as references,
+; and a raw read (0x8005 bits 11:0 clear: X's ReadDisplay).  CONFIRMED 2027-01-01 by injection into
+; 5.3's and 6.2's ge.u, in each of those layouts, and by every read in the recorded traces; until
+; then bank 1's was taken for colour buffer 1.  Clobbers rcx, rdx, r8.
 raster_read_kind:
-  mov eax, RK_DEPTH
-  test edx, 2
-  jz .out
   xor eax, eax
   test ecx, 0xfff
   jz .out                                         ; (a raw read)
-  mov r8d, ecx
-  shr r8d, 12
-  xor r8d, ecx
-  test r8d, 63
-  jnz .out                                        ; (the word field elsewhere: the colour)
-  mov eax, RK_STENCIL
-  test edx, 1
-  jz .out
-  mov eax, RK_DEPTH
+  FIELD r8d, ecx, 12, 63
+  and ecx, 63
+  sub ecx, r8d                                    ; the depth's words behind the first one
+  not edx
+  and edx, 3                                      ; (bank 8, the word that bits 11:6 name, is a
+  lea r8d, [rdx + rdx*2]                          ; colour buffer's: as 0)
+  cmp ecx, r8d
+  je .depth
+  test ecx, ecx
+  jnz .out
+  inc eax                                         ; (RK_STENCIL)
+.depth:
+  inc eax
 .out:
   ret
 
@@ -4253,10 +4473,7 @@ image_pixel:
   mov ecx, [rdx + 2*4]
   or [r10 + 18*4], ecx                            ; (the logic op, beside the clip test)
   mov ecx, [rdx + 3*4]
-  test ecx, ecx
-  jz .new_buf
-  mov [r10 + 19*4], ecx                           ; (3: no colour buffer)
-.new_buf:
+  mov [r10 + draw_t.buf], ecx
   mov ecx, [rdx + 4*4]
   mov [r10 + 22*4], ecx
   mov ecx, [rdx + 5*4]
@@ -4311,15 +4528,15 @@ image_a:
 
 ; img_state(): at an XY_Image, the fragment operations its pixels go through (raster.c img_begin;
 ; docs/re-raster.md "Images' fragment operations": INFERRED from what ge.u sends), as its Image
-; records' words (gfx.inc DRAW_IMAGE): [11] / [12] the stencil test as a Tri's (bit 5, 0x8003's
-; func and ops in bits 19:8, 0x8004's write mask in 27:20, the ref and mask in [12] bits 23:16 /
-; 31:24; never the depth test), [18]'s logic op (lop_bits), [19] = 3 with no colour buffer,
-; [22..24] blending (RGB, not the popup planes), [25..26] the colour mask (RGB's or a colour
-; index's), from tab_blend's reading of the 0x8044 program as a triangle's.  When they differ from
-; the last state's, img_gen counts a new one (image_pixel: a record holds one).  Clobbers rax, rcx,
-; rdx, r8 - r10.
+; records' words (gfx.inc DRAW_IMAGE): [11] / [12] the stencil test as a Tri's (bit 5, 0x8003's func
+; and ops in bits 19:8, 0x8004's write mask in 27:20, the ref and mask in [12] bits 23:16 / 31:24;
+; never the depth test), [18]'s logic op (lop_bits), [19] the colour buffers, [22..24] blending
+; (RGB, not the popup planes), [25..26] the colour mask (RGB's or a colour index's), from
+; tab_blend's reading of the 0x8044 program as a triangle's.  When they differ from the last
+; state's, img_gen counts a new one (image_pixel: a record holds one).  Clobbers rax, rcx, rdx, r8 -
+; r10.
 img_state:
-  call tab_blend                                  ; (bmode, cm_on, nocol)
+  call tab_blend                                  ; (bmode, cm_on, wbuf)
   lea r8, [img_fsn]
   xor eax, eax                                    ; the stencil test (shade_setup's encoding)
   xor ecx, ecx
@@ -4337,15 +4554,10 @@ img_state:
 .st:
   mov [r8 + 0*4], eax
   mov [r8 + 1*4], ecx
-  call lop_bits                                   ; the logic op, none with no colour buffer
-  xor ecx, ecx
-  call nocol_here
-  jz .col
-  xor eax, eax
-  mov ecx, 3
-.col:
+  call lop_bits                                   ; the logic op, the buffers
   mov [r8 + 2*4], eax
-  mov [r8 + 3*4], ecx
+  mov eax, [wbuf]
+  mov [r8 + 3*4], eax
   xor eax, eax                                    ; blending (raster.c img_begin: RGB alone)
   xor ecx, ecx
   xor edx, edx
@@ -4562,8 +4774,8 @@ ed_widen:
 ; test: frag_begin's 0).  Clobbers rax.
 frag_need:
   mov dword [ed_frag], 1
-  call nocol_here
-  jz .need
+  cmp dword [wbuf], 3
+  jne .need
   cmp dword [zmode], 0
   jne .yes
   mov dword [ed_frag], -1
@@ -4628,12 +4840,12 @@ frag_begin:
 
 ; frag_alloc(ecx = a primitive's record's entries, its fragment block's included; edx = the block's
 ; first entry among them, or -1 without one) -> rax = the record's first entry (new_entries), the
-; logic op in its [18] (lop_bits, gfx.inc).  With a block, the reference records its fragments read
-; come first, in this list (ms_ensure, tlut_ensure, texf_ensure and fog_ensure, which check the room
-; for all), and ms_cur, tlut_cur, texf_cur and fog_cur say how far back each is from the block's
-; entry, g_draw_n + edx, which holds in whichever of vk_draw's batches the record lands (-1: none);
-; without one they keep their values.  Clobbers what new_entries does (a flush: every volatile
-; register).
+; logic op in its [18] (lop_bits, gfx.inc), its buf wbuf.  With a block, the reference records its
+; fragments read come first, in this list (ms_ensure, tlut_ensure, texf_ensure and fog_ensure, which
+; check the room for all), and ms_cur, tlut_cur, texf_cur and fog_cur say how far back each is from
+; the block's entry, g_draw_n + edx, which holds in whichever of vk_draw's batches the record lands
+; (-1: none); without one they keep their values.  Clobbers what new_entries does (a flush: every
+; volatile register).
 %macro FRAG_BACK 1                                ; (%1: an entry, made how far back from esi's)
   mov eax, [%1]
   test eax, eax
@@ -4670,6 +4882,8 @@ frag_alloc:
   mov rbx, rax
   call lop_bits                                   ; the logic op, into [18] (gfx.inc)
   or [rbx + draw_t.wid], eax
+  mov eax, [wbuf]
+  mov [rbx + draw_t.buf], eax
   mov rax, rbx
   add rsp, 40
   pop rsi
@@ -4677,14 +4891,9 @@ frag_alloc:
   ret
 
 ; frag_block(rbx = an Edge record, ecx = its entries before its fragment block): the block's words
-; (frag_words; its perspective entry after its 3), and the record's buf 3 when the primitive writes
-; no colour buffer (nocol_here: put writes nothing).  Keeps rbx; clobbers rax, rcx, rdx, rdi, r8,
-; r10, r11.
+; (frag_words; its perspective entry after its 3).  Keeps rbx; clobbers rax, rcx, rdx, rdi, r8, r10,
+; r11.
 frag_block:
-  call nocol_here
-  jz .block
-  mov dword [rbx + draw_t.buf], 3
-.block:
   push rbx
   imul ecx, ecx, draw_t_size
   add rbx, rcx
@@ -4784,11 +4993,9 @@ edge:
   mov r9d, [ed_fy]
   call frag_begin
   cmp dword [ed_frag], 0                          ; a smooth line's or point's coverage scales the
-  jne .sm_frag                                    ; alpha it writes, RGB, blended or not (raster.c
-  test dword [ed_stip], 24                        ; prim: the alpha planes): its fragments always
-  jz .sm_frag
-  cmp dword [cimode], 0
-  jne .sm_frag
+  jne .sm_frag                                    ; alpha it writes, RGB, blended or not, or is its
+  test dword [ed_stip], 24                        ; index's low bits (raster.c prim, frag_px): its
+  jz .sm_frag                                     ; fragments always, but for a plane draw's
   cmp dword [ci_a], 2
   je .sm_frag
   mov dword [ed_frag], 1
@@ -5390,7 +5597,10 @@ poly:
   cmp qword [te_b], 0                             ; another with a constant first edge, not a raw
   jne .draw                                       ; write of the depth: not modelled, not drawn,
   cmp dword [ci_a], 2                             ; but in the plane state (pmode: OVERDRAW's
-  je .draw                                        ; clear under a plane mask; raster.c poly)
+  je .draw                                        ; clear under a plane mask; raster.c poly), and
+  FIELD eax, [p8005], 12, 63                      ; with the word field on the colours, in a window
+  cmp eax, 4                                      ; with a stencil (IRIS GL's patterned clear)
+  je .draw
   call raw_on
   jz .out
 .draw:
@@ -5405,38 +5615,40 @@ poly:
 
 ; acc_op() -> eax = the accumulation buffer operation the 0x8044 program is (raster.c acc_op, whose
 ; comment has the decoding): 1 accumulate, 2 clear-accumulate, 3 IRIS GL's return, 4 multiply, 5
-; add, 7 OpenGL's return (a pair shorter), or 0;
-; edx = the frame's buffer it names (bit 0 of one of its entries), 0 when it names none; or a
-; 24-bit buffer's, 0x100 | its operation (acc24_op).  The program is the list's entries inverted,
-; up to a low half whose stored bit 15 is clear (raster.c acc_prog: a 24-bit return's second entry
-; has it clear in a high half; the 12-bit programs end on a low half and have it set before),
-; each compared with bit 0 masked.  Clobbers rcx, r8-r11.
+; add, 7 OpenGL's return (a pair shorter), or 0; edx = the colour buffer it reads, or those a return
+; writes (a record's buf: 2 both, 3 none kept); or a 24-bit buffer's, 0x100 | its operation
+; (acc24_op).  The program is the list's entries inverted, up to a low half whose stored bit 15 is
+; clear (raster.c acc_prog: a 24-bit return's second entry has it clear in a high half; the 12-bit
+; programs end on a low half and have it set before).  The table's 2s are the accumulation buffer's
+; group of three words, counted from the colours' first: any from 1 on (4 behind two colour and two
+; aux buffers).  A return's banks, `0000 02aB` each, the last one 82aB, are taken off its end
+; before.  Clobbers rcx, r8-r11.
 section .rdata
 align 4
-acc_tab:                                          ; each: the operation, its entries, the one
-  db 1, 8, 3, 0                                   ; naming the buffer (-1: none), then 16 u16
-  dw 0x360c, 0x0292, 0x080c, 0x0190, 0x084c, 0x0890, 0x0000, 0x8aa2, 0, 0, 0, 0, 0, 0, 0, 0
+acc_tab:                                          ; each: the operation, its entries, the one whose
+  db 1, 8, 3, 0                                   ; bit 0 is the buffer read, then 14 u16; 0 the end
+  dw 0x360c, 0x0292, 0x080c, 0x0190, 0x084c, 0x0890, 0x0000, 0x8aa2, 0, 0, 0, 0, 0, 0
   db 2, 6, 1, 0
-  dw 0x080c, 0x0010, 0x084c, 0x0890, 0x0000, 0x8aa2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-  db 3, 16, 15, 0
+  dw 0x080c, 0x0010, 0x084c, 0x0890, 0x0000, 0x8aa2, 0, 0, 0, 0, 0, 0, 0, 0
+  db 3, 14, 0, 0
   dw 0x080c, 0x0292, 0x0000, 0x0180, 0x0000, 0x0d80, 0x0000, 0x0d80, 0x084c, 0x0d92, 0x0000, 0x0880
-  dw 0x0000, 0x0d80, 0x0000, 0x82a0
-  db 4, 14, -1, 0
+  dw 0x0000, 0x0d80
+  db 4, 14, 0, 0
   dw 0x080c, 0x0292, 0x0000, 0x0180, 0x0000, 0x0d80, 0x0000, 0x0d80, 0x084c, 0x0d92, 0x088c, 0x0892
-  dw 0x0000, 0x8aa2, 0, 0
-  db 5, 8, -1, 0
-  dw 0x360c, 0x0292, 0x3620, 0x0180, 0x0ce0, 0x0880, 0x0000, 0x88a2, 0, 0, 0, 0, 0, 0, 0, 0
-  db 7, 14, 13, 0
+  dw 0x0000, 0x8aa2
+  db 5, 8, 0, 0
+  dw 0x360c, 0x0292, 0x3620, 0x0180, 0x0ce0, 0x0880, 0x0000, 0x88a2, 0, 0, 0, 0, 0, 0
+  db 7, 12, 0, 0
   dw 0x080c, 0x0292, 0x0000, 0x0180, 0x0000, 0x0d80, 0x0000, 0x0d80, 0x084c, 0x0d92, 0x0000, 0x0880
-  dw 0x0000, 0x82a0, 0, 0
-ACC_T                   equ 36                  ; (bytes an entry)
-ACC_N                   equ 6
+  dw 0, 0
+  db 0
+ACC_T                   equ 32                  ; (bytes an entry)
 
 ; A 24-bit buffer's programs (raster.c A24, A24_BIG, A24_RET, A24_RET8, A24_RET7, written out
 ; whole; a return's first bank IRIS GL's 0da0 (x 16) or 02a0).  Each: the operation (raster.c
 ; acc24_op's ctl), its pairs of entries, a byte each (the number of a24_pair's dword), 0.  A pair's
 ; first entry is the value exactly; so is the second when its last digit is 0, else the digit is
-; the slot of the number in the value's low two bits, the same wherever the slot appears: 1 H, 2 L
+; the slot of the number in the value's low four bits, the same wherever the slot appears: 1 H, 2 L
 ; (H + 1), 3 C (the colour buffer read), 4-7 the banks a return writes (5-7 needn't be there).  A 0
 ; ends the table.
 %assign a24n 0
@@ -5569,34 +5781,53 @@ acc_op:
   add r8, 4
   test r10d, 0x8000                               ; (the low half's stored bit 15 clear: the last)
   jnz .word
+  xor r11d, r11d                                  ; a return's banks, 1 << each
+.bank:
+  mov eax, [r9 + rcx*2 - 4]
+  rol eax, 16
+  and eax, ~0x8000
+  sub eax, 0x02a0
+  cmp eax, 16
+  jae .tabs
+  bts r11d, eax
+  sub ecx, 2
+  jnz .bank
+.tabs:
   lea r8, [acc_tab]
-  mov r11d, ACC_N
 .tab:
   movzx eax, byte [r8 + 1]
   cmp eax, ecx
   jne .next
   xor edx, edx
 .cmp:
-  movzx eax, word [r9 + rdx*2]
-  and eax, 0xfffe
-  cmp ax, [r8 + 4 + rdx*2]
-  jne .next
+  movzx eax, word [r9 + rdx*2]                    ; bit 0 may differ, and a 2 stands for any group past
+  movzx r10d, word [r8 + 4 + rdx*2]               ; the first
+  xor eax, r10d
+  cmp eax, 1
+  jbe .same
+  test r10b, 2
+  jz .next
+  sub eax, 3                                      ; (a 1 is 3 here, 4..15 are other numbers from 4 to 15)
+  cmp eax, 12
+  ja .next
+.same:
   inc edx
   cmp edx, ecx
   jb .cmp
-  xor edx, edx                                    ; the buffer
-  movsx eax, byte [r8 + 2]
-  test eax, eax
-  js .op
+  movzx eax, byte [r8 + 2]                        ; the buffer read
   movzx edx, word [r9 + rax*2]
   and edx, 1
-.op:
   movzx eax, byte [r8]
+  test r11d, r11d
+  jz .out
+  lea edx, [r11 - 1]                              ; those written: banks 0 and 1 (2 and 3, a stereo
+  and edx, 3                                      ; window's right buffers, aren't kept)
+.out:
   ret
 .next:
   add r8, ACC_T
-  dec r11d
-  jnz .tab
+  cmp byte [r8], 0
+  jne .tab
   jmp acc24_op                                    ; (none of the 12-bit buffer's: a 24-bit one's?)
 .none:
   xor eax, eax
@@ -5605,8 +5836,8 @@ acc_op:
 
 ; acc24_op(ecx = the entries in acc_e, r9 = acc_e) -> eax = 0x100 | the 24-bit buffer's operation
 ; the program is (raster.c acc24_op: bits 3:0, 16 the negative program, 32 IRIS GL's return), edx
-; = the colour buffer it reads (C) or a return writes (its banks: 2 both; on 1 RM banks 0 and 1),
-; or eax = edx = 0.  Clobbers rcx, r8-r11.
+; = the colour buffer it reads (C) or those a return writes, as acc_op's, or eax = edx = 0.
+; Clobbers rcx, r8-r11.
 acc24_op:
   push rbx
   push rsi
@@ -5635,7 +5866,7 @@ acc24_op:
   and eax, ~(7 << 16)
   xor eax, [r9 + rdx*2]
   ror eax, 16                                     ; the slot's number, and nothing else
-  cmp eax, 4
+  cmp eax, 16
   jae .differs
   movsx esi, byte [rbx + r10]
   test esi, esi
@@ -5669,7 +5900,7 @@ acc24_op:
   and esi, 15
   cmp esi, 7
   jb .col
-  xor edx, edx                                    ; a return: 1 << each bank, banks 0 and 1 kept
+  xor edx, edx                                    ; a return: 1 << each bank
   mov r11d, 4
 .bank:
   movsx r10d, byte [rbx + r11]
@@ -5680,13 +5911,8 @@ acc24_op:
   inc r11d
   cmp r11d, 8
   jb .bank
-  and edx, 3                                      ; (3: both, 2; 2: 1; 1 or none: 0)
-  cmp edx, 3
-  je .both
-  shr edx, 1
-  jmp .ret
-.both:
-  mov edx, 2
+  dec edx                                         ; (as acc_op's)
+  and edx, 3
   jmp .ret
 .col:
   movsx edx, byte [rbx + 3]                       ; C, 0 when there's none
@@ -5950,7 +6176,7 @@ shade_setup:
   and ecx, 0xffff0000
   mov [zsref], ecx
 .zs:
-  call raw_depth                                  ; (a raw write of the depth: eax, zs, nocol)
+  call raw_depth                                  ; (a raw write of the depth: eax, zs, wbuf)
   mov [zmode], eax
   or eax, [bmode]                                 ; a flat triangle with a test or blending on has
   mov r8d, [p4197]                                ; (the alpha test's among them: atest_here)
@@ -5989,9 +6215,11 @@ shade_setup:
 .zdone:
   ret
 
-; tab_blend(): bmode, bk_rg and bk_ba, cm_on, cm_rg and cm_b, and nocol from the 0x8044 list's
-; decode (td_list, which has the rules), the constant and the masks kept from before when the list
-; has no blending or no colour mask.  Clobbers rax.
+; tab_blend(): bmode, bk_rg and bk_ba, cm_on, cm_rg and cm_b from the 0x8044 list's decode (td_list,
+; which has the rules), the constant and the masks kept from before when the list has no blending or
+; no colour mask; and wbuf, the colour buffers drawn into: none when the list says so, those it
+; names in a GL window (gl_win) for its colours, from word 4 on, and else what the registers say
+; (dbuf: X's programs name others), a plane draw's always.  Clobbers rax, rcx.
 tab_blend:
   call tab_dec
   mov eax, [lt_bm]
@@ -6012,8 +6240,26 @@ tab_blend:
   mov eax, [lt_cmb]
   mov [cm_b], eax
 .nm:
-  mov eax, [lt_nocol]
-  mov [nocol], eax
+  mov eax, [dbuf]
+  mov ecx, [lt_wbuf]
+  cmp dword [ci_a], 2
+  je .wbuf
+  cmp ecx, 3
+  je .named
+  test ecx, ecx
+  jz .wbuf
+  cmp dword [gl_win], 0
+  je .wbuf
+  mov ecx, [p8005]
+  and ecx, 63 << 12
+  cmp ecx, 4 << 12
+  jne .wbuf
+  mov ecx, [lt_wbuf]
+  and ecx, 7
+.named:
+  mov eax, ecx
+.wbuf:
+  mov [wbuf], eax
   ret
 
 ; ── The reference records (rec_keep) ────────────────────────────────────────────────────────────
@@ -6202,18 +6448,18 @@ ms_layout:
 .out:
   ret
 
-; ms_fill(eax = the op): a multisample layout's fill (raster.c ms_fill; .fill_prog jumps here, rsp as
-; at raster_word's entry).  The table's entries (0x8040 on, to the last, as written: before
-; imp_size) by the source lanes (INFERRED 2026-12-07 by injection: raster.c ms_fill) into each pixel
-; word's value and mask: op 3 the word whole, from an even source s Ps[31:24]:Ps[19:12], from an odd
-; one P(s - 1)[7:0]:Ps[27:20]; op 4 its high byte and op 6 its low byte, from Ps[31:24] (even) or
-; Ps[27:20] (odd).  Then the record (gfx.inc DRAW_MSFILL): the colour buffers whose words the table
-; writes (buffer b's from 4 + b x 3, or b x 2 in RGB 8/8/8, while they end by c), each word's value
-; and mask; the samples' depths when the words from d are N / 2 groups written whole from sources
-; 2 to 5 (32 bits) or 2 to 4 (24), one after another or a word apart (an 8-bit stencil's), a pair's
-; high bytes the first's and low bytes the second's; RGB 8/8/8's stencil bits, sample k's in word
-; 4 + 2 (k >> 3)'s low byte, bit k & 7; the samples' tags, words 1 and 63.  Its rectangle the
-; fill's: 0x4190 .. 0x4192, or for op 4 the blocks from 0x4190 (the largest
+; ms_fill(eax = the op): a multisample layout's fill (raster.c ms_fill; .fill_prog jumps here, rsp
+; as at raster_word's entry, the table decoded).  The table's entries (0x8040 on, to the last, as
+; written: before imp_size) by the source lanes (INFERRED 2026-12-07 by injection: raster.c ms_fill)
+; into each pixel word's value and mask: op 3 the word whole, from an even source s
+; Ps[31:24]:Ps[19:12], from an odd one P(s - 1)[7:0]:Ps[27:20]; op 4 its high byte and op 6 its low
+; byte, from Ps[31:24] (even) or Ps[27:20] (odd).  Then the record (gfx.inc DRAW_MSFILL): the colour
+; buffers whose words the table writes (buffer b's from 4 + b x 3, or b x 2 in RGB 8/8/8, while they
+; end by c), each word's value and mask; the samples' depths when the words from d are N / 2 groups
+; written whole from sources 2 to 5 (32 bits) or 2 to 4 (24), one after another or a word apart (an
+; 8-bit stencil's), a pair's high bytes the first's and low bytes the second's; RGB 8/8/8's stencil
+; bits, sample k's in word 4 + 2 (k >> 3)'s low byte, bit k & 7; the samples' tags, words 1 and 63.
+; Its rectangle the fill's: 0x4190 .. 0x4192, or for op 4 the blocks from 0x4190 (the largest
 ; entry's, imp_bsh) to the scissor's right edge, made twice when they wrap (.tab_go's pieces).
 ; Nothing when it writes no colour buffer, depth, stencil bit or tag.
 ms_fill:
@@ -6225,8 +6471,7 @@ ms_fill:
   push r14
   push r15
   sub rsp, 32
-  mov r15d, eax                                   ; the op
-  call tab_dec                                    ; (the table decoded: td_e, td_n, td_mx)
+  mov r15d, eax                                   ; the op (and the table decoded: td_e, td_n, td_mx)
   lea rsi, [msf_wv]
   lea rdi, [msf_wm]
   xor eax, eax
@@ -6572,15 +6817,13 @@ ms_fill:
   pop rbx
   ret
 .rec:                                             ; (esi = x0, edi = x1: one record, the template's
-  sub rsp, 40                                     ; words but [18] / [19], new_entries' clip test
-  mov ecx, 2                                      ; and buffer)
+  sub rsp, 40                                     ; words but [18], new_entries' clip test, and [19],
+  mov ecx, 2                                      ; the buffer its samples' tags go by: a read's)
   call new_entries
   lea rdx, [msf_t]
   xor ecx, ecx
 .rc:
   cmp ecx, 18
-  je .rcs
-  cmp ecx, 19
   je .rcs
   mov r8d, [rdx + rcx*4]
   mov [rax + rcx*4], r8d
@@ -6588,6 +6831,8 @@ ms_fill:
   inc ecx
   cmp ecx, 2 * DRAW_WORDS
   jb .rc
+  mov ecx, [rbuf]
+  mov [rax + draw_t.buf], ecx
   mov [rax + 1*4], esi
   mov r8d, [py0]
   mov [rax + 2*4], r8d
@@ -6798,12 +7043,11 @@ raw_on:
   ret
 
 ; raw_depth(eax = the depth mode) -> eax: a raw write of the depth (raster.c raw_depth, whose
-; comment has the decoding, INFERRED by injection): 0x8000 bit 21 with 0x8005's word field
-; (17:12; 15:12 until 2026-12-07, which held every small pixel's words) on the depth's first word
-; (5:0).  The triangle then stores the value its A, B and G start
-; planes carry at every pixel it covers, with no compare and no colour: zs = D << 12, no steps,
-; the depth on with compare 7 and the write, nocol.  Otherwise eax as it was.  Keeps every other
-; register.
+; comment has the decoding, INFERRED by injection): 0x8000 bit 21 with 0x8005's word field (17:12;
+; 15:12 until 2026-12-07, which held every small pixel's words) on the depth's first word (5:0).
+; The triangle then stores the value its A, B and G start planes carry at every pixel it covers,
+; with no compare and no colour: zs = D << 12, no steps, the depth on with compare 7 and the write,
+; wbuf 3.  Otherwise eax as it was.  Keeps every other register.
 raw_depth:
   test dword [p8000], 0x200000
   jz .no
@@ -6835,7 +7079,7 @@ raw_depth:
   mov [zs], rcx
   mov qword [zdx], 0
   mov qword [zdy], 0
-  mov dword [nocol], 1
+  mov dword [wbuf], 3
   and eax, ~0x1f
   or eax, 0x1f                                    ; on, compare 7 (bits 3:1), write (bit 4)
 .out:
@@ -7342,10 +7586,6 @@ frag_words:
 .f_plane:
   mov [rbx + draw_t.a], eax
 .f_ci:
-  call nocol_here
-  jz .f_buf
-  mov dword [rbx + draw_t.buf], 3
-.f_buf:
   call blend_here
   jz .f_blend
   mov eax, [bmode]
@@ -7472,8 +7712,8 @@ poly_fill:
   jg .done
   cmp r14d, r15d
   jg .done
-  call nocol_here                                 ; no colour buffer and no test: nothing at all
-  jz .rec
+  cmp dword [wbuf], 3                             ; no colour buffer and no test: nothing at all
+  jne .rec
   cmp dword [zmode], 0
   je .done
 .rec:
@@ -7572,18 +7812,6 @@ poly_fill:
   pop rdi
   pop rsi
   pop rbx
-  ret
-
-; nocol_here() -> ZF clear when the triangle being filled writes no colour buffer (raster.c poly:
-; nocol, not the popup planes).  Only the flags change.
-nocol_here:
-  cmp dword [nocol], 0
-  je .no
-  cmp dword [ci_a], 2                             ; (not equal: ZF clear)
-  je .no
-  ret
-.no:
-  cmp eax, eax                                    ; (ZF set)
   ret
 
 ; mask_here() -> ZF clear when the triangle being filled is drawn under a colour mask (raster.c
@@ -9198,6 +9426,8 @@ tc_flush:
   cmp dword [tc_nruns], 0
   je .out
   sub rsp, 40
+  movzx ecx, byte [tc_rbuf + 1]                   ; (out of the pixel buffer that was read)
+  call draw_to
   call vk_draw
   mov rcx, [tc_buf_ptr]                           ; tcopy.comp's header
   mov eax, [tc_nruns]
@@ -9286,6 +9516,7 @@ tc_flush:
   jnz .written
   call tex_mark
   mov dword [tc_nruns], 0
+  call draw_own
   add rsp, 40
 .out:
   ret
@@ -10529,12 +10760,14 @@ g_raster_state:
 section .text
 ; raster_state_fix(): after a restore, what a copy of the bytes can't carry.  The pointers into the
 ; read-back buffer (snap_ptr, rc_ptr) are the old process's: dropped, as a dump drops them (rc_ok =
-; 0), so a host read fetches again.  The draw list is empty (vk_draw ran before the capture, and pix_idx
-; then starts a new image record anyway).  The decoded textures live on the GPU (TEXR, and tex_ctab
-; says where): forgotten, so the next textured triangle decodes from g_texw, which was copied
-; (tex_find compares tex_gen with tex_cgen every time).  The words texture copies made live on
-; the GPU too (TMEM) and aren't carried: tex_own is cleared, so those words decode as the GEs' stand-ins
-; in g_texw until the next copy, and a copy under way is dropped.  Clobbers rax, rcx.
+; 0), so a host read fetches again.  The draw list is empty (vk_draw ran before the capture, and
+; pix_idx then starts a new image record anyway).  The decoded textures live on the GPU (TEXR, and
+; tex_ctab says where): forgotten, so the next textured triangle decodes from g_texw, which was
+; copied (tex_find compares tex_gen with tex_cgen every time).  The words texture copies made live
+; on the GPU too (TMEM) and aren't carried: tex_own is cleared, so those words decode as the GEs'
+; stand-ins in g_texw until the next copy, and a copy under way is dropped.  Nor are the pixel
+; buffers' pictures: only which of them is drawn into, which the list has to say again.  Clobbers
+; the volatile registers.
 raster_state_fix:
   xor eax, eax
   mov [snap_ptr], rax
@@ -10558,7 +10791,8 @@ raster_state_fix:
   mov eax, [tex_gen]
   not eax
   mov [tex_cgen], eax
-  ret
+  or dword [to_n], -1
+  jmp draw_own
 
 %ifdef RASTER_CHECK
 %undef vk_tex

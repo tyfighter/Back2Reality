@@ -1,0 +1,225 @@
+# ac2: which colour buffers glAccum reads and writes (docs/re-raster.md "The accumulation buffer"):
+# GL_LOAD and GL_ACCUM the one glReadBuffer names, whatever is drawn into, GL_RETURN every one drawn
+# into.  In GLQuake's state (qt3 172:1: IRIX 6.2, a double-buffered RGBA window) with an accumulation
+# buffer given to it by u.lo BD's word 8: two cells of 64 x 64, at window (256, 256) a 12-bit one's with
+# buffer 0 on display, at (320, 256) a 24-bit one's with buffer 1 (p.hi 39 {1, 1}).  The ground, by
+# glClear: FRONT (.1, .5, .8, .25), BACK (.6, .9, .1, .5).  In each cell 13 squares of 16 x 16, from
+# the bottom left along the rows:
+#   0 - 3    GL_LOAD from FRONT with BACK drawn into, GL_RETURN into FRONT, BACK, FRONT_AND_BACK, LEFT
+#   4 - 7    the same from BACK with FRONT drawn into
+#   8, 9     GL_ACCUM from FRONT, then from BACK, FRONT_AND_BACK drawn into; GL_RETURN into BACK
+#   10       GL_LOAD and GL_ADD with glDrawBuffer(GL_NONE), a GL_RETURN that writes nothing, one into FRONT
+#   11       GL_RETURN into BACK under blending, which it ignores
+#   12       ... and under glColorMask(0, 1, 0, 1), which ge.u's program ignores too
+8B 1
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+99 B50
+99 B44
+99 B71
+99 BE2
+99 BC0
+99 B90
+99 B60
+99 BF1
+99 DE1
+99 DE0
+98 C11
+A4 1 1 1 1
+88 200 0.0 0.0 0.0 0.0
+# a 12-bit buffer, buffer 0 on display
+BD 1 1 10 1 0 0 8 20 c 0 1 1 0 0 8 20 c 0
+339 0 0
+91 100 100 40 40
+C8 100 100 40 40
+F1 404
+88 4000 0.1 0.5 0.8 0.25
+87 4000
+F1 405
+88 4000 0.6 0.9 0.1 0.5
+87 4000
+87 200
+C8 100 100 10 10
+F2 404
+F1 405
+86 101 0.75
+F1 404
+86 102 1.0
+C8 110 100 10 10
+F2 404
+F1 405
+86 101 0.75
+F1 405
+86 102 1.0
+C8 120 100 10 10
+F2 404
+F1 405
+86 101 0.75
+F1 408
+86 102 1.0
+C8 130 100 10 10
+F2 404
+F1 405
+86 101 0.75
+F1 406
+86 102 1.0
+C8 100 110 10 10
+F2 405
+F1 404
+86 101 0.75
+F1 404
+86 102 1.0
+C8 110 110 10 10
+F2 405
+F1 404
+86 101 0.75
+F1 405
+86 102 1.0
+C8 120 110 10 10
+F2 405
+F1 404
+86 101 0.75
+F1 408
+86 102 1.0
+C8 130 110 10 10
+F2 405
+F1 404
+86 101 0.75
+F1 406
+86 102 1.0
+C8 100 120 10 10
+F2 404
+F1 408
+86 101 0.5
+86 100 0.25
+F1 405
+86 102 1.0
+C8 110 120 10 10
+F2 405
+F1 408
+86 101 0.5
+86 100 0.25
+F1 405
+86 102 1.0
+C8 120 120 10 10
+F2 405
+F1 0
+86 101 0.5
+86 103 0.125
+86 102 1.0
+F1 404
+86 102 1.0
+C8 130 120 10 10
+F2 404
+F1 405
+98 BE2
+A2 302 303
+86 101 1.0
+86 102 1.0
+99 BE2
+A2 1 0
+C8 100 130 10 10
+A4 0 1 0 1
+86 101 1.0
+86 102 1.0
+A4 1 1 1 1
+# a 24-bit buffer, buffer 1 on display
+BD 1 1 10 1 0 0 8 20 18 0 1 1 0 0 8 20 18 0
+339 1 1
+91 140 100 40 40
+C8 140 100 40 40
+F1 404
+88 4000 0.1 0.5 0.8 0.25
+87 4000
+F1 405
+88 4000 0.6 0.9 0.1 0.5
+87 4000
+87 200
+C8 140 100 10 10
+F2 404
+F1 405
+86 101 0.75
+F1 404
+86 102 1.0
+C8 150 100 10 10
+F2 404
+F1 405
+86 101 0.75
+F1 405
+86 102 1.0
+C8 160 100 10 10
+F2 404
+F1 405
+86 101 0.75
+F1 408
+86 102 1.0
+C8 170 100 10 10
+F2 404
+F1 405
+86 101 0.75
+F1 406
+86 102 1.0
+C8 140 110 10 10
+F2 405
+F1 404
+86 101 0.75
+F1 404
+86 102 1.0
+C8 150 110 10 10
+F2 405
+F1 404
+86 101 0.75
+F1 405
+86 102 1.0
+C8 160 110 10 10
+F2 405
+F1 404
+86 101 0.75
+F1 408
+86 102 1.0
+C8 170 110 10 10
+F2 405
+F1 404
+86 101 0.75
+F1 406
+86 102 1.0
+C8 140 120 10 10
+F2 404
+F1 408
+86 101 0.5
+86 100 0.25
+F1 405
+86 102 1.0
+C8 150 120 10 10
+F2 405
+F1 408
+86 101 0.5
+86 100 0.25
+F1 405
+86 102 1.0
+C8 160 120 10 10
+F2 405
+F1 0
+86 101 0.5
+86 103 0.125
+86 102 1.0
+F1 404
+86 102 1.0
+C8 170 120 10 10
+F2 404
+F1 405
+98 BE2
+A2 302 303
+86 101 1.0
+86 102 1.0
+99 BE2
+A2 1 0
+C8 140 130 10 10
+A4 0 1 0 1
+86 101 1.0
+86 102 1.0
+A4 1 1 1 1
+339 0 0
+F1 405
+F2 405

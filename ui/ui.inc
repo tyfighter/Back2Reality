@@ -140,7 +140,7 @@ extern px_eax, px_ecx
 %endmacro
 
 ; ── a view: what is drawn into ────────────────────────────────────────────────────────────────
-VIEW_IMAGES equ 8
+VIEW_IMAGES equ 16
 struc view_t
   .hwnd:    resq 1                                ; its window; 0: a picture only (dr_shot)
   .w:       resd 1                                ; its size, pixels
@@ -439,7 +439,6 @@ FRAMES     equ 40
 SCROLLS    equ 3
 struc frame_t
   .hwnd:    resq 1                                ; 0: this one is free
-  .view:    resb view_t_size
   .zones:   resq 1                                ; its zone_t
   .owner:   resq 1                                ; the frame a menu or a dialog belongs to
   .kind:    resd 1                                ; F_*
@@ -452,18 +451,19 @@ struc frame_t
   .my:      resd 1
   .tabs_n:  resd 1
   .front:   resd 1                                ; the number of the tab in front
+  .titled:  resd 1                                ; whose name the window has, a tab and 1
+  .machine: resd 1                                ; the machine it is about
+  .arg:     resd 1                                ; its kind's own
+  .scroll:  resd SCROLLS                          ; how far its parts are scrolled, pixels
+  .host:    resd 4                                ; where a machine's window lies in it
+  .view:    resb view_t_size                      ; (its lists are large: what is used most lies in front of it)
+  .ends:    resd SCROLLS                          ; how far the parts can be scrolled,
+  .seen:    resd 4 * SCROLLS                      ;   where they are,
+  .rest:    resd SCROLLS                          ;   and what of a wheel's turn is still to be scrolled
   .tabs:    resd TABS                             ; TAB_* and the machine's number,
   .tabx:    resd TABS                             ;   where each is drawn now, pixels * 16, or -1: where it belongs,
   .tabl:    resd TABS                             ;   where it belongs,
   .tabw:    resd TABS                             ;   and how wide it is
-  .titled:  resd 1                                ; whose name the window has, a tab and 1
-  .machine: resd 1                                ; the machine it is about
-  .arg:     resd 1                                ; its kind's own
-  .scroll:  resd SCROLLS                          ; how far its parts are scrolled, pixels,
-  .ends:    resd SCROLLS                          ;   and how far they can be
-  .seen:    resd 4 * SCROLLS                      ;   where they are,
-  .rest:    resd SCROLLS                          ;   and what of a wheel's turn is still to be scrolled
-  .host:    resd 4                                ; where a machine's window lies in it
 endstruc
 ; kinds of frames
 F_MAIN     equ 0                                  ; the main window: the list, the tabs
@@ -579,7 +579,7 @@ extern d_box, d_foot, d_glyphs, d_mask, d_image, d_clip, clip_now, v_scale, v_fa
 extern dr_hue
 %endif
 %ifndef TEXT_HERE
-extern d_text, tx_run, tx_width, tx_height, tx_caret, tx_hit, tx_boxes
+extern d_text, tx_run, tx_width, tx_height, tx_caret, tx_hit, tx_boxes, tx_64
 %endif
 %ifndef ICONS_HERE
 extern d_icon, d_picture, icon_of

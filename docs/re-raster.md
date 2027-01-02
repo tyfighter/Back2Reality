@@ -89,8 +89,8 @@ programs named in each section).
 
 | Symbol | Contract |
 |---|---|
-| `raster_word(u32 reg ecx, u64 word rdx)` | One Triangle Bus word. Called through `g_gef_word` by [gfx/gef.asm](../gfx/gef.asm) for every raster-side store with SEND, and by `gfxview` for its word records. Runs on the thread that runs the pipe: the pipe thread by default, the CPUs' thread with `-u`, `-a` or `-g` ([re-threads.md](re-threads.md#the-pipe-thread)); with the GEs on worker threads (the default) their words reach it through the merge on the pipe thread ([re-threads.md](re-threads.md#the-ges-on-workers)). [raster.asm:2019](../gfx/raster.asm#L2019) |
-| `g_draw_cur`, `g_draw_n` | The draw list being filled, `draw_t[DRAW_MAX]` (65536), and its entries so far. The list is `raster.asm`'s own array, or with `-2` one of the lists [gfx/vkthread.asm](../gfx/vkthread.asm) hands round. `new_entry` calls `vk_draw` when full ([raster.asm:728](../gfx/raster.asm#L728)); `vk_draw` resets the count. |
+| `raster_word(u32 reg ecx, u64 word rdx)` | One Triangle Bus word. Called through `g_gef_word` by [gfx/gef.asm](../gfx/gef.asm) for every raster-side store with SEND, and by `gfxview` for its word records. Runs on the thread that runs the pipe: the pipe thread by default, the CPUs' thread with `-u`, `-a` or `-g` ([re-threads.md](re-threads.md#the-pipe-thread)); with the GEs on worker threads (the default) their words reach it through the merge on the pipe thread ([re-threads.md](re-threads.md#the-ges-on-workers)). [raster.asm:2198](../gfx/raster.asm#L2198) |
+| `g_draw_cur`, `g_draw_n` | The draw list being filled, `draw_t[DRAW_MAX]` (65536), and its entries so far. The list is `raster.asm`'s own array, or with `-2` one of the lists [gfx/vkthread.asm](../gfx/vkthread.asm) hands round. `new_entry` calls `vk_draw` when full ([raster.asm:736](../gfx/raster.asm#L736)); `vk_draw` resets the count. |
 | `g_texw`, `tex_ctab` | Texture memory as the CPU has it (two banks of 2^19 words, an RM5's of 2^21), and the textures decoded on the GPU at the bins buffer's TEXR (`tex_decode`, one `vk_tex` a level: W x H u32s, R \| G << 8 \| B << 16 \| A << 24), up to `TEX_SLOTS` of them ([Which textures stay decoded](#which-textures-stay-decoded)). |
 | `g_raster_readback` | `void (*)(x0, x1, y0, y1)`: a raster read for the CP. [gfx/pipe.asm](../gfx/pipe.asm) sets it to `pipe_readback` → `cp_readback`. 0 = none. |
 | `raster_snap_pixel(x, y)` | A pixel of the last read, as a host read's packer gets it ([What a host read gets](#what-a-host-read-gets)); called by [sys/mpg.asm](../sys/mpg.asm). |
@@ -111,7 +111,7 @@ frame buffer its own size ([Formats past 1280 x 1024](#formats-past-1280-x-1024)
 
 **x interleave.** Every x on the bus (rectangle corners, XY words, the scissor) is in
 fragment-generator interleaved form ([raster.asm:19](../gfx/raster.asm#L19), `raster_unx` at
-[raster.asm:1828](../gfx/raster.asm#L1828), its 10 the configuration's group: [Tiles, pixel sizes
+[raster.asm:2007](../gfx/raster.asm#L2007), its 10 the configuration's group: [Tiles, pixel sizes
 and the RM count](#tiles-pixel-sizes-and-the-rm-count)):
 
     x' = (x / 10) << 4 | ((x / 2) % 5) << 1 | (x & 1)
@@ -198,7 +198,7 @@ header has names and fields but no numbers, and its fields are the ones the mode
 Every non-passthrough word is also kept as the register's last value (`rword`,
 [raster.asm:375](../gfx/raster.asm#L375)); the primitives read the edges, slopes, scissor and
 texture planes from there. Anything else is ignored and, with `g_raster_verbose`, logged once per
-register ([raster.asm:2968](../gfx/raster.asm#L2968)). Words past the bus's registers (above 0x7F)
+register ([raster.asm:3168](../gfx/raster.asm#L3168)). Words past the bus's registers (above 0x7F)
 are the emulator's own, for skipped texture copies ([Skipped copies](#skipped-copies)).
 
 ### Passthrough register map
@@ -208,7 +208,7 @@ address that the model only knows by use. SGI's `ge_pgs.h` writes one with
 `GEF_PGSREGVAL(OFF, V)`: the address is `IB_ADDRESS` (the high word, held), the value
 `IB_DATA_PASS`, or converted on the way, `IB_DATA_F2F` (`F13p12`) and `IB_DATA_FIX` (`FX9p1p3`).
 raster.asm keeps the registers below in one table sorted by register, `pt_tab`
-([raster.asm:1972](../gfx/raster.asm#L1972)): each range's first and last register, the variable
+([raster.asm:2151](../gfx/raster.asm#L2151)): each range's first and last register, the variable
 its values go to and what follows the store (a record to make again, the plane mode, a fill), which
 `raster_word`'s `.pt_addr` finds by halving. Kept registers:
 
@@ -237,19 +237,19 @@ its values go to and what follows the store (a record to make again, the plane m
 | 0x4196 | 1: a read (0x4194 bit 3) goes back to the CP |
 | 0x4197 | The alpha test: func in 14:12, ref in 11:0 ([The alpha test](#the-alpha-test)) |
 | 0x7200 | The bound texture's type ([Texturing on](#texturing-on)); bits 5:4 the lookup table's mode ([Texture lookup tables](#texture-lookup-tables)). The diagnostics' texture tests write it with the same kind of values (3, 4, 5, 6, 9, 0xC, 0xE, 0x209, 0x306) and 0x600 or 0x700 where nothing is textured. The "fast clear" above it in the streams `white` and `black` is those streams' title, not its name (2026-11-29, [re-raster-inventory.md](re-raster-inventory.md)) |
-| 0x8000 | Plane / mode register: bits 29:24 = the clip ID, bit 0 = its window is obscured ([Clip IDs](#clip-ids-obscured-gl-windows); bits 1:0 = 2 also exists, not seen), a non-zero ID standing for a GL RGB window in the raster's rule (GUESS; wrong for `mandel`'s images, see [Colour index mode](#colour-index-mode-guess)), bit 14 = colour index (otherwise), bits 23:21 = the pixel's format: 6 for 12-bit colour with a 32-bit depth, 4 with another or none, 0 for RGB 8/8/8 and in the overlay, underlay and popup draw modes, and 1 more with a stencil (CONFIRMED 2026-12-22 from 6.5.22's ge.u, 0xFFE80578; 0 or 1 with an op-4 table and 0x8005's word field on a plane word: the plane state, [Overlay, underlay and popup planes](#overlay-underlay-and-popup-planes)), bits 17:16 = the samples (1, 2 and 3 for 4, 8 and 16) and bit 11 = multisampling is on ([Multisampling](#multisampling)), bit 13 = the depth test, bit 12 = the stencil test ([Stencil](#stencil-and-the-clear-commands)); bits 4:3 clear with 0x8005 = 0 (ideas) |
+| 0x8000 | Plane / mode register: bits 29:24 = the clip ID, bit 0 = its window is obscured ([Clip IDs](#clip-ids-obscured-gl-windows); bits 1:0 = 2 also exists, not seen), a non-zero ID standing for a GL RGB window in the raster's rule, as a [pixel buffer](#pixel-buffers) without one does (GUESS; wrong for `mandel`'s images, see [Colour index mode](#colour-index-mode-guess)), bit 14 = colour index (otherwise), bits 23:21 = the pixel's format: 6 for 12-bit colour with a 32-bit depth, 4 with another or none, 0 for RGB 8/8/8 and in the overlay, underlay and popup draw modes, and 1 more with a stencil (CONFIRMED 2026-12-22 from 6.5.22's ge.u, 0xFFE80578; 0 or 1 with an op-4 table and 0x8005's word field on a plane word: the plane state, [Overlay, underlay and popup planes](#overlay-underlay-and-popup-planes)), bits 17:16 = the samples (1, 2 and 3 for 4, 8 and 16) and bit 11 = multisampling is on ([Multisampling](#multisampling)), bit 13 = the depth test, bit 12 = the stencil test ([Stencil](#stencil-and-the-clear-commands)); bits 4:3 clear with 0x8005 = 0 (ideas) |
 | 0x8003 | GL's `stencil` word as sent: mask << 24, ref << 16, zpass / pass / fail / func in 3-bit fields |
-| 0x8004 | Bits 5:3 = the depth compare (ZF_NEVER .. ZF_ALWAYS), bit 2 = the depth write |
-| 0x8005 | GL's pixel layout (gconfig's u.hi 4F word): bits 5:0 the depth's first word, 11:6 the end of the depth / stencil words from IRIS GL and the depth's first word again from OpenGL, 17:12 the first word a read or a raw write takes (4 in GL's word: bit 14 set) ([Depth](#depth-z)); rewritten at `loadbanks`; bits 11:6 below bits 5:0: a multisample layout ([Multisampling](#multisampling)) |
+| 0x8004 | Bits 13:6 = the stencil's write mask, in a GL window cut to its stencil bits ([Stencil](#stencil-and-the-clear-commands)), 5:3 = the depth compare (ZF_NEVER .. ZF_ALWAYS), bit 2 = the depth write |
+| 0x8005 | GL's pixel layout (gconfig's u.hi 4F word): bits 5:0 the depth's first word, 11:6 the end of the depth / stencil words from IRIS GL and the depth's first word again from OpenGL, 17:12 the first word a read or a raw write takes (4 in GL's word: bit 14 set) ([Depth](#depth-z)); rewritten at `loadbanks`; bits 11:6 below bits 5:0: a multisample layout ([Multisampling](#multisampling)); in a pixel buffer each has the buffer's number added ([Pixel buffers](#pixel-buffers)) |
 | 0x8008 / 0x8009 / 0x800A / 0x800C | The fill colour, a packed pixel (below) |
 | 0x8008-0x800F | A fill program's source registers (0x8008 + an entry's bits 2:0); the depth clear's are 0x800C / 0x800D |
 | 0x800C / 0x800D | Also glBlendColorEXT's constant: A = 0x800C[31:20], B = 0x800C[19:8], G = 0x800C[7:0]:0x800D[31:28], R = 0x800D[27:16] ([Blending](#blending)) |
 | 0x800E / 0x800F | glColorMask's masks, in the same layout ([Blending](#blending)); in the plane state they name the planes ([Overlay, underlay and popup planes](#overlay-underlay-and-popup-planes)); 0x800E also tells X's RGB windows ([Colour index mode](#colour-index-mode-guess)); before a stencil image, 0x800E bits 19:12 are glStencilMask's mask ([Stencil images](#stencil-images)) |
-| 0x8040-0x807F | The plane table: 16-bit entries, high half of each word first, bit 15 = another follows; bits 15:12 = kind; the read program of a one-component glReadPixels has a word for its channel, which the models don't carry out ([What a host read gets](#what-a-host-read-gets)); in a multisample layout the models take 0x807C's bit 0 as the draw bank, clear buffer 1, which holds while the draw and read buffers are the same: 0x807C follows glReadBuffer, glDrawBuffer moves other programs' bits ([Multisampling](#multisampling)) |
-| 0x8044- | The triangles' program: the blend function and equation ([Blending](#blending)); in a multisample layout at 0x8040 instead ([The program in a multisample layout](#the-program-in-a-multisample-layout)) |
+| 0x8040-0x807F | The plane table: 16-bit entries, high half of each word first, bit 15 = another follows; bits 15:12 = kind; the read program of a one-component glReadPixels has a word for its channel, which the models don't carry out ([What a host read gets](#what-a-host-read-gets)); a read's program stands at 0x8040, in a multisample layout at 0x807C, and its bits 3:0 name the bank read ([Pixel buffers](#pixel-buffers)) |
+| 0x8044- | The draws' program: the blend function and equation ([Blending](#blending)) and the colour buffers written ([The draws' buffers](#the-draws-buffers)); in a multisample layout at 0x8040 instead, with the buffers at 0x8050 ([The program in a multisample layout](#the-program-in-a-multisample-layout)) |
 
 Other passthrough addresses have no effect (in no range of `pt_tab`: `.pt_addr` returns,
-[raster.asm:2122](../gfx/raster.asm#L2122)). The GE also writes about 60 passthroughs at raster
+[raster.asm:2301](../gfx/raster.asm#L2301)). The GE also writes about 60 passthroughs at raster
 init (Ty's notes: `raster_init_regs`) that the model ignores.
 
 ## The frame buffer model
@@ -284,24 +284,24 @@ buttonfly flips exactly that bit for its window's ID 12 between frames.
   without 4-6 buffer 1; else buffer 0. Words 7-9 are buffer 1's only below the depth's first word
   (0x8005 bits 5:0): ogl's colour-index window (gt5, single-buffered) has 0x8005 = 0x41C7, its depth
   at words 7 and 8, and its clears write words 4-8, so it has no buffer 1 (INFERRED 2026-12-05);
-- every other draw writes buffer 1 when 0x8000 has a clip ID (a GL RGB window), or bit 14 with
-  a table loaded (X's drawing), and 0x807F has bit 0 clear (set when inverted); else buffer 0
-  (INFERRED 2026-11-02 from snoop; 0x8040 until 0x807F is written). X moves a double-buffered
-  window with two copies of the same rectangle, 0x8040 / 0x807F at ..ee / ..fe for buffer 1 and
-  ..ef / ..ff for buffer 0 (2026-11-05). IRIS GL's loadbanks (u.hi A2: 1, 0x10, buffers, draw
-  bank, 0, 0, 0, read source) sets 0x807F / 0x806C (only ever `ffff7fff` / `ffff7ffe`) from the
-  draw bank and 0x8040 / 0x8068 from the read source (0 front, 1 back, -1 the Z buffer). The rule
-  was first fitted to 0x8040 on buttonfly, which reads where it draws; snoop reads the front, so its
-  zoom stayed in buffer 0 while its swaps alternated, and every other frame showed black
-  ([re/demos.md](re/demos.md) issue 8). 0x8044's bit 0 is no guide: buttonfly's textured programs
-  there set it for either bank;
-- reads (0x4194 = 0xC) take buffer 1 by the same test on 0x8040; the blends of textured spans
-  read the buffer drawn. A host read of the depth (0x8040 bit 1 clear, ...ED: IRIS GL's
-  `readsource(SRC_ZBUFFER)`; ge.u 5.3's on reads spliced into nt1 as 6.2's on shad's) gives the
-  GEs the depths in venice JIT ([Depth and stencil
-  reads](#depth-and-stencil-reads)); the reference model's CP, which has no frame buffer, gives
-  them 0. The depth copies into texture memory take the depth (below), and venice HLE's reads the
-  depth band ([re-hle.md](re-hle.md#reads-x-iris-gl-and-opengl)).
+- a GL window's draws write the buffers their program names ([The draws'
+  buffers](#the-draws-buffers)); every other draw writes buffer 1 when 0x8000 has a clip ID, or bit
+  14 with a table loaded (X's drawing), and 0x807F has bit 0 clear (set when inverted); else buffer
+  0 (INFERRED 2026-11-02 from snoop; 0x8040 until 0x807F is written). X moves a double-buffered
+  window with two copies of the same rectangle, 0x8040 / 0x807F at ..ee / ..fe for buffer 1 and ..ef
+  / ..ff for buffer 0 (2026-11-05). IRIS GL's loadbanks (u.hi A2: 1, 0x10, buffers, draw bank, 0, 0,
+  0, read source) sets 0x807F / 0x806C (only ever `ffff7fff` / `ffff7ffe`) from the draw bank and
+  0x8040 / 0x8068 from the read source (0 front, 1 back, -1 the Z buffer). The rule was first fitted
+  to 0x8040 on buttonfly, which reads where it draws; snoop reads the front, so its zoom stayed in
+  buffer 0 while its swaps alternated, and every other frame showed black
+  ([re/demos.md](re/demos.md) issue 8). 0x8044's first entries are no guide: buttonfly's textured
+  programs there set bit 0 for either bank;
+- reads (0x4194 = 0xC) take buffer 1 by the same test on 0x8040, in a multisample layout on 0x807C.
+  A host read of the depth (the bank that begins at the depth's words, as IRIS GL's
+  `readsource(SRC_ZBUFFER)` has it) gives the GEs the depths in venice JIT ([Depth and stencil
+  reads](#depth-and-stencil-reads)); the reference model's CP, which has no frame buffer, gives them
+  0. The depth copies into texture memory take the depth (below), and venice HLE's reads the depth
+  band ([re-hle.md](re-hle.md#reads-x-iris-gl-and-opengl)).
 
 **The window IDs** are set by X's window-ID fills (u.lo E6 1), op 2 on word 0 with the mask 0x8008 =
 0xF8, the value 0x8009 bits 27:23 (X writes 7, 12 and 9 over buttonfly's window, and sets the
@@ -562,13 +562,12 @@ shot 4 (ogl's window at 640x480_60, every test drawn): the two models are the sa
 and live under venice JIT the window equals its replay (regress's "imp GL layout",
 [re-tests.md](re-tests.md)). igl's layout is the same at both sizes, all in words 0-15. OPEN: the
 aux buffers (ogl's 0x4410 has two, words 7-12 by GL's arithmetic, INFERRED; a clear of words 10-12
-would be taken for the accumulation buffer's), the accumulation operations' programs with the buffer
-past word 15 ([The accumulation buffer](#the-accumulation-buffer)), and 8-bit colour layouts'
-accumulation buffer. On 640 x 480 the tests' windows overlap: igl's colour-index window, asked for
-at x 520, is at x 128 over its RGB window (from the frames), so its cells and its unpainted area
-(the RGB window's pixels through its 64-entry colour map, black with coloured streaks) cover the RGB
-window's; frame by frame (every 100 KB of trace through the tests, every 14 MB through the demos) no
-GL drawing fell outside the windows.
+would be taken for the accumulation buffer's), and 8-bit colour layouts' accumulation buffer. On 640
+x 480 the tests' windows overlap: igl's colour-index window, asked for at x 520, is at x 128 over
+its RGB window (from the frames), so its cells and its unpainted area (the RGB window's pixels
+through its 64-entry colour map, black with coloured streaks) cover the RGB window's; frame by frame
+(every 100 KB of trace through the tests, every 14 MB through the demos) no GL drawing fell outside
+the windows.
 
 SGI's Triangle Bus streams for 1, 2 and 4 RMs ([re-raster-inventory.md](re-raster-inventory.md))
 differ in every stream the RM counts share, all in length (measured 2026-11-05): the 4-RM
@@ -663,13 +662,8 @@ window ID, as X writes it to word 0). ge.u:
 
 Triangles and images aren't replayed: their scissor stays the whole window.
 
-**A pixel buffer's window** (GLX_SGIX_pbuffer, IRIX 6.5.22) has word 3's top byte set, 0x38 in SGI's
-demo Brush: 6.5.22's GE_VALIDATECLIP (0xFFE8B3E0) adds it to the five fields of the pixel layout, so
-what is drawn lies in another part of each pixel's words, never on display (CONFIRMED from the code
-and the recorded words). B2R's frame buffer has no such part. venice JIT's raster takes no colours
-by those fields: it draws over the desktop at the buffer's place, and copies out of the buffer take
-the screen's pixels. venice HLE draws nothing: `hgl_window` puts the window far off the screen
-([ideas.md](ideas.md#drawing)).
+A pixel buffer's p.hi 1D has word 3's top byte set and no window ID ([Pixel
+buffers](#pixel-buffers)).
 
 **INFERRED: they are clipped per pixel.** X writes the visible region of each GL window with the same
 number, in word 1 bits 7:2 (masked fills with a first entry of op 2 on word 1, 0x8008 = 0xFC, the
@@ -684,6 +678,71 @@ The name is ours; RRM's own `clipid` isn't sent. It may be the pipe context (`ve
 
 raster.c `clip_fail`; raster.asm `clipchk`, every entry's [18] bit 10; raster.comp `draw`. Reads aren't
 tested.
+
+### Pixel buffers
+
+GLX_SGIX_pbuffer on IRIX 6.5.22. CONFIRMED 2027-01-01, where it doesn't say otherwise, from the code
+of the X server's `glx.so`, `Xsgi` and `res.so`, of the kernel and of ge.u, and from recordings of
+SGI's demo Brush, which paints in one, and of `pbuf` ([re-tests.md](re-tests.md)).
+
+- **Where one lies.** It is pixels that no window shows: of the words every pixel of the screen has,
+  some that no visual takes, in the screen's top left corner (x and y 0, its own width and height).
+  X gives it a number n, and its first colour word is 4 + n. The server's allocator
+  (`glxMiAllocPbuffer`) looks from the top down for as many free numbers in a row as the buffer
+  needs words, from the pixel's words less 4 (59 for a pixel of 64) down to 6. Brush's, three words
+  on a machine with 64 a pixel, is 0x38: words 60-62. With 16 words a pixel such a buffer's number
+  is 9 or 6, over the depth or accumulation words of the windows in that corner.
+- **Its words** are a window's in a window's order: 3 a colour buffer, 6 for two aux buffers, 3 or 6
+  for an accumulation buffer, 3 for the depth and stencil. X offers colour indexes of 8 and 12 bits
+  and RGBA of 12, one or two buffers, stereo, a 32-bit depth, a stencil of 8 and accumulation
+  buffers of 12 and 24 bits, these always with two aux buffers, and never samples (`glxinfo
+  -fbcinfo` on four RM5s).
+- **What the GEs are told.** p.hi 1D's word 3 has n in its top byte, and its word 0 no window ID:
+  0x8000 then has no clip ID, but bit 14. p.hi 37 gives the corner and the number of the drawable
+  that is read. ge.u's GE_VALIDATECLIP (6.5.22's `sub_FFE8B3E0`) adds n, less the number before, to
+  each of 0x8005's five fields: Brush's buffer has 63, 63 and 60 from bit 0 on (0x3CFFF) where a
+  window of the same kind has 7, 7 and 4 (0x41C7).
+- **A read's place** (`sub_FFE7EB48`): q = (the first word read - W) / w, W being 0x8005's bits
+  17:12 and w a colour buffer's words. Where q is whole and from 0 to 7, bits 3:0 of the read's
+  program (0x8040, in a multisample layout 0x807C), inverted, are q, and bits 11:6 of 0x8005 stay
+  the layout's. Otherwise they are 8, and bits 11:6 name the word: 0x4F07 (7, 60, 4) while Brush's
+  window copies out of its buffer.
+- **A read's corner** is that of p.hi 37's drawable (`sub_FFE8B1F8`), but a copy into texture memory
+  (u.hi 60, `sub_FFECD7C0`) takes it only with a bank of 0 to 7, and else 0, 0, the screen's lower
+  left corner. So a texture copied out of a pixel buffer while another drawable is drawn into comes
+  from the wrong place, and is black as a rule: SGI's own fault, which both venice modes keep. With
+  the buffer current for drawing and for reading, q is 0 and the copy right. (INFERRED: the banks
+  past 7 were meant for video as a source.)
+- **The swap.** glXSwapBuffers turns a pixel buffer's bank over, as a window's, while it is current
+  for drawing. One that is only read isn't swapped: the GEs are sent nothing.
+- **What X refuses** (BadAlloc, `glxMakeCurrentHelper`): a window and a pixel buffer current
+  together whose words overlap, a window's being those up to its layout's end and a pixel buffer's n
+  to n + its words - 1.
+
+**The models** give each pixel buffer a picture of its own, with all the frame buffer's bands, and a
+window's layout, so that everything else here holds for it as for a window. `pb_layout` (raster.c,
+raster.asm) looks at each write of 0x8005. Bits 17:12 of 10 or more, before the depth's first word
+and written with other bits 11:0 than were there, are a pixel buffer's; a window that names its
+depth or its accumulation buffer there, to draw it raw, leaves bits 11:0 as they were. The number
+comes off the fields that have it, a `DRAW_TO` record says where the draws after it go
+([re-renderer.md](re-renderer.md#pixel-buffers)), and `rd_place` says where a read comes from: the
+last buffer that begins at its word or before it. As a pixel buffer has no clip ID, which is how the
+raster tells a GL RGB window ([Colour index mode](#colour-index-mode-guess)), it counts as one
+(`gl_win`); one of indexes has 0x4184's bit 10, as such a window has. venice HLE takes the number
+from p.hi 1D and 37 (`hlegl.asm` `gl_own`, `gl_read`).
+
+**Checked** (2027-01-01, offline): Brush's strokes, and `pbuf` in every kind X offers without
+stereo: scenes with depth, stencil, blending and lighting in both buffers, swaps, copies into the
+window and back, texture copies, and accumulation buffers of both sizes. The program draws venice
+JIT's stream as raster.c does, byte for byte, and no tile of the two modes differs visibly. Probe
+pb1 keeps the copies, those in place too ([re-tests.md](re-tests.md#injected-probes)).
+
+**OPEN:** with 16 words a pixel, a pixel buffer of number 6 right after an OpenGL window with an
+accumulation buffer (13, 13, 4, then 13, 13, 10) looks like that buffer drawn raw, and venice JIT
+draws over the screen; a pixel buffer's aux buffers, and its right ones in stereo, aren't kept
+([Open questions](#open-questions-and-codecomment-disagreements)); captures don't hold pixel
+buffers; who sends the fill that empties Brush's buffer at the start; IRIS GL's hidden buffers
+(`ildraw`, u.hi 40: [ideas.md](ideas.md#drawing)).
 
 ### Writing a pixel
 
@@ -702,13 +761,13 @@ writes are its [8] bit 6 and [20..23] ([gfx.inc](../gfx/gfx.inc)).
 ### Colour index mode (GUESS)
 
 `cimode` ([raster.asm](../gfx/raster.asm) `.cimode`) is on while passthrough 0x4184 has bit 10, or
-0x8000 has bit 14 with no clip ID (bits 29:24 zero) and the colour mask 0x800E isn't an X RGB
-visual's, bits 9:8 set and 31:20 clear (raster.c `ci_mode`; below). Fitted on three cases (raster.c
-header): everything the X server draws has 0x8000 = 0xE0407C / 0xEC407C, the textport 0xE00000 /
-0xEC0000, GL's double-buffered RGB window 0x1C0407C / 0x1CC407C. While on, whatever is drawn writes
-the low 12 bits of its red as an index (entry a = `ci_a`), and the pixel's display ID's length says
-how many of them count at scan-out ([re-display.md](re-display.md)). ge.u's image writes clear
-0x4184 bit 10 but not 0x8000 bit 14.
+0x8000 has bit 14 with no clip ID (bits 29:24 zero), outside a [pixel buffer](#pixel-buffers), and
+the colour mask 0x800E isn't an X RGB visual's, bits 9:8 set and 31:20 clear (raster.c `ci_mode`;
+below). Fitted on three cases (raster.c header): everything the X server draws has 0x8000 = 0xE0407C
+/ 0xEC407C, the textport 0xE00000 / 0xEC0000, GL's double-buffered RGB window 0x1C0407C / 0x1CC407C.
+While on, whatever is drawn writes the low 12 bits of its red as an index (entry a = `ci_a`), and
+the pixel's display ID's length says how many of them count at scan-out
+([re-display.md](re-display.md)). ge.u's image writes clear 0x4184 bit 10 but not 0x8000 bit 14.
 
 **12 bits, from `mandel` (2026-11-06).** It sends 16-bit `writepixels` (FIFO 17F) of 0x0280 and up,
 and loads its 250 colours at colormap 0x2280 (E7 0x2000, E8 0x2280): display ID base 0x2000 + index
@@ -839,8 +898,9 @@ buffer is drawn (u.hi A2's word 2). In `OVERDRAW` under a mask of fewer than eve
 merge flag), and in all three while a pattern is on, the clear is a polygon instead (`sub_FFE8A260`
 with every step 0: a triangle over the scissor with constant edges, E1 = +2^19, E2 = E3 = -2^19),
 with 0x8000 bit 21 (6.2's `OVERDRAW`, `0x01204000`), drawn in the planes as any draw in the plane
-state. Both models skip ge.u's other whole-window programs, 0x8000 bit 21 with a constant first
-edge ([The accumulation buffer](#the-accumulation-buffer)), but draw this one (probe pl1).
+state, under the pattern too (probe pl4). Both models skip whole-window programs of ge.u's that they
+don't know, 0x8000 bit 21 with a constant first edge ([The accumulation
+buffer](#the-accumulation-buffer)), but draw this one (probe pl1).
 
 **Logic ops** apply in the plane state, on the planes' value (INFERRED by injection, probes xp1 and
 pl2): ge.u's programs for X's `GXxor` in its overlay and popup visuals (the overlay's
@@ -924,7 +984,7 @@ time. ov2's new screen was approved by Ty on 2026-12-06.
 
 ### Rectangle fill and block clear (0x4194)
 
-Writing 0x4194 ([raster.asm:2322](../gfx/raster.asm#L2322)) acts on its value (GUESS, raster.c,
+Writing 0x4194 ([raster.asm:2507](../gfx/raster.asm#L2507)) acts on its value (GUESS, raster.c,
 from the X server's start and GL's window clears):
 
 - **Op 0: the rectangle** x0..x1, y0..y1 from 0x4190-0x4193, inclusive. No scissor.
@@ -1001,7 +1061,7 @@ configures the path from register to word, and the display reads the words throu
 configuration. The fill colour decode (below) stays keyed on 0x8000 until that is understood.
 
 **Fill colour packing.** 0x8008 / 0x8009 / 0x800A / 0x800C hold one pixel packed by the GE for
-the frame buffer's mode (`.fill`, [raster.asm:2620](../gfx/raster.asm#L2620)):
+the frame buffer's mode (`.fill`, [raster.asm:2810](../gfx/raster.asm#L2810)):
 
 | Mode | R (12-bit) | G | B | Evidence |
 |---|---|---|---|---|
@@ -1020,7 +1080,7 @@ an open point (README).
 ### The plane table's decode
 
 raster.asm reads the plane table in one place, `tab_dec`
-([raster.asm:947](../gfx/raster.asm#L947)), which decodes both of its programs into one block,
+([raster.asm:1068](../gfx/raster.asm#L1068)), which decodes both of its programs into one block,
 `td_0` .. `td_1`, that the rest of the raster stage reads:
 
 - **The fill program** (`td_fill`, from 0x8040's high half to the last entry): the entries
@@ -1189,7 +1249,7 @@ raster.asm `glyph`; raster.c `glyph` ([raster.c](../tools/re/repipe/raster.c)). 
    (nothing when x1 < x0); scanning stops at the first empty row after the box, or if the box
    hasn't started within `GLYPH_DY` = 33 rows of ys.
 3. Colour: 0x17 / 0x1A / 0x1D, the 12-bit integer part of the 47:25 field (`c12`, clamped to
-   4095, [raster.asm:1932](../gfx/raster.asm#L1932)).
+   4095, [raster.asm:2111](../gfx/raster.asm#L2111)).
 4. **Its fragments are a triangle's** (INFERRED 2026-12-01 from SGI's images of newtoy's vertex
    labels, `charstr` drawn with a texture bound, blending, fog or a logic op on; raster.c `glyph`):
    textured through the environment at the texture planes the GEs send (for newtoy's labels S = T =
@@ -1206,30 +1266,32 @@ raster.asm `glyph`; raster.c `glyph` ([raster.c](../tools/re/repipe/raster.c)). 
    4Dwm's) a glyph is its flat colour, as before. **And depth-tested** at that depth (INFERRED
    2026-12-02 from the same images: SGI's tex_loop_blnd_2 has labels cut where nearer lines lie,
    "13,3" drawn as "13,"; the model since then, `glyph`, with the triangles' compare and write). The
-   colour the GEs send is the current one at the character (u.hi 75 / 76), not at `cmov`, lit as a
+   colour the GEs send is the current one when the string begins (u.hi 76), not at `cmov`, lit as a
    vertex would be: lighting on, unless `lmcolor` is COLOR and an RGB colour came after the last
    normal (CONFIRMED 2026-12-02 by injection into click6's lit state, the JIT: a `cpack` between
    `cmov` and the glyph gives that colour unlit, a normal there lights it, LMC_AD with a `cpack`
    after the normal lights it; the GEs send all of a character's raster words at the character).
-   newtoy's labels: near black, (40, 49, 58) of 4095, under its lit cylinder's material and infinite
-   lights. **The stage is an edge primitive's** (2026-12-04, the model and the JIT's raster alike:
-   raster.c `glyph` through `frag_begin` / `frag_px` with the scan's directions 1 and 1; raster.asm
-   `glyph` sends the fragment block when `frag_need` asks, as `edge` does,
-   [below](#edge-primitives-fragments)), so the alpha test, the stencil test and the colour mask
-   apply as they do to a triangle (GL's rule; GUESS for the hardware: no image tests them). newtoy's
-   labels under the alpha test (tex_combo_2_afun's, tex_loop_blnd_2's) pass it: the model's images
-   of its ten tests are byte for byte what they were. gfxview equals the model on all ten
-   (tex_loop_blnd_2's pixels more than 16 / 255 off SGI's image 0.40%, tex_combo_2_afun's 0.03%).
-   The corpus's 171,620 glyphs (the PROM's, X's, 4Dwm's, the textport's, buttonfly's and ideas'
-   titles) have no colour or depth steps, no test, texture, blending or fog: their flat colour, as
-   before. venice HLE (2026-12-02, hlegl.asm `glyph_frag`): an IRIS GL character that is lit, or
-   under texturing, fog, blending, a logic op, a write mask or one of the tests, is a record of
-   one-pixel points, one at each 1 bit, at the raster position's depth, in the current colour and
-   normal, through the context's lighting, texture (S = T = 0), fragment and fog blocks and its
-   depth test. Against SGI's images: tex_combo_2_afun's labels (the vertex colours before) are the
-   lit grey, its pixels more than 16 / 255 off 1.21 -> 0.45%; tex_loop_blnd_2's are cut as SGI's,
-   5.28 -> 2.01%; dm1's "Please wait..." (after ant: lighting on, a `cpack` after the last normal)
-   white, as the JIT's. Other characters are the X glyph records as before.
+   IRIX 6.2's and 6.5.22's GEs lose a lit string's colour
+   ([re/hle-irisgl.md](re/hle-irisgl.md#text-and-the-raster-position)). newtoy's labels: near black,
+   (40, 49, 58) of 4095, under its lit cylinder's material and infinite lights. **The stage is an
+   edge primitive's** (2026-12-04, the model and the JIT's raster alike: raster.c `glyph` through
+   `frag_begin` / `frag_px` with the scan's directions 1 and 1; raster.asm `glyph` sends the
+   fragment block when `frag_need` asks, as `edge` does, [below](#edge-primitives-fragments)), so
+   the alpha test, the stencil test and the colour mask apply as they do to a triangle (GL's rule;
+   GUESS for the hardware: no image tests them). newtoy's labels under the alpha test
+   (tex_combo_2_afun's, tex_loop_blnd_2's) pass it: the model's images of its ten tests are byte for
+   byte what they were. gfxview equals the model on all ten (tex_loop_blnd_2's pixels more than 16 /
+   255 off SGI's image 0.40%, tex_combo_2_afun's 0.03%). The corpus's 171,620 glyphs (the PROM's,
+   X's, 4Dwm's, the textport's, buttonfly's and ideas' titles) have no colour or depth steps, no
+   test, texture, blending or fog: their flat colour, as before. venice HLE (2026-12-02, hlegl.asm
+   `glyph_frag`): an IRIS GL character that is lit, or under texturing, fog, blending, a logic op, a
+   write mask or one of the tests, is a record of one-pixel points, one at each 1 bit, at the raster
+   position's depth, in the current colour and normal, through the context's lighting, texture (S =
+   T = 0), fragment and fog blocks and its depth test. Against SGI's images: tex_combo_2_afun's
+   labels (the vertex colours before) are the lit grey, its pixels more than 16 / 255 off 1.21 ->
+   0.45%; tex_loop_blnd_2's are cut as SGI's, 5.28 -> 2.01%; dm1's "Please wait..." (after ant:
+   lighting on, a `cpack` after the last normal) white, as the JIT's. Other characters are the X
+   glyph records as before.
 
 Evidence (README): the PROM and X set the edges to each glyph's box, and 0x4183 always names the
 row E1 starts at: ys, or the row above for a comma or parenthesis. 4Dwm dithers its frames with
@@ -1243,7 +1305,7 @@ rows and `raster.comp` tests each pixel ([re-renderer.md](re-renderer.md#how-a-l
 
 ### Images (XY_Image + Load Data)
 
-([raster.asm:2860](../gfx/raster.asm#L2860)) An `XY_Image` word starts a span at (x0, y) towards
+([raster.asm:3060](../gfx/raster.asm#L3060)) An `XY_Image` word starts a span at (x0, y) towards
 x1; each Load Data (0x49) word is the next pixel up to x1, which isn't drawn, and the words from x1
 on are dropped ("The span's last column" below):
 
@@ -1351,7 +1413,7 @@ so its pixels go through part of the fragment stage:
 
 ### Edge-function primitives (XY_Point / XY_Line with 0x418E = 0 or 3)
 
-`ed_load` / `edge` ([raster.asm:4415](../gfx/raster.asm#L4415)), then `edgerun.comp` / `raster.comp`
+`ed_load` / `edge` ([raster.asm:4627](../gfx/raster.asm#L4627)), then `edgerun.comp` / `raster.comp`
 on the GPU; raster.c `prim` / `span`. Pineda edge functions (Akeley's paper, per Ty's notes); the
 rule is FITTED to the X server's rectangles (ge.u `sub_FFEF9100`: E1 = ys + 0.5 - bottom,
 E2 = ys + 0.5 - top, E3 = x0 + 0.5 - right, E4 = the width), spans (`sub_FFF000C8`: x, y, length,
@@ -1377,13 +1439,13 @@ integer edges, slopes 2 x length) and lines (`sub_FFEFE000`).
   an x-major segment and columns for a y-major one, the ends cut along the minor axis (a
   parallelogram, GL's aliased wide line; hle-irisgl.md "Pixels": `linewidth(3)` drew three rows).
   CONFIRMED by SGI's image of newtoy's fat_tex_stip_line (width 20: parallelograms, not the
-  rectangles of a device's wide lines; venice HLE draws the band, `gl.vert band`,
-  and at width 1 too: the device's own lines stepped a column or row away from the
-  RE's at times, which XOR'd lines show). w is IRIS GL's width as sent, fractions too (E2 - E1 =
-  3.5 for gt5's igl `linewidthf(3.5)`: 3 or 4 pixels a column), and OpenGL's rounded,
-  int(w + 1/2), unless line smoothing is on (6.2's ge.u `sub_FFEC4F88`, CONFIRMED from its code;
-  the point size alike). A line with |dx| = |dy| is x-major (E3 along x, its band rows: probe wl1,
-  all four directions).
+  rectangles of a device's wide lines; venice HLE draws the band, `gl.vert band`, and at width 1
+  too: the device's own lines stepped a column or row away from the RE's at times, which XOR'd lines
+  show). w is IRIS GL's width as sent, fractions too (E2 - E1 = 3.5 for gt5's igl `linewidthf(3.5)`:
+  3 or 4 pixels a column), and OpenGL's rounded, int(w + 1/2), unless line smoothing is on (6.2's
+  ge.u `sub_FFEC4F88`, CONFIRMED from its code; the point size alike). A width or size under 1/2 so
+  is 0, and nothing is drawn (CONFIRMED by injection into 6.2's and 6.5.22's GEs, 2027-01-01). A
+  line with |dx| = |dy| is x-major (E3 along x, its band rows: probe wl1, all four directions).
 - **Ties:** where a band's side passes exactly through pixel centres (OpenGL's ends in their 1/16
   cells' middles make that rare but not impossible: probe wl5's 34), the side's E1 or E2 there is
   what the GEs computed, a few units of 2^-19 off zero either way (-7 to +12 in wl5; E1 = -4
@@ -1412,19 +1474,19 @@ blending, the colour mask and the logic op, by the registers as they are when th
   state (2026-12-02), a two-colour line: 0x15 = ffffffff5c33, 0x18 = a3cd; gt3's pushpop outline,
   red 4087.5 down to 7.5 over its 51 steps (the start pixel's centre 3/32 of a pixel inside the
   vertex), its depth from 0.75 to 0.5 of the range. Under IRIS GL's `subpixel(FALSE)` (gt5's igl
-  `polymode`, 2026-12-05: its LINE triangle's three edges) each vertex's values fall 1/16 pixel
-  past its snapped vertex the way the line runs (4095 at 67.0615, 963.0545 and 987.9427 for
-  vertices snapped to 67, 963 and 988; [hle-irisgl.md](re/hle-irisgl.md#pixels-fill-lines-points)).
-  The start pixel is off the line, so a channel at 0xFF there starts past 4095 (4267.72, 0x42AEE4
-  in the start's 23 bits) and `plane12` reads it as negative: the first pixel drawn is 0 in that
-  channel. Whether the hardware wraps or saturates there is OPEN (SGI's newtoy images don't touch
-  it). A smooth line's planes (OpenGL's LINE_SMOOTH, 2026-12-05, probe ln1: five lines each way,
-  the raster words) step along the line too and are GL's interpolation taken half a pixel back
-  towards the start: the start pixel's colour is GL's there less 0.5000 +- 0.0001 of a pixel's
-  step, its depth within 1/10,000, so each vertex's values are reached half a pixel past it (the
-  first pixel's channel at 0xFF then wraps as above). venice HLE's `gl.vert smooth_corner` follows
-  them ([re/hle-opengl.md](re/hle-opengl.md#pixels-the-vertex-grid-lines-points)). Under flat
-  shading each segment comes in its end vertex's colour with no steps. A textured point (newtoy's
+  `polymode`, 2026-12-05: its LINE triangle's three edges) each vertex's values fall 1/16 pixel past
+  its snapped vertex the way the line runs (4095 at 67.0615, 963.0545 and 987.9427 for vertices
+  snapped to 67, 963 and 988; [hle-irisgl.md](re/hle-irisgl.md#pixels-fill-lines-points)). The start
+  pixel is off the line, so a channel at 0xFF there starts past 4095 (4267.72, 0x42AEE4 in the
+  start's 23 bits) and `plane12` reads it as negative: the first pixel drawn is 0 in that channel.
+  Whether the hardware wraps or saturates there is OPEN (SGI's newtoy images don't touch it). A
+  smooth line's planes (OpenGL's LINE_SMOOTH, 2026-12-05, probe ln1: five lines each way, the raster
+  words) step along the line too and are GL's interpolation taken half a pixel back towards the
+  start: the start pixel's colour is GL's there less 0.5000 +- 0.0001 of a pixel's step, its depth
+  within 1/10,000, so each vertex's values are reached half a pixel past it (the first pixel's
+  channel at 0xFF then wraps as above). venice HLE's `gl.vert smooth_line` follows them
+  ([re/hle-opengl.md](re/hle-opengl.md#pixels-the-vertex-grid-lines-points)). Under flat shading
+  each segment comes in its end vertex's colour with no steps. A textured point (newtoy's
   round_pnts, live run nt1, `getest -t` with `GETEST_WORDS`) sends S and T (0x29, 0x2D) with zero
   steps (0x2A, 0x2B, 0x2E, 0x2F) and 0x25, 0x31 before its XY_Point: one texel.
 - **Which tests apply:** GL's rule (every fragment goes through them all). From hardware images:
@@ -1758,22 +1820,31 @@ compared with hardware.
   probes: IRIS GL's move / draw, `bgnline`, `bgnclosedline` and random polylines injected into ep4's
   state, `repipe --inject` and `RERAST_REGLOG`, each segment's drawn pixels found from its E3 / E4).
   StippleInit holds N - d, where N is the line's running count and d is 1 when the pixel at the
-  `XY_Line` word's (x0, ys) isn't drawn (the segment's start lies past its centre), else 0. So
-  with the rule above the first pixel a segment draws takes N. N is 0 at each line's start: each
-  `draw` (after a move or not), each `bgnline` / `bgnclosedline`, each polymode triangle's edges.
-  Through a line's segments it goes on by:
+  `XY_Line` word's (x0, ys) isn't drawn (the segment's start lies past its centre), else 0. So with
+  the rule above the first pixel a segment draws takes N. N is 0 at each line's start: each `draw`
+  (after a move or not), each `bgnline` / `bgnclosedline`, each triangle's edges in an outline
+  (below). Through a line's segments it goes on by:
   - `subpixel(TRUE)`: the pixels the segment draws (30 of 30 random segments; the rounded length
     fitted 21);
   - `subpixel(FALSE)`: the distance between its end pixels (the pixels drawn less 1: both end
     pixels are drawn, the shared one counted once; 30 of 30);
-  - a smooth line (`linesmooth`, width 3): one less than a thin line's count (14 of 15 segments).
+  - a smooth line (`linesmooth`, width 3) on the 1/16 grid: one less than a thin line's count (14 of
+    15 segments), an outline's smooth edge too.
+
+  A smooth or multisampled line begins a little before its first vertex. Those pixels have i below 0
+  and take the pattern's last bits.
+- **An outline** (polygon mode LINE, `polymode` LINE and HOLLOW) is no one line: each triangle of
+  the fan about the clipped polygon's first vertex counts for itself, from 0 at the first of its
+  edges that is shown and on over the others that are, in the order 0→1, 1→2, 2→0; a hidden edge
+  neither counts nor restarts. So edge i of c corners belongs to the fan's triangle clamp(i, 1, c -
+  2), and a quad is (v3, v0, v1) and (v1, v2, v3) (CONFIRMED by injection into 5.3's and 6.2's GEs
+  for both libraries, 2027-01-01: probes hol4, py1 and py2). gl.vert `pm_count`.
 
 - **subpixel(FALSE)** (u.hi 3A = 0): the GEs put each vertex at its pixel's centre (the 1/16 grid's
   rule a pixel wide: a vertex on a pixel's edge, or less than 1/2048 pixel past it, goes to the
   pixel below it), and set a line's E3 / E4 a little outside both centres, so both end pixels draw
   (14 ends measured). Not probed: what it does to polygons' edges.
-- **Not known:** a polygon's boundary under `polymode(PYM_LINE)`, from its closing edge, restarted
-  part way (-1, 9, 0, 9 in one probe). `resetls` (u.hi 3D = 1) changed nothing probed.
+- `resetls` (u.hi 3D = 1) changed nothing probed.
 - **On the hardware:** SGI's images of newtoy's tests with `setlinestyle` (tex_combo_2_afun and
   tex_loop_blnd_2: coarse dashes on the cylinders' lines, the second's smooth and 3 wide;
   fat_tex_stip_line: a polymode LINE tmesh 20 pixels wide under `subpixel(FALSE)`) agree with the
@@ -1782,12 +1853,11 @@ compared with hardware.
   79 (OpenGL: glLineStipple, u.lo 9E, and LINE_STIPPLE). `hlegl.asm ls_seg` counts N as the GEs do:
   both ends on the RE's grid (or at pixel centres under `subpixel(FALSE)`: the record's flag
   0x8000), from 0 at each line, each draw and (OpenGL) each glBegin and GL_LINES segment. `gl.vert
-  ls_first` finds the first pixel drawn (under `subpixel(FALSE)` the first vertex's own pixel, which
-  both end pixels are: gt5's igl linestyle) and `ls_len` counts a polymode triangle's edges;
-  `gl.frag` takes the RE's rule, i the steps along the major axis from that pixel (`gl.vert ls_d`;
-  gt6's GLperf prim 21, 30 pixels past 16 / 4095 against venice JIT, all ties; probe ws1). Under
-  `subpixel(FALSE)` `gl.vert snap` centres the vertices and `nudge` moves a line's ends out, so both
-  end pixels draw.
+  ls_px` finds the first pixel drawn (under `subpixel(FALSE)` the first vertex's own pixel, which
+  both end pixels are: gt5's igl linestyle); `gl.frag` takes the RE's rule, i the steps along the
+  major axis from that pixel (`gl.vert ls_d`; gt6's GLperf prim 21, 30 pixels past 16 / 4095 against
+  venice JIT, all ties; probe ws1). Under `subpixel(FALSE)` `gl.vert snap` centres the vertices and
+  `nudge` moves a line's ends out, so both end pixels draw.
   - Injected through the JIT (the GEs' own ucode) and the HLE in ep4's state: thin move / draw lines
     match on all 328 stippled pixels, polylines on 654 of 655; under `subpixel(FALSE)` 330 / 330 and
     653 / 655; smooth width-3 lines 1302 / 1311 and 2587 / 2602. The rest are single pixels that
@@ -1801,9 +1871,9 @@ compared with hardware.
 
 Smooth lines, points and polygons are modelled, in both modes. The JIT's raster: raster.c `prim`
 (lines, points) and `tri_cover` (polygons), raster.asm `ed_smooth` and the Tri's flag 0x1000,
-raster.comp. Venice HLE: hlegl.asm `sm_block` and kinds 5-7, gl.vert `smooth_corner` /
-`smooth_point` / `smooth_tri`, gl.frag. Multisampling, which needs medium or large pixels (below),
-is modelled in the JIT's raster alone: [Multisampling](#multisampling).
+raster.comp. Venice HLE: hlegl.asm `sm_block` and kinds 5-7, gl.vert `smooth_line` / `smooth_point`
+/ `smooth_tri`, gl.frag ([re-hle.md](re-hle.md#smooth-lines-points-and-polygons)). Multisampling
+needs medium or large pixels: [Multisampling](#multisampling).
 
 - **The method** (CONFIRMED: Akeley's SIGGRAPH '93 paper, section 3.1). Points and lines use
   *alpha antialiasing*: "subpixel and line-slope indexed tables" give each fragment a coverage
@@ -1889,25 +1959,31 @@ is modelled in the JIT's raster alone: [Multisampling](#multisampling).
     GUESS: where a line is so short that a pixel is near both ends, the smaller m alone.
 
   The pixel is blended by the blend program ([Blending](#blending)). With blending off the band or
-  square is drawn as it is, the coverage in the alpha planes alone (CONFIRMED by
-  SGI's gold frame ppep: [Destination alpha](#destination-alpha)). Colour index and the popup planes:
-  not blended.
-  Not modelled on lines and points (as on plain ones): the depth and alpha tests, shading.
-- **Polygon mode POINT** (OpenGL) under POINT_SMOOTH: the GEs send each vertex as a smooth point's
-  square with COVGCtl's point field 1, so the vertices are smooth points (INFERRED 2026-12-06,
-  probe pp1 in GLperf's prim state, which leaves POINT_SMOOTH on: venice JIT's alpha planes have the
-  points' coverage; venice HLE draws them so since, gl.frag's coverage from gl_PointCoord over the
-  square's side, 1,474 of pp1's 1,513 pixels equal, the rest one entry apart at the larger sizes).
-  Polygon mode LINE under LINE_SMOOTH isn't in any trace or probe (OPEN: smooth edges, likely).
-- **On an entry's edge** (FITTED 2026-12-02 on dm1's i3dm against venice JIT). On the RE's grid a
-  pixel's distance from a line is often exactly an entry's edge (the smoother at width 1, S = 1.5:
-  distances m / 32, entries 3 / 128 apart, so one m in three), and there the GEs' E1 + E2 decides:
-  the entry before the edge for a pixel on the segment's left (its normal (-dy, dx) from start to
-  end) and the one past it on its right (GUESS: the GEs' rounding of the edges' slopes and start
-  values). venice HLE measures the distance from the segment moved 1/16384 pixel to its left
-  (gl.vert `smooth_corner`), which gives i3dm's grid the JIT's coverage on all but three of its
-  lines (pixels a display step or more off: 8,065 -> 996); the interpolated distance alone fell
-  either way.
+  square is drawn as it is, the coverage in the alpha planes alone (CONFIRMED by SGI's gold frame
+  ppep: [Destination alpha](#destination-alpha)). Not modelled on lines and points (as on plain
+  ones): the depth and alpha tests, shading.
+- **In colour index** the coverage takes the place of the index's lowest four bits, so that a
+  program that puts a ramp of 16 entries into its colour map has the line fade into the background.
+  CONFIRMED for lines and points by SGI's manual pages linesmooth(3G) and pntsmooth(3G); the GEs
+  send the same COVGCtl and tables as in RGB and nothing else (CONFIRMED by injection, 6.2,
+  2027-01-01), so the raster does it. That the four bits are the coverage in sixteenths, truncated,
+  and 15 for all of it is a GUESS. A smooth polygon's are the same (INFERRED from OpenGL's text;
+  SGI's page has `polysmooth` for RGB alone). In the overlay, underlay and popup planes, whose
+  indexes are shorter, OPEN: the models draw the whole band.
+- **Polygon modes:** the edges and corners are smoothed as lines and points are, in both libraries
+  (CONFIRMED by injection, 6.2, 2027-01-01: probes py1, py2; IRIX 6.2's GLperf, whose prim 33 leaves
+  POINT_SMOOTH on, draws such corners: probe pp1). [re-hle.md](re-hle.md#polygon-modes).
+- **On an entry's edge.** On the RE's grid a pixel's distance from a line is often exactly an
+  entry's edge (the smoother at width 1, S = 1.5: distances m / 32, entries 3 / 128 apart, so one m
+  in three). There the slopes of E1 and E2 decide, which are whole units of 2^-19 (CONFIRMED by the
+  registers of IRIX 6.2's GEs, 2027-01-01). For S = 1, 2 and 4 they are exact, and the pixel takes
+  the entry past the edge on either side. Else they are a part of a unit off, 349525 and -349526 for
+  1 / 1.5: a pixel on the line's right takes the entry past the edge, one on its left the one before
+  it, and the other way about on a line that goes straight to the left, which is scanned upwards
+  too; a point's left and lower side take the one past it. A distance from a line's end that is a
+  whole number of 32nds stays so on a line along x or y, and falls short of it on a diagonal one.
+  venice HLE has these rules in gl.frag; at S = 2.5, whose slopes round otherwise, it stays an entry
+  off on a line straight up.
 - **Polygons** (the edges CONFIRMED by injection, 2026-12-01: ep4's state for IRIS GL, bt2's for
   OpenGL). ge.u sends the plain triangle's edges scaled so that each one's larger slope part is
   exactly 1 (2^19), E then a distance along x or y, from a start pixel up to two pixels further out
@@ -1923,8 +1999,8 @@ is modelled in the JIT's raster alone: [Multisampling](#multisampling).
   colour and the alpha at a covered sample where the centre is outside ([The colour of a pixel
   covered in part](#the-colour-of-a-pixel-covered-in-part)). raster.c `tri_cover`, raster.comp (the
   Tri's flag 0x1000; its box's rows reach a row past the vertices, which every such pixel is
-  within); venice HLE grows each triangle (gl.vert `smooth_tri`: each edge moved out by (|nx| +
-  |ny|) / 2, past the farthest sample's reach) and counts the samples from the vertices on the RE's
+  within); venice HLE grows each triangle (gl.vert `smooth_tri`: each edge moved out by 9/16 (|nx| +
+  |ny|), past the farthest sample's reach) and counts the samples from the vertices on the RE's
   grid in exact integers (gl.frag `tri_cover`). A triangle with a vertex at or behind the eye is
   drawn plain by venice HLE.
 - **Polygons under linesmooth draw as polygons** (INFERRED): COVGCtl 4 leaves a triangle's registers
@@ -2106,27 +2182,14 @@ Ps[27:20] (odd), as the overlay clear's ops 4 and 6.
 The rectangle is a fill's (op 4's blocks from 0x4190 to the scissor's right edge). A clear writes
 the displayable buffer it names and tags its pixels: their samples are that colour (below).
 
-**The bank** (INFERRED from ideas_ogl's tables): in a multisample layout the draw bank is 0x807C's
-bit 0, clear buffer 1 and set buffer 0, where a single-sample layout's is 0x807F's (0x8040's
-before a 0x807F). That holds only while the draw and read buffers are the same, as in every frame
-of vl4's and vl5's double-buffered programs. Injection into ideas_ogl's state (vl4's trace before
-its glClear, through venice JIT's GEs, 2026-12-08) separates them:
-
-| Command | What changes |
-|---|---|
-| glDrawBuffer(FRONT) | bit 0 of 0x8040's low entry (ffff7f8f to ffff7f8e), and of 0x8049, 0x804A, 0x8052, 0x805F, 0x806E and 0x8076; not 0x807C |
-| glReadBuffer(FRONT) | 0x807C alone (3ff3ffef to 3ff3ffee) |
-| the same with blending on | 0x8040 holds blending's own program (dffbfff3, unchanged); glDrawBuffer moves 0x804C, 0x8050, 0x8057, 0x8060 and 0x806B instead |
-
-ge.u's clear after glDrawBuffer(FRONT) writes buffer 1, the bank on display, and after BACK buffer
-0 (its programs name the words). So 0x807C follows glReadBuffer, and the draw bank is in programs
-the models don't decode. 0x8040 there is the fragment operations' program ([The program in a
-multisample layout](#the-program-in-a-multisample-layout)): `0000 807s` with no operation, its s
-glDrawBuffer's bit, and blending's `2004 000C ...` (dffbfff3) whatever the buffer. A quad drawn
-after glDrawBuffer(FRONT) goes to buffer 0, the back buffer, in both models, where ge.u's clear
-and venice HLE put it in buffer 1 (OPEN, below). And the models have two buffers where a stereo
-window has four, the right ones third and fourth: a draw into a right buffer alone goes into a left
-one there (OPEN; venice HLE doesn't draw it:
+**The banks** (CONFIRMED 2027-01-01 by injection in IRIX 5.3, 6.2 and 6.5.22; until then the models
+took the draw bank from 0x807C). In a multisample layout the list at 0x8050 names the buffers drawn,
+whatever the operation and the order of the commands ([The draws' buffers](#the-draws-buffers)), and
+a read's program stands at 0x807C, where a single-sample layout has it at 0x8040: 0x3FF3FFEF for
+bank 0 and 0x3FF3FFEE for bank 1, as glReadBuffer says. 0x8040 is the fragment operations' program
+there ([The program in a multisample layout](#the-program-in-a-multisample-layout)). A clear's
+program names the words it writes. A stereo window has four buffers where the models have two: a
+draw into a right one alone writes nothing (OPEN; venice HLE the same:
 [re/hle-opengl.md](re/hle-opengl.md#ulo-f1-1-word-gldrawbuffer)).
 
 **Drawing** (Akeley's SIGGRAPH '93 paper, sections 2.3, 2.4 and 4.3; CONFIRMED where it says so,
@@ -2135,20 +2198,21 @@ the rest as labelled):
 - Coverage: a polygon under COVGCtl's polygon field 2 or 3 covers the samples whose places
   (MaskSel1-4) are inside it, each tested as a plain triangle's pixel centre, ties and all
   (`ms_cover`: the point-sampled mask; field 3's area-sampled one, the paper's Schilling-like mask,
-  is taken as it: GUESS); its Tri's box is a smooth polygon's. A line or a point under its field
-  2 or 3 (COVGCtl bits 3:2 and 1:0) covers the samples inside its outline (`ms_edge`; the paper: a
+  is taken as it: GUESS); its Tri's box is a smooth polygon's. A line or a point under its field 2
+  or 3 (COVGCtl bits 3:2 and 1:0) covers the samples inside its outline (`ms_edge`; the paper: a
   point-sampled mask's bit is set if and only if its sample is within the point's, line's or
   polygon's outline). Under field 2 the GEs send a line of width w as its true rectangle, E1 and E2
-  parallel to it w |(a, b)| apart, E3 along it and E4 its length, and a point as a square
-  (CONFIRMED by injection, 2026-12-07, into ideas_ogl's state; with multisampling off the GEs send
-  the aliased line, a band of w rows or columns with E3 along x or y alone, and a point the same
-  square). Each band is tested at a sample as a pixel's middle (one edge of the pair >= 0, the
-  other < 0: E1 and E2, E3 and E3 + E4), 16 E at the place (i, j) being 16 E at the middle + fx a
-  2 i + fy b 2 j, a and b the edge's steps along the scan's x and y; the pixels are those the
-  bands widened by |a| + |b| of their edges reach (more than a sample's 1/2 of it from the
-  middle), each drawn with the samples inside. Anything else, glyphs, smooth lines and points
-  (their fields' 1), images and polygons under fields 0 and 1, covers every sample of a pixel it
-  draws (GUESS).
+  parallel to it w |(a, b)| apart, E3 along it and E4 its length, and a point as a square (CONFIRMED
+  by injection, 2026-12-07, into ideas_ogl's state; with multisampling off the GEs send the aliased
+  line, a band of w rows or columns with E3 along x or y alone, and a point the same square). Each
+  band is tested at a sample as a pixel's middle (one edge of the pair >= 0, the other < 0: E1 and
+  E2, E3 and E3 + E4), 16 E at the place (i, j) being 16 E at the middle + fx a 2 i + fy b 2 j, a
+  and b the edge's steps along the scan's x and y; the pixels are those the bands widened by |a| +
+  |b| of their edges reach (more than a sample's 1/2 of it from the middle), each drawn with the
+  samples inside. Anything else, glyphs, smooth lines and points (their fields' 1), images and
+  polygons under fields 0 and 1, covers every sample of a pixel it draws (GUESS). The GEs send no
+  smooth primitive in a multisample layout: COVGCtl stays 0x2A whatever smoothing is on, for polygon
+  modes' edges and corners too (CONFIRMED by injection into 6.2's and 6.5.22's, 2027-01-01).
 - The masks (INFERRED 2026-12-07 by injection into ideas_ogl's state, vl4's trace; GL's order,
   SGIS_multisample's, GUESS for the RE): before the stencil and depth tests the covered samples
   are ANDed with the alpha-to-mask table's entry for the fragment's alpha (the alpha test's: the A
@@ -2300,23 +2364,17 @@ the 60th such command (8 samples). venice HLE's pictures of the same:
 **OPEN:** what the samples' colour words hold and in what order (no clear writes them); the
 area-sampled mask (COVGCtl 3, for polygons, lines and points); which pixel takes which sample mask,
 the alpha-to-mask index and where the masks and alpha to one come among the tests (GUESS above);
-glyphs, smooth lines and points and images under multisampling; a 12-bit layout's stencil, whose
-clear the models don't carry out ([ge.u's](#the-stencil-clears-stray-bits)); which bit of words 1
-and 63 is which sample's tag (GUESS), and how their high byte, the clip ID the GEs write, goes with
-the one X writes in bits 7:2 as for any window (the models keep that); the resolve's rounding and
-RGB 8/8/8's dither; which covered sample gives the colour where the pixel's middle is outside
-(GUESS: [The colour of a pixel covered in part](#the-colour-of-a-pixel-covered-in-part)); whether a
-smooth polygon's 64 samples are the middles of the 8 x 8 grid's cells, as the models have them, or
-the places a multisample pattern chooses from, which include the pixel's middle (the paper has one
-grid for both; an edge's coverage would move by about 1/16 of a pixel); a 24-bit depth's low 8 bits
-(kept from before the clear); the accumulation buffer in a multisample layout; which half of a
-place's bits is x (GUESS above); the draw bank when the draw and read buffers differ (glDrawBuffer
-moves bits in programs the models don't decode: [The bank](#multisampling) above; regress's "ms
-masks" draws the back buffer), and the read bank, which the models take from 0x8040's bit 0 as in a
-single-sample layout, where 0x8040 is the fragment operations' program (under blending buffer 0
-whatever glReadBuffer says); glDrawBuffer(NONE) with blending, a colour mask or a logic op (below);
-the samples in captures; and more RMs (not modelled). venice HLE multisamples, live in vl7
-([re-hle.md](re-hle.md#multisampling)).
+glyphs and images under multisampling; a 12-bit layout's stencil, whose clear the models don't carry
+out ([ge.u's](#the-stencil-clears-stray-bits)); which bit of words 1 and 63 is which sample's tag
+(GUESS), and how their high byte, the clip ID the GEs write, goes with the one X writes in bits 7:2
+as for any window (the models keep that); the resolve's rounding and RGB 8/8/8's dither; which
+covered sample gives the colour where the pixel's middle is outside (GUESS: [The colour of a pixel
+covered in part](#the-colour-of-a-pixel-covered-in-part)); whether a smooth polygon's 64 samples are
+the middles of the 8 x 8 grid's cells, as the models have them, or the places a multisample pattern
+chooses from, which include the pixel's middle (the paper has one grid for both; an edge's coverage
+would move by about 1/16 of a pixel); a 24-bit depth's low 8 bits (kept from before the clear);
+which half of a place's bits is x (GUESS above); the samples in captures; and more RMs (not
+modelled). venice HLE multisamples, live in vl7 ([re-hle.md](re-hle.md#multisampling)).
 
 #### The program in a multisample layout
 
@@ -2334,7 +2392,7 @@ frame's buffer (0 or 1). Inverted:
 | glColorMask(1, 0, 1, 1) | `3604 0000 0F0C 0190 0000 8FA0` | `360C 001C 3604 018C 0F0C 019C 0000 8FAC` |
 | logicop XOR (u.hi 43) | `360C 0010 3604 0180 0000 8320` | `360C 001C 3604 018C 0000 832C` |
 | None, glDrawBuffer(BACK) / (FRONT) | `0000 8070` | `0000 8070` / `0000 8071` |
-| glDrawBuffer(NONE) | `0000 8000`, whatever the operations | `0000 8000` with none; with one, its program |
+| glDrawBuffer(NONE) | `0000 8000`, whatever the operations | `0000 8000` with none; with one, its program (0x8050 says it: [The draws' buffers](#the-draws-buffers)) |
 
 The models read it there (raster.c `imp_prog`, raster.asm `td_list`), each pair's second entry's 0xC
 as 0, and decode it as a single-sample layout's: the blending, the colour mask, the logic op and the
@@ -2344,22 +2402,21 @@ decoders read as the mask alone; and in a layout without alpha planes (ideas_ogl
 sends the destination alpha as one, its operand-2 entries as ONE and one minus it as ZERO. With
 blending, a colour mask or a logic op, 0x8000 bit 19 is set there (0x0133487C to 0x013B487C in
 ideas_ogl's window), and without blending 0x800C is 0xFFF00000 where a single-sample layout's is 0;
-the models use neither. GUESS: that the 0xC names the samples, the buffer being the bank's ([the
-bank](#multisampling) above). OPEN: glDrawBuffer(NONE) with an operation, whose program says nothing
-of it (the models draw the colour). The evidence: IRIX 6.2's ge.u through venice JIT's GEs (`getest
--c`), the states spliced into vl4's trace in ideas_ogl's window (0x8005 = 0x4220: 16 samples of RGB
-8/8/8) and in atlantis's (0x42A2: 8 samples of 12-bit colour), against gt3's single-sample state in
-ogl's window: every glBlendFunc under add, subtract and reverse subtract (13 x 12 x 3) and min and
-max, each glColorMask alone and under blending, and each logic op alone, under a mask and under
-blending, 567 states in each window; and triangles, wide lines, points and images (u.hi 8B) under
-blending, a mask, XOR and blending with a mask. Each multisample program is the single-sample one
-pair for pair but for the 0xC and the two forms above, and for ge.u's own choices in each context
-(atlantis's IRIS GL context takes glBlendEquationEXT's min and max but not its subtracts). IRIX
-5.3's ge.u, in backtrace's state made multisampled as tools/re/msways.py makes it (8 samples of
-12-bit colour, 0x8005 = 0x42A2), writes the same programs; its 16-sample state gives 0x8005 = 0x18,
-no multisample layout. SGI's diagnostic streams that draw in a multisample layout (mstri and nine
-others on one and two RMs) have `0000 8070` at 0x8040 and `0000 8078` at 0x8044 at every primitive,
-drawn the same either way.
+the models use neither. The 0xC names the samples: it is the same whichever buffers are drawn, which
+the list at 0x8050 names ([The draws' buffers](#the-draws-buffers); CONFIRMED 2027-01-01). The
+evidence: IRIX 6.2's ge.u through venice JIT's GEs (`getest -c`), the states spliced into vl4's
+trace in ideas_ogl's window (0x8005 = 0x4220: 16 samples of RGB 8/8/8) and in atlantis's (0x42A2: 8
+samples of 12-bit colour), against gt3's single-sample state in ogl's window: every glBlendFunc
+under add, subtract and reverse subtract (13 x 12 x 3) and min and max, each glColorMask alone and
+under blending, and each logic op alone, under a mask and under blending, 567 states in each window;
+and triangles, wide lines, points and images (u.hi 8B) under blending, a mask, XOR and blending with
+a mask. Each multisample program is the single-sample one pair for pair but for the 0xC and the two
+forms above, and for ge.u's own choices in each context (atlantis's IRIS GL context takes
+glBlendEquationEXT's min and max but not its subtracts). IRIX 5.3's ge.u, in backtrace's state made
+multisampled as tools/re/msways.py makes it (8 samples of 12-bit colour, 0x8005 = 0x42A2), writes
+the same programs; its 16-sample state gives 0x8005 = 0x18, no multisample layout. SGI's diagnostic
+streams that draw in a multisample layout (mstri and nine others on one and two RMs) have `0000
+8070` at 0x8040 and `0000 8078` at 0x8044 at every primitive, drawn the same either way.
 
 regress.py's
 "ms operations" draws a blended, a masked and an XORed quad in ideas_ogl's window, every pixel the
@@ -2369,10 +2426,11 @@ step).
 #### Round points
 
 CONFIRMED 2026-12-21 from the GEs' code (6.5.22's `fcg_ge.u`, the round point routines from
-0xFFE67D40 on: `sub_FFE7F658` picks the footprint, `sub_FFE806B0` makes the tables at
-GE_MSPNTSHAPE, `sub_FFE68D80` draws; 6.2 + patch 2739's the same) and by injection. Under IRIS GL's
-u.hi 07 {1} ([re/hle-irisgl.md](re/hle-irisgl.md#uhi-07-1-word-round-multisampled-points)) a
-point in a multisample layout isn't the RE's square but a footprint of D x D pixels:
+0xFFE67D40 on: `sub_FFE7F658` picks the footprint, `sub_FFE806B0` makes the tables at GE_MSPNTSHAPE,
+`sub_FFE68D80` draws; 6.2 + patch 2739's the same) and by injection. Under IRIS GL's u.hi 07 {1}
+([re/hle-irisgl.md](re/hle-irisgl.md#uhi-07-1-word-round-multisampled-points)) and OpenGL's NICEST
+point hint ([re/hle-opengl.md](re/hle-opengl.md#glhint-ulo-bf)) a point in a multisample layout
+isn't the RE's square but a footprint of D x D pixels:
 
 - **D**, by the point's size s as sent and the samples n: N = trunc(f32(n f32(s^2)) + 1/2) up to n
   gives D = 2, N samples over its four pixels; else r = trunc(4 s^2 + 1/2) (in doubles) up to 14
@@ -2559,28 +2617,66 @@ glDrawPixels(GL_STENCIL_INDEX) is u.hi 8B after u.hi 7C {0x0B, 8} (venice HLE's 
 - **Not modelled:** a copy's references (field 3 = 0xFFE) stay colour, so glCopyPixels(GL_STENCIL)
   isn't.
 
-### No colour buffer (depth only)
+### The draws' buffers
 
-DECODED 2026-11-02 by injection, from newton's trace (`demos1`, [re/demos.md](re/demos.md) issue 3).
-newton's `hide_wall_exterior` draws a frame of four quads around each wall with
-`backbuffer(FALSE)`, so that they write only depth.
-- **The command:** IRIS GL's `backbuffer` / `frontbuffer` reach the GE as **u.hi A2**, 8 words.
-  newton sends `(1, 0x10, 0, 0xFFFFFFFF, 0, 0, 0, b)` before the quads and `(1, 0x10, 1, b', ...,
-  b)` after (b = the frame's buffer); a `frontbuffer(TRUE)` clear sends word 2 = 2.
-- **Word 2 is how many colour buffers are enabled.** Injected with 0-3 (and words 3 and 7 varied),
-  ge.u writes the triangles' program at 0x8044 ([Blending](#blending)) as that many colour writes:
-  inverted, `0000 0070` pairs, the last `0000 807s`. Word 3 gives s (0, 1, or 2 for 0xFFFFFFFF;
-  newton's 0 / 1 follow its buffer); word 7 gives 0x8040's bit 0 (the buffer fills write).
-- **With blending or a colour mask** each write is that mode's program instead (blending with two
-  buffers: two blend programs, the first's equation entry not last).
-- **With none,** the program is just `0000 800s`, whatever the blending or the mask.
-- **The rule (GUESS for what the hardware does with it; it's GL's meaning):** a triangle whose
-  program is `0000 800s` writes no colour. It still runs the stencil and depth tests and writes what
-  they write; with neither on it draws nothing ([raster.c](../tools/re/repipe/raster.c)
-  `no_colour`; [raster.asm](../gfx/raster.asm) `tab_blend` / `nocol_here`: a Tri record with
-  buffer 3, which the shader's `put` skips). Not applied while the popup planes are drawn.
-- **Not looked at:** lines, points and fills with no colour buffer, and which buffer a
-  two-buffer program's writes go to.
+Which colour buffers a draw writes, and whose stored pixel it blends with. CONFIRMED 2027-01-01 by
+injection: OpenGL's glDrawBuffer and IRIS GL's `frontbuffer` and `backbuffer`, with either buffer on
+display, under blending, a colour mask, both, GL_MIN and a logic op, for triangles, lines, points
+and images, in IRIX 5.3, 6.2 and 6.5.22, and in a colour-index window (IRIS GL's on 6.2: probe bb3).
+
+- **The program at 0x8044 has a whole part for each buffer written**, each with the operation in
+  full, and a part's last entry names its buffer in bits 1:0. Only the last part ends the list (bit
+  15). GL_FRONT_AND_BACK with buffer 0 on display, inverted:
+
+  | Operation | The list |
+  |---|---|
+  | none | `0000 0071 0000 8070` |
+  | (SRC_ALPHA, ONE_MINUS_SRC_ALPHA) | `2004 0000 300c 0c90 0000 08a1 2004 0000 300c 0c90 0000 88a0` |
+  | glColorMask(1, 0, 1, 1) | `3604 0000 0f0c 0191 0000 0fa1 3604 0000 0f0c 0190 0000 8fa0` |
+  | the two together | `2004 0000 300c 0c90 0f0c 0891 0000 0fa1 2004 0000 300c 0c90 0f0c 0890 0000 8fa0` |
+  | GL_MIN | `360c 0010 3604 0180 0000 0e21 360c 0010 3604 0180 0000 8e20` |
+  | XOR | `360c 0010 3604 0180 0000 0321 360c 0010 3604 0180 0000 8320` |
+
+  One buffer alone has the last part only, and with buffer 1 on display the two change places.
+  GL_LEFT in a window of two buffers is GL_FRONT_AND_BACK.
+- **All parts work with one stored pixel**, that of the buffer the last one writes: the front
+  buffer's in OpenGL, in IRIS GL that of the bank in u.hi A2's word 3. GL means each buffer's own.
+  Only a colour mask's merge takes each buffer's own. So blending, GL_MIN and a logic op without a
+  mask leave the same colour in both buffers. (Copies onto themselves do the same: [Copies onto
+  themselves](#copies-onto-themselves).)
+- **No colour buffer** (GL_NONE; newton's `backbuffer(FALSE)` round its walls:
+  [re/demos.md](re/demos.md) issue 3): `0000 8000`, whatever the operation. Such a draw writes no
+  colour; the stencil and depth tests run and write what they write, and with neither on it draws
+  nothing (GUESS for what the hardware does with it; it is GL's meaning). It isn't applied while the
+  popup planes are drawn.
+- **In stereo** the right buffers are banks 2 and 3, and each buffer written has its part: GL_FRONT
+  `0000 0073 0000 8071` with bank 1 on display, GL_FRONT_AND_BACK four, the left front buffer's the
+  last. The models keep the left buffers alone and leave out the parts for the others.
+- **With samples** (0x8005's multisample layouts) the program is at 0x8040 and writes the samples,
+  and the list at 0x8050 writes their average into the buffers: `06d4 0079 074c 0198` for a plain
+  draw, `4000 001B 0000 0000 0000 0048 0000 0049 0000 4009 074c 0018 06cc 0199` with an operation
+  (0x8000 bit 19 set), then a pair `0600 08aW` for each buffer W, the last one's `0600 88aB`, or,
+  with none drawn, `0000 8880` and `0000 8000`. The last one, B, is also the buffer whose colour a
+  tagged pixel's samples take. The list at 0x8048 has such pairs too, but only a plain draw's are
+  right, and 0x8044 and 0x807F don't change.
+- **IRIS GL's** u.hi A2 (8 words) is {1, 0x10, n, b0, b1, 0, 0, r}: n buffers drawn, b0 and b1 their
+  banks (-1 for none), b0 the last part's; r is the bank that is read (0x8040's bit 0; -1 the
+  depth).
+- **Where this holds:** for a GL window's draws into its colour words (0x8005's bits 17:12 = 4). X's
+  programs, a stencil image's, a raw depth write's and SGI's diagnostics' name other words or banks
+  there, so for those the models go on taking the buffer from 0x807F's bit 0, or 0x8040's until
+  0x807F is written (raster.c `banks`, raster.asm `pmode`).
+- **In the models** raster.c `draw_buf`, and raster.asm `td_list` (`lt_wbuf`) with `tab_blend`, read
+  the lists. A record's `DR_BUF` has the buffers written in bits 1:0 (0, 1, 2 both, 3 none) and bit
+  2 set when the pixel blended with is the other buffer's (gfx.inc); the shaders' `buf0`, `buf1` and
+  `op_buf1` take it apart. venice HLE puts the same there from the GL state (`hlegl.asm` `buffers`).
+- **Checked:** probes bb1 (OpenGL) and bb2 (IRIS GL), and regress's "ms buffers"
+  ([re-tests.md](re-tests.md)): both modes alike, and as the rule worked out by hand says. Until
+  2027-01-01 venice JIT drew one of the two buffers alone, so that what flight and space draw into
+  both flickered, and in a multisampled window the back buffer whatever glDrawBuffer said; venice
+  HLE blended each buffer with its own pixel.
+- **Not looked at:** colour-index windows of two buffers; the aux buffers (the models draw nothing
+  into one; venice HLE draws where the mode before had).
 
 ### Clears of a cut-up window
 
@@ -2633,9 +2729,8 @@ window), the operations by injecting IRIS GL's command into X Logo's recording
   `acsize` / 4 words between the colour buffers and the depth ([Which words](#depth-z)), so with
   medium and large pixels it can lie further on: vl3's OpenGL visual 0x58 (0x4410, large pixels)
   clears words 13-15, after a colour buffer and two aux buffers (the aux buffers' place INFERRED
-  from GL's arithmetic). The models take a clear of any of words 10 to d - 1 for the buffer's (to
-  word 15 before; none in a multisample layout, whose words there are its samples': `layout_ms`,
-  [Tiles, pixel sizes and the RM count](#tiles-pixel-sizes-and-the-rm-count)).
+  from GL's arithmetic). The models take a clear of any of words 10 to d - 1 for the buffer's; with
+  samples the words are others (**With samples**, below).
 - **AC_CLEAR** (op 0) is a fill of words 10-12 from 0x8008-0x800A. The model sets the three
   accumulators to the fill's colour, decoded as for any fill (`raster.c` `fill`: `R.facc`;
   `raster.asm`: Fill [8] bit 4, no colour when the table writes none). ge.u rounds the value to a
@@ -2657,27 +2752,41 @@ window), the operations by injecting IRIS GL's command into X Logo's recording
   0x8008, unsigned: IRIS GL's value x 2^28 for accumulate and clear-accumulate, x 2^20 for return,
   multiply and add (add also sets 0x8009 = 0x10000); OpenGL's accumulate and clear-accumulate
   value is x 16 first, its add's x 4096 (re/hle-opengl.md "glAccum": ge.u's clamps and rounding).
-  The programs, inverted, a last digit `b` = 0 or 1 being the frame's buffer:
+  The programs, inverted, `b` the colour buffer read and `B` one written:
 
   | Operation (IRIS GL's op) | 0x8044 | The model (`raster.c` `acc_poly`) |
   |---|---|---|
   | 1 accumulate | `360c 0292 080c 019b 084c 089b 0000 8aa2` | acc += colour(b) x w >> 32 |
   | 2 clear-accumulate | `080c 001b 084c 089b 0000 8aa2` | acc = colour(b) x w >> 32 |
-  | 3 return, IRIS GL's | `080c 0292 0000 0180 0000 0d80 0000 0d80 084c 0d92 0000 0880 0000 0d80 0000 82ab` | colour(b) = acc x w >> 16, clamped to 0..4095 |
-  | 7 return, OpenGL's | `080c 0292 0000 0180 0000 0d80 0000 0d80 084c 0d92 0000 0880 0000 82ab` | colour(b) = acc x w >> 20, clamped to 0..4095 |
+  | 3 return, IRIS GL's | `080c 0292 0000 0180 0000 0d80 0000 0d80 084c 0d92 0000 0880 0000 0d80`, then `0000 02aB` for each buffer, the last `82aB` | colour(B) = acc x w >> 16, clamped to 0..4095 |
+  | 7 return, OpenGL's | `080c 0292 0000 0180 0000 0d80 0000 0d80 084c 0d92 0000 0880`, then the same | colour(B) = acc x w >> 20, clamped to 0..4095 |
   | 4 multiply | return's first ten, then `088c 0892 0000 8aa2` | acc = acc x w >> 20 |
   | 5 add | `360c 0292 3620 0180 0ce1 0880 0000 88a2` | acc += w >> 20 |
 
   The entries ending in `2` (`0292`, `0d92`, `0892`, `8aa2`, `88a2`) name the buffer's group of
-  three words counted from word 4, 2 being words 10-12, and `b` is the frame's colour buffer's
-  group, 0 or 1 (INFERRED 2026-12-07 from live run vl3: OpenGL's visual 0x58, its buffer in words
-  13-15, sends the same programs with those entries ending in `3`, and its single buffer's `b` 0).
-  The models match the entries with bit 0 ignored, so a buffer in group 2 or 3 alone (OPEN: one
-  past word 15, which no stream has).
-  (The model's operation 7 is OpenGL's GL_RETURN; its GEs send its 1-5 as IRIS GL's.) GUESSES:
-  truncation (arithmetic shifts), saturation at 16 bits signed, add's addend (0x8009 unused),
-  return writing buffer b alone, no depth or stencil test, and the shifts themselves, which only
-  the units (next) fix.
+  three words counted from word 4, 2 being words 10-12 (CONFIRMED 2027-01-01 from IRIX 6.5.22's
+  programs: 4 for words 16-18, past two colour and two aux buffers, 0x8005 = 0x44D3; 3 for vl3's
+  visual 0x58, words 13-15; 1 for a buffer straight behind one colour buffer). The models take any
+  group from 1 on. (The model's operation 7 is OpenGL's GL_RETURN; its GEs send its 1-5 as IRIS
+  GL's.) GUESSES: truncation (arithmetic shifts), saturation at 16 bits signed, add's addend (0x8009
+  unused), no depth or stencil test, and the shifts themselves, which only the units (next) fix.
+- **Which colour buffers** (CONFIRMED 2027-01-01 by injection, IRIX 6.2 and 6.5.22, both libraries,
+  both sizes of buffer): accumulate and clear-accumulate read the buffer that reads take,
+  glReadBuffer's or the bank in u.hi A2's last word, whatever is drawn into. Return writes every
+  buffer drawn into, in the order of a draw's parts ([The draws' buffers](#the-draws-buffers)); with
+  none drawn into the GEs don't send it, while the others go on. Blending and a colour mask change
+  nothing in any of the programs (GL masks what is returned).
+- **With samples** (CONFIRMED 2027-01-01 by injection, 6.5.22's ge.u in a window of the Multipipe
+  SDK's demo with 4 and 8 samples, one and two buffers, mono and stereo): X offers a 12-bit and a
+  24-bit accumulation buffer with its visuals of 12-bit RGBA with samples, 0x62 to 0x8D, and none
+  with the 8-bit ones. The buffer is the last 3 or 6 words before the samples', whose first is c,
+  0x8005's bits 11:6. Its clear is a fill of those words alone from sources 0 on (`3080 3089 b092`,
+  words 16-18; `3050 3059 3062 306b 3074 b07d`, words 10-15), where every colour clear writes the
+  samples' tags in word 1 too: so the models tell them (raster.c `acc24_clear`, raster.asm
+  `td_fill`, for both sizes). The operations' programs are the ones above, at 0x8044 there too. They
+  read and write the displayable buffers, and a pixel returned is tagged, its samples the colour
+  returned (GUESS, as for a clear's pixel: nothing else would put the colour into the samples).
+  Probe ac3.
 - **The units** (INFERRED 2026-12-05, from both libraries' weights and clears). Neither library
   scales the value (below). ge.u's 12-bit routine gives OpenGL's accumulate and clear-accumulate
   weights 16 times IRIS GL's and its add's 4096 times, return's and multiply's the same, and
@@ -2730,15 +2839,19 @@ window), the operations by injecting IRIS GL's command into X Logo's recording
 - **Other programs with 0x8000 bit 21** on a polygon with a constant first edge, neither an
   operation here nor a raw write of the accumulation buffer or [the
   depth](#clears-of-a-cut-up-window), are not drawn (ge.u's whole-window programs not decoded yet),
-  but in the plane state, where one is ge.u's plane clear under a plane mask, drawn in the planes
-  ([Overlay, underlay and popup planes](#overlay-underlay-and-popup-planes)).
+  but for two kinds: in the plane state one is ge.u's plane clear under a plane mask, drawn in the
+  planes ([Overlay, underlay and popup planes](#overlay-underlay-and-popup-planes)); and with
+  0x8005's word field on the colours (bits 17:12 = 4) it is a colour's in a window with a stencil,
+  which is all that bit 21 says there. IRIS GL's patterned clear sends the same words but for that
+  bit and 0x8004 in windows with and without a stencil (CONFIRMED 2027-01-01 by injection on 5.3,
+  6.2 and 6.5.22: probe cl6).
 - **The emulator:** the accumulators are the frame buffer image's fourth band; `raster.comp` reads
   and writes it in place, at the entries that use it (the rest of a pixel stays in registers through
-  a batch: nothing is held for the band). `raster.asm` `acc_op` matches the programs
-  and `acc_fill` makes a 2-entry Tri record, flag 64 (the operation in [10] bits 10:8, the weight
-  in [20], the buffer in [19]: [gfx.inc](../gfx/gfx.inc)); `raster.comp` `acc` is `raster.c`'s
-  arithmetic. The clear on a cut-up window (`raster.asm` `raw_acc`) is the same record with
-  operation 6 and the value in the colour, [5..7], which `raster.comp` stores as a fill's.
+  a batch: nothing is held for the band). `raster.asm` `acc_op` matches the programs and `acc_fill`
+  makes a 2-entry Tri record, flag 64 (the operation in [10] bits 10:8, the weight in [20], the
+  buffer read or those written in [19]: [gfx.inc](../gfx/gfx.inc)); `raster.comp` `acc` is
+  `raster.c`'s arithmetic. The clear on a cut-up window (`raster.asm` `raw_acc`) is the same record
+  with operation 6 and the value in the colour, [5..7], which `raster.comp` stores as a fill's.
 - **Checked:** X Logo (`build/bgtest3/bg3.mpgtrace`) and SGI Logo (`build/bgtest2/bg6.mpgtrace`, no
   longer kept; script `build/old/p4/bg6.txt`) draw their logos anti-aliased in the model; gfxview
   equals the model on every pixel and plane, the accumulation buffer's included (and on CPU Eater's
@@ -2763,6 +2876,14 @@ window), the operations by injecting IRIS GL's command into X Logo's recording
   GL_MULT 1.5, GL_ADD -0.05, GL_RETURN 1.0, on IRIX 6.2): venice JIT returns the image within 3 /
   4095 of venice HLE's in the colours and the accumulators, where it returned nothing and its
   accumulators had saturated at 32767; probe ac1, venice JIT equals venice HLE.
+- **Checked, the buffers** (2027-01-01, offline): probes ac2 (loads from either buffer with the
+  other drawn into, returns into one, the other and both, both sizes, either bank on display) and
+  ac3; the program draws venice JIT's streams as raster.c does, byte for byte. Until then venice JIT
+  returned into one buffer, venice HLE loaded from the one drawn into, and in a multisampled window
+  venice JIT lost the clear.
+- **OPEN:** a 12-bit buffer straight behind one colour buffer in a layout without samples (0x434A,
+  words 7-9; made by injection, no visual seen has it): its operations are drawn, its clear is taken
+  for the second colour buffer's. AC_CLEAR on a cut-up window in a multisample layout.
 
 ### The 24-bit buffer
 
@@ -2778,14 +2899,12 @@ the arithmetic INFERRED from the weights.
   cell one anyway, by u.lo BD's word 8 (24 for 12), to see OpenGL's weights and return (whether
   IRIX offers such a visual on 1 RM: not looked at).
 - **The storage** (INFERRED from the clears' fills and the programs' word fields): six pixel words
-  from the colour buffers' end a (7 after one buffer, 10 after two; or d - 6, which the models
-  take for a medium or large pixel's buffer past aux buffers, as GL puts the
-  buffer's `acsize` / 4 words just below the depth, [Which words](#depth-z): no stream has one; the
-  operations' groups H and L past 3 aren't matched), R, G and B's high 12 bits in
-  a..a+2 and their low 12 bits in a+3..a+5, each group packed as a colour buffer is, a value in
-  offset binary (0x800000 is 0). The emulator keeps the low 12 bits in the frame buffer's fourth
-  band (the 12-bit buffer's) and the high 12 bits in a fifth, at x + 5120 (`raster.c` `acc` and
-  `acchi`).
+  from the colour buffers' end a (7 after one buffer, 10 after two; or d - 6, which the models take
+  for a medium or large pixel's buffer past aux buffers, as GL puts the buffer's `acsize` / 4 words
+  just below the depth, [Which words](#depth-z)), R, G and B's high 12 bits in a..a+2 and their low
+  12 bits in a+3..a+5, each group packed as a colour buffer is, a value in offset binary (0x800000
+  is 0). The emulator keeps the low 12 bits in the frame buffer's fourth band (the 12-bit buffer's)
+  and the high 12 bits in a fifth, at x + 5120 (`raster.c` `acc` and `acchi`).
 - **Clears** (AC_CLEAR, glClear's ACCUM_BUFFER_BIT, and multiplying by 0) are fills of words a..a+5
   from sources 0-5, source pair k (0x8008 + 2k, 0x8009 + 2k) two words, P[31:24]:P[19:12] then
   P[7:0]:Q[27:20] (the lanes a 12-bit colour clear's take; DECODED by injection: AC_CLEAR 100 and
@@ -2828,10 +2947,10 @@ the arithmetic INFERRED from the weights.
   `raster.asm` `acc_op` hands the programs the 12-bit table doesn't know to `acc24_op` (its table
   `a24_tab` has the same templates, as numbers of the pairs of words in `a24_pair`), and `acc_fill`
   makes a 2-entry Tri record, flag 64, operation 0, the operation in [21], 0x8008-0x800C in [11..15]
-  and the buffer in [19] (2: both banks); `raster.comp` `acc24` (`a24get`, `a24set`) is `raster.c`'s
-  arithmetic in 64 bits. venice HLE (`hlegl.asm` `hgl_acbuf`) computes ge.u's weights (`a24_conv`,
-  `a24_rnd`: its two rounding routines) and sends the same records (`acc_emit`, the operation |
-  0x100; its clears operation 9, the value in [11..13]), and `hgl_glclear` OpenGL's clear.
+  and the buffer in [19]; `raster.comp` `acc24` (`a24get`, `a24set`) is `raster.c`'s arithmetic in
+  64 bits. venice HLE (`hlegl.asm` `hgl_acbuf`) computes ge.u's weights (`a24_conv`, `a24_rnd`: its
+  two rounding routines) and sends the same records (`acc_emit`, the operation | 0x100; its clears
+  operation 9, the value in [11..13]), and `hgl_glclear` OpenGL's clear.
 - **Checked** (offline, the validation layer's logs empty): the model against the arithmetic by hand
   on the injections (IRIS GL 24 cuts, the igl cell's own operations 8, OpenGL 23); gfxview equals
   the model on all 55 cuts, every plane and both accumulation bands. Probe a24 (OpenGL in gt3's
@@ -2846,10 +2965,9 @@ the arithmetic INFERRED from the weights.
   colours sit at the 64-step boundaries of its 64-pixel gradients, IRIS GL's units (an accumulator
   unit returns as 16 / 4095) carry most of that to 12 or 16 / 4095 in the returned colours: 1,584
   pixels at 16 / 4095.
-- **OPEN:** AC_CLEAR on a cut-up window (ge.u's polygon path) with a 24-bit buffer; which colour
-  buffer accumulate reads (the model takes the program's C; venice HLE the draw buffer, GUESS, as
-  for the 12-bit buffer); 5.3's routine; returns to banks 2 and 3 (logged, not on 1 RM); frcp's
-  table.
+- **OPEN:** AC_CLEAR on a cut-up window (ge.u's polygon path) with a 24-bit buffer; 5.3's routine;
+  frcp's table. Returns to banks 2 and 3, a stereo window's right buffers, are left out ([The draws'
+  buffers](#the-draws-buffers)).
 
 ### Stencil and the clear commands
 
@@ -2867,7 +2985,7 @@ cap (0x0B71 GL_DEPTH_TEST, 0x0B90 GL_STENCIL_TEST, 0x0BE2 GL_BLEND, 0x4000 GL_LI
 |---|---|---|
 | `glStencilFunc(func, ref, mask)` | u.lo A5: func (0x0200 GL_NEVER .. 0x0207 GL_ALWAYS), ref, mask | 0x8003 = mask << 24 \| ref << 16 \| (func - 0x200), the ops kept |
 | `glStencilOp(fail, zfail, zpass)` | u.lo A6: GL_KEEP 0x1E00, GL_ZERO 0, GL_REPLACE 0x1E01, GL_INCR 0x1E02, GL_DECR 0x1E03, GL_INVERT 0x150A | 0x8003 bits 5:3 fail, 8:6 zfail, 11:9 zpass as IRIS GL's ST_* (0 keep, 1 zero, 2 replace, 3 incr, 4 decr, 5 invert); with the depth test off the GE puts zpass in the zfail field |
-| `glStencilMask(m)` | u.lo 84 (as `swritemask`) | 0x8004 bits 13:6; before a stencil image also 0x800E bits 19:12 ([Stencil images](#stencil-images)) |
+| `glStencilMask(m)` | u.lo 84 (as `swritemask`) | 0x8004 bits 13:6, the mask cut to the window's stencil bits, or with multisampling on to its samples' (CONFIRMED 2027-01-01: [re/hle-irisgl.md](re/hle-irisgl.md#write-masks-ulo-82-uhi-00-ulo-83-ulo-84)); before a stencil image also 0x800E bits 19:12 ([Stencil images](#stencil-images)) |
 | `glClearStencil(v)` | u.lo 8A | (the next clear's value) |
 | `glClear(mask)` | u.lo 87: GL_DEPTH_BUFFER_BIT 0x100, GL_STENCIL_BUFFER_BIT 0x400, GL_COLOR_BUFFER_BIT 0x4000 | a fill per buffer: the stencil one writes pixel word d + 2 with ops 2, 0, 5 (a masked write) from 0x800A = write mask << 24 \| value << 12 |
 | `glColorMask(r, g, b, a)` | u.lo A4 | 0x800E / 0x800F: 12 bits per component, A at 0x800E[31:20], B [19:8], G 0x800E[7:0] : 0x800F[31:28], R 0x800F[27:16] (all on: 0xFFFFFFFF / 0xFFFF0000, the value everywhere in the corpus); on triangles: [Colour masks](#blending) |
@@ -2877,7 +2995,7 @@ IRIS GL's (no stencil planes in newtoy's or ideas' windows, so the stencil write
 | GL call | FIFO | What the raster sees |
 |---|---|---|
 | `stencil(enable, ref, func, mask, fail, pass, zpass)` | u.hi 4C: word 0 = mask << 24 \| (ref & 0xFF) << 16 \| zpass << 9 \| pass << 6 \| fail << 3 \| func (3 bits each; SF_* / ST_* of `GL/glconsts.h`), word 1 = enable (GL sends 1 only with stencil planes: `stensize` > 0) | 0x8003 = word 0 unchanged; 0x8000 bit 12 = enable (0x6000 -> 0x7000 in both states) |
-| `swritemask(m)` | u.lo 84 = m & 0xFF | nothing but a rewrite of 0x8004 (no stencil planes in either state) |
+| `swritemask(m)` | u.lo 84 = m & 0xFF | 0x8004 written again, its bits 13:6 as above: 0 in both states, which have no stencil planes |
 | `sclear(v)` | u.lo 85 = 1, then 1, v | nothing (no stencil planes); with them (u.hi 3E word 1, the stencil bits, not 0: igl's window on the Crimson, probe sc1) the stencil's fill, v's low 8 bits through `swritemask`'s mask |
 | `zclear()` | u.lo 85 = 2, then 0, 0 | the depth clear |
 | `clear()` | u.lo 85 = 3, then 0, 0 | the colour clear; `czclear` sends 85 = 3 with 1 and the colour |
@@ -2985,14 +3103,14 @@ half first, and the stored bit 15 is clear on the last entry. Inverted:
   - 1 / 3: the source / destination colour.
   - 0xC / 0xD: the constant alpha / colour.
   - 6: none, so GL_ONE is "one minus none".
-- **The equation:** the entry whose bits 11:8 are 8 (add), 9 (subtract; reverse when dfactor's
-  entry comes first) or 0xE (min, or max with bit 7 set), with low 7 bits 0x21 or 0x11. Bit 0 follows
-  the frame's buffer: 0x88A1 on buffer 1, 0x88A0 on buffer 0. Going by 0x21 alone, every other frame
-  of a double-buffered blended program went unblended: SolidView's piston flickering between solid and
-  glassy (2026-11-05). Without a
-  colour mask it is the last entry: 0x08A1, 0x09A1, 0x0E21, 0x0EA1. Under a mask its low byte is
-  0x91 / 0x11 (the result goes to the merge, below). For min and max the factor entries are
-  ONE / ONE.
+- **The equation:** the entry whose bits 11:8 are 8 (add), 9 (subtract; reverse when dfactor's entry
+  comes first) or 0xE (min, or max with bit 7 set), with low 7 bits 0x21 or 0x11. Bit 0 names the
+  buffer written, 0x88A1 buffer 1 and 0x88A0 buffer 0, and a draw into both has such a program for
+  each ([The draws' buffers](#the-draws-buffers)). Going by 0x21 alone, every other frame of a
+  double-buffered blended program went unblended: SolidView's piston flickering between solid and
+  glassy (2026-11-05). Without a colour mask it is the last entry: 0x08A1, 0x09A1, 0x0E21, 0x0EA1.
+  Under a mask its low byte is 0x91 / 0x11 (the result goes to the merge, below). For min and max
+  the factor entries are ONE / ONE.
 - **Factors GL 1.0 doesn't allow on a side** (GL_SRC_COLOR as sfactor, GL_DST_COLOR or
   saturate as dfactor): the primitive isn't drawn at all.
 - **Saturate under reverse subtract:** ge.u sends ZERO.
@@ -3198,9 +3316,10 @@ XOR drawing in colour index (ci_mess_xor, a JIT replay of live run nt2f). XOR CO
   BLEND on gives the logic program; glEnable(LOGIC_OP) changes nothing in RGBA (GL 1.0's colour-index
   switch), nor does GL 1.1's COLOR_LOGIC_OP (0x0BF2). In colour index, LOGIC_OP's enable (GUESS: no
   colour-index OpenGL program has been traced).
-- **The operands:** the source and the stored pixel of each buffer written, each 12-bit channel on
-  its own (a colour index: the index), before the colour mask's merge. GUESS: which input is the
-  source for the ops that aren't symmetric (only XOR has been seen on the hardware).
+- **The operands:** the source and the stored pixel, one buffer's for every buffer written ([The
+  draws' buffers](#the-draws-buffers)), each 12-bit channel on its own (a colour index: the index),
+  before the colour mask's merge. GUESS: which input is the source for the ops that aren't symmetric
+  (only XOR has been seen on the hardware).
 - **On the hardware:** SGI's images of newtoy's XOR tests (`tools/re/ntgold.py`, nt2f): xor_mess
   70.9% -> 100% of its drawing area equal, ci_mess_xor 64% -> 99.9% (the rest one column at the
   drawing area's edge), loop_fat_pnts 59% -> 91% (its points are textured on the hardware, not in the
@@ -3809,7 +3928,7 @@ sky (a 128 x 128 `I_12A_4`) toward 0xCCC in each (0.8 grey). The venice HLE take
 
 #### Texture registers
 
-([raster.asm:7664](../gfx/raster.asm#L7664), `tex_setup`) 48-bit words with 12 fraction bits. W
+([raster.asm:7892](../gfx/raster.asm#L7892), `tex_setup`) 48-bit words with 12 fraction bits. W
 0x25, S 0x29, T 0x2D hold the start value at the start pixel's centre; +1 is the step in the span's
 x direction (signed by c), +2 the step per row (signed by sg), +3 10 x the x step. S = (s - base) N
 2^19 and W = 2^17 q (base = floor(min s) - 1), so a texel coordinate is S / W / 4 whatever N is: the
@@ -4284,13 +4403,14 @@ value made distinct, all 262,144 texels landed as follows:
 The CP and the GEs only ever have references for the read's pixels, so the texels are made here. A
 depth copy's Load Data words are pairs of stand-ins, each half `0xFFE0 | x[3:0]` (cp.c `rbword`),
 whose low bits place x0 within its leap. The real texel is the pixel's depth's low 16 bits, from the
-frame buffer as the read found it. The read is of the depth buffer when 0x8040 bit 1 is clear
-(INFERRED: shad's `loadbanks`, u.hi A2, send read source 0, 1 and -1 and 0x8040 ends in ...EF, ...EE
-and ...ED). The low 16 bits are a GUESS: shad's `lsetdepth(0, 0xFFFF)` keeps its depths below
-0x10000. A copy GE 0 doesn't describe ([Colour copies](#colour-copies), below: a trace replayed by
-an older build) is an N x N texture, N the read's rows (GUESS: `texdef2d` defines the whole N x N
-texture). A copy ends at anything drawn, a fill, another read, or the next download's opening
-([Colour copies](#colour-copies)).
+frame buffer as the read found it. The read is of the depth buffer when its program's bank is the
+depth's ([Depth and stencil reads](#depth-and-stencil-reads); shad's `loadbanks`, u.hi A2, send read
+source 0, 1 and -1, and 0x8040 ends in ...EF, ...EE and ...ED: banks 0, 1 and 2). The low 16 bits
+are a GUESS: shad's `lsetdepth(0, 0xFFFF)` keeps its depths below 0x10000. A copy GE 0 doesn't
+describe ([Colour copies](#colour-copies), below: a trace replayed by an older build) is an N x N
+texture, N the read's rows (GUESS: `texdef2d` defines the whole N x N texture). A copy ends at
+anything drawn, a fill, another read, or the next download's opening ([Colour
+copies](#colour-copies)).
 
 On the GPU (`raster.asm` `tc_word` / `tc_flush`, `tcopy.comp`): the copy's words are marked in
 `tex_own` and gathered in runs, and at the copy's end one compute pass, in order with the draws,
@@ -4357,9 +4477,10 @@ of the copy. OpenGL Shader's chrome downloads a texture right after one: the pic
 mirrors. venice HLE makes a copy whole at u.hi FF and never had the fault.
 
 **venice HLE** makes the copy from u.hi 60's words at u.hi FF (`hlegl.asm` `hgl_tcdef`, `hgl_tcgo`;
-`raster.asm` `raster_gl_tcopy`): the source the window's read buffer (IRIS GL `loadbanks`' read
-bank, or the Z buffer; OpenGL's `glReadBuffer` buffer), the words the rule's, made by `tcopy.comp`
-in order with the draws.
+`raster.asm` `raster_gl_tcopy`): the source the read buffer (IRIS GL `loadbanks`' read bank, or the
+Z buffer; OpenGL's `glReadBuffer` buffer) of the drawable that is read, its corner as the GEs choose
+it ([Pixel buffers](#pixel-buffers)), the words the rule's, made by `tcopy.comp` in order with the
+draws.
 
 Checked offline (2026-12-06): the model's texels against ge.u's own words (repipe's GEs, every
 read-back field a chosen value: 13 copies over the kinds, odd places and sizes, 0 words apart);
@@ -4381,8 +4502,10 @@ values (approved 2026-12-06 by Ty). Not run live: no recorded session has a colo
   models make the words ge.u writes by the rule, and venice HLE makes them all. OpenGL can't ask for
   one; IRIS GL can;
 - the scale and bias words (17, 18: 1.0 and 0 in every copy seen; not modelled);
-- words 1, 15, 16, 21 and 22 (15, 16 and 21 changed nothing ge.u wrote, by injection: 0, 4, 5, 8
-  and 0, 1, 2; the others not tried).
+- words 1, 15, 16, 21 and 22. In 6.5.22's handler a word 1 other than 0 takes the read's bank from
+  word 15 and the colours' first word from word 16 (CONFIRMED from its code, `sub_FFECD7C0`); they
+  are 0, 0 and 4 in every copy seen, and who sends others isn't known. 21 changed nothing ge.u
+  wrote, by injection (0, 1, 2); 22 wasn't tried.
 
 #### Skipped copies
 
@@ -4560,7 +4683,7 @@ the evidence.
 ## The readback path
 
 Real hardware: unknown (Ty: "readback path unknown"). The model (README, "the copy path";
-[raster.asm:2745](../gfx/raster.asm#L2745), `raster_word`'s `.read`):
+[raster.asm:2935](../gfx/raster.asm#L2935), `raster_word`'s `.read`):
 
 1. X's `venCopyRect` sends u.hi 89 + u.hi ff; on `GE_FEED_CP_FROM_GEF` (0x58) the GE reads the
    source: 0x4194 with bit 3 and 0x4196 = 1, the rectangle in whole 10-pixel leaps from 0x4190 /
@@ -4660,17 +4783,24 @@ read's entries stay references: ge.u's stages for those reads work on the values
 depth made GL's float, the stencil cut to glStencilMask's bits: [re-gef.md](re-gef.md)), which no
 reference can carry.
 
-- **Which reads** (gfx/raster.asm `raster_read_kind`, repipe's util.c `rdkind`; INFERRED from
-  IRIX 6.2's ge.u, the master's, and every read in the recorded traces): the depth where 0x8040
-  bit 1 is clear (IRIS GL's `loadbanks` with read source -1, `readsource(SRC_ZBUFFER)`: 0x8040
-  ...EC or ...ED; shad's depth copies into texture memory), or where 0x8005 bits 11:0 are set and
-  its word field (bits 17:12) is the depth's first word (bits 5:0) with 0x8040 bit 0 set (OpenGL's
-  depth reads and copies: ge.u's `sub_FFEAE640` points the field there, ...EF); the stencil under
-  the same field with 0x8040 bit 0 clear (`sub_FFEAE7E8` and `sub_FFEB12C8` clear it for those
-  reads alone, ...EE). Any other read is the colour, or raw (0x8005 bits 11:0 clear: X's
-  ReadDisplay). In gt5's and gt6's OpenGL reads 0x8000's format (bits 23:21) is 7 for a depth read,
-  the windows' own, and 0 for a stencil read, and no X or IRIS GL colour read clears 0x8040 bit 1 or
-  points the field at the depth.
+- **Which reads** (gfx/raster.asm `raster_read_kind`, repipe's util.c `rdkind`): a read's program
+  names a bank, by the inverse of its first word's bits 3:0 (0x8040, in a multisample layout 0x807C:
+  [The banks](#multisampling); raster.c `rd_prog`), and the bank is three pixel words, counted from
+  0x8005's word field (bits 17:12). The depth is the bank that begins at the depth's first word
+  (bits 5:0). The stencil is bank 1 when the word field itself is that word. Any other read is the
+  colour, or raw (0x8005 bits 11:0 clear: X's ReadDisplay). CONFIRMED 2027-01-01 by injection into
+  5.3's, 6.2's and 6.5.22's ge.u (probes rt1-rt3 and rz1), and by every read in the recorded traces:
+
+  | 0x8005 | The window, and who reads | The depth |
+  |---|---|---|
+  | 0x4287 | one colour buffer: IRIS GL's `loadbanks` with read source -1 (`readsource(SRC_ZBUFFER)`) | bank 1, ...EE |
+  | 0x434A | two: the same, and shad's depth copies into texture memory | bank 2, ...ED |
+  | 0x440D | one and a 24-bit accumulation buffer, or two and a 12-bit one: the same | bank 3, ...EC |
+  | 0x428A | two: OpenGL on IRIX 5.3 | bank 2, ...ED |
+  | 0x71C7, 0xA28A, 0xD34D | OpenGL from 6.2 on, which moves the word field to the depth (ge.u's `sub_FFEAE640`) | bank 0, ...EF; the stencil's (`sub_FFEAE7E8` and `sub_FFEB12C8`; 5.3's too) bank 1, ...EE |
+
+  In gt5's and gt6's OpenGL reads 0x8000's format (bits 23:21) is 7 for a depth read, the windows'
+  own, and 0 for a stencil read.
 - **The entries**: the depth D as D[31:20] << 52 | D[19:8] << 36 | D[7:0] << 24, the bits ge.u takes
   it from (CONFIRMED from 6.2's ge.u, the master's, `build/ip17/shad/ge_master.lst`: OpenGL's depth
   stage, `sub_FFEB6C68`, makes D = (hi & 0xFFF00000) | (hi & 0xFFF0) << 4 | lo >> 24, and IRIS GL's
@@ -4804,14 +4934,15 @@ geometry, `sub_FFEAC060`; ctx the context, [0x3860]):
 - `sub_FFEAD778` then sends the rectangle (0x4191, 0x4193, 0x4190, 0x4192, then 0x4194 with op 0)
   whole: not cut to the scissor (probe so4), where ge.u cuts a glClear's rectangle itself.
 
-**The program** (`sub_FFE97930`, by ge.u's blend mode [0x3388]: 2 blend, 3 logic op, else plain):
-a part for each buffer written, a loop over [0x338C], each from s = [0x33D0] (the source), d =
+**The program** (`sub_FFE97930`, by ge.u's blend mode [0x3388]: 2 blend, 3 logic op, else plain): a
+part for each buffer written, a loop over [0x338C], each from s = [0x33D0] (the source), d =
 [0x33C8] (the destination, the same in every part) and w, the buffer the part writes ([0x33B0],
 [0x33AC], [0x33A8]); the colour mask ([0x3370]) adds a merge. The entries are inverted, A a word's
-high half, B its low: B bit 4 reads buffer B & 1, B & 0x7E = 0x20 writes buffer B & 1 by the
-function in bits 11:7 (0-15 a logic op, 3 COPY; 17 ADD, 19 SUBTRACT; 28 and 29 min and max; 31 the
-merge, whose function is the 0F0C pair's), and B bit 15 marks the last pair. A long program runs on
-past 0x8043 into the window's draw program at 0x8044, which the GEs load again before the next draw.
+high half, B its low: B bit 4 reads a stored pixel, bits 3:0 its bank (0 or 1: the buffers of what
+is drawn into), B & 0x7E = 0x20 writes buffer B & 1 by the function in bits 11:7 (0-15 a logic op, 3
+COPY; 17 ADD, 19 SUBTRACT; 28 and 29 min and max; 31 the merge, whose function is the 0F0C pair's),
+and B bit 15 marks the last pair. A long program runs on past 0x8043 into the window's draw program
+at 0x8044, which the GEs load again before the next draw.
 
 | Builder | Pairs |
 |---|---|
@@ -4832,11 +4963,11 @@ past 0x8043 into the window's draw program at 0x8044, which the GEs load again b
   FUNC_SUBTRACT_EXT or FUNC_REVERSE_SUBTRACT_EXT adds (probe so3), where the window's draw program
   subtracts (89A0, its operands the other way round for the reverse).
 - **FRONT_AND_BACK**: a part for each buffer, BACK's first in every program seen, each blending or
-  logic-opping with d's pixel (FRONT's in so4), where GL takes each buffer's own. BACK onto
-  FRONT_AND_BACK under (ONE, ONE) is 360C 0011 360C 0190 0000 08A1, then 360C 0011 360C 0190 0000
-  88A0: BACK = BACK + FRONT, then FRONT = BACK + FRONT, the BACK just written (GUESS: each pair
-  reads the frame buffer as it is then; were the reads made first, FRONT would be the old BACK +
-  FRONT).
+  logic-opping with d's pixel (FRONT's in so4), as in a draw into both ([The draws'
+  buffers](#the-draws-buffers)). BACK onto FRONT_AND_BACK under (ONE, ONE) is 360C 0011 360C 0190
+  0000 08A1, then 360C 0011 360C 0190 0000 88A0: BACK = BACK + FRONT, then FRONT = BACK + FRONT, the
+  BACK just written (GUESS: each pair reads the frame buffer as it is then; were the reads made
+  first, FRONT would be the old BACK + FRONT).
 - **Seen** (so3, BACK onto FRONT): (ONE_MINUS_DST_ALPHA, DST_ALPHA) 8000 0010 3A0C 0011 220C 0190
   0000 88A0; (SRC_ALPHA_SATURATE, ONE) 4000 0011 220C 0011 3224 0C90 0D0C 0E11 360C 0F90 0000 88A0;
   SUBTRACT (ONE, ONE) 360C 0011 360C 0190 0000 88A0; MIN_EXT 360C 0010 360C 0191 0000 8E20, AND the
@@ -4844,37 +4975,46 @@ past 0x8043 into the window's draw program at 0x8044, which the GEs load again b
   0011 220C 0011 380C 0190 0F0C 0890 0000 8FA0.
 - **IRIX 5.3's ge.u** builds the plain form in `sub_FFE9CA98`, to which no direct call is in the
   listing; bt2's copies between buffers are read back (raster op 0xC, onto itself 0xF: probe so1).
+- **Out of a pixel buffer, or into one:** a window that lies where the pixel buffer does, at the
+  screen's lower left corner, a full-screen one for example, gets its copies in place too (IRIX
+  6.5.22, CONFIRMED by injection 2027-01-01, probe pb1). Both drawables' words are the same pixel's:
+  the reading pairs' bits 3:0 are the source's bank as a read's are ([Pixel
+  buffers](#pixel-buffers)). Buffer 0x29's first colour buffer into a window's back one is 360C 0018
+  0000 81A1 under 0x8005 = 0x4B53, whose bits 11:6 are 0x2D, the word. The colour buffer a pair
+  reads is the picture's that `rd_place` finds.
 - **No transfer**: sc2's copies under INDEX_OFFSET 16 and INDEX_SHIFT 1 send the same words as the
   identity's, so the GEs leave the indexes as they were, where GL adds 16 or doubles each.
 
-**The models** (raster.c `inplace`, `ip_parts`; raster.asm `inplace`, `ip_part`): an op-0
-rectangle whose program's first pair reads a stored pixel with nothing to combine it with (the
-[op-0 rule](#rectangle-fill-and-block-clear-0x4194)) is drawn part by part, each an image of buffer
-s's pixels into w at the same place through the image engines' part of the fragment stage
-([Images' fragment operations](#images-fragment-operations): the stencil test, then the part's own
-blending, logic op and merge), raster.asm's an Image record of kind 4 (`IMAGE_SELF`: [21] s | d <<
-1 | 4 where d isn't w, gfx.inc) a part, which raster.comp draws from the pixel it holds. s and d
-are the buffers of the part's operand pairs: a blend's sfactor pair reads s and its dfactor pair
-d, a logic op's first pair d and its second s, a plain copy's one pair s; blending and the logic op
-take d's pixel where it isn't w (INFERRED from the programs), the merge w's; and the parts go over
-the rectangle in turn (the GUESS above). The rectangle as the GEs send it, not cut to the scissor
-(the op-0 rule, GUESS for the raster stage: [Open
-questions](#open-questions-and-codecomment-disagreements)), y signed as a read's, cut to the
+**The models** (raster.c `inplace`, `ip_parts`; raster.asm `inplace`, `ip_part`): an op-0 rectangle
+whose program's first pair reads a stored pixel with nothing to combine it with (the [op-0
+rule](#rectangle-fill-and-block-clear-0x4194)) is drawn part by part, each an image of buffer s's
+pixels into w at the same place through the image engines' part of the fragment stage ([Images'
+fragment operations](#images-fragment-operations): the stencil test, then the part's own blending,
+logic op and merge), raster.asm's an Image record of kind 4 (`IMAGE_SELF`: [21] s, its buf w, with
+bit 2 where d isn't w: gfx.inc) a part, which raster.comp draws from the pixel it holds. Where s is
+in another picture, a pixel buffer's or from one the window's, a Snap of it goes before, and [21] is
+2, the copy buffer's pixel at the same place. s and d are the buffers of the part's operand pairs: a
+blend's sfactor pair reads s and its dfactor pair d, a logic op's first pair d and its second s, a
+plain copy's one pair s; blending and the logic op take d's pixel where it isn't w (INFERRED from
+the programs), the merge w's; and the parts go over the rectangle in turn (the GUESS above). The
+rectangle as the GEs send it, not cut to the scissor (the op-0 rule, GUESS for the raster stage:
+[Open questions](#open-questions-and-codecomment-disagreements)), y signed as a read's, cut to the
 screen; nothing in a plane draw's state (not seen).
 
 **venice HLE** copies these as it copies the rest
-([re/hle-opengl.md](re/hle-opengl.md#uhi-89-glcopypixels)), which comes to the program's pixels
-but under SUBTRACT or REVERSE_SUBTRACT, onto FRONT_AND_BACK under blending or a logic op, and
-through the scissor ([re-hle.md](re-hle.md#known-differences-from-the-jit)).
+([re/hle-opengl.md](re/hle-opengl.md#uhi-89-glcopypixels)), which comes to the program's pixels but
+under SUBTRACT or REVERSE_SUBTRACT, in FRONT when BACK goes onto FRONT_AND_BACK under blending or a
+logic op (the BACK just written), and through the scissor
+([re-hle.md](re-hle.md#known-differences-from-the-jit)).
 
 **Checked** (offline, 2026-12-06): probes so2-so4 in GLQuake's state and sc2 in misc 41's; venice
 JIT's pixels equal ge.u's program worked out by hand from the probes' grounds (so4's FRONT_AND_BACK
 parts and its scissor among them), raster.c's equal venice JIT's on all four (0 pixels apart over
-the screen), and venice HLE's equal venice JIT's in every slot of so2 and so3 (so3's constant
-colour within 1 / 4095) but so3's SUBTRACT and REVERSE_SUBTRACT (384 pixels, the program's ADD),
-and in so4 but where the program departs from it (1,024 pixels in FRONT, 512 in BACK); so1's (IRIX
-5.3's read) equal in every pixel ([re-tests.md](re-tests.md#injected-probes); approved 2026-12-07
-by Ty).
+the screen), and venice HLE's equal venice JIT's in every slot of so2 and so3 (so3's constant colour
+within 1 / 4095) but so3's SUBTRACT and REVERSE_SUBTRACT (384 pixels, the program's ADD), and in so4
+but where the program departs from it (1,024 pixels in FRONT: 832 of the copies from BACK onto both,
+192 at the scissor); so1's (IRIX 5.3's read) equal in every pixel
+([re-tests.md](re-tests.md#injected-probes); approved 2026-12-07 by Ty).
 
 ## The draw list
 
@@ -4884,17 +5024,19 @@ entries; the extra ones have type 0, and the passes skip them.
 | Type | Fields |
 |---|---|
 | 1 `DRAW_FILL` | [x0, x1] x [y0, y1] inclusive, colour [5..7], a [17]; [8] != 0: the depth from [9] (bit 0 bits 31:8, bit 2 bits 7:0), bit 1 without the colour, bit 3 the stencil from [10] (value \| mask << 8), bit 4 the accumulation buffer from the colour |
+| 2 `DRAW_TO` | [1] what the records after it draw into and read: a pixel buffer's number, or 0, the frame buffer ([Pixel buffers](#pixel-buffers)) |
 | 5 `DRAW_SNAP` | [x0, x1] x [y0, y1] of the frame buffer into the copy buffer |
 | 9 `DRAW_TRI` | A whole triangle in 3 entries (4 with the pattern): the box [1..4], flat colour, start pixel, flags, depth / stencil mode, blending, colour mask, alpha test; then the edge functions, the depth, colour, alpha and texture planes, the pattern rows. An accumulation buffer operation (flag 64) is 2 entries: the header and the edges |
 | 10 `DRAW_EDGE` | An edge primitive (2 entries) or a glyph (3, with its 32 pattern rows): the box, colour, ys / x0 / n / directions, the line stipple's state; then E1, E2, E3, E3 + E4 and their slopes. `edgerun.comp` finds its rows (the first run with pixels, into its box), `raster.comp` the pixels |
-| 11 `DRAW_IMAGE` | A run of an XY_Image span: x0, y, x1, n, the kind (values, colour indices, copy-buffer references, stencil indexes, or a copy onto itself: each pixel another buffer's at the same place, no data), the zoom rows; then the Load Data words, 13 to a data entry |
+| 11 `DRAW_IMAGE` | A run of an XY_Image span: x0, y, x1, n, the kind (values, colour indices, copy-buffer references, stencil indexes, or a copy onto itself: each pixel another buffer's, or the copy buffer's, at the same place, no data), the zoom rows; then the Load Data words, 13 to a data entry |
 | 12 `DRAW_GL` | The venice HLE's GL records, drawn by the graphics pipeline, never in a compute batch (gfx.inc, [re-hle.md](re-hle.md)); the raster stage never makes them |
 
-[gfx.inc](../gfx/gfx.inc) says what each word means; [gfx/layout.py](../gfx/layout.py)'s table
-gives the words their names and numbers, one table for the assembly (layout.inc, which gfx.inc
-includes, with `draw_t`), the shaders (layout.glsl) and the Python tools that read records
-(build.ps1 runs it into build/gfx). Types 2-4 and 6-8 are retired: their work is
-the GPU's ([re-renderer.md](re-renderer.md#how-a-list-is-drawn)).
+[gfx.inc](../gfx/gfx.inc) says what each word means; [gfx/layout.py](../gfx/layout.py)'s table gives
+the words their names and numbers, one table for the assembly (layout.inc, which gfx.inc includes,
+with `draw_t`), the shaders (layout.glsl) and the Python tools that read records (build.ps1 runs it
+into build/gfx). Types 3, 4 and 6-8 are retired: their work is the GPU's
+([re-renderer.md](re-renderer.md#how-a-list-is-drawn)). [19] of a record says which colour buffers
+it writes ([The draws' buffers](#the-draws-buffers)).
 
 A primitive's fragments also read up to four reference records: `DRAW_MSST` (a multisample
 layout), `DRAW_TLUT` (the texture lookup table), `DRAW_TEXF` (sharpen's and detail's tables) and
@@ -4933,10 +5075,11 @@ A texture is decoded by `texdec.comp`, one dispatch a mipmap level, into its pla
   in both models (GUESS for the hardware).
 - **What the plane-table entries mean** (kinds, the inverted low 7 bits), which buffer an op writes,
   and the meaning of 0x8000's other bits.
-- **Stereo and auxiliary buffers** in a layout without samples: a colour clear of a window's third
-  buffer or a later one (words 10 on) is taken for the accumulation buffer's, which is where a
-  window of two has it. No recorded program clears one: ogl's window in vl3 has two auxiliary
-  buffers and never draws them, and none of these layouts is in stereo.
+- **Stereo and auxiliary buffers** in a layout without samples: a draw into a window's third buffer
+  or a later one writes nothing ([The draws' buffers](#the-draws-buffers)), and a colour clear of
+  one (words 10 on) is taken for the accumulation buffer's, which is where a window of two has it.
+  No recorded program does either: ogl's window in vl3 has two auxiliary buffers and never draws
+  them, and none of these layouts is in stereo.
 - **Texture state:** 0x1004, 0x1005, 0x1011-0x101D, 0x300B, the clamps 0x1008 / 0x1009 / 0x100A (r's,
   [3D textures](#3d-textures)), 0x101E (a detail texture's or a bicubic texture's odd columns'
   place) and 0x2080-0x20BF (the sharpen, detail and bicubic tables) are decoded

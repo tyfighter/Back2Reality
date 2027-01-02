@@ -12,6 +12,7 @@ default rel
 bits 64
 
 global VirtualAlloc, VirtualFree, log_str, log_dec, log_nl, log_flush, more_arrays, no_arrays
+global log_char, log_hex8, log_hex32, log_hex64   ; (the last three only since sys/logf.asm knows them)
 global g_real, g_fail, g_arrays, g_arrays_n
 
 extern GetStdHandle, WriteFile
@@ -112,10 +113,16 @@ log_dec:
   pop rbx
   ret
 
+log_hex8:
+log_hex32:
+log_hex64:
+  int3
 log_nl:
+  mov ecx, 10
+log_char:
   lea rdx, [line]
   mov eax, [line_n]
-  mov byte [rdx + rax], 10
+  mov [rdx + rax], cl
   inc dword [line_n]
   ret
 

@@ -1,6 +1,7 @@
 # hol4: polymode LINE's polygons under flat shading (shademodel FLAT, u.lo 94 {0}) in igl's polymode
 # cell (gt5, IRIX 6.2's ge.u): a pentagon and a triangle, each edge in the polygon's colour (its last
-# vertex's, as its fill's triangles), the pentagon stippled (0xF0F0: one count around the boundary)
+# vertex's, as its fill's triangles), the pentagon stippled (0xF0F0: each of its three triangles
+# counts the edges it shows from 0)
 85 4 FF000000 7F800000
 94 0
 13C 3

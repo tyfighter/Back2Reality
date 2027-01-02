@@ -1006,19 +1006,27 @@ TAG_WANT = {0: (RED, RED), 1: (BLUE, BLUE), 2: (GREEN, GREEN), 3: (BLUE, BLUE), 
             10: ((4095, 0, 4095),) * 2, 11: (GREEN, GREEN)}
 TAG_WANT_HLE = {**TAG_WANT, 6: ((HALF, 0, HALF),) * 2, 7: (BLUE, BLUE)}     # (docs/re-hle.md "Multisampling")
 
+# ... and what it and the two after it begin with: no matrices, nothing enabled, BACK drawn into
+MS_STATE = [c + ' 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0' * (c == '6B') for c in ('8B 1', '6B', '8B 2', '6B')] + [
+    '99 ' + c for c in ('B50', 'B71', 'BE2', 'B60', 'B44', 'BC0', 'B10', 'B20', 'B90', 'C11', '809E', '809F', '80A0')] + [
+    'F1 405', 'A4 1 1 1 1']
+
+def ms_box(c, half=False):
+    """Cell c inside its edges (its left half): x, y, width and height in the window."""
+    return c % 5 * 20 + 2, c // 5 * 26 + 2, 8 if half else 16, 22
+
+def ms_quad(c, rgb, z, half=False, a=1.0):
+    """The commands of a quad over that, its colour in 12 bits."""
+    x, y, w, h = ms_box(c, half)
+    x0, x1, y0, y1 = x / 50 - 1, (x + w) / 50 - 1, y / 40 - 1, (y + h) / 40 - 1
+    return ['73 %.1f %.1f %.1f %.1f' % (*(v / 4095 for v in rgb), a), '5B 0'] + [
+        'F %.6f %.6f %.2f' % (*p, z) for p in ((x0, y0), (x1, y0), (x1, y1), (x0, y0), (x1, y1), (x0, y1))] + ['8 0']
+
 def tag_script():
     """The commands of ms_check's second frame (splice.py's script)."""
-    I = '1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0'
-    cmds = ['8B 1', '6B ' + I, '8B 2', '6B ' + I]
-    cmds += ['99 ' + c for c in ('B50', 'BE2', 'B60', 'B44', 'BC0', 'B10', 'B20', 'B90', 'C11', '809E', '809F', '80A0')]
-    cmds += ['F1 405', 'A4 1 1 1 1', '83 1', '88 4000 0.0 0.0 0.0 0.0', '89 1.0', '8A 0', '87 4500', '98 B71', '95 1']
-    def box(c, half): return c % 5 * 20 + 2, c // 5 * 26 + 2, 8 if half else 16, 22
-    def quad(c, rgb, z, half=False):
-        x, y, w, h = box(c, half)
-        x0, x1, y0, y1 = x / 50 - 1, (x + w) / 50 - 1, y / 40 - 1, (y + h) / 40 - 1
-        cmds.extend(['73 %.1f %.1f %.1f 1.0' % tuple(v / 4095 for v in rgb), '5B 0'] + [
-            'F %.6f %.6f %.2f' % (*p, z) for p in ((x0, y0), (x1, y0), (x1, y1), (x0, y0), (x1, y1), (x0, y1))] + ['8 0'])
-    def inside(c, cmd, half=False): cmds.extend(['C8 %x %x %x %x' % box(c, half), '98 C11', cmd, '99 C11'])
+    cmds = MS_STATE + ['83 1', '88 4000 0.0 0.0 0.0 0.0', '89 1.0', '8A 0', '87 4500', '98 B71', '95 1']
+    def quad(*a): cmds.extend(ms_quad(*a))
+    def inside(c, cmd, half=False): cmds.extend(['C8 %x %x %x %x' % ms_box(c, half), '98 C11', cmd, '99 C11'])
     def tag(c, half=False): inside(c, '85 7 0 0', half)
     for c in range(len(TAG_CELLS)):
         if c != 10: quad(c, RED, -.5)
@@ -1046,10 +1054,7 @@ def place_script():
     and over each the same one in green, blended, its alpha 1.0, 1.0 and 0.4; above them lines of
     widths 1 to 3, level, upright and slanted.  Just past a bright corner or edge a channel's plane is
     past 1.0."""
-    I = '1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0'
-    cmds = ['8B 1', '6B ' + I, '8B 2', '6B ' + I]
-    cmds += ['99 ' + c for c in ('B50', 'B71', 'BE2', 'B60', 'B44', 'BC0', 'B10', 'B20', 'B90', 'C11', '809E', '809F', '80A0')]
-    cmds += ['F1 405', 'A4 1 1 1 1', '88 4000 0.0 0.0 0.0 0.0', '87 4000', '94 1', 'A2 302 303']
+    cmds = MS_STATE + ['88 4000 0.0 0.0 0.0 0.0', '87 4000', '94 1', 'A2 302 303']
     def shape(begin, corners, *colours):
         cmds.append(begin)
         for (x, y), c in zip(corners, colours):
@@ -1069,6 +1074,34 @@ def place_script():
             shape('58 0', ((x + a, y + b), (x + c, y + d)), red, green)
     return cmds
 PLACE_BLEND = range(17, 34)
+
+# ms_check's fourth frame, the buffers drawn and read: over FRONT (buffer 0, on display) in one colour and
+# BACK in another, each cell a green quad of alpha 0.6, or a copy, and both buffers' colours in it after
+# that by the GEs' rule (docs/re-raster.md "The draws' buffers"): what is drawn goes over the samples,
+# which both have in common and which took one buffer's colour, the last one's in the program, and their
+# average into each buffer named.  Blending is switched on before the buffers are named
+BUF_F, BUF_B, BUF_MODES = (4095, 819, 0), (0, 819, 4095), (('FRONT', 0x404), ('BACK', 0x405), ('FRONT_AND_BACK', 0x408), ('NONE', 0), ('LEFT', 0x406))
+BUF_CELLS = [n + o for o in ('', ' blended') for n, _ in BUF_MODES] + ['FRONT copied', 'BACK copied', 'masked', 'XOR']
+
+def buf_want():
+    """ms_check's fourth frame's cells -> [(FRONT's colour, BACK's)]."""
+    mix = lambda d: tuple(.6 * s + .4 * v for s, v in zip(GREEN, d))
+    def five(op): return [(op(BUF_F), BUF_B), (BUF_F, op(BUF_B)), (op(BUF_F),) * 2, (BUF_F, BUF_B), (op(BUF_F),) * 2]
+    return five(lambda d: GREEN) + five(mix) + [(BUF_F,) * 2, (BUF_B,) * 2, ((0, BUF_F[1], 0),) * 2, (tuple(s ^ v for s, v in zip(GREEN, BUF_F)),) * 2]
+
+def buf_script():
+    """Its commands (splice.py's script)."""
+    cmds = ['339 0 0'] + MS_STATE
+    for buf, rgb in (('404', BUF_F), ('405', BUF_B)): cmds += ['F1 ' + buf, '88 4000 %.1f %.1f %.1f 1.0' % tuple(v / 4095 for v in rgb), '87 4000']
+    for c, blend in ((0, []), (5, ['98 BE2', 'A2 302 303'])):
+        cmds += blend
+        for k, (_, mode) in enumerate(BUF_MODES): cmds += ['F1 %x' % mode] + ms_quad(c + k, GREEN, 0, a=.6)
+    cmds.append('99 BE2')
+    for c, read, draw in ((10, '404', '405'), (11, '405', '404')):
+        x, y, w, h = ms_box(c)
+        cmds += ['F2 ' + read, 'F1 ' + draw, 'F3 %.6f %.6f' % (x / 50 - 1, y / 40 - 1), '17C B 0', '17C D 0', '189 %x %x %x %x 0 0 F F' % (w, h, x, y), '1FF 0']
+    cmds += ['F1 408', 'A4 1 0 1 1'] + ms_quad(12, GREEN, 0) + ['A4 1 1 1 1', '143 6'] + ms_quad(13, GREEN, 0) + ['143 3', 'F1 405', 'F2 405']
+    return cmds
 
 def ms_check():
     """Multisampling's masks, lines and points (raster.c's ms header, ms_px and ms_edge; raster.asm
@@ -1093,28 +1126,30 @@ def ms_check():
     within 16 / 4095 (equal 2026-12-08), where venice HLE drew it single-sampled before.  Then the
     same replays go on through tag_script into a second frame, the samples' tags (2026-12-22:
     ms_tags; nothing carried them out before, and Performer's viewer, which clears by them, drew
-    each frame against the depth of all those before it), and through place_script into a third
-    (2026-12-27: ms_places)."""
+    each frame against the depth of all those before it), through place_script into a third
+    (2026-12-27: ms_places) and through buf_script into a fourth (2027-01-01: ms_bufs)."""
     out = os.path.join(WORK, 'ms'); os.makedirs(out, exist_ok=True)
     rast, scr, rec = (os.path.join(out, f) for f in ('ms.rast', 'ms.txt', 'ms.rec'))
     vof = vof_file('640x480_60')                # (the format it was recorded in: the store)
     if not vof: return [('ms', 'masks', False, NO_FORMATS)]
     cmds = [c.strip() for l in MS_SCRIPT.strip().splitlines() for c in l.split(';') if c.strip()]
     open(scr, 'w', newline='\n').write('\n'.join(cmds) + '\n')
-    ins, tags, places = splice.script_records(scr), splice.records(tag_script()), splice.records(place_script())
+    ins = splice.script_records(scr)
     open(scr, 'w', newline='\n').write('97 0 1.0 0\n')
     end = splice.script_records(scr)
-    frames = [ins, ins + end + tags, ins + end + tags + end + places]
+    frames = [ins]
+    for script in tag_script, place_script, buf_script: frames.append(frames[-1] + end + splice.records(script()))
     with open(rec, 'wb') as f: f.write(frames[-1] + end)
     cut, sp = [VL4_IDEAS + len(f) for f in frames], (VL4_IDEAS, rec)
-    with inproc.frames(9) as (mfb, vfb, hfb, mtg, vtg, htg, mpl, vpl, hpl):
+    with inproc.frames(12) as fb:
+        (mfb, vfb, hfb), *rest = by = [fb[k:k + 3] for k in range(0, 12, 3)]        # (each frame's: the model's, venice JIT's, venice HLE's)
         with ThreadPoolExecutor(2) as ex:
-            h = ex.submit(cutdraw.replay_draw, VL4_TRACE, cut, True, [hfb, htg, hpl], bmp=False, vof=vof, gw=False, splice=sp)
+            h = ex.submit(cutdraw.replay_draw, VL4_TRACE, cut, True, [f[2] for f in by], bmp=False, vof=vof, gw=False, splice=sp)
             cutdraw.replay(VL4_TRACE, rast, cut, False, gw=False, splice=sp)
-            m = ex.submit(ran, ['rerast', rast, '-', '--cut', '-', mfb, '--cut', '-', mtg, '--cut', '-', mpl])
-            draw(rast, '-F', vfb, '-F', vtg, '-F', vpl, '--vof', vof)
+            m = ex.submit(ran, ['rerast', rast, '-'] + [a for f in by for a in ('--cut', '-', f[0])])
+            draw(rast, *(a for f in by for a in ('-F', f[1])), '--vof', vof)
             m.result(); h.result()
-        return ms_models(mfb, vfb) + ms_ops_check(mfb, hfb) + ms_hle(hfb, mfb) + ms_tags(mtg, vtg, htg) + ms_places(mpl, vpl, hpl)
+        return ms_models(mfb, vfb) + ms_ops_check(mfb, hfb) + ms_hle(hfb, mfb) + ms_tags(*rest[0]) + ms_places(*rest[1]) + ms_bufs(*rest[2])
 
 MOL_TRACE = os.path.join(ROOT, 'build', 'ip25', 'run', 'mol1.trace')
 MOL_CUT = 33027128                  # (a picture's glClear: the two before it, one a colour buffer)
@@ -1157,10 +1192,10 @@ def stereo_lit(fb):
     return [sum(1 for y in range(1024) for v in memoryview(px)[(y * w + 1280 * k) * 8:(y * w + 1280 * k + 1280) * 8].cast('Q')
                 if v & 0xFFFFFFFFFFFF) for k in (0, 1)]
 
-def ms_at(fb):
-    """A frame's colour buffer 0 (raster coordinates) -> at(x, y) = (R, G, B)."""
+def ms_at(fb, buf=0):
+    """A frame's colour buffer (raster coordinates) -> at(x, y) = (R, G, B)."""
     w, _, px = dump(fb)
-    return lambda x, y: struct.unpack_from('<3H', px, (y * w + x) * 8)
+    return lambda x, y: struct.unpack_from('<3H', px, (y * w + w // 6 * buf + x) * 8)
 
 def ms_quads(at):
     """ms_check's four quads' pixels that aren't as the masks keep them (inside each quad's edges by
@@ -1236,6 +1271,26 @@ def ms_places(mpl, vpl, hpl):
     return [('ms', 'colours', same and not m and not h and min(lit, hlit) > 1000, "shaded triangles, alpha and lines in the same "
              "window: the models %s; wrapped colours: venice JIT %d of %d pixels, venice HLE %d of %d" % (
              'the same' if same else 'DIFFER', m, lit, h, hlit))]
+
+def buf_wrong(fb):
+    """ms_check's fourth frame's cells that aren't buf_want's, inside their edges by a pixel (two steps of 8 bits
+    at most) -> [(the cell's name, FRONT or BACK, its middle's colour)]."""
+    out = []
+    for buf, name in ((0, 'FRONT'), (1, 'BACK')):
+        at = ms_at(fb, buf)
+        for c, want in enumerate(buf_want()):
+            x, y, w, h = ms_box(c)
+            if any(abs(p - q) > 32 for v in range(y + 1, y + h - 1) for u in range(x + 1, x + w - 1) for p, q in zip(at(96 + u, 304 + v), want[buf])):
+                out.append((BUF_CELLS[c], name, at(96 + x + w // 2, 304 + y + h // 2)))
+    return out
+
+def ms_bufs(mbf, vbf, hbf):
+    """ms_check's fourth frame, by the two models and by venice HLE.  Until 2027-01-01 venice JIT and raster.c
+    took one buffer for every draw, FRONT's went into BACK here, and a read took the draws' buffer."""
+    same, m, h = fbcmp.same(mbf, vbf), buf_wrong(mbf), buf_wrong(hbf)
+    say = lambda bad: 'none' if not bad else ', '.join('%s (%s %s)' % b for b in bad)
+    return [('ms', 'buffers', same and not m and not h, "glDrawBuffer and glReadBuffer in %d cells of the same window: the models %s; "
+             "cells wrong: venice JIT %s; venice HLE %s" % (len(BUF_CELLS), 'the same' if same else 'DIFFER', say(m), say(h)))]
 
 def ms_models(mfb, vfb):
     """ms_check's frames drawn by the two models."""

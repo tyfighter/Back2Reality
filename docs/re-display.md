@@ -67,9 +67,9 @@ business ([re-mpg.md](re-mpg.md)), except the DG2's memories, which `gfx_vc_read
 
 | Symbol | Contract |
 |---|---|
-| `gfx_vc(u32 VC address ecx, u32 value edx)` | One VC bus write. Callers: [sys/mpg.asm:3427](../sys/mpg.asm#L3427) (CPU VCWRITE data register, after storing it in the MPG's own 64K-word VC store, under the pipe lock), `gfx_mpg_vc`, HLIST data and `vl_run` (recursively), `gfxview` (`.rast` records with address 0x0F000000 \| VC address). [raster.asm:9883](../gfx/raster.asm#L9883) |
-| `gfx_mpg_vc(u32 value ecx, u32 high edx)` | One 32-bit half of a GE MPG-side 0x41 / 0x42 64-bit store. high = 0: the low word (the value) is latched. high != 0: ecx is the high word, whose low 16 bits are the VC address, and the latched value goes to `gfx_vc`. Called by [sys/mpg.asm:927](../sys/mpg.asm#L927) and `gfxview`. [raster.asm:10326](../gfx/raster.asm#L10326) |
-| `gfx_vc_read(u32 VC address ecx)` → eax, edx | One VC bus read of the DG2's memories (edx = 1), or edx = 0 for anything else (`vc_read` then answers from the MPG's store). Leaf; keeps ecx. See "Read-back" below. [raster.asm:10380](../gfx/raster.asm#L10380) |
+| `gfx_vc(u32 VC address ecx, u32 value edx)` | One VC bus write. Callers: [sys/mpg.asm:3427](../sys/mpg.asm#L3427) (CPU VCWRITE data register, after storing it in the MPG's own 64K-word VC store, under the pipe lock), `gfx_mpg_vc`, HLIST data and `vl_run` (recursively), `gfxview` (`.rast` records with address 0x0F000000 \| VC address). [raster.asm:10114](../gfx/raster.asm#L10114) |
+| `gfx_mpg_vc(u32 value ecx, u32 high edx)` | One 32-bit half of a GE MPG-side 0x41 / 0x42 64-bit store. high = 0: the low word (the value) is latched. high != 0: ecx is the high word, whose low 16 bits are the VC address, and the latched value goes to `gfx_vc`. Called by [sys/mpg.asm:927](../sys/mpg.asm#L927) and `gfxview`. [raster.asm:10557](../gfx/raster.asm#L10557) |
+| `gfx_vc_read(u32 VC address ecx)` → eax, edx | One VC bus read of the DG2's memories (edx = 1), or edx = 0 for anything else (`vc_read` then answers from the MPG's store). Leaf; keeps ecx. See "Read-back" below. [raster.asm:10611](../gfx/raster.asm#L10611) |
 | `g_dg_cur_x`, `g_dg_cur_y` | The cursor chips' 12-bit x / y, for `sys/mouse.asm`'s `-U` log and `sys/irixcur.asm`. |
 | `gfx_cur_show` | Where `sys/irixcur.asm` puts IRIX's cursor at a present ([The cursor](#the-cursor)). |
 | `vk_lut` (from `vk.asm`) | Host pointer to the display tables the emulator writes (`disp_master`, ordinary memory; the gamma table first). When 0 (no window, `getest`), XMAP, cursor RAM and DAC writes are dropped; SRAM and cursor registers are still kept. |
@@ -168,7 +168,7 @@ words), the permanent VLIST entry (`STAGE_VLIST_PERM_ENTRY`, 0x100), a VLIST are
 | `STAGE_TAG_RETURN` | 0xC0000000 | Return |
 | `STAGE_TAG_WAIT` | 0xE0000000 | Wait (for the next retrace, per venice.h's stereo comment) |
 
-**HLIST (0xB080)** ([raster.asm:10047](../gfx/raster.asm#L10047)) executes each word as it arrives:
+**HLIST (0xB080)** ([raster.asm:10278](../gfx/raster.asm#L10278)) executes each word as it arrives:
 an address tag sets `hl_addr`; data goes to `gfx_vc(hl_addr, value)`, except data addressed to
 0xB080 itself. Calls, returns and waits are ignored ("none seen"). The GE's MPG-side 0x42 stores
 with VC address 0xB080 are HLIST words: the colormap and display-ID loads, with 0x4000xxxx
@@ -184,12 +184,12 @@ number << 28: the VC bus controller takes its narrow registers from bits 31:28),
 file has: 2 in survey9's boot (CONFIRMED there and in 5.3's `venice_init_dg`, 2026-12-26; where the
 one is taken off hasn't been found). All the format files allow 0.7 to 0.9 microseconds a word.
 
-**VLIST (0xB0A0)** ([raster.asm:10061](../gfx/raster.asm#L10061)): on the hardware a call queued for
+**VLIST (0xB0A0)** ([raster.asm:10292](../gfx/raster.asm#L10292)): on the hardware a call queued for
 the retrace (venice.h comments). Here a call word (bits 31:30 = 2) runs `vl_run` at once from its
 SRAM address to its return (GUESS that the timing doesn't matter: the kernel patches a routine,
 then calls it). Other VLIST words, and VLIST writes made by a running list, are ignored.
 
-**`vl_run`** ([raster.asm:10244](../gfx/raster.asm#L10244)) decodes by bits 31:29: 0-1 data, 2-3
+**`vl_run`** ([raster.asm:10475](../gfx/raster.asm#L10475)) decodes by bits 31:29: 0-1 data, 2-3
 address, 4-5 call (8-deep stack), 6 return (with an empty stack: done), 7 wait (done; GUESS). It
 runs at most 65536 words. Data words go to `gfx_vc(vl_addr, w)`. The permanent entry
 (`STAGE_VLIST_PERM_ENTRY`, SRAM 0x100: frame swaps, gamma) is never run.
@@ -280,7 +280,7 @@ map's entry 0, as the DG2's rule says.
 
 ## The cursor
 
-([raster.asm:10070](../gfx/raster.asm#L10070)) `venice.h` defines two cursor chips at 0xAC00-0xAC03
+([raster.asm:10301](../gfx/raster.asm#L10301)) `venice.h` defines two cursor chips at 0xAC00-0xAC03
 (address pointer low / high, RAM data, register data) and their register numbers
 (`V_DG_CURSOR_CMD` 0 with `CMD_OFF` 0x08 / `CMD_ON` 0x48 / `CMD_XHAIR` 0x28; `XLOW` 1, `XHIGH` 2
 (4 bits), `YLOW` 3, `YHIGH` 4 (4 bits)); `DG_CURSOR_SIZE` 512 bytes. The model, after
@@ -295,7 +295,7 @@ map's entry 0, as the DG2's rule says.
 - **Register data (0xAC03):** the low byte goes to register (pointer & 15), one copy for both
   chips. The cursor is on when command bit 6 is set; x and y are 12-bit.
 
-**DAC colours** ([raster.asm:10132](../gfx/raster.asm#L10132)): the RGB DAC's address (0xB800 /
+**DAC colours** ([raster.asm:10363](../gfx/raster.asm#L10363)): the RGB DAC's address (0xB800 /
 0xB801: the low byte, then bits 9:8; the address is 10 bits) and data (0xB802, the register space:
 `V_DG_RGBDAC_REGDATA` / `ALTDATA` / `OVLDATA` in venice.h all name 0xB802; 0xB803, the primary RAM:
 [Gamma](#gamma)). Data at addresses 0x101-0x103 sets cursor colours 1-3 as 0x00BBGGRR (red in the
@@ -340,7 +340,7 @@ three Bt462s, one a channel (Ty), each with a primary RAM of 1024 8-bit entries.
   into the `STAGE_GAMMA` routines from SRAM 0x4C39 (16 chunks of 70 words, the data at +5:
   venice.h), and the kernel calls the chunks, 0x4C34 to 0x504E, on the VLIST. venice HLE puts the
   words in the same places ([re-hle.md](re-hle.md#what-the-ges-tell-the-host)).
-- **How it is shown:** each 0xB803 write ([raster.asm:10160](../gfx/raster.asm#L10160)) copies its
+- **How it is shown:** each 0xB803 write ([raster.asm:10391](../gfx/raster.asm#L10391)) copies its
   word, 0x00BBGGRR, into the display table's words 4 i .. 4 i + 3, one for each 12-bit value whose
   top 10 bits are i (GUESS that the DG2 gives the DAC a colour's top 10 bits; the IMP's `DITHER`
   bit isn't modelled). present.comp ([present.comp:118](../gfx/shaders/present.comp#L118)) takes
@@ -348,12 +348,12 @@ three Bt462s, one a channel (Ty), each with a primary RAM of 1024 8-bit entries.
   bits 23:16 of the blue's. Red in the low byte is the cursor colours' GUESS
   ([The cursor](#the-cursor)); IRIX's table is the same in all three, so the order shows only with
   a program's own table of three.
-- **Before the guest loads one,** `fill_lut` ([vk.asm:3179](../gfx/vk.asm#L3179)) puts IRIX's
+- **Before the guest loads one,** `fill_lut` ([vk.asm:3235](../gfx/vk.asm#L3235)) puts IRIX's
   table there, so a stream that loads none (SGI's `.gef` test streams, getest's injections) looks
   as it would under IRIX. The power is done on the x87; it gives the same bytes as raster.c's
   `pow` and Python's.
 - **The reference model** follows the same table: raster.c's `vc` keeps the primary RAM from the
-  stream's VC writes, and `c8` ([raster.c:521](../tools/re/repipe/raster.c#L521)) looks each
+  stream's VC writes, and `c8` ([raster.c:529](../tools/re/repipe/raster.c#L529)) looks each
   channel up in it. `gfxview -L` and `rerast --lut` write the table as it is at a stream's end
   (u32[4096], each 12-bit value's entry), and regress's "gfxview == model" check compares the two
   (`imgcmp.py --lut`).
@@ -795,7 +795,7 @@ the model ignores 0xA53C and never runs the permanent entry; not tried).
 ## Sources
 
 - [gfx/raster.asm](../gfx/raster.asm): `gfx_vc`, `vl_run`, `gfx_mpg_vc`, `gfx_vc_read` (from
-  [line 9744](../gfx/raster.asm#L9834)).
+  [line 9744](../gfx/raster.asm#L10065)).
 - [gfx/shaders/present.comp](../gfx/shaders/present.comp): the scan-out pass.
 - [gfx/layout.py](../gfx/layout.py): the display tables' layout, for gfx.inc and the shaders.
 - [tools/re/repipe/raster.c](../tools/re/repipe/raster.c): `vc`, `vl_run`, the cursor in `png`, `png`

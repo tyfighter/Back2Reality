@@ -15,8 +15,10 @@ bits 64
 global link_udp, link_answer, log_str, log_dec, log_nl, log_wide, drop_new, drop_add, drop_used
 global drop_taken
 global g_text, g_text_n, g_places, g_volume, g_real, GetVolumeInformationByHandleW
+global g_other, g_set, SetFileInformationByHandle
 
 extern stage_new, stage_add, stage_seen           ; (host/share.asm)
+extern SetLastError
 
 section .data
 align 8
@@ -28,6 +30,8 @@ section .bss
 align 8
 g_real:       resq 1                              ; Windows' own GetVolumeInformationByHandleW
 g_volume:     resd 1                              ; the number of the drive instead; -1: it has none
+g_set:        resq 1                              ; Windows' own SetFileInformationByHandle
+g_other:      resd 1                              ; 1: the drive has a file system that isn't NTFS
 g_text:       resb 65536
 
 section .text
@@ -52,6 +56,23 @@ GetVolumeInformationByHandleW:
   ret
 .real:
   jmp [g_real]
+
+; Windows' function of that name.  Another file system than NTFS (a USB stick's exFAT, a network's)
+; doesn't know the newer ways to remove a file (21) and to rename one (22)
+SetFileInformationByHandle:
+  cmp dword [g_other], 0
+  je .real
+  lea eax, [rdx - 21]
+  cmp eax, 1
+  ja .real
+  sub rsp, 40
+  mov ecx, 87                                     ; ERROR_INVALID_PARAMETER
+  call SetLastError
+  add rsp, 40
+  xor eax, eax
+  ret
+.real:
+  jmp [g_set]
 
 ; eax = drop_new(rcx = room for IF_ROOM bytes), eax = drop_add(ecx = a drop's number, rdx = a path, r8 =
 ; the same room): stage_new and stage_add, and the name that they give, with its 0, in there

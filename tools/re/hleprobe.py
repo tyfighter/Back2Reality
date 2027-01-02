@@ -45,7 +45,9 @@
 #          a channel, visible; <16 less).  Result: jit=N and hle=M, the pixels each one's script
 #          changed (all planes), then each plane's count of pixels that differ, those that aren't 0.
 #          A difference beyond small colour ones gets build/hleprobe/NAME/cut.png (venice JIT |
-#          venice HLE | the difference, as check.py's), kept.
+#          venice HLE | the difference, as check.py's), kept.  OPTIONS rms=N,rmtype=T: the raster
+#          managers of the machine the trace was recorded on (one RM4 without): multisampling needs
+#          more than one.
 #
 # A probe passes when its result is the approved one (APPROVED: the result's words, '-' for none
 # yet): words= and jit= the same, every difference count no more than approved (fewer is reported,
@@ -367,10 +369,12 @@ def run_frame(e, out, keep=False, trace=None):
     own up to the script, as long as that (regress.py's images_off_check: a window moved)."""
     own, ins, end = spliced(e, out)
     trace = trace or own
+    o = dict(t.split('=') for t in e['opts'].split(',') if t.startswith('rm'))
+    o = dict(rms=int(o.get('rms', 0)), rmt=int(o.get('rmtype', 0)))
     with inproc.frames(4) as fbs:               # (venice JIT's before and after, venice HLE's)
         jit, hle = fbs[:2], fbs[2:]
         both(lambda m: cutdraw.replay_draw(trace, [ins[0], end], m == 'hle', jit if m == 'jit' else hle, bmp=False,
-                                           timeout=120, gw=False, splice=ins))  # (the GEs on one thread: cutdraw.py)
+                                           timeout=120, gw=False, splice=ins, **o))  # (the GEs on one thread: cutdraw.py)
         cnt, box = check.compare(jit[1], hle[1], os.path.join(out, 'cut.png'), base=(jit[0], hle[0]))
         if keep:
             for fb, n in zip(fbs, ('jit_before', 'jit_after', 'hle_before', 'hle_after')):

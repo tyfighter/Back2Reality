@@ -16,7 +16,7 @@ the HLE is compared with, not the hardware.
 
 ## Status
 
-As of 2026-12-31.
+As of 2027-01-01.
 - **Carried out** (`gfx/hlegl.asm`, as GL records, Fills, Image and Edge records):
   - the matrices, their stacks and the normal matrix, under `scale` as GE_SCALE changes it
     ([Normals](#normals-the-normal-matrix)); every primitive, split and flat-shaded as the GEs do,
@@ -59,15 +59,14 @@ As of 2026-12-31.
     A1](#uhi-a1-1-word-getscrbox)), and `lrectread` from the bank that `readsource` names, the depth
     too, at the window's origin, in the context's pixel mode, by the kernel's DMA too ([u.hi
     87](#uhi-87-then-uhi-ff-lrectread)).
-- **Not carried out**: `resetls` (u.hi 3D: no effect on the GEs' count seen); smoothing on
-  polymode's edges; lit colours in feedback mode; CURSORDRAW (nothing drawn); PM_SHIFT and PM_ADD24;
-  on the float path the 12-bit types, `convolve`, `hgram` and `minmax` ([u.hi
-  8A](#uhi-8a-the-float-path)); the ImageVision Library's hidden buffers ([u.hi
-  40](#uhi-40-1-word-ildraw)); 3D textures (`texdef3d`: no trace has one; OpenGL's are carried out,
-  [hle-opengl.md](hle-opengl.md#3d-textures)); the texture unit's registers (u.hi 9D) but 0x0E,
-  0x10, 0x17-0x27, 0x2D-0x2F and 0x33; glyphs taller than 28 rows; the commands in [Word
-  counts](#word-counts-and-cmd_table)'s last table (each is logged once and taken to the next tagged
-  store).
+- **Not carried out**: `resetls` (u.hi 3D: no effect on the GEs' count seen); lit colours in
+  feedback mode; CURSORDRAW (nothing drawn); PM_SHIFT and PM_ADD24; on the float path the 12-bit
+  types, `convolve`, `hgram` and `minmax` ([u.hi 8A](#uhi-8a-the-float-path)); the ImageVision
+  Library's hidden buffers ([u.hi 40](#uhi-40-1-word-ildraw)); 3D textures (`texdef3d`: no trace has
+  one; OpenGL's are carried out, [hle-opengl.md](hle-opengl.md#3d-textures)); the texture unit's
+  registers (u.hi 9D) but 0x0E, 0x10, 0x17-0x27, 0x2D-0x2F and 0x33; glyphs taller than 28 rows; the
+  commands in [Word counts](#word-counts-and-cmd_table)'s last table (each is logged once and taken
+  to the next tagged store).
 - **Checked** against venice JIT on recorded sessions and live
   ([re-hle.md](../re-hle.md#results-offline)), by igl's tests and, for what no recorded session uses
   (sharpen, detail and bicubic textures, lookup tables, component select, the bicubic shadow maps
@@ -342,6 +341,9 @@ trace came with it; their counts are `cmd_table`'s.
   a `diag(2, 1, 1)` pushed, replaced and popped renormalised normals again).
 - **Depth: 32** (CONFIRMED in MVIEWING: 32 nested push / translate / pop came back to the
   identity; with 33 or 34 the next triangle was garbled or not drawn). ep4 nests 2 deep, ideas1 3.
+  MSINGLE's is as deep; MPROJECTION's and MTEXTURE's hold 2 (CONFIRMED by injection on 5.3 and 6.2,
+  2027-01-01: getmatrix, getpmatrix and gettmatrix after every pop). A push onto a full stack and a
+  pop of the last matrix change nothing, and no call of IRIS GL's tells of them.
 
 ### Normals: the normal matrix
 
@@ -418,15 +420,15 @@ transpose they would be 10 long and saturate.
   snap to get the JIT's edges, `hlegl.asm vgrid` the cells for what the processor counts and feeds
   back: subpixel(0)'s (the record's flag 0x8000: the centres, with a line's ends nudged out; a
   triangle's vertices 1/256 pixel below and left of the centres, the hair as far as the rasterizer
-  resolves it. With the vertices on the centres, Vulkan's rule gave dm1's newton's block's lowest
-  row to the face below it, where the JIT's is the front face's: the hair gives the JIT's, for
-  points' vertices and lines' bands' corners too: [re-hle.md](../re-hle.md) "GL draws", Ties).
-  OpenGL's grid rounds the other way on a grid line, with a margin of 3/2048
-  ([hle-opengl.md](hle-opengl.md) "Pixels: the vertex grid, lines, points"). gl.vert snaps the
-  window coordinates as the GEs make them, (x_ndc + 1) w / 2 + x from the record's viewport and the
-  clip coordinates, not the screen's NDC (whose w / 1280 isn't exact): gt3's 64-pixel cells had
-  vertices on a pixel's edge snapped 1/16 pixel the wrong way, their depth planes tilted (2^21 at a
-  corner) and detail's texels a step off.
+  resolves it, and smooth and multisampled shapes' the GEs' own 1/1024. With the vertices on the
+  centres, Vulkan's rule gave dm1's newton's block's lowest row to the face below it, where the
+  JIT's is the front face's: the hair gives the JIT's, for points' vertices and lines' bands'
+  corners too: [re-hle.md](../re-hle.md) "GL draws", Ties). OpenGL's grid rounds the other way on a
+  grid line, with a margin of 3/2048 ([hle-opengl.md](hle-opengl.md) "Pixels: the vertex grid,
+  lines, points"). gl.vert snaps the window coordinates as the GEs make them, (x_ndc + 1) w / 2 + x
+  from the record's viewport and the clip coordinates, not the screen's NDC (whose w / 1280 isn't
+  exact): gt3's 64-pixel cells had vertices on a pixel's edge snapped 1/16 pixel the wrong way,
+  their depth planes tilted (2^21 at a corner) and detail's texels a step off.
 - **z** (CONFIRMED by injection, with the depth test on; the GE sends no depth plane with it off):
   the depth plane register 0x21 holds 4096 (z_ndc w5 + w6) exactly, for every w5, w6 tried, and
   the stored depth is its integer part ([re-raster.md](../re-raster.md#depth-z)):
@@ -504,11 +506,12 @@ inclusive (CONFIRMED: GE_GETSCRBOX, IRIX 5.3's `sub_FFEB00B8`, 6.2's `sub_FFEA5D
   near and far planes (q >= 10 and q <= 2500 of its texture matrix) written as eye-space planes,
   though its texgen gives world coordinates. Near the left wall's front the eye-space near plane
   lets through points with q down to -6.3, behind the projector.
-- The HLE (`hgl_clipdef`, `hgl_clipon`): the eye-space plane from the modelview's inverse
-  transpose (affine; GUESS for a projective modelview), each record carrying its planes in its own
-  object space (gfx.inc's clip-plane block), gl.vert a distance a vertex, gl.frag dropping a pixel
-  where any is below 0. Without them projtex's light is projected backwards over the half of the
-  room behind the projector.
+- The HLE (`hgl_clipdef`, `hgl_clipon`): the eye-space plane from the modelview's inverse transpose
+  (affine; GUESS for a projective modelview), each record carrying its planes in its own object
+  space (gfx.inc's clip-plane block), gl.vert a distance a vertex, gl.frag dropping a pixel where
+  any is below 0, or in a multisampled window the samples behind it (`clip_mask`: the distance at
+  each sample's place, as the samples smooth the GEs' cut; probe uc1). Without them projtex's light
+  is projected backwards over the half of the room behind the projector.
 - **The clipped polygon's colours** (OPEN in the HLE): the GEs clip a primitive into new vertices
   and snap them like any other, under `subpixel(FALSE)` to the pixel, keeping the colour of the
   point on the plane. So the clipped polygon's planes tilt. gt5's igl `clipplane` (a triangle cut
@@ -519,6 +522,11 @@ inclusive (CONFIRMED: GE_GETSCRBOX, IRIX 5.3's `sub_FFEB00B8`, 6.2's `sub_FFEA5D
   match, gl.vert would clip each triangle into a fan of new vertices and snap those (a record
   drawn as 3 x (planes + 1) vertices a triangle, the unused ones empty). Not done: OpenGL's
   subpixel snap is 1/16, and its `clipplane` cut differs in 1 pixel.
+- **Lines, points and outlines** (CONFIRMED by injection, 2027-01-01; OpenGL's the same on 5.3, 6.2
+  and 6.5.22): the GEs cut a line as a segment, its new end put on the vertex grid as any vertex,
+  keep or drop a point whole, and clip a polygon under `polymode` before they outline it
+  ([re-hle.md](../re-hle.md#polygon-modes)). gl.vert's `cut` does all three. The planes cut in
+  feedback and picking too ([re-pick.md](../re-pick.md#the-pick-volume)).
 
 ## Vertices and primitives
 
@@ -585,7 +593,7 @@ injection (`rerast --polys` and frame buffers; CONFIRMED):
 
 | Begin | Primitive | Triangles / segments |
 |---|---|---|
-| u.lo 04 | polygon, `concave(0)` | a fan from v0: (0, 1, 2), (0, 2, 3), ... But **4 vertices are a quad**, split as OpenGL's QUADS by the vertices' normals (hle-opengl.md "How the GEs assemble each mode": along v0-v2 when n0.n2 > n1.n3, probe qdi1, 2026-12-04), with equal normals (0, 1, 3) and (1, 2, 3), along v1-v3 (CONFIRMED by injection 2026-11-28, `rerast --polys` of regular polygons of 3-8 vertices in ep4's state: only 4 differs; a Gouraud quad spliced into ep4 showed it). Fewer than 3 vertices draw nothing; a repeated vertex's degenerate triangle is dropped |
+| u.lo 04 | polygon, `concave(0)` | a fan from v0: (0, 1, 2), (0, 2, 3), ... But **4 vertices are a quad**, split as OpenGL's QUADS by the vertices' normals (hle-opengl.md "How the GEs assemble each mode": along v0-v2 when n0.n2 > n1.n3, probe qdi1, 2026-12-04), with equal normals (3, 0, 1) and (1, 2, 3), along v1-v3 (CONFIRMED by injection 2026-11-28, `rerast --polys` of regular polygons of 3-8 vertices in ep4's state: only 4 differs; a Gouraud quad spliced into ep4 showed it). Fewer than 3 vertices draw nothing; a repeated vertex's degenerate triangle is dropped |
 | u.lo 04 | polygon, `concave(1)` (u.hi 39 = 1) | ge.u's decomposition, ear clipping in the polygon's own plane: [Concave polygons](#concave-polygons) (a U-shaped polygon drew its 500 pixels exactly, where the fan drew 545: it fills the notch) |
 | u.lo 05 | tmesh | (0, 1, 2), (1, 2, 3), (2, 3, 4) ...: each vertex replaces the older of the two kept |
 | u.lo 09 | swaptmesh | the next vertex replaces the newer kept vertex instead: after v3, `swaptmesh` made v5's triangle (2, 4, 5) instead of (3, 4, 5). **Each one toggles**: two in a row are none, three are one (CONFIRMED by injection through the model, 2026-11-28: the triangles' vertices and which ones `backface(1)` culled). The GEs keep two vertex registers and a pointer to the one the next vertex replaces, flipped by every vertex and every `swaptmesh`, and draw each triangle as (register 0, register 1, new): its winding for culling and two-sided lighting. libgl's surface tessellator sends them in pairs ([Evaluated surfaces](#evaluated-surfaces-uhi-0e-11-ulo-07-ulo-39-uhi-05)) |
@@ -602,15 +610,19 @@ injection (`rerast --polys` and frame buffers; CONFIRMED):
   evaluated surface's mesh ([below](#evaluated-surfaces-uhi-0e-11-ulo-07-ulo-39-uhi-05)).
 - **The polygon's flat colour** comes from its last vertex for every fan triangle (below), so the
   HLE can fan or decompose without tracking which triangle it is in.
-- **`polymode` (u.hi 3C, 1 word: PYM_FILL 1, POINT 2, LINE 3, HOLLOW 4, LINE_FAST 5)**: the GEs
-  draw a polygon's boundary alone in LINE and HOLLOW (no fan diagonals), a tmesh as every
-  triangle's edges and a quad strip as each quad's boundary (the diagonal it is split along
-  hidden: CONFIRMED by injection into ep4, 2026-12-02, the JIT's pixels), Gouraud vertex colours
-  along them; POINT, the vertices as single pixels (INFERRED from the JIT's frame of a spliced
-  pentagon and tmesh in each mode, 2026-11-28). LINE's polygon is one polyline: its edges in
-  order, the line stipple counted on around it (StippleInit 0x51 at each edge's start: probe
-  hol4's raster stream, IRIX 6.2), and under flat shading every edge takes the polygon's colour,
-  its last vertex's, as its triangles do (venice JIT's frame, 5.3 and 6.2: probes hol3, hol4).
+- **`polymode` (u.hi 3C, 1 word: PYM_FILL 1, POINT 2, LINE 3, HOLLOW 4, LINE_FAST 5)** draws
+  surfaces as their edges or corners, as OpenGL's polygon modes do.
+  [re-hle.md](../re-hle.md#polygon-modes) has what the two libraries share: the clipping, the
+  culling, the corners, the smoothing and the stipple. IRIS GL's own (CONFIRMED by injection into
+  5.3's and 6.2's GEs, probes hol1 to hol4, pp2, pp3 and py2):
+  - LINE and HOLLOW show a polygon's boundary, however many corners it has, every edge of a tmesh's
+    triangles, and each quad's boundary in a quad strip. Gouraud colours run along them; under flat
+    shading each edge takes the polygon's colour, its last vertex's.
+  - POINT draws a polygon's vertices once each, a quad strip's four for each quad and a tmesh's
+    three for each triangle, as squares of the point size, square under `msshape` too
+    ([below](#uhi-07-1-word-round-multisampled-points)).
+  - Feedback and picking take a surface as filled, whatever the mode
+    ([re-pick.md](../re-pick.md#polygon-modes)).
 - **LINE_FAST changes nothing**: ge.u goes on drawing surfaces as the mode before it did, FILL's
   after FILL, HOLLOW's after HOLLOW, LINE's lines after LINE, POINT's points after POINT
   (CONFIRMED by injection into IRIX 5.3's ep4 and 6.2's gt5, 2026-12-04: the raster streams).
@@ -628,44 +640,38 @@ injection (`rerast --polys` and frame buffers; CONFIRMED):
      0x1C). The lines are LINE's own (the same x span, E3 and E4) with E1 and E2 half a pixel
      further out on each side: 2 pixels wide whatever the line width (`linewidth(3)` sends the
      same: probe hol2), and stippled by the line style as LINE's are (0x4C, 0x42, 0x51 sent);
-  2. the triangle, an XY_Poly with the fill's planes, under 0x0101924A (EQUAL 1, every op ZERO)
-     and the program's 0x8004, so its pixels on a marked band take its fill;
-  3. the same lines again under 0x0101924A with the NEVER word: the marks left are cleared;
-  then the program's 0x8003, 0x8000 and 0x8004 again. Both 0x8003 words have bits 15:12 = 9,
-  outside the fields the models read. With the depth test off (0x8000 bit 13 clear, as in both
-  cases seen) the raster models compare nothing, so passes 1 and 3 draw the edges' own colours:
-  venice JIT's frame shows a 2-pixel outline across each edge, the fill's colours inside the
-  triangle and the edges' outside. The GEs' NEVER says the hardware's lines leave the colour
-  alone at least with the test on, where the outline is the band's inside half (OPEN: whether the
-  raster compares with bit 13 clear; [re-raster.md](../re-raster.md) "Depth"). **HLE**
-  (2026-12-04, `hol_draw`): a HOLLOW surface's triangles go into an edge record (RK_EDGES, a
-  polygon fanned with its diagonals hidden, as OpenGL's polygon mode LINE), and each triangle is
-  then drawn as the three passes, records of its own: its edges as lines 2.0 wide (gl.vert's
-  band) and the triangle, with the GEs' stencil words, compare and write mask, the context's
-  put back after. The fragment stage then does what the raster models do, the depth test off or
-  on: probes hol1-hol3 (a pentagon, a tmesh, a quad strip, LINE_FAST after HOLLOW, the width,
-  the stipple, a polygon of 4; 5.3's ep4) and gt5's polymode cut are the JIT's but for the
-  bands' end pixels at vertices (gl.vert's band ends: [Pixels](#pixels-fill-lines-points)) and
-  one-step shading differences along the edges. Since the lines' shading moved 1/16 pixel along
-  each edge (2026-12-05, [Pixels](#pixels-fill-lines-points)) polymode's cut has 4 pixels past
-  16/4095, each a LINE or HOLLOW edge's first pixel at a vertex whose channel is 0xFF, which the
-  JIT draws 0 there (the OPEN colour past 4095); hol1 166 -> 16 and hol2 64 -> 4 (approved again
-  2026-12-05, Ty), the rest of both a step or two apart.
+  2. the triangle, an XY_Poly with the fill's planes, under 0x0101924A (EQUAL 1, every op ZERO) and
+     the program's 0x8004, so its pixels on a marked band take its fill, and clear the marks if the
+     program's write mask has bit 0;
+  3. the same lines again under 0x0101924A with the NEVER word: where a mark is left it is cleared,
+     and the pixel takes the edge's colour again; then the program's 0x8003, 0x8000 and 0x8004
+     again. Both 0x8003 words have bits 15:12 = 9, outside the fields the models read.
+
+  **The window's stencil bits decide the picture**, as the program's write mask is cut to them
+  ([Write masks](#write-masks-ulo-82-uhi-00-ulo-83-ulo-84)). With stencil bits venice JIT's frame
+  shows a 2-pixel outline across each edge, the fill's colours inside the triangle and the edges'
+  outside. Without any, as in 5.3's windows, pass 2 clears no mark, and pass 3 paints the whole band
+  in the edges' colours (CONFIRMED by injection, 2027-01-01: ep4's window, probe hol3, and a
+  multisampled one, py4).
+
+  That is with the depth test off (0x8000 bit 13 clear, as in the cases seen), where the raster
+  models compare nothing and the lines of passes 1 and 3 draw. The GEs' NEVER says the hardware's
+  lines leave the colour alone at least with the test on, where the outline is the band's inside
+  half (OPEN: whether the raster compares with bit 13 clear; [re-raster.md](../re-raster.md)
+  "Depth").
+
+  **HLE** (`hol_draw`): a HOLLOW surface's triangles go into an edge record, and each triangle is
+  then drawn as the three passes, records of its own: its edges as lines 2.0 wide and the triangle,
+  with the GEs' stencil words, compare and write mask (`st_mask`), the context's put back after. The
+  fragment stage then does what the raster models do, the depth test off or on. The probes' frames
+  are the JIT's but for a few pixels at the bands' corners and cuts, among them the first one at a
+  vertex whose channel is 0xFF, which the JIT draws 0 there (OPEN: the colour past 4095,
+  [Pixels](#pixels-fill-lines-points)), and steps of one or two of 4095 along the edges.
 - skyfly sends LINE_FAST and back around 6 tmeshes a frame after FILL (hle6: 10,893 pairs; td_sf's
-  61 at its end are skyfly's too): filled. **HLE** (2026-11-28, `bgn`; LINE_FAST as the mode before
-  it): from the next `bgn*` on, a tmesh or quad strip in LINE goes into a record of kind 3,
-  triangles drawn as their edges (every triangle's edges, culled as the triangles are, the line
-  width the current one; never smoothed: linesmooth on them is the RE's smooth lines, not drawn so);
-  a polygon becomes a closed line, its boundary (GUESS: not culled), flat in its last vertex's
-  colour (`gls.pline`, hgl_end); in POINT every surface goes into kind 4, its triangles' vertices as
-  points of the current point size (polygon mode POINT: newtoy's loop_fat_pnts draws its mesh under
-  polymode(PYM_POINT) with pntsize(20), and SGI's image and the JIT's frame have 20-pixel squares
-  there); HOLLOW as above. LINE's edges are kind 10 at every width, stippled or not (gl.vert's band,
-  as lines: [Pixels](#pixels-fill-lines-points)). A quad's split edge is left out (`emask`: the
-  edges hidden, a mask in each triangle's first vertex, which gl.vert's `wide_edge` reads). OPEN:
-  the stipple's phase on a LINE polygon (probe hol4: the GEs start its first edge at index 15,
-  StippleInit 0xFFF, and count each edge's drawn pixels; the HLE's dashes fall 4 pixels from the
-  JIT's on 0xF0F0), with igl's linestyle test.
+  61 at its end are skyfly's too): filled. newtoy's loop_fat_pnts draws its mesh under
+  polymode(PYM_POINT) with pntsize(20): SGI's image and the JIT's frame have 20-pixel squares there.
+  **HLE** (`bgn`; LINE_FAST as the mode before it): from the next `bgn*` on a surface goes into a
+  record of edges or of corners.
 
 ### Old-style polygons: u.lo 52
 
@@ -690,7 +696,7 @@ CONFIRMED except where marked:
   pixels a test.
 - **Everything goes out at u.lo 52**, each triangle followed by its boundary edges:
   - 3 vertices: the triangle, then 0→1, 1→2, 2→0.
-  - 4: (0, 1, 3), 3→0, 0→1, (1, 2, 3), 1→2, 2→3.
+  - 4: (3, 0, 1), 3→0, 0→1, (1, 2, 3), 1→2, 2→3.
   - 5 or more: (0, 1, 2), 0→1, 1→2, then each (0, k, k + 1) with k→k+1; the last one also
     (m - 1)→0.
 - **Batches of 12 vertices.** The twelfth vertex completes a batch, and the next starts from v0
@@ -708,9 +714,17 @@ CONFIRMED except where marked:
   - Always one pixel wide and solid, whatever `linewidth` and `setlinestyle` say.
   - Smooth under `linesmooth` only at a width of exactly 1.0. They were plain at 0.5, 0.8, 0.99,
     1.01, 1.2, 1.5, 2 and 3. The smooth outline isn't stippled either.
+  - Under `polymode` LINE and `linesmooth` at another width they are true rectangles a pixel wide,
+    E1 and E2 a pixel apart along the line, at full coverage (CONFIRMED by injection, 6.2,
+    2027-01-01). venice HLE draws the plain lines there: some pixels beside a slanted edge differ.
   - Subpixel lines under `subpixel(TRUE)` (an integer rectangle's outline drew 511 pixels).
   - Flat shading: the polygon's colour (its last vertex's). Gouraud: each line shaded between its
     vertices' colours.
+- **Under `polymode`** (CONFIRMED by injection, 6.2, 2027-01-01: 3 to 24 corners, concave ones too;
+  probe py2): POINT draws the corners as u.lo 08 does. LINE draws each edge of the boundary as the
+  outline's lines are, one pixel wide and unstippled whatever `linewidth` and `setlinestyle` say,
+  and nothing else, however many corners there are. HOLLOW draws its three passes unstippled, the
+  outline's lines inside each triangle's second pass. In feedback mode there is no outline.
 - **Under `setpattern`**, ge.u writes 0x418E = 2 before each triangle, then the triangle, its
   outline's lines and 3 again (its stores, GE by GE, 2026-12-05). So the triangles and the lines are
   drawn in the glyph mode, where both models pattern a triangle by the glyph rows loaded since the
@@ -724,8 +738,7 @@ CONFIRMED except where marked:
 - The triangles go out first and then the lines, where ge.u interleaves them. The pixels are the
   same, each drawn the same number of times.
 - Not modelled: the quad split of a last batch of 4.
-- polymode LINE and HOLLOW (already a closed line, `bgn`) and POINT end as u.lo 08 (GUESS: not
-  injected).
+- Under HOLLOW the outline's lines are left out: the bands have the same pixels.
 - `pmv` / `pdr` polygons (`pmv`, `pdr`, `pclos`; libgl's `circf` sends 80 vertices) outline every
   edge, the closing one too, not the last batch's (2026-12-05, INFERRED from venice JIT's frame of
   gt5's igl `circles`: the whole circle outlined; 6.2's ge.u dispatches them to `GE_MOVE`
@@ -782,10 +795,12 @@ for IRIS GL).
 | 0 | `backface` on (1) |
 | 1 | `frontface` on (1) |
 
-Both calls send both words. A polygon whose window-space vertices run **clockwise** (raster y up)
-is back-facing: backface(1) culls it, frontface(1) culls counter-clockwise ones, both cull all
-(CONFIRMED by injection). click6 sends {1, 0}; ep4 {0, 0}. Two-sided lighting uses the same
-facing ([Lighting](#lighting)).
+Both calls send both words. A polygon whose window-space vertices run **clockwise** (raster y up) is
+back-facing: backface(1) culls it, frontface(1) culls counter-clockwise ones, both cull all
+(CONFIRMED by injection). click6 sends {1, 0}; ep4 {0, 0}. Two-sided lighting uses the same facing
+([Lighting](#lighting)). A polygon seen edge-on, with no area, counts as a counter-clockwise one.
+Culling applies under every `polymode`, in feedback and in picking too; lines and points of their
+own are never culled (CONFIRMED by injection, 6.2, 2027-01-01).
 
 ### u.hi 39 (1 word): concave; u.hi 3A (1 word): subpixel
 
@@ -804,13 +819,13 @@ triangles venice JIT's GEs sent (`rerast --polys`) against a model of the readin
 and 15 other polygons in gt5's state (IRIX 6.2: 15 the same, the sixteenth a comb of 131 vertices
 whose slivers can't be told apart) and 15 in ep4's (5.3: all the same).
 
-- **3 vertices**: the triangle. **4**: split by the normals as under `concave(0)` (the u.lo 04
-  row of [Primitives](#primitives-ulo-01-06-begin-ulo-08-end-ulo-09-swaptmesh)), but when that
-  split's two triangles turn opposite ways and the other split's don't, along the other
-  diagonal (a dart whose reflex vertex is v1, with normals that prefer v0-v2: drawn as (0, 1,
-  3), (1, 2, 3); 5.3, and 6.2's three cases agree). `concave(0)` never checks: the same dart is
-  drawn across its notch. Which turn ge.u computes isn't read: the HLE takes the sign of the
-  clip (x, y, w) determinant (GUESS).
+- **3 vertices**: the triangle. **4**: (v3, v0, v1) and (v1, v2, v3), or split by the normals as
+  under `concave(0)` (the u.lo 04 row of
+  [Primitives](#primitives-ulo-01-06-begin-ulo-08-end-ulo-09-swaptmesh)), but when that split's two
+  triangles turn opposite ways and the other split's don't, along the other diagonal (a dart whose
+  reflex vertex is v1, with normals that prefer v0-v2: drawn as (0, 1, 3), (1, 2, 3); 5.3, and 6.2's
+  three cases agree). `concave(0)` never checks: the same dart is drawn across its notch. Which turn
+  ge.u computes isn't read: the HLE takes the sign of the clip (x, y, w) determinant (GUESS).
 - **5 to 143 vertices**:
   1. A vertex the same as the one before it (its clip x, y, z, w compared as integers) is
      dropped, and the last when it's the first. Fewer than 3 kept draw nothing.
@@ -834,25 +849,26 @@ whose slivers can't be told apart) and 15 in ep4's (5.3: all the same).
   garbage for 144 (a fan of the polygon and a line to a corner of the window), and an earlier
   injection's 144 to 180 drew nothing; 200, 300 and 520 drew garbage. The HLE draws nothing
   (GUESS: what the GEs draw depends on what lies past the table).
-- **Edges** (sub_FFE69958's flags): each triangle marks its edges that are the polygon's own,
-  from a kept vertex to the next. polymode HOLLOW draws those; an old-style polygon (u.lo 52)
-  draws them as lines right after its triangle, an XY_Poly and then an XY_Line each (igl's star:
-  8 triangles, 10 lines), so a later triangle covers an earlier one's outline where they overlap
-  (a figure of eight). polymode LINE draws the closed line as without `concave` (GUESS: not
-  injected).
+- **Edges** (sub_FFE69958's flags): each triangle marks its edges that are the polygon's own, from a
+  kept vertex to the next. polymode HOLLOW draws those; an old-style polygon (u.lo 52) draws them as
+  lines right after its triangle, an XY_Poly and then an XY_Line each (igl's star: 8 triangles, 10
+  lines), so a later triangle covers an earlier one's outline where they overlap (a figure of
+  eight). Every `polymode` draws the boundary that it draws without `concave` (CONFIRMED by
+  injection, 6.2, 2027-01-01).
 - **Flat shading**: the last vertex kept's colour ([0xFFF8C898]; a last vertex equal to the first
   was dropped, so the one before it).
 - Zero-area triangles (after the vertex snap) never reach the raster stream, as with any polygon:
   a collinear ear, a comb's slivers.
 
-**HLE** (2026-12-04, `cc_end`): the vertices wait in a buffer of the bank's (`ccv_vb`), and END
-does the same from xform's clip coordinates (the GEs' own rounding of the transform isn't
-modelled: only ties could tell). An old-style polygon's outline follows each triangle in a record
-of its own (`cc_lines`), as the GEs order them. Feedback mode keeps the fan (GUESS: not injected).
-igl's concave cut is now venice JIT's: 1,052 pixels each, none different. Probes cc1-cc3
-([re-tests.md](../re-tests.md#injected-probes)): the fills (cc1 on 6.2, cc3 on 5.3) are the JIT's
-pixels, colours within 16/4095; the outlines (cc2) differ at their ends as lines do (hol1's), a
-quarter of those where the JIT's colour passes 4095 at a vertex of 0xFF and wraps to 0 (OPEN).
+**HLE** (2026-12-04, `cc_end`): the vertices wait in a buffer of the bank's (`ccv_vb`), and END does
+the same from xform's clip coordinates (the GEs' own rounding of the transform isn't modelled: only
+ties could tell). An old-style polygon's outline follows each triangle in a record of its own
+(`cc_lines`), as the GEs order them. Feedback mode hands back the same triangles (CONFIRMED by
+injection: probe fbi4). igl's concave cut is now venice JIT's: 1,052 pixels each, none different.
+Probes cc1-cc3 ([re-tests.md](../re-tests.md#injected-probes)): the fills (cc1 on 6.2, cc3 on 5.3)
+are the JIT's pixels, colours within 16/4095; the outlines (cc2) differ at their ends as lines do
+(hol1's), a quarter of those where the JIT's colour passes 4095 at a vertex of 0xFF and wraps to 0
+(OPEN).
 
 ### Curves: u.hi 1F (1 word, n): curveit
 
@@ -924,8 +940,10 @@ of the rules below are the snap's doing.
   venice HLE keeps the vertex's colour. A reading of the start as [-2048, 6144) would saturate it
   instead, and keep the negative starts (-172.7, 0x7D4D1C) right. SGI's newtoy images don't
   decide it: the model changed that way drew every compared pixel of the ten tests the same.
-- **Points** (u.lo AA = the size): a size x size square, from c - floor(size / 2) (size 3:
-  419..421 for 420; size 4: 438..441 for 440).
+- **Points** (u.lo AA = the size): a size x size square, from c - floor(size / 2) (size 3: 419..421
+  for 420; size 4: 438..441 for 440), `polymode` POINT's corners too. One under 1 covers its
+  vertex's pixel under `subpixel(FALSE)`, and on the 1/16 grid the pixel whose centre it holds, if
+  any (probes pp2 on 6.2, pp3 on 5.3).
 - **u.lo A9 / AA (1 word):** the width or size as a float: `linewidth(n)` sends (float) n, or 1.0
   when n <= 0; `linewidthf(f)` sends f, or 1.0 when f <= 0. Likewise `pntsize`, `pntsizef`.
 - **Line stipple** (u.hi 78 {on, pattern}, u.hi 79 {repeat}, u.hi 3D {reset}) and the **polygon
@@ -960,8 +978,11 @@ CONFIRMED from their code), so the HLE draws them alike on every machine. On the
 as venice JIT's model draws SGI's microcode in every pixel of their windows: IRIS GL's two
 colour-index windows at 4 and 8 samples (12,500 and 10,000 pixels) and ideas_ogl's RGB window at
 16 (8,000 pixels, 2,548 of them partly covered, in all 17 levels). Not modelled: {1} without
-multisampling, and `polymode(PYM_POINT)` under it (the points stay square; what the GEs do there
-wasn't read).
+multisampling. `polymode(PYM_POINT)`'s points stay square under it (CONFIRMED by injection, 6.2,
+2027-01-01).
+
+OpenGL sets the same word by glHint(GL_POINT_SMOOTH_HINT, GL_NICEST) in a window with samples, and
+its polygon mode POINT then has round points too ([hle-opengl.md](hle-opengl.md#glhint-ulo-bf)).
 
 **The GEs' memory.** SGI's routines build the tables in the context's window 2: they take its
 address from the context's + 0x6BA8, where GE_PAGEKEY (GE command 0x504, the CP's p.hi 20) keeps
@@ -1033,12 +1054,12 @@ a two-vertex line record with it and the new point (both already transformed: an
 the record), then the new point is the position; `pmv` / `pdr` make a filled polygon, whose vertices
 are object points: a relative one's is the point which the matrix takes to the position moved by the
 delta (`gp_robj`). Under a line style each draw's stipple is the GEs': from 0 at its first pixel
-drawn (2026-12-02: `ls_seg`, `gl.vert ls_first`). A draw's record also takes the fragment block (the
-stencil test, the colour mask) and fog (by the GEs' table, which needs only the depth; not in the
-single matrix mode) as any line does: under `wmpack(0xFF0000F0)` injected into ep4's state its
-pixels keep R's top 4 bits alone, as `bgnline`'s do (the JIT's lines take no mask at all: its Edge
-records, re-raster.md "Edge-function primitives"). Still unlit and untextured: its vertices carry no
-normal or texture coordinate.
+drawn (`ls_seg`, `gl.vert ls_d`). A draw's record also takes the fragment block (the stencil test,
+the colour mask) and fog (by the GEs' table, which needs only the depth; not in the single matrix
+mode) as any line does: under `wmpack(0xFF0000F0)` injected into ep4's state its pixels keep R's top
+4 bits alone, as `bgnline`'s do (the JIT's lines take no mask at all: its Edge records, re-raster.md
+"Edge-function primitives"). Still unlit and untextured: its vertices carry no normal or texture
+coordinate.
 
 ### Evaluated surfaces: u.hi 0E-11, u.lo 07, u.lo 39, u.hi 05
 
@@ -1145,7 +1166,7 @@ injection):
 | u.lo 82 | the colour-index write mask: in NORMALDRAW & 0xFFF when wstate + 0x5C = 1 (12-bit indexes), else & 0xFF; in the other draw modes & their plane mask | `writemask` |
 | u.hi 00 | 0xFF000000 \| b << 16 \| g << 8 \| r (`RGBwritemask`); the packed word as given (`wmpack`) | `RGBwritemask`, `wmpack` |
 | u.lo 83 | 0 / 1 | `zwritemask` (only in NORMALDRAW; sent only when it changes) |
-| u.lo 84 | the stencil write mask | `swritemask` |
+| u.lo 84 | the stencil write mask, & 0xFF | `swritemask` |
 
 - **u.hi 00 to the raster's 12-bit masks** (INFERRED by injection, 0x800E / 0x800F,
   [re-raster.md](../re-raster.md#blending)): an 8-bit mask m becomes m << 4, with the low 4 bits
@@ -1168,6 +1189,12 @@ injection):
   raster's 0x800E / 0x800F for the mode, naming the planes drawn
   ([The draw modes](#the-draw-modes-pupdraw-overdraw-underdraw)).
 - **u.lo 83** is 0x8004 bit 2 ([re-raster.md](../re-raster.md#depth-z)).
+- **u.lo 84 is cut to the stencil bits there are** before it goes to 0x8004 bits 13:6: the window's
+  (u.hi 3E's word 1), or with multisampling on its samples' (u.hi 44's word 6). A window without any
+  so writes no stencil, which shows under `polymode` HOLLOW
+  ([above](#primitives-ulo-01-06-begin-ulo-08-end-ulo-09-swaptmesh)). CONFIRMED 2027-01-01 by
+  injection into 5.3's and 6.2's GEs (8 bits 0x3FDC, 4 bits 0x3DC, 1 bit 0x5C, none 0x1C) and from
+  6.2's `sub_FFE80398`. The HLE: `st_mask`.
 - **The HLE takes u.hi 00 as its colour mask** (`hgl_wmpack`): each byte to 12 bits as above, the
   alpha's too; all off writes no colour and still writes the depth. recc2's
   projtex lays its projector pool's depth down under `wmpack(0)` and then adds the light with
@@ -1542,7 +1569,7 @@ the parameters, the colour, the modelview's z row (gl.vert's eye z) and the proj
 | Word | Meaning (`gl_zbuffer_resolve`) |
 |---|---|
 | 0 | wstate + 0x124: the depth bits, 0x20 in the corpus |
-| 1 | wstate + 0x13C: the stencil bits (0; bt2's OpenGL 8, igl's window on the Crimson 8): with 0, `sclear` writes nothing ([u.lo 85](#ulo-85-3-words-clear)) |
+| 1 | wstate + 0x13C: the stencil bits (0; bt2's OpenGL 8, igl's window on the Crimson 8): with 0, `sclear` writes nothing ([u.lo 85](#ulo-85-3-words-clear)); `swritemask`'s mask is cut to them ([Write masks](#write-masks-ulo-82-uhi-00-ulo-83-ulo-84)) |
 | 2 | **the depth test on (1) / off (0)** |
 | 3, 4 | two flags (multisampled depth resolve; GUESS), 0 in the corpus |
 
@@ -1578,18 +1605,23 @@ signed 32-bit values ([re-raster.md](../re-raster.md#depth-z)). The corpus: LEQU
   index, `writemask` (as libgl sends it; 0xFFF a plain fill), as ge.u's masked fills, and nothing
   under a mask of no bits; `zclear` writes nothing under `zwritemask(0)`; `czclear` writes every
   colour bit and the depth whatever the three, as ge.u's czclear routine turns them on for its run
+  (in a window without a depth buffer, u.hi 3E's word 0 being 0, it writes the colour alone, seen by
+  injection 2027-01-01; venice HLE writes a depth there too, which nothing in such a window shows)
   (5.3's sub_FFE849E0, 6.2's sub_FFE859E0; OpenGL's glClear(COLOR | DEPTH) goes there too). venice
   HLE's (`hgl_clear`, `clr_mask`; probes mc2 and mc3;
   [re-raster.md](../re-raster.md#masked-writes-glclear-under-glcolormask)).
 - ideas1 clears with `clear` then `zclear` each frame; ep4 and click6 `clear` only.
 
-- **A pattern** (`setpattern`, u.hi 7B and 7A): in NORMALDRAW `clear` takes it, as polygons do: the
-  GEs draw a polygon over the screen mask with the z-buffer and blending off, and only the pixels at
-  the pattern's 1 bits change (CONFIRMED from 5.3's `sub_FFE85998` -> `sub_FFE89240` and by
-  injection on 5.3 and 6.2, probes cl4 and cl5; SGI's demo bongo clears with 1 bit in 16, which
-  leaves its frames' trails). `zclear`, `czclear` and OpenGL's clears don't take it. venice HLE's
-  (`hgl_clear`) are glyphs of 32 x 16 pixels; a pattern under `wmpack`, `RGBwritemask` or
-  `writemask` clears through the pattern alone there (OPEN).
+- **A pattern** (`setpattern`, u.hi 7B and 7A): `clear` takes it, as polygons do: the GEs draw a
+  polygon over the screen mask, and only the pixels at the pattern's 1 bits change (CONFIRMED from
+  5.3's `sub_FFE85998` -> `sub_FFE89240` and by injection on 5.3, 6.2 and 6.5.22, probes cl4 to cl6;
+  SGI's demo bongo clears with 1 bit in 16, which leaves its frames' trails). `wmpack`,
+  `RGBwritemask` and `writemask` hold for it bit by bit, in both colour buffers if both are drawn
+  (probe bb3), and nothing else does: not the depth and alpha tests, blending or a logic op, which
+  polygons heed. In PUPDRAW, OVERDRAW and UNDERDRAW it is the same, in the mode's planes ([The draw
+  modes](#the-draw-modes-pupdraw-overdraw-underdraw); probe pl4). `zclear`, `czclear` and OpenGL's
+  clears don't take it. venice HLE's (`hgl_clear`, `edge_geo`) is one glyph of the window's size,
+  whose 32 rows repeat.
 
 ### u.hi A2 (8 words): loadbanks, the draw and read buffers
 
@@ -1598,8 +1630,8 @@ signed 32-bit values ([re-raster.md](../re-raster.md#depth-z)). The corpus: LEQU
 | 0 | wstate + 0x68: 1 in the corpus |
 | 1 | the draw mode: NORMALDRAW 0x10, PUPDRAW 0x20, OVERDRAW 0x40, UNDERDRAW 0x80, CURSORDRAW 0x100 |
 | 2 | how many colour buffers to draw: 0, 1 or 2 (stereo up to 4) |
-| 3-6 | the physical banks drawn, in order: 0 or 1. 0xFFFFFFFF is libgl's bank 4, which `gl_loadbanks` sends as -1 (GUESS: the depth buffer as a colour target, `zdraw`); newton's `backbuffer(FALSE)` sends it with word 2 = 0 |
-| 7 | the read bank (0 / 1; -1 = the depth buffer, `readsource(SRC_ZBUFFER)`), `lrectread`'s ([below](#uhi-87-then-uhi-ff-lrectread)) |
+| 3-6 | the physical banks drawn: 0 or 1, word 3 the one whose pixel a blend or a logic op takes for all of them ([re-raster.md](../re-raster.md#the-draws-buffers)). 0xFFFFFFFF is libgl's bank 4, which `gl_loadbanks` sends as -1 (GUESS: the depth buffer as a colour target, `zdraw`); newton's `backbuffer(FALSE)` sends it with word 2 = 0 |
+| 7 | the read bank (0 / 1; -1 = the depth buffer, `readsource(SRC_ZBUFFER)`), `lrectread`'s ([below](#uhi-87-then-uhi-ff-lrectread)) and the one that `acbuf` loads and accumulates from |
 
 - **The words name physical banks, not "front" and "back".** IRIS GL's `swapbuffers` sends u.hi
   72, flips its bank state and sends u.hi A2 again: ep4 alternates {1, 0x10, 1, 0, 0, 0, 0, 0}
@@ -1607,8 +1639,8 @@ signed 32-bit values ([re-raster.md](../re-raster.md#depth-z)). The corpus: LEQU
   (the kernel's p.hi 1E / 1F then flip the window ID's `BUFFER` bit:
   [re-hle.md](../re-hle.md#what-the-ges-tell-the-host)).
 - `frontbuffer(TRUE)` on a double-buffered window: word 2 = 2, both banks (newton in
-  [re-raster.md](../re-raster.md#no-colour-buffer-depth-only)); `backbuffer(FALSE)`: word 2 = 0, a
-  draw that writes only depth and stencil.
+  [re-raster.md](../re-raster.md#the-draws-buffers)); `backbuffer(FALSE)`: word 2 = 0, a draw that
+  writes only depth and stencil.
 - CONFIRMED by injection for clears: two buffers cleared both, bank 0 only bank 0, none nothing.
 - ov2 (snapshot) sends draw mode 0x40 (overlay) with word 4 = 1 and word 2 = 1: word 4 is unused
   when word 2 is 1 (INFERRED). In OVERDRAW word 3 is the overlay's bank, and GE_LOADBANKS (IRIX
@@ -1617,10 +1649,10 @@ signed 32-bit values ([re-raster.md](../re-raster.md#depth-z)). The corpus: LEQU
 - **Word 7** is a physical bank too: libgl's `gl_readsource` keeps the source (SRC_BACK only when
   double-buffered, SRC_ZBUFFER only with a z-buffer) and `gl_loadbanks` turns SRC_AUTO, FRONT and
   BACK into its front or back bank, SRC_ZBUFFER into its bank 4, sent as -1. ge.u puts it in the
-  raster's 0x8040: low bits 0x3FF3FFEF for 0, 0x...EE for 1, 0x...ED for -1 (reads spliced into nt1,
-  the JIT and `rerast --pt`, 2026-12-01, as 6.2's ge.u for shad's depth copies: INFERRED that -1 is
-  a third read source, the depth; the JIT's host reads take colour buffer 0 for it). nt1's newtoy
-  reads bank 1 or bank 0 test by test, as its last A2 says.
+  raster's 0x8040: low bits 0x3FF3FFEF for 0, 0x...EE for 1, and for -1 the bank that the window's
+  depth begins in: 0x...EE, 0x...ED or 0x...EC by the layout (CONFIRMED by injection:
+  [re-raster.md](../re-raster.md#depth-and-stencil-reads)). nt1's newtoy reads bank 1 or bank 0 test
+  by test, as its last A2 says.
 
 ### u.hi 40 (1 word): ildraw
 
@@ -1682,10 +1714,10 @@ raster stream (probes pl1-pl3).
   (both banks with two buffers) and its flag in word 0, set where the index isn't 0, whatever M,
   UNDERDRAW word 2's bits 15:8 under (M & P) | (~P & 0xFF), every bit with no underlay planes. In
   OVERDRAW while M isn't P (ge.u's merge flag), and in any of the three while a pattern is on, a
-  polygon over the screen mask instead, the index into the planes under the masks (venice HLE: a
-  Fill with that plane draw, GUESS that the polygon's pixels are the box's; patterned, drawn
-  unpatterned: OPEN). `czclear` takes M as every bit, with no merge and no pattern, and writes the
-  depth from its word 2, the depth alone when no colour buffer is drawn.
+  polygon over the screen mask instead, the index into the planes under the masks, at the pattern's
+  1 bits (probe pl4; venice HLE: a Fill with that plane draw, GUESS that the polygon's pixels are
+  the box's, or with a pattern a glyph). `czclear` takes M as every bit, with no merge and no
+  pattern, and writes the depth from its word 2, the depth alone when no colour buffer is drawn.
 - **Draws:** every primitive writes its index into the planes, under the masks. `logicop` applies
   to the planes' value (probe pl2: polygons, a line and `rectcopy` in OVERDRAW, PUPDRAW and
   UNDERDRAW under LO_XOR), and `zbuffer`'s test as in NORMALDRAW (probe pl3, OVERDRAW). An RGB
@@ -1710,8 +1742,8 @@ raster stream (probes pl1-pl3).
 
 | Tag | Words | Meaning |
 |---|---|---|
-| u.hi 4F | 1 | the pixel layout ([re-raster.md](../re-raster.md#depth-z) "Which words"): 0x0A1C4287 single-buffered, 0x0D28434A double-buffered; the GE writes 0x8005 |
-| u.hi 44 | 7 | multisampling (libgl's `gl_multisample_resolve`): {on, `mssample` (`MSS_POINT` 0, `MSS_AREA` 1, `MSS_CENTER_POINT` 2), `msalpha` (`MSA_MASK` 0, `MSA_MASK_ONE` 1, `MSA_ALPHA` 2), `msmask` (a float, negative for its inverse), the samples, ...}: {0, 0, 2, 1.0, 0, 0, 0} in the corpus (off); the GE re-sends the raster's mode words: COVGCtl (0x2A, 0x3F with `MSS_AREA`; 0 off), MaskSel1-4, the alpha-to-mask table (0x4160-0x4167: `MSA_MASK` and `MSA_MASK_ONE`), the sample masks from `msmask` (0x4180-0x4181), alpha to one (0x418F bit 1: `MSA_MASK_ONE`) and the pixel layout (0x8005) (INFERRED 2026-12-07: re-raster.md "Multisampling") |
+| u.hi 4F | 1 | the pixel layout ([re-raster.md](../re-raster.md#depth-z) "Which words"): 0x0A1C4287 single-buffered, 0x0D28434A double-buffered, and with an accumulation buffer 0x101C440D (one colour buffer, 24 bits: gt5's igl) or 0x1028440D (two, 12 bits: powerflip); the GE writes 0x8005 |
+| u.hi 44 | 7 | multisampling (libgl's `gl_multisample_resolve`): {on, `mssample` (`MSS_POINT` 0, `MSS_AREA` 1, `MSS_CENTER_POINT` 2), `msalpha` (`MSA_MASK` 0, `MSA_MASK_ONE` 1, `MSA_ALPHA` 2), `msmask` (a float, negative for its inverse), the samples, their depth bits, their stencil bits}: {0, 0, 2, 1.0, 0, 0, 0} in the corpus (off), {1, 0, 2, 1.0, 8, 32, 0} atlantis's; the GE re-sends the raster's mode words: COVGCtl (0x2A, 0x3F with `MSS_AREA`; 0 off), MaskSel1-4, the alpha-to-mask table (0x4160-0x4167: `MSA_MASK` and `MSA_MASK_ONE`), the sample masks from `msmask` (0x4180-0x4181), alpha to one (0x418F bit 1: `MSA_MASK_ONE`) and the pixel layout (0x8005) (INFERRED 2026-12-07: re-raster.md "Multisampling") |
 | u.hi 4B | 3 | aux planes: the window's overlay, underlay and popup planes, {2, 0, 2} ([The draw modes](#the-draw-modes-pupdraw-overdraw-underdraw)) |
 | u.hi 4E | 1 | the accumulation buffer's size (`acsize`): 0 in the corpus, 12 in rec8 (powerflip), or 24; ge.u's GE_ACBUFSIZE keeps it |
 
@@ -2096,19 +2128,24 @@ strings of a 6 x 10 glyph:
   third with offset (16, -2) at (316, 198), and a second string after u.hi 77 {24, 0} at x 324.
 - The position is put on a grid first, so that one exactly on a pixel's corner draws its string one
   pixel further left or down ([The character position](#the-character-position)).
-- 1 bits draw in the current colour; 0 bits nothing. The scissor bounds it (INFERRED). The colour
-  is the one current at the character, not at `cmov`, and lit as a vertex would be: lighting on,
-  unless `lmcolor` is COLOR and an RGB colour came after the last normal (CONFIRMED by injection
-  into click6's lit state, 2026-12-02; [re-raster.md](../re-raster.md) "Glyphs"). Lit, or in
-  NORMALDRAW under texturing, fog, blending, a logic op, the z-buffer, the alpha or the stencil test
-  or a write mask, in RGB and in colour index, the HLE draws them as the RE's fragments: one-pixel
-  points at the raster position's depth, lit, textured at (0, 0), fogged, tested and masked
-  (`glyph_frag`; CONFIRMED by injection, probe ch1); dm1's "Please wait..." (drawn after ant, with
-  ant's lighting on and a `cpack` after ant's normals) is white, unlit, as the JIT's.
-- **6.2's GEs don't light a character** as 5.3's do: under lighting it has the last colour given
-  while lighting was on, a normal after it or not, and under the other `lmcolor` modes 0 (by
-  injection into three of gt5's states, 2026-12-31). The HLE lights it on every release (OPEN: the
-  rule isn't read from the code).
+- 1 bits draw in the current colour; 0 bits nothing. The scissor bounds it (INFERRED). The colour is
+  the one current when the string begins (u.hi 76), not at `cmov`, and on IRIX 5.3 lit as a vertex
+  would be: lighting on, unless `lmcolor` is COLOR and an RGB colour came after the last normal
+  (CONFIRMED by injection into click6's lit state, 2026-12-02; [re-raster.md](../re-raster.md)
+  "Glyphs"). Lit, or in NORMALDRAW under texturing, fog, blending, a logic op, the z-buffer, the
+  alpha or the stencil test or a write mask, in RGB and in colour index, the HLE draws them as the
+  RE's fragments: one-pixel points at the raster position's depth, lit, textured at (0, 0), fogged,
+  tested and masked (`glyph_frag`; CONFIRMED by injection, probe ch1); dm1's "Please wait..." (drawn
+  after ant, with ant's lighting on and a `cpack` after ant's normals) is white, unlit, as the
+  JIT's.
+- **On IRIX 6.2 and 6.5.22 a lit string's colour is lost**: it comes out, unlit, in the colour or
+  index of the last unlit string, 0 in a new context, whatever colours, normals, polygons and `cmov`
+  came between (CONFIRMED 2027-01-01 by injection, 6.2's gt5 and 6.5.22's gr3: every kind of light,
+  the `lmcolor` modes, colour index; 5.3's rec8 has them lit). The cause is ge.u's own: the string's
+  routine (6.2's sub_FFE81880) keeps the place for the colour, context + 0x5940, in r4; the lighting
+  routine (sub_FFE6A160, in that vertex's chain since 6.2) uses r4 for numbers of its own, and the
+  lit colour goes elsewhere (the reference model's registers). The HLE does the same (`hgl_strbgn`,
+  VF_STRCOL; probe lc1).
 - Wider glyphs (2026-11-28, perfly's title, an italic font: its 'o', 24 x 18, and 'm', 19 x 12):
   word 0 = 1 and 33 words, a row a word in words 5-32 (bottom first, zero-padded to 28), bit 31 the
   leftmost pixel (CONFIRMED: the HLE's pixels for both equal the JIT's, ge.u's own, in perfly's
@@ -2573,10 +2610,10 @@ h - 1, w - 1) replaces u.hi 87 in some modes. nt1's newtoy saves each test with 
   PM_SIZE 8 or 16 packed from bit 31 down, the first pixel leftmost.
 - **The rows**: the bottom first; the top first after `pixmode(PM_TTOB, 1)` (ge.u reads downwards
   then, 0x4194 = 0xD, in the JIT).
-- **HLE:** `hgl_rdmode`
-  describes the read and `hx_read` makes the answer from the GPU's frame buffer; the depth, for word
-  7 = -1, the 32 bits as stored (GUESS); PUPDRAW, OVERDRAW and UNDERDRAW read the mode's planes,
-  their value as an index (GUESS: [The draw
+- **HLE:** `hgl_rdmode` describes the read and `hx_read` makes the answer from the GPU's frame
+  buffer; the depth, for word 7 = -1, the 32 bits as stored, as IRIX 6.2's ge.u packs them
+  ([re-hle.md](../re-hle.md#reads-x-iris-gl-and-opengl)); PUPDRAW, OVERDRAW and UNDERDRAW read the
+  mode's planes, their value as an index (GUESS: [The draw
   modes](#the-draw-modes-pupdraw-overdraw-underdraw)). The DMA path: with p.hi 11's buffer open the
   answer goes there by ODMA, as ge.u's does ([re-hle.md](../re-hle.md#reads-by-dma)). Not carried
   out: u.hi 86, PM_OFFSET, PM_STRIDE, the other formats
@@ -2588,7 +2625,8 @@ h - 1, w - 1) replaces u.hi 87 in some modes. nt1's newtoy saves each test with 
 
 IRIS GL's `rectread` (libgl `sub_F1582E8`; GE_RECTREAD, IRIX 6.2's ge.u `sub_FFEB9EC8`, where
 `lrectread`'s is GE_LRECTREAD, `sub_FFEB89F0`) sends u.hi 80 with u.hi 87's six words, {w, h, x1,
-y1, h - 1, w - 1}, then u.hi FF, and takes the answer as `lrectread` does, 16 bits a pixel.
+y1, h - 1, w - 1}, then u.hi FF, and takes the answer as `lrectread` does, but w x h values of 16
+bits without a gap.
 
 - **A pixel**, 16 bits whatever PM_SIZE: an RGB pixel's G << 8 | R (the ABGR word's low half), a
   colour-index pixel's index. INFERRED 2026-12-06 from the MPG packer's settings ge.u makes under
@@ -2601,6 +2639,10 @@ y1, h - 1, w - 1}, then u.hi FF, and takes the answer as `lrectread` does, 16 bi
 - **Where, which buffer, the rows:** as `lrectread`'s ([above](#uhi-87-then-uhi-ff-lrectread)); in
   PUPDRAW, OVERDRAW and UNDERDRAW the mode's planes, their value as an index (GUESS for the
   hardware).
+- **The rows** follow each other without a gap, where `lrectread`'s begin at a word each: with an
+  odd width a word holds the end of one row and the beginning of the next (CONFIRMED 2027-01-01:
+  6.2's libgl, `gl_g_rectread`, copies w x h x 2 bytes as they come, and ge.u's stores into the
+  packer leave no gap, 5.3's, 6.2's and 6.5.22's: probe rz1).
 - **gt5's igl overlay test** (cut 172:92) reads its cell in OVERDRAW: venice HLE answers with the
   overlay's bank 0 as the cell's own drawing leaves it (offline, `hlereads.py`), whose CRC is
   bac5b715. No live run has checked it (gt5's and gt6's, under venice JIT, came before its reads
@@ -2839,7 +2881,7 @@ senders from IRIX 6.5's libgl:
 - **The current colour under lighting**: the GEs keep the last normal's lit colour as the current
   one ([re-hle.md](../re-hle.md#readbacks)); the HLE lights in the vertex shader and doesn't.
   Whether a program draws unlit after lit without a colour of its own isn't known.
-- **The other stacks' depths** (projection, texture, single) and what overflow does.
+
 - **u.hi 7F:** whether the hardware skips word 1's bits (the JIT doesn't); words 3-5's fields
   (cp.u takes word 4 or 5 by its colour mode; the JIT's pixels don't depend on them); a row
   before any cmov.

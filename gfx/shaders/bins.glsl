@@ -14,6 +14,13 @@ int rowsof(int r) { return r == 0 ? 1 : clamp(r, -H, H); }
 // records, gl.frag's)
 ivec4 blend_k(uint rg, uint ba) { return ivec4(rg & 0xfffu, rg >> 16, ba & 0xfffu, ba >> 16); }
 
+// A record's colour buffers ([DR_BUF], gfx.inc; 3, none, looked for before): whether it writes 0,
+// and 1, and whether its operations, blending and the logic op, take 1's stored pixel (one for
+// both)
+bool buf0(uint eb) { return (eb & 3u) != 1u; }
+bool buf1(uint eb) { return (eb & 3u) != 0u; }
+bool op_buf1(uint eb) { return ((eb ^ (eb >> 2)) & 1u) != 0u; }
+
 // Texture memory's order (raster.asm tc_shape; texdec.comp reads it, tcopy.comp writes it): a column
 // pair's two texels in n words a row (n = 1: both 16-bit texels; 2 or 4: a word a slice, each texel's 16
 // bits of it), in strips of cols columns (tm_cols: 64 when n = 1, else 32, halved for a bicubic

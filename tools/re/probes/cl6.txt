@@ -1,0 +1,80 @@
+# cl6: IRIS GL's patterned clear (setpattern, u.hi 7B and 7A, then u.lo 85 mode 3) under a write mask
+# and with what a polygon would heed, in igl's RGB window (gt5 172:89: IRIX 6.2), twelve cells of 64 x
+# 32 over a clear in one colour.  Only the pattern's 1 bits are written, and of their colours the
+# mask's bits (RGBwritemask, wmpack); the logic op, the alpha test, blending and the depth test
+# aren't heeded, and the window's stencil planes change nothing (the raster models drew none of it
+# there until 2027-01-01: docs/re/hle-irisgl.md "u.lo 85")
+8B 1
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+132 0
+141 1 0
+143 3
+146 7 0
+13E 0 0 0 0 0
+17A 0
+100 FFFFFFFF
+12F 0 0 FF 5F
+1E 0.1 0.2 0.4 0.5
+85 3 0 0
+17B 80018001 40034003 20072007 100F100F 081F081F 043F043F 027F027F 01FF01FF AAAAAAAA 55555555 CCCCCCCC 33333333 F0F0F0F0 0F0F0F0F FF00FF00 00FF00FF 80018001 40034003 20072007 100F100F 081F081F 043F043F 027F027F 01FF01FF AAAAAAAA 55555555 CCCCCCCC 33333333 F0F0F0F0 0F0F0F0F FF00FF00 00FF00FF
+17A 1
+1E 1.0 0.5 0.25 1.0
+# 0: red
+12F 0 0 3F 1F
+100 FF
+85 3 0 0
+# 1: green
+12F 40 0 7F 1F
+100 FF00
+85 3 0 0
+# 2: blue
+12F 80 0 BF 1F
+100 FF0000
+85 3 0 0
+# 3: the alpha
+12F C0 0 FF 1F
+100 FF000000
+85 3 0 0
+# 4: four bits a channel
+12F 0 20 3F 3F
+100 F0F0F0F
+85 3 0 0
+# 5: no bit
+12F 40 20 7F 3F
+100 0
+85 3 0 0
+100 FFFFFFFF
+# 6: logicop(LO_XOR)
+12F 80 20 BF 3F
+143 6
+85 3 0 0
+143 3
+# 7: afunction NEVER
+12F C0 20 FF 3F
+146 0 0
+85 3 0 0
+146 7 0
+# 8: blendfunction(ONE, ONE)
+12F 0 40 3F 5F
+141 1 1
+85 3 0 0
+141 1 0
+# 9: stencil planes, the depth test at NEVER
+12F 40 40 7F 5F
+13E 20 8 1 0 0
+95 0
+85 3 0 0
+95 3
+# 10: stencil planes, red
+12F 80 40 BF 5F
+13E 20 8 0 0 0
+100 FF
+85 3 0 0
+100 FFFFFFFF
+13E 0 0 0 0 0
+# 11: nothing of these
+12F C0 40 FF 5F
+85 3 0 0
+17A 0

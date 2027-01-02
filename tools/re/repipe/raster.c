@@ -332,7 +332,7 @@
 //     draws its walls with the test off, then the logo and balls with it on, which pass only
 //     against the walls' depth; they are open again (re/demos.md).  Only
 //     triangles test (GUESS: GL's lines and points haven't been looked at).  A triangle with no
-//     colour buffer enabled (no_colour, below: backbuffer(FALSE)) writes only what its tests do.
+//     colour buffer enabled (draw_buf, below: backbuffer(FALSE)) writes only what its tests do.
 //     The depth is the pixel's words d and d + 1 in the fill programs' terms, d = passthrough
 //     0x8005 bits 5:0: the GE's copy of GL's pixel layout (gconfig's FIFO u.hi 4F word: bits 17:12
 //     the first word a read or a raw write takes, 4 (bit 14 set), bits 5:0 the first depth word,
@@ -427,8 +427,9 @@ static struct {
     int pw, pwm;                             // the draw's planes (plane_kind): 0 the colour buffers,
                                              // 1 popup, 2 overlay bank 0, 3 bank 1, 4 underlay; mask
     uint32_t xodid[8], udid;                 // the XMAPs' overlay display IDs (0x20-0x27), underlay's (0x29)
-    int wbuf, dbuf;                          // the buffer written: 0, 1, 2 = both
-    int rbuf;                                // the buffer reads take (0x8040, see word)
+    int wbuf, dbuf;                          // the buffer written, 0, 1, 2 both or 3 none, with 4 the other
+                                             // one's pixel in its operations (op_buf); the registers' own
+    int rbuf;                                // the buffer reads take (banks)
     uint32_t imp[64], vdrc, ie_a, ie_d0;     // the IMP's registers (DID entries 0-31)
     uint32_t pt[65536]; uint8_t ptset[65536];
     uint64_t reg[128]; uint8_t regset[128];
@@ -445,6 +446,8 @@ static struct {
     Snap *snap; int64_t sx0, sx1, sy0, sy1; // the last read rectangle
     int ssrc;                                // its first pixel word, or -1 (snap_fields)
     int rdraw;                               // 0x8005 written since 0x8004 / 0x4183: ReadDisplay's (snap_fields)
+    uint32_t w8005; int pbn; uint64_t pbat;  // 0x8005 as written; the pixel buffer drawn into (0: none), and
+                                             // those drawn into so far, a bit each (pb_layout)
     uint32_t *tex; size_t ntex, tpos, tload; int tex600;     // texture memory; words of the download at
     uint32_t texgen;                                  // 0x600000; the next word; that one's filling;
                                                       // counts changes to memory
@@ -479,7 +482,7 @@ static struct {
                                              // buffer's low 12 bits (acc24)
     uint16_t acchi[NPIX_MAX][3];             // a 24-bit buffer's high 12 bits (acc24)
     int facc;                                // the fill writes it (from the fill colour)
-    int facc24; uint32_t fu24[3];            // the fill is a 24-bit buffer's clear (acc24_clear): R G B
+    int facc24; uint32_t fu24[3];            // the fill is an accumulation buffer's clear (acc24_clear): R G B
     int cm_on; int64_t cm[4];                // the triangle being drawn: its colour mask, R G B A (put)
     int fmw; int64_t fmc[4], fmm[4];         // the fill's colour words under a mask (fill): R G B A
                                              // and their masks
@@ -502,16 +505,21 @@ static void ms_alloc(void)
     if (!MS.c || !MS.z || !MS.st || !MS.tag || !MS.stag) halt("rerast: no memory for the samples");
     memset(MS.tag, 1, NPIX);                 // (GUESS: the samples as the buffer until written)
 }
-// A pixel's own tag taken from it: its samples get its draw bank's colour
-static void ms_untag(int p)
+// A pixel's own tag taken from it: its samples get buffer b's colour
+static void ms_untag(int p, int b)
 {
     if (!MS.tag[p]) return;
-    int q = p + (R.wbuf & 1) * NPIX;
+    int q = p + b * NPIX;
     for (int s = 0; s < R.msn; s++) {
         uint16_t *c = MS.c[(size_t)s * NPIX + (size_t)p];
         c[0] = R.l12[q][0]; c[1] = R.l12[q][1]; c[2] = R.l12[q][2]; c[3] = R.al[q];
     }
     MS.tag[p] = 0;
+}
+// ... and given to it, by what writes a displayable buffer itself: its samples follow the buffer
+static void ms_retag(int p)
+{
+    if (R.msn) { ms_alloc(); MS.tag[p] = 1; MS.stag[p] = 0; }
 }
 static void frame_png(void);
 
@@ -640,13 +648,25 @@ static int plane_val(int p)
     default: return R.pop[p];
     }
 }
+// Whether buffer b is written, and the one whose stored pixel a draw's blending and logic op take:
+// one for every buffer written (docs/re-raster.md "The draws' buffers"; draw_buf)
+static int wr_buf(int b) { return (R.wbuf & 3) == 2 || (R.wbuf & 3) == b; }
+static int op_buf(void) { return (R.wbuf ^ R.wbuf >> 2) & 1; }
 // A pixel's colour into the buffer(s) written (R.wbuf): its 12-bit colour, or an index ci, and a
-// its alpha (12 bits).  The alpha planes (2026-12-06; docs/re-raster.md "Destination
-// alpha"): every buffer's pixel words hold A above B, G and R (word 4's bits 15:4, 7's), and an
-// RGB write writes it as it writes them, through the logic op and the colour mask's A lane
-// (0x800E[31:20]: INFERRED from ge.u's programs and fills, which carry A with the rest); a colour
-// index leaves it as it was (GUESS: what the program writes there under an index isn't known, and
-// no colour-index window reads it).
+// its alpha (12 bits), through the logic op (R.lop) once, over op_buf's pixel, and the colour mask
+// (R.cm_on), which merges the result with each buffer's own: each channel, or of an index (flagged
+// one, or the red field of a pixel that isn't: png's rule) itself under cm[0], 0x800F's R bits
+// (glIndexMask's or writemask's & the window's indexes; INFERRED: the GEs send the RGB mask's merge
+// program: mask_state).  The alpha planes (2026-12-06; docs/re-raster.md "Destination alpha"):
+// every buffer's pixel words hold A above B, G and R (word 4's bits 15:4, 7's), and an RGB write
+// writes it as it writes them, through the logic op and the colour mask's A lane (0x800E[31:20]:
+// INFERRED from ge.u's programs and fills, which carry A with the rest); a colour index leaves it
+// as it was (GUESS: what the program writes there under an index isn't known, and no colour-index
+// window reads it).
+static int stored(int q, int k, int ci)         // channel k (R G B A, or 0 the index) of a buffer's pixel
+{
+    return k == 3 ? R.al[q] : !k && ci >= 0 && R.ci[q] >= 0 ? R.ci[q] : R.l12[q][k];
+}
 static void put(int64_t x, int64_t y, int ci, const uint16_t l12[3], int a)
 {
     if (x < 0 || x >= W || y < 0 || y >= H) return;
@@ -655,51 +675,24 @@ static void put(int64_t x, int64_t y, int ci, const uint16_t l12[3], int a)
     if (R.popw) { plane_put(p, ci >= 0 ? ci : l12[0]); return; }   // the popup, overlay or
     // underlay planes instead (plane_kind; the index the colour's red field when the window's
     // colours aren't indexes: IRIS GL's OVERDRAW in an RGB window, GUESS)
-    for (int b = R.wbuf == 2 ? 0 : R.wbuf; b <= (R.wbuf == 2 ? 1 : R.wbuf); b++) {
-        int q = p + b * NPIX;
-        int oci = R.ci[q] >= 0 ? R.ci[q] : R.l12[q][0];   // (the stored index: the red field when
-        if (R.lop >= 0) {                       // the pixel isn't flagged one, png's rule)
-            uint16_t v[3]; int nci = ci;        // a logic op (logic_op): over this buffer's pixel,
-            if (ci >= 0) {                      // each 12-bit channel, or the index, then the mask
-                nci = (int)lopf(R.lop, ci, oci);
-                if (R.cm_on) nci = (oci & ~(int)R.cm[0]) | (nci & (int)R.cm[0]);
-                v[0] = (uint16_t)nci; v[1] = l12[1]; v[2] = l12[2];
-            } else {
-                for (int k = 0; k < 3; k++) v[k] = (uint16_t)lopf(R.lop, l12[k], R.l12[q][k]);
-                int na = (int)lopf(R.lop, a, R.al[q]);
-                if (R.cm_on) na = (R.al[q] & ~(int)R.cm[3]) | (na & (int)R.cm[3]);
-                R.al[q] = (uint16_t)na;
-            }
-            for (int k = 0; k < 3; k++) {       // (the colour mask after it: the program merges the
-                if (R.cm_on && ci < 0) v[k] = (uint16_t)((R.l12[q][k] & ~R.cm[k]) | (v[k] & R.cm[k]));   // op's result)
-                R.l12[q][k] = v[k];
-            }
-            R.ci[q] = (int16_t)nci; R.touched[q] = 1;
-            continue;
-        }
-        if (R.cm_on && ci >= 0) {               // a colour index under its mask (cm[0]: 0x800F's R
-            // bits, glIndexMask's or writemask's & the window's indexes): the stored index's bits
-            // where it's clear (INFERRED: the GEs send the RGB mask's merge program; mask_state)
-            int nci = (oci & ~(int)R.cm[0]) | (ci & (int)R.cm[0]);
-            uint16_t v[3] = {(uint16_t)nci, l12[1], l12[2]};
-            for (int k = 0; k < 3; k++) R.l12[q][k] = v[k];
-            R.ci[q] = (int16_t)nci; R.touched[q] = 1;
-            continue;
-        }
-        if (R.cm_on && ci < 0) {                // a colour mask: the stored bits where it's clear
-            for (int k = 0; k < 3; k++) R.l12[q][k] = (uint16_t)((R.l12[q][k] & ~R.cm[k]) | (l12[k] & R.cm[k]));
-            R.al[q] = (uint16_t)((R.al[q] & ~(int)R.cm[3]) | (a & (int)R.cm[3]));
-        } else {
-            memcpy(R.l12[q], l12, sizeof R.l12[q]);
-            if (ci < 0) R.al[q] = (uint16_t)(a & 0xfff);
-        }
-        R.ci[q] = (int16_t)ci; R.touched[q] = 1;
+    int op = R.lop >= 0, n = ci < 0 ? 4 : 1;    // (the channels with operations)
+    int v[4] = {l12[0], l12[1], l12[2], a & 0xfff};
+    if (ci >= 0 && (op || R.cm_on)) v[0] = ci;
+    for (int k = 0, q = p + op_buf() * NPIX; op && k < n; k++) v[k] = (int)lopf(R.lop, v[k], stored(q, k, ci));
+    for (int b = 0; b < 2; b++) {
+        if (!wr_buf(b)) continue;
+        int q = p + b * NPIX, o[4];
+        for (int k = 0; k < 4; k++)
+            o[k] = R.cm_on && k < n ? (stored(q, k, ci) & ~(int)R.cm[k]) | (v[k] & (int)R.cm[k]) : v[k];
+        for (int k = 0; k < 3; k++) R.l12[q][k] = (uint16_t)o[k];
+        if (ci < 0) R.al[q] = (uint16_t)o[3];
+        R.ci[q] = (int16_t)(ci < 0 ? -1 : op || R.cm_on ? o[0] : ci); R.touched[q] = 1;
     }
     // In a multisample layout what is written here straight into a displayable buffer (an image, a
     // copy, a fill the model doesn't decode as a multisample clear) tags the pixel: its samples
     // follow the buffer (ms_px; GUESS: the paper says only that pixel operations work as without
     // samples)
-    if (R.msn) { ms_alloc(); MS.tag[p] = 1; MS.stag[p] = 0; }
+    ms_retag(p);
 }
 static void put12(int64_t x, int64_t y, const int64_t v12[3], int ci, int64_t a)   // a 12-bit colour, alpha a
 {
@@ -724,6 +717,7 @@ static void put12(int64_t x, int64_t y, const int64_t v12[3], int ci, int64_t a)
 // none has been seen; with bit 24 alone the second GL program drew colour indices into the wrong
 // buffer).  X has 0; buttonfly 1 alone, 2 after System Manager took 1.
 static int clip_id(void) { return (PT(0x8000) >> 24) & 0x3f; }
+static int gl_win(void) { return clip_id() || R.pbn; }   // (a pixel buffer has none, and is GL's as well)
 static int clip_fail(int p) { return (PT(0x8000) & 1) && R.cid[p] != clip_id(); }
 // X's RGB windows (window modes 0x81 and 0x40101) have no clip ID and are told by their colour mask
 // (below), 0x800E: re.so's ven_parseCachedGC sets its bits 9:8, B's low bits, for every RGB visual
@@ -737,7 +731,7 @@ static int clip_fail(int p) { return (PT(0x8000) & 1) && R.cid[p] != clip_id(); 
 static int ci_mode(void)
 {
     uint32_t m = PT(0x800e);
-    return (PT(0x4184) & 0x400) || ((PT(0x8000) & 0x4000) && !clip_id() && (m & 0xfff00300) != 0x300);
+    return (PT(0x4184) & 0x400) || ((PT(0x8000) & 0x4000) && !gl_win() && (m & 0xfff00300) != 0x300);
 }
 
 // ---- the VC bus: display lists, the cursor, the XMAPs ----
@@ -967,7 +961,7 @@ static void fill_planes(uint32_t op, const uint32_t *hs, int nh, int64_t x0, int
     // gives 0x6000B0FF, A = 0x600; docs/re-raster.md "Destination alpha"); SGI's fast-clear streams'
     // 8009[27:16] (their comment: "rgba 12 bits each"; black's 0xFFF)
     int64_t c[4];
-    if (clip_id()) {                            // (GL's RGB window: ge.u's own packing, see the header)
+    if (gl_win()) {                             // (GL's RGB window: ge.u's own packing, see the header)
         c[0] = ((p1 >> 24) & 15) << 8 | ((p1 >> 12) & 0xff);
         c[1] = ((p9 >> 20) & 0xff) << 4 | ((p1 >> 28) & 15);
         c[2] = ((p0 >> 12) & 15) << 8 | (p0 & 0xff);
@@ -1049,6 +1043,72 @@ static void imp_size(uint32_t *hs, int nh)
         if (imp_word(hs[i]) > top) hs[i] = ~((~hs[i] & 0x8007) | 0x1000) & 0xffff;
 }
 
+// ---- pixel buffers (docs/re-raster.md "Pixel buffers") ----
+// A pixel buffer (GLX_SGIX_pbuffer) is pixels no window shows: of the words that every pixel of the
+// screen has, some that no visual takes, at the screen's top left corner.  X gives it a number, 6 or
+// more, for the first of them, counted from word 4, where a window's colours are, and ge.u adds the
+// number to every place in its layout, 0x8005.  Here each has planes of its own, which take the
+// frame buffer's place in R while it is drawn into or read (draw_to: 25 ms), and a window's layout
+// (pb_layout, fill).
+
+// draw_to: what R's planes hold from here on, pixel buffer n's or (0) the frame buffer's
+#define PLANE(a) {R.a, sizeof R.a / NPIX_MAX}
+static const struct { void *at; size_t each; } PLANES[] = {   // (bytes a pixel)
+    PLANE(l12), PLANE(al), PLANE(ci), PLANE(pop), PLANE(wid), PLANE(cid), PLANE(odid), PLANE(nop), PLANE(w2),
+    PLANE(w3), PLANE(z), PLANE(st), PLANE(acc), PLANE(acchi)};
+enum { NPLANES = sizeof PLANES / sizeof *PLANES };
+static void draw_to(int n)
+{
+    static void *kept[64][NPLANES]; static int now;
+    if (n == now) return;
+    for (int i = 0; i < NPLANES; i++) {
+        void *at = PLANES[i].at; size_t z = PLANES[i].each * (size_t)NPIX;
+        if (!kept[now][i]) kept[now][i] = malloc(z);
+        memcpy(kept[now][i], at, z);
+        if (kept[n][i]) memcpy(at, kept[n][i], z); else memset(at, at == (void *)R.ci ? 0xff : 0, z);
+    }
+    now = n;
+}
+// 0x8005 was written: what is drawn into from here on, and PT(0x8005) as it would be in a window.
+// The first word drawn, bits 17:12, is a window's 4 with the number added, so 10 or more, and lies
+// before the depth's, bits 5:0.  A window has 10 or more there too, for its depth or its
+// accumulation buffer drawn raw: bits 11:0 are as they were then, and so is what is drawn into.
+static void pb_layout(void)
+{
+    uint32_t w5 = R.pt[0x8005], same = !((w5 ^ R.w8005) & 0xfff), v = 0;
+    int w = (int)(w5 >> 12 & 63), d = (int)(w5 & 63);
+    if (w < 10) R.pbn = 0;
+    else if (!same) {
+        R.pbn = w < d ? w - 4 : 0;              // (its words are its own now: no other is found there)
+        if (R.pbn) R.pbat = (R.pbat & ~(((1ull << (d - w)) - 1) << R.pbn)) | 1ull << R.pbn;
+    }
+    R.w8005 = w5;
+    for (int k = 0; k < 30; k += 6) {
+        uint32_t f = w5 >> k & 63;
+        v |= (R.pbn && (int)f - R.pbn >= 4 ? f - (uint32_t)R.pbn : f) << k;
+    }
+    R.pt[0x8005] = v | (w5 & 3u << 30);
+    draw_to(R.pbn);
+}
+// What a read of bank q takes: the colour buffer, and the pixel buffer it is in.  Its program's
+// bits 3:0 (rd_prog's; an in-place pair's, ip_parts), inverted, name the bank (CONFIRMED from
+// 6.5.22's ge.u, 0xFFE7EB48): 0 and 1 the colour buffers of what is drawn into; 2 to 7 the words
+// that many times 3 (RGB 8/8/8: 2) behind the first one drawn, a colour buffer, or the depth
+// (util.c rdkind); 8 the word that 0x8005's bits 11:6 name.  ge.u takes one of 0 to 7 if it can,
+// and else 8.
+static int rd_place(int q, int *from)
+{
+    int c = (int)(R.w8005 >> 6 & 63), at;
+    *from = R.pbn;
+    at = (q == 8 ? c : (int)(R.w8005 >> 12 & 63) + q * (R.ms8 ? 2 : 3)) - 4;
+    if (q < 2 || q > 8 || (q < 8 && at + 4 == (int)(R.w8005 & 63))) return R.rbuf;
+    int n = at;                                 // the last one that begins at the word or before it
+    while (n > 0 && !(R.pbat >> n & 1)) n--;
+    if (n <= 0 && q < 8) return R.rbuf;
+    *from = n > 0 ? n : 0;
+    return at != *from;                         // (past its first: its second colour buffer)
+}
+
 // ---- multisampling ----
 // Multisampling (2026-12-07; docs/re-raster.md "Multisampling").  IRIX 6.2 offers multisample
 // visuals with medium and large pixels (findvis at 640x480_60: 12-bit RGBA with 4 or 8 samples,
@@ -1093,7 +1153,7 @@ static void imp_size(uint32_t *hs, int nh)
 //   alpha of a pixel whose centre is inside the primitive, else they are a covered sample's
 //   (colour_at: the paper);
 // - if a sample changed, the samples' average (truncated, GUESS) goes into the draw bank's
-//   displayable buffer at once (the paper: CONFIRMED), the bank 0x807C's bit 0 (word);
+//   displayable buffer at once (the paper: CONFIRMED), each one drawn into (draw_buf);
 // - a tagged pixel's samples take its bank's colour before any of them changes (the paper: a
 //   pixel a fragment covers whole and every depth test passes is written into the buffer alone
 //   and tagged, its samples left; the model writes them, which is the same);
@@ -1105,15 +1165,15 @@ static void imp_size(uint32_t *hs, int nh)
 //   clearing the colour buffer clears every sample's.  The samples' average goes into the buffer only
 //   when none of the pixel's samples has it set.  (What blending finds in such a sample SGI leaves
 //   undefined: here its last colour.)
-// RGB 8/8/8 samples keep 8 bits (the fragment's 12-bit colour >> 4, GUESS: no dither), their
-// alpha 4095 (no alpha planes), their average x << 4 | x >> 4 in the 12-bit buffer.  The depth is
-// 32 bits a sample in the model, a 24-bit clear's value its top 24 bits (a 24-bit sample's low 8
-// bits are kept: not modelled).  Word 1's low byte has the tags of samples 0-7 and word 63's those of
-// 8-15, a bit each, 0 set (INFERRED 2026-12-22: ge.u's program for the tag command writes these two
+// RGB 8/8/8 samples keep 8 bits (the fragment's 12-bit colour >> 4, GUESS: no dither), their alpha
+// 4095 (no alpha planes), their average x << 4 | x >> 4 in the 12-bit buffer.  The depth is 32 bits
+// a sample in the model, a 24-bit clear's value its top 24 bits (a 24-bit sample's low 8 bits are
+// kept: not modelled).  Word 1's low byte has the tags of samples 0-7 and word 63's those of 8-15,
+// a bit each, 0 set (INFERRED 2026-12-22: ge.u's program for the tag command writes these two
 // alone, word 63 with more than 8 samples only, their low bytes 0, where a clear writes 0xFF; which
-// bit is which sample's, GUESS).  Not modelled: the accumulation buffer, a 12-bit layout's stencil (not
-// seen in any clear) and those words' high byte, 0x04 in both (the clip ID 1 in 15:10, GUESS: X writes
-// the window's clip ID in bits 7:2 as for any window, and the model keeps that, not the fill's).
+// bit is which sample's, GUESS).  Not modelled: a 12-bit layout's stencil (not seen in any clear)
+// and those words' high byte, 0x04 in both (the clip ID 1 in 15:10, GUESS: X writes the window's
+// clip ID in bits 7:2 as for any window, and the model keeps that, not the fill's).
 
 // The multisample layout into R.msn, R.ms8 and R.msfull (word: at each write of 0x8000 or 0x8005);
 // R.msn 0 for any other layout.  0x8000's bits 17:16 name the samples, 1, 2 and 3 for 4, 8 and 16 and
@@ -1129,10 +1189,7 @@ static void imp_size(uint32_t *hs, int nh)
 // 24-bit accumulation buffer, the visual OpenGL Multipipe SDK's demos take, black in every frame.
 static void ms_layout(void)
 {
-    uint32_t w5 = PT(0x8005), k = (PT(0x8000) >> 16) & 3;
-    int n = k ? 2 << k : 0, sw = (int)(w5 & 63) - (int)((w5 >> 6) & 63);
-    int c12 = sw == 3 * n, c8 = 2 * sw == 3 * n;
-    R.msn = n && (c12 || c8) ? n : 0; R.ms8 = R.msn && c8;
+    R.msn = ms_samples(R.pt, &R.ms8);
     R.msfull = R.msn ? (1u << R.msn) - 1 : 0;
 }
 // Sample s's position: (*i, *j) eighths of a pixel from the pixel's middle in x and y, -4 to 3.
@@ -1269,8 +1326,8 @@ static void ms_fill(uint32_t op, const uint32_t *hs, int nh, int64_t x0, int64_t
                     }
                     R.ci[q] = -1; R.touched[q] = 1;
                 }
-                if (bufs) { MS.tag[p] = 1; MS.stag[p] = 0; }
-                if (ts) ms_untag(p);
+                if (bufs) ms_retag(p);
+                if (ts) ms_untag(p, R.rbuf);        // (GUESS: a read's, which names none for the draws)
                 MS.stag[p] = (uint16_t)((MS.stag[p] & ~tm) | ts);
                 if (zb) for (int k = 0; k < N; k++) MS.z[(size_t)k * NPIX + p] = zv[k];
                 if (sw)
@@ -1291,9 +1348,12 @@ static void fill(void)
     if (op & 8) {                               // (0xC-0xE: a read, GUESS - see the header): the
                                                 // rectangle's pixels as they are now
         if (PTSET(0x4196) && PT(0x4196) == 1) {
-            R.tcopy = 1; R.szread = !(PT(0x8040) & 2); R.tx0 = INT64_MIN;   // (tex_copy)
+            int vals = rdkind(R.pt);            // (the depth's or the stencil's values)
+            int own = R.rbuf, from = 0;
+            R.tcopy = 1; R.szread = vals == 1 && ~rd_prog(R.pt) & 3; R.tx0 = INT64_MIN;    // (tex_copy)
             R.tkind = R.tcpk; R.torg = R.tcpo; R.tend = R.tcpe; R.tcpk = 0;   // (what GE 0 told of it)
-            R.trbuf = R.rbuf;
+            R.trbuf = R.rbuf = rd_place((int)(~rd_prog(R.pt) & 15), &from);
+            draw_to(from);
             R.tmode = tc_mode(R.tkind, R.szread);
             read_x(op, &x0, &x1);
             y0 = sx25(y0); y1 = sx25(y1);       // (INFERRED: GL's reads set y as a 25-bit field,
@@ -1331,11 +1391,12 @@ static void fill(void)
                         }                                                    // overlay window)
                     }
                 }
+            R.rbuf = own;
+            draw_to(R.pbn);
             if (R.snaplog) {                    // (a depth or stencil read's pixels are values
                 uint64_t sum = 0; i = 0;        // in the CP's stream, and no host read takes
-                int vals = rdkind(w8005, PT(0x8040)) != 0;   // them from here: 0, as raster.asm's
-                for (int64_t y = R.sy0; y <= R.sy1; y++)     // snap_note makes them)
-                    for (int64_t x = R.sx0; x <= R.sx1; x++, i++)
+                for (int64_t y = R.sy0; y <= R.sy1; y++)     // them from here: 0, as raster.asm's
+                    for (int64_t x = R.sx0; x <= R.sx1; x++, i++)   // snap_note makes them)
                         if (!vals && x >= 0 && x < W && y >= 0 && y < H) {
                             uint64_t f = snap_fields(&R.snap[i]);
                             sum += (f & 0xfff) + (f >> 12 & 0xfff) + (f >> 24 & 0xfff) + (f >> 36 & 0xfff);
@@ -1352,7 +1413,7 @@ static void fill(void)
     if (op == 0) {
         uint32_t w0 = ~PT(0x8040);
         uint32_t a0 = w0 >> 16;
-        if ((w0 & 0xfffe) == 0x0010 && ((a0 & 0xff) == 0x0c || a0 == 0x8000 || a0 == 0x4000)) {
+        if ((w0 & 0xfff0) == 0x0010 && ((a0 & 0xff) == 0x0c || a0 == 0x8000 || a0 == 0x4000)) {
             inplace(unx(PT(0x4190) & 0x1fff), unx(PT(0x4192) & 0x1fff), y0, y1);
             return;
         }
@@ -1362,8 +1423,13 @@ static void fill(void)
         uint32_t hh[2] = {PT(k) >> 16, PT(k) & 0xffff};
         for (int j = 0; j < 2; j++) if (!nh || (hs[nh - 1] & 0x8000)) hs[nh++] = hh[j];
     }
-    if (R.msn) { ms_fill(op, hs, nh, x0, x1, y0, y1); return; }   // (a multisample layout's: ms_fill)
-    imp_size(hs, nh);                           // (medium and large pixels: the words held)
+    if (R.pbn) for (int i = 0; i < nh; i++)     // (a pixel buffer's words: a window's, pb_layout)
+        if (imp_word(hs[i]) - R.pbn >= 4) hs[i] = ~((~hs[i] & 0xffff) - ((uint32_t)R.pbn << 3)) & 0xffff;
+    R.facc24 = acc24_clear(hs, nh, R.fu24);     // (an accumulation buffer's clear)
+    if (!R.facc24) {
+        if (R.msn) { ms_fill(op, hs, nh, x0, x1, y0, y1); return; }   // (a multisample layout's: ms_fill)
+        imp_size(hs, nh);                       // (medium and large pixels: the words held)
+    }
     // A program none of whose entries writes (each of op 0 or 1, inverted bits 14:12) draws nothing
     // (INFERRED 2026-12-06: ge.u's copy onto itself under glDrawBuffer(NONE) is an op-0 rectangle
     // under 0x8040 = ~0x8000 alone, probe so2, where GL draws nothing; until then the model filled
@@ -1482,7 +1548,6 @@ static void fill(void)
     R.wbuf = (words & 1) ? 2 : (cw & 0x380) ? ((cw & 0x70) ? 2 : 1) : 0;
     if (R.fmw) R.wbuf = (R.fmw & 0x380) ? ((R.fmw & 0x70) ? 2 : 1) : 0;   // (the masked words' buffers)
     // a 24-bit accumulation buffer's clear writes its six words and nothing else (acc24_clear)
-    R.facc24 = acc24_clear(hs, nh, R.fu24);
     if (R.facc24) { R.facc = 0; R.fz = 0; R.fs = R.fsonly = 0; R.fnocol = 1; R.fmw = 0; R.fpw = 0; }
     // the plane words and nothing else: no colour, depth, stencil or accumulator word (gfx/raster.asm
     // td_fill's fponly)
@@ -2096,8 +2161,8 @@ static int blend_factor(int e)                  // a factor entry (inverted) -> 
                    : op == 0xd ? BF_CC : -1);
 }
 
-// The fragment operations' program (imp_prog: blend_state, mask_state, logic_op, no_colour and
-// tex_listd read it) starts at 0x8044's high half, or in a multisample layout (R.msn) at 0x8040's
+// The fragment operations' program (imp_prog: blend_state, mask_state, logic_op and tex_listd read
+// it) starts at 0x8044's high half, or in a multisample layout (R.msn) at 0x8040's
 // (INFERRED 2026-12-11 by injection, IRIX 6.2's ge.u: every blend function and equation, colour
 // mask and logic op, 567 states, into ideas_ogl's and atlantis's multisample states from vl4's
 // trace and into gt3's single-sample one; triangles, lines, points and images alike;
@@ -2132,19 +2197,27 @@ static int imp_prog(int e[128])                 // the fragment operations' prog
     return n;
 }
 
-// No colour buffer (DECODED 2026-11-02 by injection; newton's hide_wall_exterior): IRIS GL's
-// backbuffer / frontbuffer reach the GE as u.hi A2, whose word 2 is how many colour buffers are
-// enabled (newton's backbuffer(FALSE) sends 0, its normal drawing 1, a frontbuffer(TRUE) clear 2)
-// and word 3 a 2-bit sub-field (0, 1, or 2 for ffffffff; newton's 0 / 1 follow the frame's
-// buffer).  ge.u then writes the program as that many colour writes, `0000 0070` pairs, the last
-// `0000 807s` (s the sub-field), each a blend program instead when blending is on.  With none it
-// is just `0000 800s`, whatever the blending or the colour mask: the triangle writes no colour,
-// only what its depth and stencil tests write (GUESS that the GE's state means this; it is what
-// GL says).
-static int no_colour(void)
+// The colour buffers a draw writes, in R.wbuf's form (CONFIRMED 2027-01-01 by injection, IRIX 5.3,
+// 6.2 and 6.5.22, OpenGL's glDrawBuffer and IRIS GL's u.hi A2, with every kind of primitive and
+// operation; docs/re-raster.md "The draws' buffers").  The program has a whole part for each
+// buffer, whose end names it in bits 1:0: `0000 007b` for a plain write, `0000 08Ab` and the like
+// for a function or a mask's merge.  Every part blends and logic-ops with the stored pixel of ONE
+// buffer, the last part's (OpenGL's front one).  In a multisample layout that program writes the
+// samples, and the list at 0x8050 has the buffers their average goes into, `0600 08Ab` each, the
+// last one's colour a tagged pixel's samples.  Without any (glDrawBuffer(GL_NONE); newton's
+// backbuffer(FALSE)) the list is `0000 800b`, or `0000 8880` with samples, whatever the operation:
+// 3, the tests alone.  A GL window's draws into its colour words name them so; the registers do for
+// the rest (X's programs; a stencil image's; SGI's diagnostics': banks).
+static int draw_buf(void)
 {
-    int e[128], n = imp_prog(e);
-    return n == 2 && e[0] == 0 && (e[1] & 0x7ff0) == 0;
+    int e[128], n = imp_list(e, R.msn ? 0x8050 : 0x8044), w = 0, o = 0;
+    if (R.popw) return R.dbuf;                  // (the planes instead: plane_put)
+    for (int i = 1; i < n; i += 2)              // (each pair's second entry)
+        if ((e[i] & 0x60) == 0x20 || (e[i] & 0x7c) == 0x70) { o = e[i] & 3; w |= 1 << o; }
+        else if (!w && (e[i] & 0xf770) == 0x8000) return 3;
+    if (!w || !gl_win() || (PT(0x8005) >> 12 & 63) != 4) return R.dbuf;
+    w = (w & 3) - 1;                            // (2 and 3, a stereo window's right buffers, aren't kept)
+    return w < 0 ? 3 : w | ((w == 2 ? 0 : w) ^ (o & 1)) << 2;
 }
 
 // In colour-index mode the same merge carries the index's mask (CONFIRMED from ge.u's code, IRIX
@@ -2989,7 +3062,7 @@ static void texel_put(int64_t x, int64_t y, const Tex *t, const int64_t l12[3], 
 {
     if (x < 0 || x >= W || y < 0 || y >= H) return;
     uint64_t T = texel(x, y, t, w);
-    int q = (int)((H - 1 - y) * W + x) + (R.wbuf & 1) * NPIX;
+    int q = (int)((H - 1 - y) * W + x) + op_buf() * NPIX;
     int64_t dst[4] = {R.l12[q][0], R.l12[q][1], R.l12[q][2], R.al[q]}, out[4];
     label_mix(l12, T, dst, out);
     put12(x, y, out, -1, out[3]);
@@ -3020,15 +3093,14 @@ static int st_cmp(uint32_t sw, int v) { int m = (sw >> 24) & 0xff; return cmp(sw
 // the alpha its source pixel has (the copy takes the pixel words whole: INFERRED 2026-12-06; 4095,
 // no alpha planes kept, until then).  img_begin takes the state at the XY_Image, img_put draws a pixel
 // through it.
-static struct { int blend, son, nocol, cm_on, lop, dbuf; Blend bl; uint32_t sw; uint8_t swm; int64_t cm[4]; } IB;
+static struct { int blend, son, cm_on, lop, wbuf; Blend bl; uint32_t sw; uint8_t swm; int64_t cm[4]; } IB;
 static void img_begin(void)
 {
-    IB.dbuf = -1;                                      // (the destination: the buffer written; inplace's
-    IB.blend = !ci_mode() && !R.popw && blend_state(&IB.bl);   // FRONT_AND_BACK parts another)
+    IB.blend = !ci_mode() && !R.popw && blend_state(&IB.bl);
     IB.son = (PT(0x8000) >> 12) & 1; IB.sw = PT(0x8003); IB.swm = (uint8_t)(PT(0x8004) >> 6);
     IB.cm_on = mask_state(IB.cm);
-    IB.nocol = !R.popw && no_colour();
-    IB.lop = IB.nocol ? -1 : logic_op();               // (in the plane state too: plane_put)
+    IB.wbuf = draw_buf();
+    IB.lop = logic_op();                               // (in the plane state too: plane_put)
 }
 // pixel (x, y): its 12-bit colour v (an index in v[0] when ci >= 0) and alpha a
 static void img_put(int64_t x, int64_t y, const int64_t v[3], int64_t a, int ci)
@@ -3041,26 +3113,16 @@ static void img_put(int64_t x, int64_t y, const int64_t v[3], int64_t a, int ci)
         stencil_apply(&R.st[p], pass ? (sw >> 9) & 7 : (sw >> 3) & 7, sw, IB.swm);   // (zpass: no depth
         if (!pass) return;                                                         // test)
     }
-    if (IB.nocol) return;
+    if (IB.wbuf == 3) return;
     int64_t col[4] = {v[0], v[1], v[2], a};
-    int lop = IB.lop;
-    if (IB.blend && ci < 0) {                            // over the buffer written (the first of both),
-        int q = p + (IB.dbuf >= 0 ? IB.dbuf : R.wbuf & 1) * NPIX;   // or IB.dbuf's
+    R.wbuf = IB.wbuf; R.lop = IB.lop; R.cm_on = IB.cm_on; memcpy(R.cm, IB.cm, sizeof R.cm);   // (put's)
+    if (IB.blend && ci < 0) {
+        int q = p + op_buf() * NPIX;
         int64_t dst[4] = {R.l12[q][0], R.l12[q][1], R.l12[q][2], R.al[q]};
         blend_px(&IB.bl, col, dst);
     }
-    if (IB.dbuf >= 0 && lop >= 0) {                     // a logic op over buffer IB.dbuf's pixel, here
-        int q = p + IB.dbuf * NPIX;                     // (put's over the buffer written)
-        if (ci >= 0) col[0] = ci = (int)lopf(lop, ci, R.ci[q] >= 0 ? R.ci[q] : R.l12[q][0]);
-        else {
-            for (int k = 0; k < 3; k++) col[k] = lopf(lop, col[k], R.l12[q][k]);
-            col[3] = lopf(lop, col[3], R.al[q]);
-        }
-        lop = -1;
-    }
-    R.cm_on = IB.cm_on; memcpy(R.cm, IB.cm, sizeof R.cm); R.lop = lop;   // (put applies them)
     put12(x, y, col, ci, col[3]);
-    R.cm_on = 0; R.lop = -1;
+    R.wbuf = R.dbuf; R.cm_on = 0; R.lop = -1;
 }
 
 // A copy onto itself (glCopyPixels with the raster position on its own source, from the buffer
@@ -3106,7 +3168,7 @@ static int ip_parts(IpPart *o, int max)
     for (uint32_t k = 0x8040; k < 0x8080 && n < max; k++) {
         uint32_t v = ~PT(k);
         int A = (int)(v >> 16), B = (int)(v & 0xffff);
-        int rb = (B & 0x10) ? B & 1 : -1;               // (the buffer the pair reads)
+        int rb = (B & 0x10) ? B & 15 : -1;              // (the bank the pair reads)
         if ((B & 0x7e) == 0x20) {                       // the write
             c.w = B & 1; c.f = (B >> 7) & 31;
             if (c.f == 31) { c.merge = 1; c.f = mb < 0 ? 3 : (mb >> 7) & 31; }
@@ -3137,8 +3199,8 @@ static int ip_factor(int A, int dside)                  // a factor pair's A -> 
 }
 static void ip_state(const IpPart *p)                   // the part's own over img_begin's (IB)
 {
-    IB.blend = 0; IB.lop = -1; IB.nocol = 0; IB.cm_on = 0;
-    IB.dbuf = p->d >= 0 && p->d != p->w ? p->d : -1;
+    IB.blend = 0; IB.lop = -1; IB.cm_on = 0;
+    IB.wbuf = p->w | (p->d >= 0 && p->d != p->w) << 2;
     if (p->f < 16) IB.lop = p->f == 3 ? -1 : p->f;
     else if (!ci_mode() && (p->f == 17 || p->f == 19 || p->f == 28 || p->f == 29)) {   // (RGB alone:
         Blend *b = &IB.bl;                                                             // img_begin)
@@ -3166,19 +3228,24 @@ static void inplace(int64_t x0, int64_t x1, int64_t y0, int64_t y1)
     if (y0 < 0) y0 = 0;
     if (x1 > W - 1) x1 = W - 1;
     if (y1 > H - 1) y1 = H - 1;
+    if (x0 > x1 || y0 > y1) return;
     IpPart pt[16];
-    int np = ip_parts(pt, 16), rb = R.rbuf, wb = R.wbuf;
+    int np = ip_parts(pt, 16), rb = R.rbuf;
+    Snap *s0 = malloc((size_t)(x1 - x0 + 1) * (size_t)(y1 - y0 + 1) * sizeof *s0), *s;
     for (int i = 0; i < np; i++) {                      // (each part over the rectangle in turn: the
-        img_begin(); ip_state(&pt[i]);                  // same as the IMP's part after part a pixel,
-        R.rbuf = pt[i].s; R.wbuf = pt[i].w;             // no pixel reading another)
+        int from = R.pbn;                               // same as the IMP's part after part a pixel,
+        R.rbuf = pt[i].s < 2 ? pt[i].s : rd_place(pt[i].s, &from);      // no pixel reading another)
+        draw_to(from); s = s0;                          // (s in a pixel buffer, or from one in the window)
+        for (int64_t y = y0; y <= y1; y++) for (int64_t x = x0; x <= x1; x++) pixel(x, y, s++);
+        draw_to(R.pbn); s = s0;
+        img_begin(); ip_state(&pt[i]);
         for (int64_t y = y0; y <= y1; y++)
-            for (int64_t x = x0; x <= x1; x++) {
-                Snap s; pixel(x, y, &s);                // (buffer s: R.rbuf)
-                int64_t v[3] = {s.l12[0], s.l12[1], s.l12[2]};
-                img_put(x, y, v, s.al, s.ci);
+            for (int64_t x = x0; x <= x1; x++, s++) {
+                int64_t v[3] = {s->l12[0], s->l12[1], s->l12[2]};
+                img_put(x, y, v, s->al, s->ci);
             }
     }
-    R.rbuf = rb; R.wbuf = wb;
+    free(s0); R.rbuf = rb;
 }
 
 // The accumulation buffer (INFERRED 2026-11-12 by injection into powerflip's X Logo, whose -Rs
@@ -3192,44 +3259,57 @@ static void inplace(int64_t x0, int64_t x1, int64_t y0, int64_t y1)
 // or x 2^20; OpenGL's accumulate and clear-accumulate x 16 more, its add's x 4096: ge.u's code):
 //   accumulate        360c 0292 080c 019b 084c 089b 0000 8aa2         acc += colour(b) x 0x8008 / 2^32
 //   clear-accumulate  080c 001b 084c 089b 0000 8aa2                   acc = colour(b) x 0x8008 / 2^32
-//   return (IRIS GL)  080c 0292 0000 0180 0000 0d80 0000 0d80 084c 0d92 0000 0880 0000 0d80 0000 82ab
-//                                                                     colour(b) = acc x 0x8008 / 2^16
-//   return (OpenGL)   080c 0292 0000 0180 0000 0d80 0000 0d80 084c 0d92 0000 0880 0000 82ab
-//                                                                     colour(b) = acc x 0x8008 / 2^20
+//   return (IRIS GL)  080c 0292 0000 0180 0000 0d80 0000 0d80 084c 0d92 0000 0880 0000 0d80 0000 82aB
+//                                                                     colour(B) = acc x 0x8008 / 2^16
+//   return (OpenGL)   080c 0292 0000 0180 0000 0d80 0000 0d80 084c 0d92 0000 0880 0000 82aB
+//                                                                     colour(B) = acc x 0x8008 / 2^20
 //   multiply          (return's first ten) 088c 0892 0000 8aa2         acc = acc x 0x8008 / 2^20
 //   add               360c 0292 3620 0180 0ce1 0880 0000 88a2         acc += 0x8008 / 2^20
-// b, the frame's buffer, is bit 0 of the entries shown with it.  The units (INFERRED 2026-12-05 from
-// both libraries' weights and clamps in ge.u, re-raster.md "The accumulation buffer"): IRIS GL's
-// accumulators hold its 8-bit pixel units (its colours are 0-255: AC_CLEAR's and AC_ADD's values go
-// in as they are, up to 4096, and its return's one more `0000 0d80` makes them colour again, x 16),
-// OpenGL's 12-bit colour units (its x 16 makes a 12-bit colour x its value; glClear(ACCUM) fills f x
-// 4095; its add's x 4096 adds GL's value in them), so each library gets its own semantics from the
-// one arithmetic; GUESS: that the extra pair is the x 16.  GUESSES too: the storage (one 16-bit word
-// a channel, R G B, signed; 3 words x 16 bits is the paper's arithmetic), truncation and saturation,
-// add's addend (0x8009 = 0x10000 with it, unused), return writing buffer b alone.  -> the operation
-// (1 accumulate, 2 clear-accumulate, 3 IRIS GL's return, 4 multiply, 5 add, 7 OpenGL's return) and
-// *b, or 0; a 24-bit buffer's (acc24_op), 0x100 | its operation.
+// b is the buffer read (glReadBuffer's, u.hi A2's last word), B one drawn, a pair `0000 02aB` more
+// in front for each other one (CONFIRMED 2027-01-01 by injection, IRIX 6.2 and 6.5.22, both
+// libraries and both sizes of buffer); a colour mask isn't in the return.  The 2s are the
+// accumulation buffer's group of three words, counted from the colours' first: 2 after two colour
+// buffers, 4 after two more that are aux buffers (CONFIRMED 2027-01-01 from IRIX 6.5.22's programs,
+// a window's 0x44D3).  The units (INFERRED 2026-12-05 from both libraries' weights and clamps in
+// ge.u, re-raster.md "The accumulation buffer"): IRIS GL's accumulators hold its 8-bit pixel units
+// (its colours are 0-255: AC_CLEAR's and AC_ADD's values go in as they are, up to 4096, and its
+// return's one more `0000 0d80` makes them colour again, x 16), OpenGL's 12-bit colour units (its x
+// 16 makes a 12-bit colour x its value; glClear(ACCUM) fills f x 4095; its add's x 4096 adds GL's
+// value in them), so each library gets its own semantics from the one arithmetic; GUESS: that the
+// extra pair is the x 16.  GUESSES too: the storage (one 16-bit word a channel, R G B, signed; 3
+// words x 16 bits is the paper's arithmetic), truncation and saturation, add's addend (0x8009 =
+// 0x10000 with it, unused).  -> the operation (1 accumulate, 2 clear-accumulate, 3 IRIS GL's
+// return, 4 multiply, 5 add, 7 OpenGL's return) and *b, the buffer read or a return's buffers
+// written (0, 1, 2 both, 3 none: acc_banks), or 0; a 24-bit buffer's (acc24_op), 0x100 | its
+// operation.
 static int acc24_op(int *b);
+static int acc_banks(int bk) { return (bk - 1) & 3; }   // from 1 << each bank (2 and 3, a stereo window's
+                                                    // right buffers, aren't kept)
+static int acc_same(int e, int t)                   // an entry of a program against the table's: bit 0 may
+{                                                   // differ, and a 2 stands for any group past the first
+    return (t & 2) ? ((e ^ t) & ~15) == 0 && (e & 15) > 0 : ((e ^ t) & ~1) == 0;
+}
 static int acc_op(int *b)
 {
-    static const struct { int op, n, bufe; uint16_t e[16]; } T[] = {
+    static const struct { int op, n, bufe; uint16_t e[14]; } T[] = {   // (bufe: the entry whose bit 0 is b)
         {1, 8, 3, {0x360c, 0x0292, 0x080c, 0x0190, 0x084c, 0x0890, 0x0000, 0x8aa2}},
         {2, 6, 1, {0x080c, 0x0010, 0x084c, 0x0890, 0x0000, 0x8aa2}},
-        {3, 16, 15, {0x080c, 0x0292, 0x0000, 0x0180, 0x0000, 0x0d80, 0x0000, 0x0d80, 0x084c, 0x0d92, 0x0000, 0x0880,
-                     0x0000, 0x0d80, 0x0000, 0x82a0}},
-        {4, 14, -1, {0x080c, 0x0292, 0x0000, 0x0180, 0x0000, 0x0d80, 0x0000, 0x0d80, 0x084c, 0x0d92, 0x088c, 0x0892,
+        {3, 14, 0, {0x080c, 0x0292, 0x0000, 0x0180, 0x0000, 0x0d80, 0x0000, 0x0d80, 0x084c, 0x0d92, 0x0000, 0x0880,
+                     0x0000, 0x0d80}},
+        {4, 14, 0, {0x080c, 0x0292, 0x0000, 0x0180, 0x0000, 0x0d80, 0x0000, 0x0d80, 0x084c, 0x0d92, 0x088c, 0x0892,
                      0x0000, 0x8aa2}},
-        {5, 8, -1, {0x360c, 0x0292, 0x3620, 0x0180, 0x0ce0, 0x0880, 0x0000, 0x88a2}},
-        {7, 14, 13, {0x080c, 0x0292, 0x0000, 0x0180, 0x0000, 0x0d80, 0x0000, 0x0d80, 0x084c, 0x0d92, 0x0000, 0x0880,
-                     0x0000, 0x82a0}},
+        {5, 8, 0, {0x360c, 0x0292, 0x3620, 0x0180, 0x0ce0, 0x0880, 0x0000, 0x88a2}},
+        {7, 12, 0, {0x080c, 0x0292, 0x0000, 0x0180, 0x0000, 0x0d80, 0x0000, 0x0d80, 0x084c, 0x0d92, 0x0000, 0x0880}},
     };
-    int e[128], n = imp_list(e, 0x8044);   // (0x8044's in a multisample layout too: OPEN, not seen there)
+    int e[128], n = imp_list(e, 0x8044), bk = 0;    // (0x8044's in a multisample layout too: mol1's window)
+    for (; n > 1 && !e[n - 2] && (e[n - 1] & 0x7ff0) == 0x02a0; n -= 2) bk |= 1 << (e[n - 1] & 15);
+                                                    // (a return's banks: taken off its end)
     for (size_t t = 0; t < sizeof T / sizeof T[0]; t++) {
         if (n != T[t].n) continue;
         int i = 0;
-        while (i < n && (e[i] & ~1) == T[t].e[i]) i++;
+        while (i < n && acc_same(e[i], T[t].e[i])) i++;
         if (i < n) continue;
-        *b = T[t].bufe >= 0 ? e[T[t].bufe] & 1 : 0;
+        *b = bk ? acc_banks(bk) : e[T[t].bufe] & 1;
         return T[t].op;
     }
     int ctl = acc24_op(b);
@@ -3283,7 +3363,7 @@ static const char *const A24_RET8 = "360c 029H 0ccc 019L 0000 0880 0000 0d80 000
 static const char *const A24_RET7 =
     "0c0c 029H 0000 0180 0000 0d80 0000 0d80 0c4c 0d9H 0c0c 089L 0c4c 089L 0000 0a80";
 // e[*i..] against the template t (hex entries; one ending in H, L, C or B has that slot's number,
-// 0-3, in its low digit): -> 1 with *i past it and the slots seen in s[] (-1 unseen), or 0
+// 0-15, in its low digit): -> 1 with *i past it and the slots seen in s[] (-1 unseen), or 0
 static int a24_match(const int *e, int n, int *i, const char *t, int s[4])
 {
     int j = *i;
@@ -3298,9 +3378,9 @@ static int a24_match(const int *e, int n, int *i, const char *t, int s[4])
         if (j >= n) return 0;
         if (slot < 0) { if (e[j] != base) return 0; }
         else {
-            if ((e[j] & ~3) != base) return 0;
-            if (s[slot] >= 0 && s[slot] != (e[j] & 3)) return 0;
-            s[slot] = e[j] & 3;
+            if ((e[j] & ~15) != base) return 0;
+            if (s[slot] >= 0 && s[slot] != (e[j] & 15)) return 0;
+            s[slot] = e[j] & 15;
         }
         j++;
     }
@@ -3320,7 +3400,7 @@ static int acc_prog(int e[128])
     return n;
 }
 // -> the 24-bit buffer's operation the program is (bits 3:0; 16 the negative program, 32 IRIS GL's
-// return) and *b the colour buffer it reads or writes (2 both: a return to banks 0 and 1), or 0
+// return) and *b as acc_op's, or 0
 static int acc24_op(int *b)
 {
     int e[128], n = acc_prog(e);
@@ -3347,12 +3427,7 @@ static int acc24_op(int *b)
         bk |= 1 << s4[3];
     }
     if (!a24_match(e, n, &i, "0000 02cH 0000 82dL", s) || i != n || s[0] < 0 || s[1] != s[0] + 1) return 0;
-    if (bk & ~3) {                                      // (banks 2, 3: not on 1 RM)
-        static int logged;
-        if (!logged++) fprintf(stderr, "raster: a 24-bit return to banks %x isn't modelled\n", bk);
-        bk &= 3;
-    }
-    *b = bk == 3 ? 2 : bk == 2 ? 1 : 0;
+    *b = acc_banks(bk);
     return ctl;
 }
 static uint32_t sat24(int64_t x) { return x < 0 ? 0 : x > 0xffffff ? 0xffffff : (uint32_t)x; }
@@ -3382,37 +3457,40 @@ static int64_t acc24(int ctl, uint32_t u, int64_t c, const uint32_t r[5])
     }
     return u;
 }
-// A 24-bit buffer's clear (AC_CLEAR, glClear's ACCUM_BUFFER_BIT, multiplying by 0): a fill of its six
-// words, a..a+5 from sources 0-5 (DECODED by injection: AC_CLEAR 100 and -5, glClearAccum 0.5, -0.25,
-// 1, 0 and -1, 0, 0.999, -0.5), each source pair 0x8008 + 2k, 0x8009 + 2k two words, P[31:24]:P[19:12]
-// then P[7:0]:Q[27:20] (the lanes the 12-bit colour clears take: their decoding in fill_planes is
-// this); u -> the value for R, G and B, or 0 when the fill isn't one.  a is 7 or 10 (after one or
-// two colour buffers), or, past them, d - 6: the six words below the depth's first (d = 0x8005 bits
-// 5:0; IRIX 5.3's libgl.so, sub_F149AE4, makes d the colour buffers' end + the accumulation's words,
-// acsize / 4, CONFIRMED from its code 2026-12-07; every one seen has a = 7 or 10)
+// A 24-bit buffer's clear (AC_CLEAR, glClear's ACCUM_BUFFER_BIT, multiplying by 0): a fill of its
+// six words, a..a+5 from sources 0-5 (DECODED by injection: AC_CLEAR 100 and -5, glClearAccum 0.5,
+// -0.25, 1, 0 and -1, 0, 0.999, -0.5), each source pair 0x8008 + 2k, 0x8009 + 2k two words,
+// P[31:24]:P[19:12] then P[7:0]:Q[27:20] (the lanes the 12-bit colour clears take: their decoding
+// in fill_planes is this); u -> the value for R, G and B, or 0 when the fill isn't one.  a is 7 or
+// 10 (after one or two colour buffers), or, past them, d - 6: the six words below the depth's first
+// (d = 0x8005 bits 5:0; IRIX 5.3's libgl.so, sub_F149AE4, makes d the colour buffers' end + the
+// accumulation's words, acsize / 4, CONFIRMED from its code 2026-12-07; every one seen has a = 7 or
+// 10).  In a multisample layout a 12-bit buffer's too, three words from sources 0-2: the buffer
+// ends where the samples' colours begin, 0x8005 bits 11:6 (CONFIRMED 2027-01-01 by injection,
+// 0x45A2, 0x44DF, 0x4428, 0x4359, IRIX 6.5.22), and a colour buffer's clear writes the samples'
+// tags, word 1, as well
 static int acc24_clear(const uint32_t *hs, int nh, uint32_t u[3])
 {
-    int src[64], a = -1, nw = 0, d = (int)(PT(0x8005) & 63);
+    int src[64], a, d = (int)(PT(0x8005) & 63);
     for (int k = 0; k < 64; k++) src[k] = -1;
     for (int i = 0; i < nh; i++) {
-        int o3 = (~hs[i] >> 12) & 7, wd = imp_word(hs[i]);
-        if (o3 != 3) return 0;
-        src[wd] = ~hs[i] & 7; nw++;
+        if (((~hs[i] >> 12) & 7) != 3) return 0;
+        src[imp_word(hs[i])] = ~hs[i] & 7;
     }
-    if (nw != 6) return 0;
-    if (src[7] == 0) a = 7; else if (src[10] == 0) a = 10;
-    else if (d - 6 > 10 && src[d - 6] == 0) a = d - 6;
-    else return 0;
-    for (int k = 0; k < 6; k++) if (src[a + k] != k) return 0;
+    if (nh != 6 && !(R.msn && nh == 3)) return 0;
+    if (R.msn) a = (int)((PT(0x8005) >> 6) & 63) - nh;
+    else a = src[7] == 0 ? 7 : src[10] == 0 || d <= 16 ? 10 : d - 6;
+    for (int k = 0; k < nh; k++) if (a < 0 || src[a + k] != k) return 0;
     uint32_t w[6];
-    for (int k = 0; k < 6; k++) {
+    for (int k = 0; k < nh; k++) {
         uint32_t p = PT(0x8008 + (k & ~1)), q = PT(0x8009 + (k & ~1));
         w[k] = k & 1 ? (p & 0xff) << 8 | (q >> 20 & 0xff) : (p >> 24 & 0xff) << 8 | (p >> 12 & 0xff);
     }
-    for (int g = 0; g < 2; g++) {                       // (each group's R, G, B: as a colour buffer's)
+    u[0] = u[1] = u[2] = 0;
+    for (int g = 0; 3 * g < nh; g++) {                  // (each group's R, G, B: as a colour buffer's)
         uint32_t x = w[3 * g], y = w[3 * g + 1], z = w[3 * g + 2];
         uint32_t c[3] = {z & 0xfff, (y & 0xff) << 4 | z >> 12, (x & 15) << 8 | y >> 8};
-        for (int k = 0; k < 3; k++) u[k] = g ? (u[k] | c[k]) : c[k] << 12;
+        for (int k = 0; k < 3; k++) u[k] = u[k] << 12 | c[k];
     }
     return 1;
 }
@@ -3445,7 +3523,8 @@ static void acc_poly(const TriEdges *te, int op, int b, const int64_t *lv)
     int64_t ylo = cy0 < 0 ? 0 : cy0, yhi = cy1 > H - 1 ? H - 1 : cy1;
     int64_t xlo = cx0 < 0 ? 0 : cx0, xhi = cx1 > W - 1 ? W - 1 : cx1;
     tri_rows(te, &ylo, &yhi);
-    int64_t wt = PT(0x8008);
+    int big = op & 0x100, o = op & (big ? 15 : 255), ret = o == 7 || o == (big ? 8 : 3);   // (big: a 24-bit buffer's, acc24)
+    int64_t wt = PT(0x8008), c[3];
     uint32_t r24[5] = {PT(0x8008), PT(0x8009), PT(0x800a), PT(0x800b), PT(0x800c)};
     for (int64_t y = ylo; y <= yhi; y++) {
         int64_t xs, xe;
@@ -3454,43 +3533,34 @@ static void acc_poly(const TriEdges *te, int op, int b, const int64_t *lv)
             int p = (int)((H - 1 - y) * W + x), q = p + (b & 1) * NPIX;
             if (clip_fail(p)) continue;
             int32_t *a = R.acc[p];
-            if (op & 0x100) {                               // a 24-bit buffer's (acc24)
-                int ctl = op & 0xff, o = ctl & 15;
-                for (int k = 0; k < 3; k++) {
-                    uint32_t u = (uint32_t)R.acchi[p][k] << 12 | ((uint32_t)a[k] & 0xfff);
-                    if (o == 7 || o == 8) {                 // (a return: into bank b, 2 both)
-                        int64_t c = acc24(ctl, u, 0, r24);
-                        for (int bb = 0; bb < 2; bb++) {
-                            if (b != 2 && bb != b) continue;
-                            int qq = p + bb * NPIX;
-                            R.l12[qq][k] = (uint16_t)c;
-                            if (k == 2) { R.ci[qq] = -1; R.al[qq] = 0; R.touched[qq] = 1; }   // (A: acc_poly)
-                        }
-                        continue;
-                    }
-                    u = (uint32_t)acc24(ctl, u, (o == 1 || o == 2) ? R.l12[q][k] : 0, r24);
-                    R.acchi[p][k] = (uint16_t)(u >> 12); a[k] = (int32_t)(u & 0xfff);
-                }
-                continue;
-            }
-            if (op == 6) { for (int k = 0; k < 3; k++) a[k] = (int32_t)lv[k]; continue; }
             for (int k = 0; k < 3; k++) {
-                if (op == 3 || op == 7) {                   // (IRIS GL's x 16: its pixel units)
-                    int64_t c = (int64_t)a[k] * wt >> (op == 3 ? 16 : 20);
-                    c = c < 0 ? 0 : c > 4095 ? 4095 : c;
-                    R.l12[q][k] = (uint16_t)c;
-                    continue;
+                if (big) {
+                    c[k] = acc24(op & 0xff, (uint32_t)R.acchi[p][k] << 12 | ((uint32_t)a[k] & 0xfff), o < 3 ? R.l12[q][k] : 0, r24);
+                    if (!ret) { R.acchi[p][k] = (uint16_t)(c[k] >> 12); a[k] = (int32_t)(c[k] & 0xfff); }
+                } else if (ret) {                           // (IRIS GL's x 16: its pixel units)
+                    c[k] = (int64_t)a[k] * wt >> (o == 3 ? 16 : 20);
+                    c[k] = c[k] < 0 ? 0 : c[k] > 4095 ? 4095 : c[k];
+                } else if (o == 6) a[k] = (int32_t)lv[k];
+                else {
+                    int64_t v = o == 1 ? a[k] + ((int64_t)R.l12[q][k] * wt >> 32)
+                              : o == 2 ? (int64_t)R.l12[q][k] * wt >> 32
+                              : o == 4 ? (int64_t)a[k] * wt >> 20
+                              : a[k] + (wt >> 20);
+                    a[k] = (int32_t)(v < -32768 ? -32768 : v > 32767 ? 32767 : v);
                 }
-                int64_t v = op == 1 ? a[k] + ((int64_t)R.l12[q][k] * wt >> 32)
-                          : op == 2 ? (int64_t)R.l12[q][k] * wt >> 32
-                          : op == 4 ? (int64_t)a[k] * wt >> 20
-                          : a[k] + (wt >> 20);
-                a[k] = (int32_t)(v < -32768 ? -32768 : v > 32767 ? 32767 : v);
             }
             // a return's alpha 0 (GUESS: the accumulators hold R, G and B alone, and the polygon
             // ge.u draws for it has every colour plane, A's too, 0: docs/re-raster.md "Destination
             // alpha")
-            if (op == 3 || op == 7) { R.ci[q] = -1; R.al[q] = 0; R.touched[q] = 1; }
+            if (ret) {
+                for (int bb = 0; bb < 2; bb++) {
+                    if (b != 2 && bb != b) continue;
+                    q = p + bb * NPIX;
+                    for (int k = 0; k < 3; k++) R.l12[q][k] = (uint16_t)c[k];
+                    R.ci[q] = -1; R.al[q] = 0; R.touched[q] = 1;
+                }
+                if (b != 3) ms_retag(p);
+            }
         }
     }
 }
@@ -3512,16 +3582,20 @@ typedef struct {
     int zon, zf, zw, son; uint32_t sw; uint8_t swm;      // the depth and stencil tests
     int64_t zs, zdx, zdy;                                // the depth plane
     int nocol, fog;
+    int smo;                                             // alpha antialiased (COVGCtl: poly, prim)
     uint16_t msat[16], msm[4]; int msmk, msone;          // a multisample layout's alpha-to-mask table, sample
                                                          // masks, either not all ones, alpha to one (ms_px)
 } Frag;
 
 // The stage's state for a primitive whose word is w (start pixel x0 = unx(w & 0x1fff), y0 = sy(w):
-// XY_Poly's and the edge primitives' alike), R.c / R.sg set.  Sets R.cm_on and R.lop (frag_end
-// clears them).  -> 0 when the primitive writes nothing at all (no colour buffer, no test).
+// XY_Poly's and the edge primitives' alike), R.c / R.sg set.  Sets R.cm_on, R.lop and R.wbuf, which
+// put goes by and frag_end takes back.  -> 0 when the primitive writes nothing at all (no colour
+// buffer, no test).
+static void frag_end(void) { R.cm_on = 0; R.lop = -1; R.wbuf = R.dbuf; }
 static int frag_begin(Frag *F, uint64_t w)
 {
     F->w = w; F->x0 = unx(w & 0x1fff); F->y0 = sy(w);
+    F->smo = 0;
     flat_colour(F->c, &F->ci);
     int ci = F->ci;
     F->tex = tex_on() && tex_setup(&F->t);
@@ -3554,14 +3628,13 @@ static int frag_begin(Frag *F, uint64_t w)
     F->zw = F->zon & (PT(0x8004) >> 2);                  // (no store with the test off)
     F->son = (PT(0x8000) >> 12) & 1; F->sw = PT(0x8003); F->swm = (uint8_t)(PT(0x8004) >> 6);
     F->zs = sxb(REG(0x21, 0), 48); F->zdx = R.c * sxb(REG(0x22, 0), 48); F->zdy = R.sg * sxb(REG(0x23, 0), 48);
-    R.cm_on = mask_state(R.cm);                         // (put applies it, to an index too;
-                                                        // frag_end clears it)
-    F->nocol = !R.popw && no_colour();                  // (no colour buffer: the tests only)
+    R.cm_on = mask_state(R.cm);                         // (an index's too)
+    R.wbuf = draw_buf();
+    F->nocol = R.wbuf == 3;                             // (no colour buffer: the tests only)
     int64_t rawd;                                       // a raw write of the depth (raw_depth)
     if (raw_depth(&rawd)) { F->zon = 1; F->zf = 7; F->zw = 1; F->zs = rawd * 4096; F->zdx = F->zdy = 0; F->nocol = 1; }
-    if (F->nocol && !F->zon && !F->zw && !F->son) { R.cm_on = 0; return 0; }
-    R.lop = F->nocol ? -1 : logic_op();                // (put applies it, plane_put in the plane
-                                                        // state; frag_end clears it)
+    if (F->nocol && !F->zon && !F->zw && !F->son) { frag_end(); return 0; }
+    R.lop = F->nocol ? -1 : logic_op();                // (plane_put's in the plane state)
     F->fog = ci < 0 && !R.popw && fog_on();           // fog (fog_px), RGB
     F->msmk = F->msone = 0;                             // a multisample layout's masks (ms_px)
     if (R.msn) {
@@ -3579,7 +3652,6 @@ static int frag_begin(Frag *F, uint64_t w)
     }
     return 1;
 }
-static void frag_end(void) { R.cm_on = 0; R.lop = -1; }
 
 // A plane of the stage at pixel (x, y), at the place F->at in it (its middle, but for a pixel covered
 // in part: colour_at): 16 times its value there, truncated to it (GUESS); poly's wrap, shift and clamp
@@ -3684,11 +3756,16 @@ static int frag_ztest(const Frag *F, uint8_t *st, int32_t *zp, int64_t z, int ta
 
 static void ms_px(const Frag *F, int64_t x, int64_t y, uint32_t mask, int cov, int covd);
 
-// The pixel (x, y), which the primitive covers cov / covd of (a smooth polygon's samples, 64; a smooth
-// line's or point's coverage, 128; else all): its coverage scales the alpha for the alpha test
-// and the blending, after the texel's (truncated: CONFIRMED for a line's, GUESS for a polygon's).  In a
-// multisample layout an RGB fragment covers every sample of the pixel (ms_px; poly gives a multisample
-// polygon's its mask)
+// The pixel (x, y), which the primitive covers cov / covd of (a smooth polygon's samples, 64; a
+// smooth line's or point's coverage, 128; else all): its coverage scales the alpha for the alpha
+// test and the blending, after the texel's (truncated: CONFIRMED for a line's, GUESS for a
+// polygon's).  A smooth primitive's colour index takes the coverage as its low four bits (CONFIRMED
+// for lines and points by SGI's linesmooth(3G) and pntsmooth(3G): a ramp of 16 indexes from the
+// background to the colour; a polygon's INFERRED from OpenGL's rule, as IRIS GL's polysmooth is for
+// RGB alone; all of it 15, the scale GUESS: the coverage's 16ths, truncated).  A plane draw's
+// (popw) is as it was: OPEN, two planes haven't four bits (docs/re-raster.md "Antialiasing").  In a
+// multisample layout an RGB fragment covers every sample of the pixel (ms_px; poly gives a
+// multisample polygon's its mask)
 static void frag_px(const Frag *F, int64_t x, int64_t y, int cov, int covd)
 {
     if (R.msn && !R.popw && F->ci < 0) { ms_px(F, x, y, R.msfull, cov, covd); return; }
@@ -3701,9 +3778,10 @@ static void frag_px(const Frag *F, int64_t x, int64_t y, int cov, int covd)
     if (F->nocol) return;
     int64_t col[3], a; int pci;
     frag_colour(F, x, y, cov, covd, &T, &haveT, col, &pci, &a);
+    if (pci >= 0 && F->smo && !R.popw) pci = (pci & ~15) | (16 * cov / covd > 15 ? 15 : 16 * cov / covd);
     int64_t s4[4] = {col[0], col[1], col[2], a};
     if (F->blend) {
-        int q = p + (R.wbuf & 1) * NPIX;
+        int q = p + op_buf() * NPIX;
         int64_t dst[4] = {R.l12[q][0], R.l12[q][1], R.l12[q][2], R.al[q]};
         blend_px(&F->bl, s4, dst);
     }
@@ -3718,7 +3796,7 @@ static void frag_px(const Frag *F, int64_t x, int64_t y, int cov, int covd)
 // plus the slopes times its offset from the pixel's middle in sixteenths, 2 i (ms_pos), >> 16); the
 // fragment's one colour (frag_colour, at the place F->at) into each sample that passed, through the
 // label's blend (texel_put's), the blending, the logic op and the colour mask (put's, on the
-// sample's own colour); then the samples' average into the bank's buffer (both under R.wbuf 2).
+// sample's own colour); then the samples' average into each buffer written.
 static uint16_t ms_w8(int64_t v) { return (uint16_t)(v << 4 | v >> 4); }   // 8 bits widened to 12
 static void ms_px(const Frag *F, int64_t x, int64_t y, uint32_t mask, int cov, int covd)
 {
@@ -3745,8 +3823,7 @@ static void ms_px(const Frag *F, int64_t x, int64_t y, uint32_t mask, int cov, i
     int64_t col[3], a; int pci;
     frag_colour(F, x, y, cov, covd, &T, &haveT, col, &pci, &a);
     if (F->msone) a = 4095;
-    int b = R.wbuf & 1;
-    ms_untag(p);                                         // (a tagged pixel: its samples the bank's)
+    ms_untag(p, op_buf());                               // (a tagged pixel: its samples the bank's)
     if (F->label && !haveT) { T = texel(x, y, &F->t, F->w); haveT = 1; }
     for (int s = 0; s < N; s++) {
         if (!(pass >> s & 1)) continue;
@@ -3770,8 +3847,9 @@ static void ms_px(const Frag *F, int64_t x, int64_t y, uint32_t mask, int cov, i
     uint16_t o[4];
     for (int k = 0; k < 4; k++) o[k] = (uint16_t)(sum[k] / N);
     if (R.ms8) { for (int k = 0; k < 3; k++) o[k] = ms_w8(o[k]); o[3] = 4095; }
-    for (int bb = R.wbuf == 2 ? 0 : b; bb <= (R.wbuf == 2 ? 1 : b); bb++) {
-        int q = p + bb * NPIX;
+    for (int b = 0; b < 2; b++) {
+        if (!wr_buf(b)) continue;
+        int q = p + b * NPIX;
         for (int k = 0; k < 3; k++) R.l12[q][k] = o[k];
         R.al[q] = o[3]; R.ci[q] = -1; R.touched[q] = 1;
     }
@@ -3801,12 +3879,17 @@ static void poly(uint64_t w)
     int64_t lv[3];                                       // its clear on ge.u's many-rectangle
     if (raw_acc(lv)) { acc_poly(&te, 6, 0, lv); return; }   // path (raw_acc)
     // Another of ge.u's whole-window programs (0x8000 bit 21, a constant first edge) is not
-    // modelled, not drawn, but in the plane state (plane_kind: bit 21 alone is IRIS GL's OVERDRAW),
-    // where ge.u's plane clear under a plane mask (IRIX 6.2's sub_FFE86998, its polygon
-    // sub_FFE8A260 with every step 0: docs/re-raster.md "Overlay, underlay and popup planes") is one
-    // over the scissor, drawn in the planes (INFERRED 2026-12-06 by injection, probe pl1)
+    // modelled, not drawn, but for two kinds.  With 0x8005's word field (17:12) as GL's layout has
+    // it, on the colours (4), it is a colour's in a window with a stencil, which is what bit 21 says
+    // of the format: IRIS GL's patterned clear sends the same words but for it and 0x8004 in windows
+    // with and without one (CONFIRMED 2027-01-01 by injection, 5.3, 6.2 and 6.5.22: probe cl6).  And
+    // in the plane state (plane_kind: bit 21 alone is IRIS GL's OVERDRAW) ge.u's plane clear under a
+    // plane mask (IRIX 6.2's sub_FFE86998, its polygon sub_FFE8A260 with every step 0:
+    // docs/re-raster.md "Overlay, underlay and popup planes") is one over the scissor, drawn in the
+    // planes (INFERRED 2026-12-06 by injection, probe pl1)
     int64_t rdz;
-    if (!te.b[0] && (PT(0x8000) & 0x200000) && !R.popw && !raw_depth(&rdz)) return;
+    if (!te.b[0] && (PT(0x8000) & 0x200000) && ((PT(0x8005) >> 12) & 63) != 4 && !R.popw &&
+        !raw_depth(&rdz)) return;
     int64_t cy0, cy1, cx0, cx1; scissor(&cy0, &cy1, &cx0, &cx1);
     int64_t ylo = cy0 < 0 ? 0 : cy0, yhi = cy1 > H - 1 ? H - 1 : cy1;      // the scissor and the screen,
     int64_t xlo = cx0 < 0 ? 0 : cx0, xhi = cx1 > W - 1 ? W - 1 : cx1;      // the rows narrowed to the
@@ -3835,7 +3918,7 @@ static void poly(uint64_t w)
     // |a| + |b|, more than the farthest sample's 1/2 (|a| + |b|); tri_rows's rows reach a row past
     // the vertices), its count scaling the alpha (alpha x count / 64, GUESS: truncated) for the alpha
     // test and the blending; drawn whole with blending off
-    int psm = ((REG(0x46, 0) >> 4) & 3) == 1;
+    int psm = F.smo = ((REG(0x46, 0) >> 4) & 3) == 1;
     // a multisample polygon (the ms header): COVGCtl's polygon field 2 or 3 in a multisample
     // layout, each pixel any of its samples may reach (as psm's) drawn with the mask of the samples
     // inside (ms_cover)
@@ -3941,7 +4024,7 @@ static void prim(uint64_t w, int line)
     // fall in the line table's quarter (both filters are symmetric in x and y).
     int sm = line && !gpat && ((REG(0x46, 0) >> 2) & 3) == 1;
     int sp = !line && (REG(0x46, 0) & 3) == 1;
-    int cvon = sm || sp;                                // (the coverage scales the alpha: for the alpha
+    int cvon = F.smo = sm || sp;                        // (the coverage scales the alpha: for the alpha
                                                         // test, the blending and the alpha planes, which
                                                         // it reaches unblended too since 2026-12-06: GL's
                                                         // rule, and the RE's by SGI's gold frame ppep)
@@ -4098,24 +4181,25 @@ static void xyx_group(uint64_t w)
 
 // ---- the frame buffer into texture memory (shad's TX_FRAMEBUFFER_SRC) ----
 // INFERRED 2026-11-15 from SGI's shad ("Fast Shadows", IRIX 6.2's demos: texdef2d(..., 1, 512, 512,
-// NULL, props) with TX_FRAMEBUFFER_SRC, TX_I_16 and TX_BILINEAR_GEQUAL, after readsource(SRC_ZBUFFER);
-// IRIX 6.2's gl.h has the tokens), its copy fed through repipe with every pixel's 16-bit value
-// made distinct: all 262,144 texels landed as below.  After a read (fill, 0x4194 = 0xC), the GEs
-// write the read's pixels as a download: 0x05 then 32 Load Data words then 0x48, per 32-word chunk,
-// the 0x05 word's bits 31:12 the chunk's place in its bank in 2-word units, 0x3010's offset + 16 k
-// for chunk k (word; the place's rule, 2026-11-27, is in the header); a texel is
-// 16 bits, two a word, in libGL's download order (64-column strips of row pairs, tex_level), texel
-// (s, t) the pixel (x0 + s, y0 + t): y0 the read's first row, x0 its first column, which is [0x24]
-// (u.hi 83's x mod 10) pixels into the read's first 10-pixel leap.  ge.u passes the CP's 16-bit
-// field through unchanged (u16n, then packed: all 65,536 values).  The CP and the GEs have only
-// references for the pixels (cp.c rbentry), so the texels are made here, from the frame buffer as
-// the read found it (R.snap): a reference's 16-bit field 3 is 0xFFE0 | x[3:0] (cp.c rbword), which
-// places x0 within its leap.  The read is of the depth buffer when 0x8040 bit 1 is clear
-// (INFERRED: shad's loadbanks, u.hi A2, send read source 0, 1 and -1, and 0x8040 ends in ...EF, ...EE
-// and ...ED), and a texel is the stored depth's low 16 bits (GUESS: shad's lsetdepth(0, 0xFFFF)
-// keeps its depths below 0x10000, and TX_I_16 is 16 bits).  N, the texture's size, is the read's
-// rows (GUESS: texdef2d defines the whole N x N texture; shad's 512 rows give the 4096 chunks of 64
-// texels seen).  gfx/raster.asm does the same on the GPU (.tc_word, gfx/shaders/tcopy.comp).
+// NULL, props) with TX_FRAMEBUFFER_SRC, TX_I_16 and TX_BILINEAR_GEQUAL, after
+// readsource(SRC_ZBUFFER); IRIX 6.2's gl.h has the tokens), its copy fed through repipe with every
+// pixel's 16-bit value made distinct: all 262,144 texels landed as below.  After a read (fill,
+// 0x4194 = 0xC), the GEs write the read's pixels as a download: 0x05 then 32 Load Data words then
+// 0x48, per 32-word chunk, the 0x05 word's bits 31:12 the chunk's place in its bank in 2-word
+// units, 0x3010's offset + 16 k for chunk k (word; the place's rule, 2026-11-27, is in the header);
+// a texel is 16 bits, two a word, in libGL's download order (64-column strips of row pairs,
+// tex_level), texel (s, t) the pixel (x0 + s, y0 + t): y0 the read's first row, x0 its first
+// column, which is [0x24] (u.hi 83's x mod 10) pixels into the read's first 10-pixel leap.  ge.u
+// passes the CP's 16-bit field through unchanged (u16n, then packed: all 65,536 values).  The CP
+// and the GEs have only references for the pixels (cp.c rbentry), so the texels are made here, from
+// the frame buffer as the read found it (R.snap): a reference's 16-bit field 3 is 0xFFE0 | x[3:0]
+// (cp.c rbword), which places x0 within its leap.  The read is of the depth buffer when its
+// program's bank is the depth's (rdkind; CONFIRMED: shad's loadbanks, u.hi A2, send read source 0,
+// 1 and -1, and 0x8040 ends in ...EF, ...EE and ...ED), and a texel is the stored depth's low 16
+// bits (GUESS: lsetdepth(0, 0xFFFF) keeps its depths below 0x10000, and TX_I_16 is 16 bits).  N,
+// the texture's size, is the read's rows (GUESS: texdef2d defines the whole N x N texture; shad's
+// 512 rows give the 4096 chunks of 64 texels seen).  gfx/raster.asm does the same on the GPU
+// (.tc_word, gfx/shaders/tcopy.comp).
 //
 // Copies in general (2026-12-06; docs/re-cp.md "Frame buffer to texture memory"): u.hi 60's 26 words
 // (OpenGL's glCopyTexSubImage2DEXT, IRIS GL's fbsubtexload), then u.hi FF, which the CP sends the
@@ -4264,6 +4348,21 @@ static void plane_kind(void)
     else { R.pw = 1; R.pwm = (int)((e >> 18) & 3); }
 }
 
+// The colour buffers by the registers, in a GL RGB window (clip_id) and for X's drawing (0x8000 bit
+// 14, a table loaded); buffer 0 for the rest.  Reads take buffer 1 where bit 0 of their program's
+// low entry (rd_prog) is clear: glReadBuffer's and IRIS GL's readsource's (u.hi A2 word 7).  A draw
+// that its program says nothing of (draw_buf) writes buffer 1 where 0x807F's is clear, or 0x8040's
+// until that is written; where the program does say it, 0x807F names the buffer whose pixel its
+// operations take.  (INFERRED 2026-11-02: snoop reads the front and draws the back.  X moves a
+// double-buffered window by sending the copy twice, 0x8040 / 0x807F at ..EE / ..FE for buffer 1 and
+// ..EF / ..FF for buffer 0: a drag of buttonfly, 2026-11-05.)
+static void banks(void)
+{
+    int sel = gl_win() || ((PT(0x8000) & 0x4000) && PT(0x8040));
+    R.rbuf = sel && !(rd_prog(R.pt) & 1);
+    R.wbuf = R.dbuf = sel && !((PTSET(0x807f) ? PT(0x807f) : PT(0x8040)) & 1);
+}
+
 // ---- a Triangle Bus word ----
 static void word(void *ctx, int side, int reg, uint64_t w)
 {
@@ -4276,6 +4375,7 @@ static void word(void *ctx, int side, int reg, uint64_t w)
             printf("pt %04x %08x\n", r, v);
         }
         R.pt[r] = v; R.ptset[r] = 1;
+        if (r == 0x8005) pb_layout();
         if (r == 0x8005) R.rdraw = 1; else if (r == 0x8004 || r == 0x4183) R.rdraw = 0;  // (snap_fields)
         R.pt_n[r]++;
         int seen = 0;
@@ -4283,38 +4383,9 @@ static void word(void *ctx, int side, int reg, uint64_t w)
         if (!seen && R.pt_nv[r] < 9) { if (R.pt_nv[r] < 8) R.pt_v[r][R.pt_nv[r]] = v; R.pt_nv[r]++; }
         if (r >= 0x4140 && r < 0x4160) { R.rows[r - 0x4140] = v; R.rowset |= 1u << (r - 0x4140); R.rowfresh |= 1u << (r - 0x4140); }
         if (r == 0x4194) fill();
-        if (r == 0x800e || r == 0x800f || r == 0x8005) plane_kind();
-        int wasms = R.msn;
         if (r == 0x8000 || r == 0x8005) ms_layout();
-        if (r == 0x8000 || r == 0x8040 || r == 0x807f || ((r == 0x8005 || r == 0x807c) && (R.msn || wasms))) {
-            if (r != 0x8005 && r != 0x807c) plane_kind();
-            // the buffers of a GL RGB window (clip_id): reads take buffer 1 when 0x8040's
-            // first word has bit 0 of its low entry clear, inverted (GUESS, fitted to buttonfly:
-            // clear between its clears of words 7-9 and the swap, set after its clears of words
-            // 4-6); draws take buffer 1 when 0x807F's has (INFERRED 2026-11-02 from snoop).  IRIS
-            // GL's loadbanks (u.hi A2: 1, 0x10, buffers, draw bank, 0, 0, 0, read source) sets
-            // both: 0x8040 / 0x8068 follow the read source (0 front, 1 back, -1 the Z buffer),
-            // 0x807F / 0x806C (only ever ffff7fff or ffff7ffe) and 0x8044 the draw bank.  buttonfly
-            // draws and reads the same bank; snoop reads the front, so 0x8040 kept its zoom in
-            // buffer 0 while its swaps alternated, and every other frame showed black.  0x8044's
-            // bit is no guide (its textured programs set it for either bank).  Without 0x807F
-            // written, the 0x8040 rule for both.  X's drawing (bit 14, a table loaded) follows them
-            // too: moving a double-buffered window it sends the copy twice, 0x8040 / 0x807F at
-            // ..ee / ..fe for buffer 1 and ..ef / ..ff for buffer 0 (Ty's drag of buttonfly,
-            // 2026-11-05).  Both on buffer 0, the second recopied what the first had just moved:
-            // junk in the window's frame.
-            int sel = clip_id() != 0 || ((PT(0x8000) & 0x4000) && PT(0x8040));
-            R.rbuf = sel && !(PT(0x8040) & 1);
-            R.wbuf = R.dbuf = sel && !((PTSET(0x807f) ? PT(0x807f) : PT(0x8040)) & 1);
-            // A multisample layout's draw bank is 0x807C's bit 0, as 0x807F's (INFERRED 2026-12-07
-            // from live run vl4, atlantis's and ideas_ogl's double-buffered frames: their clears
-            // of buffer 1 come with 0x807C = 3ff3ffee and of buffer 0 with 3ff3ffef, the draws
-            // between with the same, 0x8040 there ffff7f8e or ffff7f8f, while 0x807F stays
-            // ffff7fff whatever the frame; 0x807C's low entry, the IMP list's 0x79th, reads 0:002.b
-            // inverted, b the bank, where 0x8044 is 0000 8078 and names none, and 0x8040 is the
-            // fragment operations' program, 0000 807s with none: imp_prog)
-            if (R.msn) R.wbuf = R.dbuf = sel && !(PT(0x807c) & 1);
-        }
+        if (r == 0x8000 || r == 0x8005 || r == 0x800e || r == 0x800f || r == 0x8040) plane_kind();
+        if (r == 0x8000 || r == 0x8005 || r == 0x8040 || r == 0x807c || r == 0x807f) banks();
     } else if (reg >= 0x80) {                           // GE 0's own words (gfx/i860jit.asm): a copy's
         if (reg == 0xfd) R.tcpk = (uint32_t)w;          // kind and place, before its read (tex_copy);
         else if (reg == 0xfc) R.tcpo = (uint32_t)w;     // a skipped copy's (0xFE, 0xFF: -J) aren't modelled
@@ -4466,6 +4537,7 @@ static void png(const char *path)
 {
     uint8_t *img = malloc((size_t)NPIX * 3);
     if (!img) halt("rerast: no memory for the image");
+    draw_to(0);                                         // (the frame buffer, not a pixel buffer's planes)
     for (int p = 0; p < NPIX; p++) {                    // the buffer shown: the BUFFER bit (0x08) of the
         int q = R.imp[R.wid[p]] & 8 ? NPIX + p : p;     // IMP's entry for the pixel's window ID
         if (R.ci[q] >= 0 || (R.imp[R.wid[p] & 31] & 1)) {  // indexed pixels through the colormap of their
@@ -4553,6 +4625,7 @@ static void png(const char *path)
     uint8_t ih[13] = {0, 0, (uint8_t)(VW >> 8), (uint8_t)VW, 0, 0, (uint8_t)(VH >> 8), (uint8_t)VH, 8, 2, 0, 0, 0};
     chunk(f, "IHDR", ih, 13); chunk(f, "IDAT", z, (uint32_t)(o - z)); chunk(f, "IEND", NULL, 0);
     fclose(f); free(raw); free(z); free(img);
+    draw_to(R.pbn);
 }
 
 static void fbdump(const char *path)
@@ -4561,6 +4634,7 @@ static void fbdump(const char *path)
     if (!f) halt("can't write %s", path);
     uint32_t hdr[4]; memcpy(hdr, "B2R-FBUF", 8); hdr[2] = 6 * W; hdr[3] = H;
     fwrite(hdr, 4, 4, f);
+    draw_to(0);                                          // (the frame buffer, not a pixel buffer's planes)
     static uint16_t row[6 * W_MAX * 4];
     for (int y = 0; y < H; y++) {
         for (int x = 0; x < 6 * W; x++) {
@@ -4589,6 +4663,7 @@ static void fbdump(const char *path)
         fwrite(row, 2, 6 * W * 4, f);
     }
     fclose(f);
+    draw_to(R.pbn);
 }
 
 static void frame_png(void)                     // --frames: PREFIX_NNNNN.png, the screen as shown now

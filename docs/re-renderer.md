@@ -56,8 +56,8 @@ validation layer with BREAK, offline in `gfxview` first, and its first live run 
 | Function | Contract |
 |---|---|
 | `u32 screen_init()` | Everything below that comes before drawing, for every pipe, once the pipes' video formats and RM counts are settled: where each display goes (`scr_place`), the windows (on a new UI thread), `vk_init`, and `vk_pipe` for each pipe. With `g_vk_nowin` there is no window or UI thread. 0 = ok; otherwise 1, and the log says why. [screen.asm:1371](../gfx/screen.asm#L1371) |
-| `u32 vk_init()` | What the pipes share: the Vulkan instance, the device and its queue, and a swapchain for each window (none with `g_vk_nowin`). Nothing, in a process that has a device already ([Drawing in another process](#drawing-in-another-process)). 0 = ok; on failure logs "vk: failed at step N, result R" and returns 1. [vk.asm:2044](../gfx/vk.asm#L2044) |
-| `u32 vk_pipe()` | What a pipe draws with: its images, buffers, pipelines, descriptors and frame slots, only the missing ones in a process that has kept them from the last run; fills the gamma table with IRIX's own; clears the frame buffer. Returns as `vk_init` does. [vk.asm:2793](../gfx/vk.asm#L2793) |
+| `u32 vk_init()` | What the pipes share: the Vulkan instance, the device and its queue, and a swapchain for each window (none with `g_vk_nowin`). Nothing, in a process that has a device already ([Drawing in another process](#drawing-in-another-process)). 0 = ok; on failure logs "vk: failed at step N, result R" and returns 1. [vk.asm:2080](../gfx/vk.asm#L2080) |
+| `u32 vk_pipe()` | What a pipe draws with: its images, buffers, pipelines, descriptors and frame slots, only the missing ones in a process that has kept them from the last run; fills the gamma table with IRIX's own; clears the frame buffer. Returns as `vk_init` does. [vk.asm:2849](../gfx/vk.asm#L2849) |
 | `void vk_draw()` | Records the draw list's pending entries, `g_draw_cur[0 .. g_draw_n)`, into the open frame slot (no submit), then sets `g_draw_n = 0` and `g_vk_dirty = 1`. Also called by `raster.asm` when the list is full or before a texture is decoded over one that the list draws. |
 | `void vk_send()` | `vk_draw`, if the Vulkan thread has nothing to do ([re-threads.md](re-threads.md#vulkan-on-a-thread-of-its-own)); otherwise, and without that thread, nothing. `raster.asm` `raster_put` calls it with a long list. |
 | `void vk_present(u32 flags)` | `vk_draw`, then `present.comp` (frame buffer → `disp`) and `win_show`: the displays in the pipe's window blitted to its next swapchain image, the slot submitted and presented. `flags`: `SHOW_NEW`, and `SHOW_SWAP` when the guest has swapped ([screen.inc](../gfx/screen.inc)); a window that shows two displays may be presented later instead ([re-pipes.md](re-pipes.md#when-a-window-is-presented)). Clears `g_vk_dirty`. With `g_vk_nowin` the slot is only submitted. |
@@ -67,8 +67,8 @@ validation layer with BREAK, offline in `gfxview` first, and its first live run 
 | `u32 scr_want(HWND w, u32 *want, u32 full)` | The size, w \| h << 16 a pipe, at which IRIX's desktop would fill its part of the window, or of the screen it is on (`full`), for the menu "Desktop size" ([window.md](window.md)). |
 | `u32 scr_refresh()` | The refresh rate, whole Hz, of the monitor the first window is on (`EnumDisplaySettingsW`); 0 or 1 when Windows doesn't say. [screen.asm:1615](../gfx/screen.asm#L1615) |
 | `u32 vk_dump_fb(char *path)` | `vk_draw`, copy `fb` itself to the readback buffer, wait for the slot, write `"B2R-FBUF"`, u32 width (the six bands': 7680 at 1280 x 1024), u32 height and the pixels in raster order, four u16 each (R, G, B, A: the planes as stored). 0 = ok. `-F`, `gfxview -F`; `tools/re/fbcmp.py` compares it with `raster.c`'s `fbdump`. |
-| `u32 vk_dump_bmp(char *path)` | `vk_draw`, `present.comp`, copy `disp` to the readback buffer, wait for the slot, write a 24-bit BMP of the displayed image (after gamma, cursor included). 0 = ok. [vk.asm:5079](../gfx/vk.asm#L5079) |
-| `u32 vk_dump_win(char *path)` | The first window's picture as a BMP, drawn as a present draws it, with each display in its place (`gfxview -O`). [vk.asm:5135](../gfx/vk.asm#L5135) |
+| `u32 vk_dump_bmp(char *path)` | `vk_draw`, `present.comp`, copy `disp` to the readback buffer, wait for the slot, write a 24-bit BMP of the displayed image (after gamma, cursor included). 0 = ok. [vk.asm:5058](../gfx/vk.asm#L5058) |
+| `u32 vk_dump_win(char *path)` | The first window's picture as a BMP, drawn as a present draws it, with each display in its place (`gfxview -O`). [vk.asm:5114](../gfx/vk.asm#L5114) |
 | `void vk_tex(u32 n, u32 *words, u32 count)` | Records the decode of a texture's level (`count` words) into its place at TEXR (`texdec.comp`), in order with the draws. `words` is the level's index in texture memory, its words as the CPU has them, then a bit a word: set, the word is the GPU's (a texture copy's, at TMEM). `raster.asm` `tex_decode` / `tex_stage`. |
 | `void vk_tcopy(u32 *buf, u32 runs)` | Records a texture copy (`tcopy.comp`): its words, made from the frame buffer's depth band or a colour buffer's band into texture memory's GPU copy (TMEM), in order with the draws. `buf` is a `TC_HDR`-word header (16 words: the copy's place, its kind and its source) and the runs (first word, count). `raster.asm` `tc_flush` ([re-raster.md](re-raster.md) "Frame buffer to texture memory"). |
 | `u32 *vk_read_tm()` | Texture memory as the GPU has it (TMEM, both banks) on the host: the draws pending recorded, the words copied into `rb`, the slot waited for. Only `gfxview -X` uses it (`raster_tex_dump`). |
@@ -160,9 +160,9 @@ list `VKS`, or the linker says that it is missing. gfxview links them through `v
 - **Swapchain,** one a window, and another whenever the window gets another size: `B8G8R8A8_UNORM`,
   SRGB_NONLINEAR colour space (the table already did the gamma), the window's client area's size,
   `TRANSFER_DST` usage, mailbox when available else FIFO, opaque, clipped. Images: `minImageCount +
-  1`, at most `maxImageCount` and 8 (`SWAP_MAX`). The log has the count; here it is "vk: swapchain
-  images 3 (the surface's minimum 2), mailbox". A spare image was tried and taken out ("Above 60
-  Hz").
+  1`, at most `maxImageCount`, and room for 16 (`SWAP_MAX`), as a driver may make more than it was
+  asked for. The log has the count; here it is "vk: swapchain images 3 (the surface's minimum 2),
+  mailbox". A spare image was tried and taken out ("Above 60 Hz").
 
 **Images**, a pipe's (w x h pixels, the frame buffer's size: 1280 x 1024, or a larger one for a larger
 video format ([re-raster.md](re-raster.md#formats-past-1280-x-1024)); `fb` six times as wide;
@@ -175,6 +175,7 @@ w, h or the store's samples a pixel are others then:
 | `fb` | `R16G16B16A16_UINT` | The frame buffer, `FB_BANDS` (6) bands: colour buffer 0 at x, buffer 1 at x + w, the depth at x + 2 w (bits 15:0 in r, 31:16 in g, the stencil in b, the clip ID in a), the accumulation buffer at x + 3 w (R, G, B in r, g, b, signed 16-bit, or a 24-bit buffer's low 12 bits), a 24-bit buffer's high 12 bits at x + 4 w, the plane words at x + 5 w (r word 3, g word 2, b word 0: the popup planes, X's opaque-normal bits, the window ID, the overlay display ID: [re-raster.md](re-raster.md#overlay-underlay-and-popup-planes)); 12-bit colour as integers, a = the CI bit (0) and the alpha planes (15:4, [re-raster.md](re-raster.md#destination-alpha)), row 0 = bottom ([re-raster.md](re-raster.md#the-frame-buffer-model)). Cleared to 0 at init |
 | `disp` | `R8G8B8A8_UNORM` | What the display shows: gamma applied, row 0 = top |
 | `cb` | `R16G16B16A16_UINT` | The copy buffer: what a raster read (`DRAW_SNAP`) saw, for the references in `DRAW_IMAGE` records |
+| `lay_img` | as `fb` | The pictures of [pixel buffers](#pixel-buffers), none until a program draws into one |
 
 **Buffers**, a pipe's (host-visible, host-coherent, persistently mapped; `rb` host-cached as well
 where the device has such memory, as what the host reads: on the RTX PRO 6000 the first host-visible
@@ -202,26 +203,27 @@ Also `bins` (device-local, `BINS_WORDS` x 4, 90.2 MiB), laid out in `bins.glsl`:
 
 It is cleared at init, with the dispatch's y and z set to 1.
 
-**Descriptors:** one set layout shared by every pipeline: binding 0 `fb`, 1 `draw`, 2 `disp`,
-3 `lut`, 4 `cb`, 5 `bins`, 6 the multisample store (0, 2 and 4 storage images, the rest storage
-buffers), and a 12-byte push constant (n, base, tex: the batch's entry count, its first word in
-`draw`, the texture's word; `present.comp`'s first word is the frame slot). Twelve compute
-pipelines, `run` (edgerun.comp), `bin`, `tex` (texdec.comp), `tcopy` (a texture copy), `present`,
-`resolve` (after a multisampled GL pass) and six of raster.comp ([Specialized
-pipelines](#specialized-pipelines)), from SPIR-V embedded with `incbin`, made from one table
-(`pipes`: the SPIR-V, its size, the handle, the specialization constants).
+**Descriptors:** one set layout shared by every pipeline, a set for `fb` and one for each pixel
+buffer's picture in its place: binding 0 `fb`, 1 `draw`, 2 `disp`, 3 `lut`, 4 `cb`, 5 `bins`, 6 the
+multisample store (0, 2 and 4 storage images, the rest storage buffers), and a 12-byte push constant
+(n, base, tex: the batch's entry count, its first word in `draw`, the texture's word;
+`present.comp`'s first word is the frame slot). Twelve compute pipelines, `run` (edgerun.comp),
+`bin`, `tex` (texdec.comp), `tcopy` (a texture copy), `present`, `resolve` (after a multisampled GL
+pass) and six of raster.comp ([Specialized pipelines](#specialized-pipelines)), from SPIR-V embedded
+with `incbin`, made from one table (`pipes`: the SPIR-V, its size, the handle, the specialization
+constants).
 
 **The GL pipelines** (`gl_setup`, `gl_pipes`, for the venice HLE's `DRAW_GL` records): the same
 descriptor set and one push-constant word (the record's first word in `draw`), a render pass of one
 subpass with no attachments over a framebuffer of w x h (`gl.frag` writes `fb` itself, the fragment
-shader interlock, sample-ordered, keeping the records' pixels in order), and sixteen pipelines from
-`gl.vert` / `gl.frag`: three for triangles ([Specialized pipelines](#specialized-pipelines)), and
-one each for lines, points, and IRIS GL's polymode's triangles drawn as their edges or as their
-vertices, all of one sample a pixel; then three each of 4, 8 and 16 samples a pixel, made for as
-many as the multisample store has (`GM_ROWS`: a multisampled record's triangles, lines' rectangles
-and points' squares, [Per-frame behaviour](#per-frame-behaviour)). The viewport, scissor, line
-width, culling (the device culls triangles, gl.frag the rest) and a multisampled pipeline's
-samples' places are dynamic; no vertex input.
+shader interlock, sample-ordered, keeping the records' pixels in order), and thirteen pipelines from
+`gl.vert` / `gl.frag`: three for triangles, which is what gl.vert makes of every primitive, lines,
+square points and polygon modes' outlines too ([Specialized pipelines](#specialized-pipelines)), and
+one for plain points, which the device draws, all of one sample a pixel; then three each of 4, 8 and
+16 samples a pixel, made for as many as the multisample store has (`GM_ROWS`: a multisampled
+record's triangles, lines' rectangles and points' squares, [Per-frame
+behaviour](#per-frame-behaviour)). The viewport, scissor, culling (the device culls triangles,
+gl.frag the rest) and a multisampled pipeline's samples' places are dynamic; no vertex input.
 
 **Synchronisation:** `NSLOT` (3) frame slots, each with its own command buffer, fence,
 acquire semaphore, region of `draw` and copy of the display tables; one render-done semaphore per
@@ -259,6 +261,7 @@ back. [re-raster.md](re-raster.md) has what each record means.
 | `DRAW_FILL` | A rectangle, its plane table decoded (per fill, not per pixel), the colour, depth, stencil and accumulation flags |
 | `DRAW_IMAGE` | A run of an `XY_Image` span: its start, length, kind and zoom rows, then the Load Data words as they came, 13 to an entry; read-back references are resolved on the GPU |
 | `DRAW_SNAP` | A read's rectangle, into the copy buffer |
+| `DRAW_TO` | A pixel buffer's number, 0 the frame buffer: what the records after it draw into and read ([Pixel buffers](#pixel-buffers)) |
 
 A texture download is decoded by `vk_tex` (`texdec.comp`, a level at a time) and a texture copy made
 by `vk_tcopy` (`tcopy.comp`), both in order with the draws. The table decodes the CPU does per fill
@@ -272,8 +275,8 @@ the draw buffer as it is.
 ### The GPU: batches, each pixel owned by one invocation
 
 `vk_draw` cuts the list into batches of at most `BATCH` (4096) entries, with a cut before a Copy (an
-Image record of references) that follows a Snap and before a Snap that follows a Copy. Each batch is
-recorded as up to three compute passes, a full barrier after each:
+Image record of references) that follows a Snap, before a Snap that follows a Copy, and at a
+`DRAW_TO`. Each batch is recorded as up to three compute passes, a full barrier after each:
 
 1. **`edgerun.comp`**, when the batch has Edge records: a workgroup per entry, its 256 invocations
    testing 8 rows each, finds each Edge record's first run of rows with pixels exactly as
@@ -333,6 +336,21 @@ draw buffer and copy of the display tables. `vk_draw` only records; a slot is su
 present, when its region is full, or by a read the CPU waits for. Opening a slot waits only for that
 slot's previous submission, so the emulator runs up to two submissions ahead of the GPU. A present
 records `present.comp` and the swapchain blit into the same command buffer as the frame's draws.
+
+### Pixel buffers
+
+What the RealityEngine keeps in words of the screen's own pixels that no window shows
+([re-raster.md](re-raster.md#pixel-buffers)) is a picture of its own here: another image like `fb`,
+with all six bands, and a descriptor set that has it in `fb`'s place. A `DRAW_TO` record (`vk_draw`,
+`lay_to`) ends a batch and binds the other set, so the shaders and the pipelines are the same, and a
+program without pixel buffers pays nothing. A snap, a host read and a texture copy take what is
+drawn into at their place in the list; the display shows `fb`.
+
+There is room for 29 (`LAYERS`): a number's half less 2 names the image, which is enough, as a
+buffer has two words or more, so that of two numbers 2 k and 2 k + 1 one at most is in use. An image
+is made, cleared, at the first draw into it, and stays until the display gets another size; each
+takes 63 MB of the card's memory at 1280 x 1024. If there is no room for it, the log says so once,
+and what is drawn into that pixel buffer is lost.
 
 ### Host reads
 
@@ -408,7 +426,7 @@ Two kinds of pipeline have several, from the least to the one for anything:
   4. as well, textured ones, but by a shadow map;
   5. in place of the textured ones, multisampled ones;
   6. anything.
-- **The GL triangles'** (the first of `pipe_gl`, the rows `gv_spec`):
+- **The GL records'** but plain points' (the first of `pipe_gl`, the rows `gv_spec`):
   1. RGB triangles and wide lines, lit or not, patterned or not, with the clip-ID test;
   2. those textured, blended, stencilled or with a logic op as well;
   3. anything.
@@ -520,7 +538,7 @@ bottom-up as BGR, each padded to 4 bytes ([vk.asm:100](../gfx/vk.asm#L100)). The
 
 **The gamma table** is the DAC's primary RAM as the guest loads it (`raster.asm` `gfx_vc`): for
 each 12-bit value v its DAC entry v >> 2, a word 0x00BBGGRR, and `present.comp` takes each
-channel's byte. Until the guest loads one, `fill_lut` ([vk.asm:5079](../gfx/vk.asm#L5079)) puts
+channel's byte. Until the guest loads one, `fill_lut` ([vk.asm:5058](../gfx/vk.asm#L5058)) puts
 IRIX's own there: entry i = floor(255 (i / 1023)^(1/1.7) + 0.5) in each channel, the power as
 2^(log2(x) / 1.7) through x87 `fyl2x` / `f2xm1` / `fscale`, as `tools/re/repipe/raster.c` has it
 (`imgcmp.py --lut` compares the two tables). See [re-display.md](re-display.md#gamma).
@@ -554,7 +572,7 @@ the venice HLE is the default for the pairs it knows and `--jit` turns it off
 ([re-hle.md](re-hle.md)).
 
 Every `IO_CYCLES` (256,000 cycles of CPU 0) the run loop's host side
-([b2r.asm:5066](../host/b2r.asm#L5066)) polls the console, flushes the output, then calls `gfx_tick`
+([b2r.asm:5073](../host/b2r.asm#L5073)) polls the console, flushes the output, then calls `gfx_tick`
 and `pace` (with `-M`, `pace_mt`), among others. The retrace and the polls of the mouse and the
 keyboard come from the device step after every round instead (`dev_due`; [system.md](system.md)
 3.5).
@@ -608,7 +626,7 @@ keyboard come from the device step after every round instead (`dev_due`; [system
 - **`pace`** ([b2r.asm:2416](../host/b2r.asm#L2416)): for 2 host seconds after any window input
   (`g_vk_input`), guest time is held to host time so that key repeat and double clicks behave. See
   [input.md](input.md) and [system.md](system.md).
-- **At exit** ([b2r.asm:5567](../host/b2r.asm#L5567)): the pipe and Vulkan threads stop,
+- **At exit** ([b2r.asm:5574](../host/b2r.asm#L5574)): the pipe and Vulkan threads stop,
   `mpg_finish` writes the trace, then, with the window: the venice HLE's counts, an open capture
   closed, the GE profiling files (`-j`, `-k`), `vk_dump_bmp(-W)` and `vk_dump_fb(-F)` if given,
   then `vk_finish`.
@@ -805,7 +823,8 @@ writes every variable of the DLL back as its file has it, but those in `vk.asm`'
   pair of those.
 
 `vk_pipe` then makes what isn't there and starts the rest as for a first run: the gamma table, the
-images' contents. `vk_finish` waits for the copy's own submissions instead of the whole device.
+images' contents. `vk_finish` submits what is recorded, waits for the copy's own submissions instead
+of the whole device, and destroys the pixel buffers' images, which `lay_to` makes again.
 
 ## Captures
 

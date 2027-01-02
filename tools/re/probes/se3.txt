@@ -1,0 +1,242 @@
+# se3: OpenGL's selection (docs/re-pick.md "The pick volume"): a name a case: the program's planes,
+# culling, the polygon modes, and how far past the region's edge a hit still counts, in ogl's RGB
+# window (gt6, IRIX 6.2)
+8B 1
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+99 B50
+99 B44
+E5 1C02
+B7 0
+B9 0
+# 1: inside
+B8 101
+5B 0
+0F -0.5 -0.5 0.25
+0F 0.5 -0.5 0.5
+0F 0.0 0.5 -0.5
+08 0
+# 2: outside a plane
+93 3000 0.0 0.0 0.0 -1.0
+98 3000
+B8 102
+5B 0
+0F -0.5 -0.5 0.25
+0F 0.5 -0.5 0.5
+0F 0.0 0.5 -0.5
+08 0
+99 3000
+# 3: cut by a plane
+93 3000 1.0 0.0 0.0 0.0
+98 3000
+B8 103
+5B 0
+0F -0.5 -0.5 0.25
+0F 0.5 -0.5 0.5
+0F 0.0 0.5 -0.5
+08 0
+# 4: a point outside it
+B8 104
+57 0
+0F -0.5 0.0 0.0
+08 0
+# 5: a point inside it
+B8 105
+57 0
+0F 0.5 0.0 0.0
+08 0
+# 6: a line outside it
+B8 106
+58 0
+0F -0.5 0.0 0.0
+0F -0.25 0.5 0.0
+08 0
+# 7: a line cut by it
+B8 107
+58 0
+0F -0.5 0.0 0.0
+0F 0.25 0.5 0.0
+08 0
+99 3000
+# 8: cut away by two planes
+93 3000 1.0 0.0 0.0 0.0
+98 3000
+93 3001 -1.0 0.0 0.0 -0.25
+98 3001
+B8 108
+5B 0
+0F -0.5 -0.5 0.25
+0F 0.5 -0.5 0.5
+0F 0.0 0.5 -0.5
+08 0
+99 3000
+99 3001
+# 9: back culled, a back face
+9B 405
+98 B44
+B8 109
+5B 0
+0F 0.0 0.5 -0.5
+0F 0.5 -0.5 0.5
+0F -0.5 -0.5 0.25
+08 0
+# 10: back culled, a front face
+B8 10a
+5B 0
+0F -0.5 -0.5 0.25
+0F 0.5 -0.5 0.5
+0F 0.0 0.5 -0.5
+08 0
+# 11: back culled, no area
+B8 10b
+5B 0
+0F 0.0 0.0 0.0
+0F 0.5 0.25 0.0
+0F 0.25 0.125 0.0
+08 0
+# 12: back culled, no area, the other order
+B8 10c
+5B 0
+0F 0.25 0.125 0.0
+0F 0.5 0.25 0.0
+0F 0.0 0.0 0.0
+08 0
+# 13: back culled, one point thrice
+B8 10d
+5B 0
+0F 0.1 0.1 0.0
+0F 0.1 0.1 0.0
+0F 0.1 0.1 0.0
+08 0
+99 B44
+# 14: front culled, a back face
+9B 404
+98 B44
+B8 10e
+5B 0
+0F 0.0 0.5 -0.5
+0F 0.5 -0.5 0.5
+0F -0.5 -0.5 0.25
+08 0
+# 15: front culled, a front face
+B8 10f
+5B 0
+0F -0.5 -0.5 0.25
+0F 0.5 -0.5 0.5
+0F 0.0 0.5 -0.5
+08 0
+# 16: front culled, no area
+B8 110
+5B 0
+0F 0.0 0.0 0.0
+0F 0.5 0.25 0.0
+0F 0.25 0.125 0.0
+08 0
+# 17: front culled, no area, the other order
+B8 111
+5B 0
+0F 0.25 0.125 0.0
+0F 0.5 0.25 0.0
+0F 0.0 0.0 0.0
+08 0
+# 18: front culled, one point thrice
+B8 112
+5B 0
+0F 0.1 0.1 0.0
+0F 0.1 0.1 0.0
+0F 0.1 0.1 0.0
+08 0
+99 B44
+# 19: fill, its edges and corners outside
+9D 408 1B02
+B8 113
+5B 0
+0F -3.0 -3.0 0.0
+0F 3.0 -3.0 0.0
+0F 0.0 5.0 0.0
+08 0
+9D 408 1B02
+# 20: line, its edges and corners outside
+9D 408 1B01
+B8 114
+5B 0
+0F -3.0 -3.0 0.0
+0F 3.0 -3.0 0.0
+0F 0.0 5.0 0.0
+08 0
+9D 408 1B02
+# 21: point, its edges and corners outside
+9D 408 1B00
+B8 115
+5B 0
+0F -3.0 -3.0 0.0
+0F 3.0 -3.0 0.0
+0F 0.0 5.0 0.0
+08 0
+9D 408 1B02
+# 22: a polygon from x = 1.0002
+B8 116
+5B 0
+0F 1.0002 0.0 0.0
+0F 2.0002 0.0 0.0
+0F 1.0002 1.0 0.0
+08 0
+# 23: a point at x = 1.0002
+B8 117
+57 0
+0F 1.0002 0.0 0.0
+08 0
+# 24: a polygon from x = 1.0006
+B8 118
+5B 0
+0F 1.0006 0.0 0.0
+0F 2.0006 0.0 0.0
+0F 1.0006 1.0 0.0
+08 0
+# 25: a point at x = 1.0006
+B8 119
+57 0
+0F 1.0006 0.0 0.0
+08 0
+# 26: past z = 1
+B8 11a
+5B 0
+0F 0.0 0.0 1.01
+0F 0.5 0.0 1.5
+0F 0.0 0.5 1.1
+08 0
+# 27: half a strip culled
+9B 405
+98 B44
+B8 11b
+5F 0
+0F -0.5 -0.5 0.0
+0F -0.5 0.5 0.0
+0F 0.0 -0.5 0.0
+0F 0.0 0.5 0.0
+0F 0.5 -0.5 0.5
+0F 0.5 0.5 0.5
+08 0
+99 B44
+9C 900
+# 28: front clockwise, back culled, no area
+9B 405
+98 B44
+B8 11c
+5B 0
+0F 0.0 0.0 0.0
+0F 0.5 0.25 0.0
+0F 0.25 0.125 0.0
+08 0
+99 B44
+9C 901
+# 29: the last
+B8 11d
+5B 0
+0F -0.5 -0.5 0.25
+0F 0.5 -0.5 0.5
+0F 0.0 0.5 -0.5
+08 0
+E5 1C00
+172 1

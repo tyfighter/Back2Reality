@@ -301,7 +301,7 @@ The RealityEngine:
 | `-m` | IRIX's cursor moved only at the retrace, as on the hardware. By default it is drawn where the kernel has it at each present (`sys/irixcur.asm`, [irix-cursor.md](irix-cursor.md)). The host's cursor then takes its hot spot from the chips instead ([input.md](input.md)). |
 | `--raw-mouse` | While captured, raw mouse motion to the guest and the guest's cursor drawn by the emulator. By default Windows draws the cursor, made from the guest's, and the guest's pointer is put where it is, through IRIX's own pointer (`sys/irixptr.asm`; [input.md](input.md) "Host mode"); where that isn't found, the capture is this one until it is (the search goes on: [input.md](input.md) "On raw motion until IRIX's pointer is found"). |
 | `--mouse-log FILE` | Host mode's timeline written to FILE at exit: the mouse's raw motion, the blocks, IRIX's pointer (the guest's own moves among them), the guest's swaps, each with the TSC (`sys/mouse.asm` "the timeline"); `tools/mouselog.py FILE` accounts for it frame by frame ([input.md](input.md) "Relative mode"). 32 MiB for about ten minutes of a busy mouse. |
-| `--ether ADAPTER` | The IO3 board's LANCE (the Onyx's EPC) on a host adapter's network through Npcap (installed by the user, with administrator-only access off): ADAPTER is the adapter's Windows name (`Ethernet`), its description, its `{GUID}`, or `auto`, the first Ethernet adapter that is up and has a default gateway. A name that matches none lists the adapters and ends the run. Without it no frame leaves the emulator ([ioboard.md](ioboard.md) "On the host's network"). With it the devices run on host time, as with the window, unless `-f` (3.7). |
+| `--ether ADAPTER` | The IO3 board's LANCE (the Onyx's EPC) on a host adapter's network through Npcap (installed by the user, with administrator-only access off): ADAPTER is the adapter's Windows name (`Ethernet`), its description, its `{GUID}`, or `auto`, the first Ethernet adapter that is up and has a default gateway. Where there is no such adapter, the log lists those that there are, and the machine joins the network when there is one; it joins again after the PC has slept, or the adapter was away. Without Npcap the run ends. Without this option no frame leaves the emulator ([ioboard.md](ioboard.md) "On the host's network"). With it the devices run on host time, as with the window, unless `-f` (3.7). |
 | `--mac XX:XX:XX:XX:XX:XX` | The ID PROM's station address, in place of 08:00:69:BB:00:01 (BB the board's number): two emulators on one network need different ones. IRIX 5.3's driver wants the first byte to be 08, and ide's io 11 wants SGI's prefix 08:00:69. |
 | `--aso` | The Onyx only: the Audio/Serial Option on the IO4's adapter 5, an Indigo2's sound and six serial ports ([aso.md](aso.md)). The IO4's PROM asks for `update` once for each NVRAM. |
 | `--sound WHERE` | With `--aso`: where its sound goes. `auto`, Windows' default output; `exclusive`, the same with less delay and no other program's sound; `mute`, silence in its place; `none`; `FILE.wav`. Not given: `auto` with a window that isn't a batch run's (`-N`, `--no-display`), else `none`. With an output of the computer's the devices run on host time (3.7) unless `-f`. |
@@ -475,7 +475,7 @@ and the memory for the caches' arrays is the R10000's ([r10k.md](r10k.md) "The c
 
 `QUANTUM` = 4000 cycles (`QUANTUM_US` = 64 µs for a CPU that runs alone, below), `IO_CYCLES` = 256,000
 cycles of CPU 0 ([host/b2r.asm:425-447](../host/b2r.asm#L425)). One **round**
-([host/b2r.asm:4755-5130](../host/b2r.asm#L4755)) does this:
+([host/b2r.asm:4762-5137](../host/b2r.asm#L4762)) does this:
 
 0. **The switch to the fast core** (R3000 boards, `-O`, once). While the accurate core runs, CPU 0
    is watched at every round: once it has had Status.BEV clear and its fetch PC in kseg0 for
@@ -548,7 +548,7 @@ and 1.123 times as fast with 8,000, 16,000 and 40,000 cycles as with 4,000. An i
 seen within what a round took at 4,000 cycles of a Crimson's or Power Series' clock (40 to 100 µs).
 
 With `-M` the main thread becomes the system thread
-([host/b2r.asm:5132-5357](../host/b2r.asm#L5132)): holding the device lock, it moves the device
+([host/b2r.asm:5139-5364](../host/b2r.asm#L5139)): holding the device lock, it moves the device
 clock (on host time), looks at what is due (`dev_due`), ticks every node, runs `io_tick`,
 `mpg_service` and `mt_time` (the guest's time, `g_time`, and the idle CPUs' clocks); every
 `IO_CYCLES` of `g_time`, or at least every 2 ms of host time, it runs the host side (with `pace_mt`
@@ -681,7 +681,7 @@ stretch isn't made up while input is being timed, and two seconds without input 
 
 ### 3.8 Reports
 
-- **`-P` sample** ([host/b2r.asm:5107-5126](../host/b2r.asm#L5107)):
+- **`-P` sample** ([host/b2r.asm:5114-5133](../host/b2r.asm#L5114)):
   - `pc sample:`, then `cpuN: pc XXXXXXXX  now N` for every CPU (the full register report with
     `-r`).
   - `rates: T ms host, MIPS  cpu0 A.a ...`: instructions retired per host microsecond since the
@@ -690,7 +690,7 @@ stretch isn't made up while input is being timed, and two seconds without input 
   - On the accurate core `idle:` with, per CPU, `skip=Q wake=S/I probe=O/F why=...` and the last
     snoop's pa (section 7); on the fast core `fxidle:` (`sys/fxidle.asm`) and, with the page JIT,
     `fxjit: blocks B none N flushes F kills K stale(cpu0) S dropped D`. Not on the IP17.
-- **End of run** ([host/b2r.asm:5567-5655](../host/b2r.asm#L5567)), in order:
+- **End of run** ([host/b2r.asm:5574-5662](../host/b2r.asm#L5574)), in order:
   1. Stop the CPU threads (`-M`), each pipe's thread (`-H`: its queued stores run first) and its
      Vulkan thread (`-2`).
   2. Save the NVRAM.
@@ -726,9 +726,9 @@ stretch isn't made up while input is being timed, and two seconds without input 
 | code | when |
 |---|---|
 | 0 | a normal stop (`-c`, `-e`, `-B`, `-X`, Ctrl-C, window closed) |
-| 1 | no memory for something: `mem: no memory for NAME (MiB: N)` (3.10) |
-| 2 | usage error, a missing `--system` or a machine option it can't have (section 2); PROM unreadable or a bad size; a SCSI image that can't be opened or mapped; Vulkan missing or failing, with `-G`. For an image or a CD that can't be opened the log has Windows' own reason |
-| 3 | the drive of a file of the machine's, such as its disk's image, is full or gone (Windows' in-page error 0xC0000006): the log says so, with Windows' reason. Or a host exception in the emulator: `crash_handler` ([host/b2r.asm:5679](../host/b2r.asm#L5679)) logs `host: exception CODE at exe+OFFSET rsp RSP, b2r VERSION` (the offset is for the `.pdb`) for Windows' own error codes (0xc000xxxx) and exits. Others pass on: a debugger's, and those that a program throws itself, as Windows' DLLs, drivers and overlays do in this process and then catch (0xe06d7363 is a C++ one's). Also a CPU that won't settle at the switch to the fast core, and a `-M` CPU thread that can't be made; a host CPU that can't run B2R ([host-cpu.md](host-cpu.md)); and the interface, where there is no Vulkan or after an error of its own ([interface.md](interface.md#the-program-and-windows)) |
+| 1 | no memory for something: `mem: no memory for NAME (MiB: N)` (3.10), and what helps: fewer other programs, or a machine with less memory or fewer processors |
+| 2 | usage error, a missing `--system` or a machine option it can't have (section 2); PROM unreadable or a bad size; a SCSI image that can't be opened or mapped; `--ether` without Npcap, or with an adapter that it refuses; Vulkan missing or failing, or too little free graphics memory, with `-G`. For an image or a CD that can't be opened the log has Windows' own reason, or that the file is empty |
+| 3 | the drive of a file of the machine's, such as its disk's image, is full or gone (Windows' in-page error 0xC0000006): the log says so, with Windows' reason. Or a host exception in the emulator: `crash_handler` ([host/b2r.asm:5686](../host/b2r.asm#L5686)) logs `host: exception CODE at exe+OFFSET rsp RSP, b2r VERSION` (the offset is for the `.pdb`) for Windows' own error codes (0xc000xxxx) and exits. Others pass on: a debugger's, and those that a program throws itself, as Windows' DLLs, drivers and overlays do in this process and then catch (0xe06d7363 is a C++ one's). Also a CPU that won't settle at the switch to the fast core, and a `-M` CPU thread that can't be made; a host CPU that can't run B2R ([host-cpu.md](host-cpu.md)); and the interface, where there is no Vulkan or after an error of its own ([interface.md](interface.md#the-program-and-windows)) |
 
 A graphics driver that stops while a machine runs doesn't end it: it goes on without a display
 ([re-renderer.md](re-renderer.md#when-the-driver-stops)).
@@ -1491,7 +1491,7 @@ secondary IO board, other graphics options, the IP5 and IP9 boards.
 | L2 policy and MESI between L2s | Inferred (ide); MESI also in the public MP Bus sources | [sys/l2.asm:5-54](../sys/l2.asm#L5) |
 | Instantaneous Sync Bus; quanta; up to a quantum of interrupt latency | Deliberate simplification | [sys/sys.inc:49-56](../sys/sys.inc#L49), [sys/sbcc.asm:14-17](../sys/sbcc.asm#L14) |
 | Idle skipping changes timing only | By construction (the skipped CPU wrote nothing; `fxidle.asm` makes the same argument); Checked by SPEC on 8 CPUs validating | [sys/idle.asm](../sys/idle.asm), [sys/fxidle.asm](../sys/fxidle.asm) |
-| The switch to the fast core after `FAST_ROUNDS` rounds out of the PROM | Guess (enough to pass over a PROM diagnostic) | [host/b2r.asm:4800-4815](../host/b2r.asm#L4800) |
+| The switch to the fast core after `FAST_ROUNDS` rounds out of the PROM | Guess (enough to pass over a PROM diagnostic) | [host/b2r.asm:4807-4822](../host/b2r.asm#L4807) |
 | PRId 0x230 (R3000A) and FCR0 0x0330 (R3010A) on every board | Emulator choice; IP7 has R3000 + R3010 (not A) per Ty | [host/b2r.asm:3090-3092](../host/b2r.asm#L3090) |
 
 ---

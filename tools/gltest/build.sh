@@ -28,14 +28,17 @@
 #            texmem.c (this directory), OpenGL's and (-DIGL) IRIS GL's: more textures than an
 #            RM4's memory holds, each read back (2026-12-12, the RM5 checks).
 #
-# sh build.sh [NAME...] builds those named (GLperf, ogl, igl, texmem, texmemi), all without one.
+#   pbuf     pbuf.c (this directory): pixel buffers, for IRIX 6.5.22 (-ignore_unresolved: it calls a
+#            routine of OpenGL 1.1's that IRIX 6.2's library lacks).
+#
+# sh build.sh [NAME...] builds those named (GLperf, ogl, igl, texmem, texmemi, pbuf), all without one.
 # Each step's output goes to stdout (build62.txt sends it to build.log); exit status 0 when every
 # program was built and relinked.
 T=`pwd`
 mkdir -p out
 rc=0
 WHAT="$*"                    # (IRIX's /bin/sh is a Bourne shell: no ${*:-...})
-[ -n "$WHAT" ] || WHAT="GLperf ogl igl texmem texmemi"
+[ -n "$WHAT" ] || WHAT="GLperf ogl igl texmem texmemi pbuf"
 
 # link53 OUT ARGS...: cc -32 -mips1 -v -o OUT ARGS, then its ld command again with crt53's files
 link53() {
@@ -78,6 +81,7 @@ for p in $WHAT; do
   src=$p.c; defs=
   case $p in
     ogl|texmem) libs="-lGL -lXext -lX11" ;;
+    pbuf)       libs="-Wl,-ignore_unresolved -lGL -lXext -lX11" ;;
     texmemi)    libs="-lgl -lm"; src=texmem.c; defs=-DIGL ;;
     *)          libs="-lgl -lm" ;;
   esac

@@ -53,30 +53,16 @@ word, and leaves this page when it is done or has been tried and dropped.
   card that is part of a processor can take longer than that for a very full one. `vk_draw` could
   hand over what it has after so many entries or pixels. How long the longest job takes on such a
   card hasn't been measured.
-- **Pixel buffers** (OpenGL's GLX_SGIX_pbuffer on IRIX 6.5.22, and IRIS GL's hidden buffers of the
-  ImageVision Library: [re/hle-irisgl.md](re/hle-irisgl.md#uhi-40-1-word-ildraw)). SGI's demo Brush
-  paints into one, and neither mode has them: in venice HLE its canvas stays grey, in venice JIT
-  what it paints there goes over the desktop, and its copies bring pieces of the screen. What the
-  GEs do with one is CONFIRMED from 6.5.22's `fcg_ge.u`: the buffer's number (Brush's is 0x38) comes
-  in p.hi 1D's word 3, bits 31:24 (GE_VALIDATECLIP, 0xFFE8B3E0), and `sub_FFE7EA60` adds it to each
-  of the five 6-bit fields of the pixel layout (the raster's 0x8005), as GE_OPENGL_CONFIG does
-  (0xFFED68D4). So the colours lie from word 4 + 0x38 of a pixel's 64 on, where no window is shown
-  from. p.hi 37 {x, y, buffer} (GE command 0x6C0, 0xFFE8B370) names the same for what reads and
-  copies take. Brush sends one glDrawPixels of 1020 x 912 into the buffer and then 46 glCopyPixels
-  from it into its window. It would take a part of the frame buffer for hidden buffers, chosen by
-  0x8005's fields in venice JIT (`raster.asm`, `raster.comp`, `raster.c`) and by word 3 in venice
-  HLE, and p.hi 37's origin and buffer in every copy and read. IRIS GL's `ildraw` and `ilread` are
-  INFERRED to work the same way; no recording has one.
-- **Draws into two colour buffers at once in venice JIT.** After glDrawBuffer(GL_FRONT_AND_BACK), or
-  IRIS GL's `frontbuffer(TRUE)` beside `backbuffer(TRUE)`, the GEs load a fragment program with two
-  writes: 0x8044 = 0xFFFFFF8F and 0x8045 = 0xFFFF7F8E, inverted `0000 0070 0000 8071`, buffer 0's
-  write and then buffer 1's, where a draw into one buffer has `0000 8070` or `0000 8071` (CONFIRMED
-  by the panel of SGI's demo space, 295 primitives). `td_list` ([raster.asm](../gfx/raster.asm)),
-  `raster.comp` and `raster.c` take one of the two, so what was drawn so is there in every other
-  frame only: space's panel flickers under `--jit`, and flight's gauges are missing in the buffer
-  that isn't shown. venice HLE draws into both. A record could say "both" as its buffer 3 says
-  "none", and the shader's `put` write twice; with blending or a colour mask the program holds that
-  mode's entries twice ([re-raster.md](re-raster.md#no-colour-buffer-depth-only)).
+- **IRIS GL's hidden buffers** (`ildraw` and `ilread`, for the ImageVision Library:
+  [re/hle-irisgl.md](re/hle-irisgl.md#uhi-40-1-word-ildraw)). OpenGL's pixel buffers have a picture
+  of their own each ([re-raster.md](re-raster.md#pixel-buffers)), and these are INFERRED to lie in a
+  pixel's words the same way, so they could have one too. venice HLE takes the command and does
+  nothing with it. No recording has one.
+- **Auxiliary buffers and the right ones of a stereo window.** A window's two aux buffers, and its
+  right buffers, are banks 2 and 3 of its pixel, words 10 to 15: where a pixel buffer's two colour
+  buffers would lie if its number were 6. So they could have a picture of their own as a pixel
+  buffer has one, but for the depth, which they share with the window's other buffers. No recording
+  draws into one; venice HLE draws where the mode before had, venice JIT draws nothing.
 
 The GEs' own list is in [re-ge.md](re-ge.md) ("Ideas for more speed").
 
@@ -186,6 +172,14 @@ In the order of what they may be worth:
 - **A disk command reads the host's mapped file with the device lock held:** when Windows has to
   fetch the page first, every CPU that wants a device waits with it.
 - **The DUART counter/timer's divisions at every tick** ([ip17.md](ip17.md) "Open").
+- **The network over Wi-Fi.** A wireless adapter sends and takes frames under its own station
+  address only (INFERRED from 802.11's addressing; not tried with Npcap), so a guest with an address
+  of its own isn't heard there ([ioboard.md](ioboard.md#on-the-hosts-network)). `host/net.asm` has
+  every frame in its hands: it could put the adapter's station address into what the guest sends,
+  and the guest's into what comes for the guest's IP address, in ARP's questions and answers too. To
+  watch: DHCP, whose answer goes to the station address in the request unless that asks for a
+  broadcast; the PC and the guest then have one station address and two IP addresses, which a router
+  may not like; and frames that aren't IP can't be told apart.
 - **A big map's loads are uneven on a Crimson with 256 MiB:** 4.9 to 7.0 s in sixteen loads one
   after the other, and after six of them the first frame took 0.6 s more. The frames that follow are
   the same each time. GUESS: the game takes about 340 MB there, so IRIX pages. Loads with more

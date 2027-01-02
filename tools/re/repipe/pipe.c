@@ -195,8 +195,7 @@ static void fb_word(void *ctx, int side, int reg, uint64_t w)
             int x0 = unx(p->pt[0x4190]), x1 = unx(p->pt[0x4192]);
             if (v & 2 && x0 < x1) x0 += 5120;   // (leftwards, or not: raster.c read_x)
             if (!(v & 2) && x1 < x0) x1 += 5120;
-            cp_readback(p->cp, x0, x1, sx25(p->pt[0x4191]), sx25(p->pt[0x4193]),
-                        rdkind(p->pt[0x8005], p->pt[0x8040]));
+            cp_readback(p->cp, x0, x1, sx25(p->pt[0x4191]), sx25(p->pt[0x4193]), rdkind(p->pt));
         }
     }
 }

@@ -163,7 +163,7 @@ extern vkCmdCopyImageToBuffer, vkCmdClearColorImage, vkDeviceWaitIdle, vkResetCo
 extern vkCmdFillBuffer, vkCmdDispatchIndirect, vkCmdCopyBufferToImage, vkCmdCopyBuffer
 extern vkGetPhysicalDeviceFeatures, vkGetPhysicalDeviceFeatures2, vkEnumerateDeviceExtensionProperties
 extern vkCreateRenderPass, vkCreateFramebuffer, vkCreateGraphicsPipelines, vkCmdBeginRenderPass
-extern vkCmdEndRenderPass, vkCmdDraw, vkCmdSetViewport, vkCmdSetScissor, vkCmdSetLineWidth
+extern vkCmdEndRenderPass, vkCmdDraw, vkCmdSetViewport, vkCmdSetScissor
 extern vkCmdSetCullMode, vkGetDeviceProcAddr, vkGetPhysicalDeviceProperties2
 extern vkCreateQueryPool, vkCmdResetQueryPool, vkCmdWriteTimestamp, vkGetQueryPoolResults
 extern log_str, log_hex32, log_nl, log_dec
@@ -175,6 +175,7 @@ global vk_tex, vk_read_fb, g_rb_gen, g_retraces, vk_tick_note, vk_fb_out, vk_fb_
 global vk_choose, vk_init, vk_pipe, vk_draw, vk_present, vk_show, vk_finish
 global vk_dump_bmp, vk_dump_fb, vk_dump_win, disp_format, g_vk_pixels
 global vk_lut, g_vk_dirty, g_vk_nowin, g_vk_times, g_vk_ms1, g_vk_shot, g_vk_cap, g_vk_told, g_gl_ok
+global g_vk_bad
 global vk_dev, vk_dev_end, vk_obj_end            ; (tools/re/inproc.py)
 PIPE_EXTERN g_vof_w, g_vof_h, g_vof_fx, g_vof_fy, g_vof_hz   ; (gfx/vof.asm)
 PIPE_EXTERN g_mss_w, g_mss_h, g_mss_n, g_recfg
@@ -252,7 +253,6 @@ ST_SL_STATE             equ 1000143002         ; VkPipelineSampleLocationsStateC
 ST_SL_PROPERTIES        equ 1000143003         ; VkPhysicalDeviceSampleLocationsPropertiesEXT
 DYN_VIEWPORT            equ 0                   ; VkDynamicState
 DYN_SCISSOR             equ 1
-DYN_LINE_WIDTH          equ 2
 DYN_SAMPLE_LOCATIONS    equ 1000143000
 DYN_CULL_MODE           equ 1000267000
 CULL_FRONT              equ 1                   ; VkCullModeFlagBits
@@ -336,8 +336,8 @@ rv_spec:
 spec_any:                                       ; and anything (the other compute pipelines' as well)
   SPEC_ROW SPEC_ANY, SPEC_ANY, SPEC_ANY, SPEC_ANY, SPEC_ANY
 RV_N                    equ ($ - rv_spec) / spec_t_size
-; the GL pipelines', the kinds the records' [GL_KIND]: the triangles' GV_N, then a pipeline for each
-; of the primitives in gl_topo and gl_pmode
+; the GL pipelines', the kinds the records' [GL_KIND] (gfx.inc DRAW_GL): GV_N for all that is drawn as
+; triangles, then the points'
 GV_PLAIN                equ GL_F_RGB | GL_F_SNAP | GL_F_GLSNAP | GL_F_CENTRE | GL_F_CULLB | \
                             GL_F_CULLF | GL_F_LIT | GL_F_TWOSIDE | GL_F_LPOS | GL_F_PAT
 GV_TEX                  equ GV_PLAIN | GL_F_TEX | GL_F_FRAG
@@ -348,15 +348,12 @@ gv_spec:
   SPEC_ROW GV_TRIS, GV_TEX, 0, SPEC_ANY, SPEC_ANY   ; and those textured, stencilled or blended
   SPEC_ROW SPEC_ANY, SPEC_ANY, 0, SPEC_ANY, SPEC_ANY
 GV_N                    equ ($ - gv_spec) / spec_t_size
-  SPEC_ROW (1 << 1) | (1 << 8), SPEC_ANY, 0, SPEC_ANY, SPEC_ANY   ; lines, and polymode's edges stippled
-  SPEC_ROW 1 << 2, SPEC_ANY, 0, SPEC_ANY, SPEC_ANY   ; points
-  SPEC_ROW 1 << 3, SPEC_ANY, 0, SPEC_ANY, SPEC_ANY   ; polymode's triangles drawn as their edges
-  SPEC_ROW 1 << 4, SPEC_ANY, 0, SPEC_ANY, SPEC_ANY   ; or as their vertices: hlegl.asm RK_EDGES, RK_VERTS
+  SPEC_ROW 0x10001 << 2, SPEC_ANY, 0, SPEC_ANY, SPEC_ANY
 GM_FIRST                equ ($ - gv_spec) / spec_t_size
 ; the multisampled ones (gl_pass's), GM_N for 4 samples a pixel, then for 8 and for 16: triangles,
 ; lines' rectangles and points' squares, each with the three rows triangles have.  The third word is
 ; how many samples (SP_RS: GL records have no Edges)
-GM_KINDS                equ (1 << 0) | (1 << 11) | (1 << 12)
+GM_KINDS                equ (1 << 0) | (0x10001 << 11) | (0x10001 << 12)
 %macro GM_ROWS 1
   SPEC_ROW GM_KINDS, GV_PLAIN | GL_F_MS, %1, 0x3F010400, 0
   SPEC_ROW GM_KINDS, GV_TEX | GL_F_MS, %1, SPEC_ANY, SPEC_ANY
@@ -367,19 +364,16 @@ GM_N                    equ ($ - gv_spec) / spec_t_size - GM_FIRST
   GM_ROWS 8
   GM_ROWS 16
 GL_PIPES                equ ($ - gv_spec) / spec_t_size
-gl_topo:     times GV_N dd 3                    ; TRIANGLE_LIST;
-             dd 1, 0, 3, 3                      ; LINE_LIST, POINT_LIST, TRIANGLE_LIST twice
-             times GL_PIPES - GM_FIRST dd 3
-gl_pmode:    times GV_N dd 0                    ; filled;
-             dd 0, 0, 1, 2                      ; filled twice, polygon mode LINE, POINT
-             times GL_PIPES - GM_FIRST dd 0
 gl_mids:     times 2 * 16 dd 0.5                ; (places for a pipeline's samples, dynamic: gl_run
                                                 ; sets a record's own), and the bits of a word of
 gl_cells:    times 4 dd 0xFFFFFF                ; those (GL_MB_POS)
-; a record's [GL_KIND] -> its pipeline, 0 one of the triangles' (gfx.inc DRAW_GL: 5 / 6, smooth
-; lines' and points' quads, 7 smooth triangles, 9 / 10 wide lines' and edges' bands, 11 / 12
-; multisampled lines' rectangles and points' squares)
-gl_pix:      dd 0, GV_N, GV_N + 1, GV_N + 2, GV_N + 3, 0, 0, 0, GV_N, 0, 0, 0, 0
+; the kinds a record may have, whatever its flags, with a smooth block and with a multisample one
+GK_PLAIN                equ (1 << 0) | (1 << 7) | (0x10001 << 2) | (0x10001 << 9)
+GK_SMOOTH               equ (0x10001 << 5) | (0x10001 << 6)
+GK_MS                   equ (0x10001 << 11) | (0x10001 << 12)
+; a kind's primitive (its low four bits): the record's vertices it has, and those gl.vert makes of it
+gl_per:      db 3, 3,  0, 0,  1, 1,  0, 0,  0, 0,  2, 6,  1, 6,  3, 3
+             db 0, 0,  2, 6,  0, 0,  2, 6,  1, 6
 gl_blk:      GL_BLK_TABLE                       ; the blocks from [GL_BLOCKS] on, in order: flag,
                                                 ; words (layout.inc; the line stipple block's
                                                 ; fixed words: kinds 1, 5, 9 and 11 add one a
@@ -493,15 +487,6 @@ scratch:     resb 4096                         ; Vulkan structures under constru
 img_index:   resd 1                             ; win_show: the swapchain image, for Vulkan to write
 alignb 8
 vk_obj:                                         ; (from here to vk_obj_last: vk_kept)
-fb_img:      resq 1                             ; (each image, its view and its memory: make_image)
-fb_view:     resq 1
-fb_mem:      resq 1
-disp_img:    resq 1
-disp_view:   resq 1
-disp_mem:    resq 1
-cb_img:      resq 1                             ; the copy buffer (raster.comp: Snap / Copy)
-cb_view:     resq 1
-cb_mem:      resq 1
 draw_buf:    resq 1                             ; (each buffer and its memory: make_buffer)
 draw_mem:    resq 1
 draw_ptr:    resq 1
@@ -525,7 +510,7 @@ bins_mem:    resq 1
 mss_buf:     resq 1                             ; device-local: the multisample store (g_mss_n)
 mss_mem:     resq 1
 dpool:       resq 1
-dset:        resq 1
+dset:        resq 1 + LAYERS                    ; the frame buffer's descriptor set, and each layer's
 dump_img:    resq 1                             ; vk_dump_win's, once it has been called: room for
 dump_view:   resq 1                             ;   any two displays, side by side or stacked
 dump_mem:    resq 1
@@ -550,7 +535,20 @@ last_fence:  resq 1                             ; the slot submit last submitted
 cur:         resd 1                             ; the slot being recorded
 rec_open:    resd 1                             ; 1: its command buffer is recording
 slot_off:    resd 1                             ; bytes of its region used
+lay_ok:      resd 1                             ; the sets that can be bound, a bit each (lay_to)
+alignb 8
+disp_img:    resq 1                             ; (each image, its view and its memory: make_image)
+disp_view:   resq 1
+disp_mem:    resq 1
+cb_img:      resq 1                             ; the copy buffer (raster.comp: Snap / Copy)
+cb_view:     resq 1
+cb_mem:      resq 1
+fb_img:      resq 1
+fb_view:     resq 1
+fb_mem:      resq 1
 vk_obj_last:
+lay_img:     resq 3 * LAYERS                    ; the same of the layers, n's at fb_img + 24 n (lay_to)
+IMAGES       equ 3 + LAYERS                     ; (those from disp_img on)
 ts_kind_ptr: array NSLOT * TS_MAX               ; g_vk_times: the kind of pass before each timestamp,
 ts_val_ptr:  array TS_MAX * 8                   ;   a slot's as read back,
 ts_sum:      resq TK_N                          ;   and each kind's time (ticks) and passes
@@ -560,11 +558,10 @@ gl_badlog:   resd 1                             ; (a malformed record logged onc
 ; a record that needs the same doesn't set it again (gl_begin: -1, nothing yet)
 gr_key:      resd 1
 gr_pipe:     resd 1                             ; the pipeline (pipe_gl's),
-gr_cull:     resd 1                             ; the cull mode, the line width,
-gr_width:    resd 1
+gr_cull:     resd 1                             ; the cull mode,
 gr_places:   resd 4                             ; the samples' places (a multisample block's
 gr_scissor:  resd 4                             ; MaskSel1-4), the scissor
-GR_WORDS     equ 11                             ; (those from gr_pipe on)
+GR_WORDS     equ 10                             ; (those from gr_pipe on)
 pcv:         resd 4                             ; the passes' push constants: n, base, tex (texdec's)
 pc_slot:     resd 1                             ; present.comp's push constants (disp_update): the
 pc_wh:       resd 1                             ; slot, the active area (w | h << 16) and the
@@ -572,6 +569,7 @@ pc_fudge:    resd 1                             ; cursor's offsets (x & 0xFFFF |
 bmp_row:     resd 1                             ; bmp_write: a row's bytes in the file,
 bmp_line_ptr: array PIPES_MAX * FB_XW * 3 + 8   ; and the row
 draw_base:   resd 1                             ; vk_draw: its entries' first word in the draw buffer
+lay:         resd 1                             ; what is drawn into: 0 the frame buffer, n layer n
 bflags:      resd 1                             ; vk_draw: the batch's kinds (its scan's r10d)
 alignb 32
 spec_has:    resb spec_t_size                   ; what a batch or a GL record has (spec_pick: its
@@ -648,7 +646,7 @@ alignb 8
 ; process, tools/re/inproc.py, keeps these words while it writes every other variable back as the
 ; file has it): to vk_dev_end the device, which every viewer in the process shares, and to
 ; vk_obj_end this viewer's pipes' own images, buffers, pipelines and frame slots, as vk_finish left
-; them.
+; them (the layers' images aren't among them: it drops those).
 vk_dev:
 instance:    resq 1
 g_vk_pixels: resq 1                             ; where vk_dump_bmp puts a picture without a file
@@ -657,9 +655,8 @@ device:      resq 1
 queue:       resq 1
 qfi:         resd 1
 g_gl_ok:     resd 1                             ; venice HLE's GL pipeline exists (gl_caps, gl_setup)
-gl_wide:     resd 1                             ; the device has wide lines / large points
-gl_large:    resd 1
-gl_nonsolid: resd 1                             ; ... fillModeNonSolid (polymode's pipelines)
+g_vk_bad:    resd 1                             ; the result that an init failed with (init_failed)
+gl_large:    resd 1                             ; the device has large points
 gl_msok:     resd 1                             ; ... and what the multisampled GL pipelines take
 gl_set_sl:   resq 1                             ; vkCmdSetSampleLocationsEXT, with gl_msok
 memprops:    resb 528                          ; VkPhysicalDeviceMemoryProperties
@@ -1083,10 +1080,9 @@ make_pipeline:
 
 ; gl_caps(): whether the GL pipelines can be made (g_gl_ok): fragmentStoresAndAtomics (gl.frag
 ; writes fb), the VK_EXT_fragment_shader_interlock extension and its fragmentShaderSampleInterlock
-; feature; and whether there are wide lines, large points and polygons drawn as their edges (gl_wide,
-; gl_large, gl_nonsolid), and whether the multisampled ones can be (gl_msok): VK_EXT_sample_locations,
-; 4, 8 and 16 samples a pixel, at any 1/16 of it, set between a pass's draws.  vk_init asks for what
-; is there when it makes the device.
+; feature; and whether there are large points (gl_large), and whether the multisampled ones can be
+; (gl_msok): VK_EXT_sample_locations, 4, 8 and 16 samples a pixel, at any 1/16 of it, set between a
+; pass's draws.  vk_init asks for what is there when it makes the device.
 gl_caps:
   push rbx
   push rsi
@@ -1097,12 +1093,8 @@ gl_caps:
   mov rcx, [phys]
   lea rdx, [gl_feat]
   call vkGetPhysicalDeviceFeatures
-  mov eax, [gl_feat + 15*4]                       ; wideLines
-  mov [gl_wide], eax
   mov eax, [gl_feat + 16*4]                       ; largePoints
   mov [gl_large], eax
-  mov eax, [gl_feat + 13*4]                       ; fillModeNonSolid
-  mov [gl_nonsolid], eax
   cmp dword [gl_feat + 26*4], 0                   ; fragmentStoresAndAtomics
   je .out
   mov dword [gl_next], EXT_MAX                    ; the extensions (VK_INCOMPLETE past EXT_MAX:
@@ -1277,12 +1269,10 @@ gl_none:
   ret
 
 ; gl_pipes(): with g_gl_ok, venice HLE's GL pipelines, and the framebuffer their render pass is run
-; over, g_recfg's w x h and no attachments: gv_spec, gl_topo, gl_pmode: the triangles' GV_N, lines,
-; points, and polymode's triangles drawn as their edges or vertices, then the multisampled ones,
-; where the store has as many samples a pixel; with the viewport, scissor, line width and culling
-; dynamic, and a multisampled one's samples' places; no vertex input, polygons filled (but those
-; two, given fillModeNonSolid), one sample but for those.  Any failure: g_gl_ok = 0 (the records are
-; skipped).
+; over, g_recfg's w x h and no attachments: gv_spec's, the triangles', the points', then the
+; multisampled ones, where the store has as many samples a pixel; with the viewport, scissor and
+; culling dynamic, and a multisampled one's samples' places; no vertex input, one sample but for
+; those.  Any failure: g_gl_ok = 0 (the records are skipped).
 gl_pipes:
   push rbx
   push rsi
@@ -1340,32 +1330,28 @@ gl_pipes:
   mov [rsi + 144 + 48 + 40], rax
   mov dword [rsi + 240], ST_VERTEX_INPUT_CI       ; none
   mov dword [rsi + 288], ST_INPUT_ASSEMBLY_CI
-  lea rcx, [gl_topo]
-  mov ecx, [rcx + rbx*4]
+  mov ecx, 3                                      ; TRIANGLE_LIST, the points' POINT_LIST
+  cmp ebx, GV_N
+  jne .topo
+  xor ecx, ecx
+.topo:
   mov [rsi + 288 + 20], ecx
   mov dword [rsi + 320], ST_VIEWPORT_CI           ; one viewport, one scissor (dynamic)
   mov dword [rsi + 320 + 20], 1
   mov dword [rsi + 320 + 32], 1
-  mov dword [rsi + 368], ST_RASTER_CI             ; fill, no culling, width 1 (dynamic); the
+  mov dword [rsi + 368], ST_RASTER_CI             ; fill, no culling (dynamic), width 1; the
   mov dword [rsi + 368 + 36], 1                   ; front face clockwise in Vulkan's terms: its
   mov dword [rsi + 368 + 56], 0x3f800000          ; y is the raster row, up, so gl_FrontFacing is
                                                   ; IRIS GL's front (counter-clockwise, y up)
-  cmp dword [gl_nonsolid], 0                      ; polymode's two: polygon mode LINE / POINT (fill
-  je .solid                                       ; without fillModeNonSolid: they draw filled)
-  lea rcx, [gl_pmode]
-  mov ecx, [rcx + rbx*4]
-  mov [rsi + 368 + 28], ecx
-.solid:
   mov dword [rsi + 432], ST_MULTISAMPLE_CI        ; one sample
   mov dword [rsi + 432 + 20], 1
   mov dword [rsi + 480], ST_DYNAMIC_CI            ; what gl_run sets
-  mov dword [rsi + 480 + 20], 4
+  mov dword [rsi + 480 + 20], 3
   lea rcx, [rsi + 512]
   mov [rsi + 480 + 24], rcx
   mov dword [rsi + 512], DYN_VIEWPORT
   mov dword [rsi + 516], DYN_SCISSOR
-  mov dword [rsi + 520], DYN_LINE_WIDTH
-  mov dword [rsi + 524], DYN_CULL_MODE
+  mov dword [rsi + 520], DYN_CULL_MODE
   mov eax, [spec_data + spec_t.edge]              ; a multisampled one: its samples, at places
   test eax, eax                                   ; gl_run sets too (the layer reads the ones
   jz .one_sample                                  ; here all the same)
@@ -1381,8 +1367,8 @@ gl_pipes:
   mov [rcx + 24 + 28], eax
   lea rax, [gl_mids]
   mov [rcx + 24 + 32], rax
-  mov dword [rsi + 528], DYN_SAMPLE_LOCATIONS
-  mov dword [rsi + 480 + 20], 5
+  mov dword [rsi + 524], DYN_SAMPLE_LOCATIONS
+  mov dword [rsi + 480 + 20], 4
 .one_sample:
   mov dword [rsi], ST_GRAPHICS_PIPELINE_CI        ; VkGraphicsPipelineCreateInfo
   mov dword [rsi + 20], 2
@@ -1480,20 +1466,70 @@ begin_cmd:
   call vkBeginCommandBuffer
   call ts_begin
   call full_barrier
-  mov rcx, [cmdbuf]
-  mov edx, 1                                      ; VK_PIPELINE_BIND_POINT_COMPUTE
-  mov r8, [plyt]
-  xor r9d, r9d
-  mov dword [rsp + 32], 1
-  lea rax, [dset]
-  mov [rsp + 40], rax
-  mov dword [rsp + 48], 0
-  mov qword [rsp + 56], 0
-  call vkCmdBindDescriptorSets
   mov dword [rec_open], 1
+  mov ecx, [lay]
+  call lay_in
   xor eax, eax
   add rsp, 88
 .open:
+  ret
+
+; lay_to(ecx = a pixel buffer's number, 0 the frame buffer): what is recorded from here on draws
+; into it and reads from it (a DRAW_TO record: raster.asm draw_to, hlegl.asm gl_to).  A
+; RealityEngine's pixel buffer is words of the screen's own pixels that no window has; here it is a
+; layer: one of LAYERS more images like fb, with a descriptor set of its own, the shaders and
+; pipelines the same, so whoever has no pixel buffer pays nothing.  Each has two words or more, so
+; numbers 2 k and 2 k + 1 are never both in use, and share a layer.  A layer is made at its first
+; use, all 0, and stays.  If the device has no room for it, its set has the copy buffer in its
+; place, a band wide: what is drawn is lost, and nothing on the screen suffers.  lay_in(ecx = the
+; layer): the same for a command buffer that has nothing bound yet
+lay_to:
+  xor eax, eax
+  and ecx, 63
+  shr ecx, 1
+  sub ecx, 2
+  cmovs ecx, eax
+  cmp ecx, [lay]
+  je set_bind.out
+lay_in:
+  mov [lay], ecx
+  bts dword [lay_ok], ecx
+  jc lay_bind
+  push rbx
+  sub rsp, 32
+  lea ebx, [rcx + rcx*2]
+  lea rbx, [rbp + rbx*8 + PIPE_OFS(fb_img)]
+  call make_fb
+  test eax, eax
+  jz .clear
+  call drop_image
+  LOG "vk: no room for a pixel buffer's picture: what is drawn into it is lost", NL
+.clear:
+  call clear_image
+  call full_barrier
+  mov ecx, [lay]
+  call write_dset
+  mov ecx, [lay]
+  add rsp, 32
+  pop rbx
+lay_bind:                                         ; (ecx: bound, for compute)
+  mov edx, 1                                      ; VK_PIPELINE_BIND_POINT_COMPUTE
+  mov r8, [plyt]
+
+; set_bind(ecx = a layer, edx = the bind point, r8 = its pipelines' layout): the layer's descriptor
+; set, bound for what is recorded next
+set_bind:
+  sub rsp, 72
+  lea rax, [rbp + rcx*8 + PIPE_OFS(dset)]
+  mov rcx, [cmdbuf]
+  xor r9d, r9d
+  mov dword [rsp + 32], 1
+  mov [rsp + 40], rax
+  mov [rsp + 48], r9d
+  mov [rsp + 56], r9
+  call vkCmdBindDescriptorSets
+  add rsp, 72
+.out:
   ret
 
 ; wait_fence(rcx = a fence): wait for it, logging every FENCE_NS that the GPU still hasn't
@@ -2173,13 +2209,9 @@ vk_init:
   cmp dword [g_gl_ok], 0                          ; the GL pipelines' (gl_caps found them):
   je .dev_go                                      ; VK_EXT_fragment_shader_interlock, its
   inc dword [rdx + 48]                            ; sample-ordered interlock (pNext), fragment
-  mov dword [rax + 26*4], 1                       ; stores, and wide lines and large points when
-  mov ecx, [gl_wide]                              ; the device has them
-  mov [rax + 15*4], ecx
-  mov ecx, [gl_large]
+  mov dword [rax + 26*4], 1                       ; stores, and large points when the device has
+  mov ecx, [gl_large]                             ; them
   mov [rax + 16*4], ecx
-  mov ecx, [gl_nonsolid]                         ; (and non-solid polygon modes)
-  mov [rax + 13*4], ecx
   lea rcx, [scratch + 768]
   mov dword [rcx], ST_ILK_FEATURES
   mov dword [rcx + 16], 1                         ; fragmentShaderSampleInterlock
@@ -2244,17 +2276,19 @@ vk_init:
   xor eax, eax
   jmp .out
 .fail_null:
-  mov eax, -1
+  mov eax, -9                                     ; VK_ERROR_INCOMPATIBLE_DRIVER
 .fail:
   call init_failed
 .out:
   BACK 112, rbx, rsi, rdi, r12, r13
 
-; init_failed(eax = a Vulkan result) -> eax = 1, the step of the init it came from logged with it
+; init_failed(eax = a Vulkan result) -> eax = 1, the step of the init it came from logged with it.
+; It is kept in g_vk_bad: host/b2r.asm says what it means
 init_failed:
   push rbx
   sub rsp, 32
   mov ebx, eax
+  mov [g_vk_bad], eax
   LOG "vk: failed at step ", HEX32 dword [step], ", result ", HEX32 ebx, NL
   mov eax, 1
   BACK 32, rbx
@@ -2551,17 +2585,24 @@ make_swapchain:
 ; multisample store's (g_mss_*): made at the start (vk_pipe), and again once IRIX has loaded a video
 ; format of another size (disp_format)
 
-; make_sized() -> eax = result: the images fb, disp and cb, and the buffers rb and mss (the header)
-make_sized:
-  sub rsp, 40
+; make_fb(rbx = its place) -> eax = result: a frame buffer's image: fb, or a layer (lay_to)
+make_fb:
   mov ecx, FMT_R16G16B16A16_UINT
   mov edx, USAGE_STORAGE | USAGE_TRANSFER_DST | USAGE_TRANSFER_SRC   ; (cleared; dumps and host reads)
-  lea r8, [fb_img]
+  mov r8, rbx
   imul eax, [g_recfg + recfg.w], FB_BANDS         ; (the colour buffers, the depth, the accumulators,
   mov [mk_w], eax                                 ; the plane words)
+  jmp make_image
+
+; make_sized() -> eax = result: the images fb, disp and cb, and the buffers rb and mss (the header)
+make_sized:
+  push rbx
+  sub rsp, 32
   STEP 8
-  call make_image
+  lea rbx, [fb_img]
+  call make_fb
   CHECK
+  mov dword [lay_ok], 1                           ; (the layers: made again when they are used)
   mov ecx, FMT_R8G8B8A8_UNORM
   mov edx, USAGE_STORAGE | USAGE_TRANSFER_SRC | USAGE_TRANSFER_DST   ; (cleared)
   lea r8, [disp_img]
@@ -2594,19 +2635,33 @@ make_sized:
   xor r9d, r9d
   call make_buffer
 .fail:
-  add rsp, 40
-  ret
+  BACK 32, rbx
 
-; drop_sized(): those destroyed; nothing on the GPU uses them any more
+; each_image(rcx = a routine, edx = how many): the routine for so many images, the last layer's first,
+; rbx = its place (the handles 0 where there is none): IMAGES for all of them, LAYERS for the layers'
+; alone.  Keeps rsi
+each_image:
+  push rbx
+  push rsi
+  push rdi
+  sub rsp, 32
+  mov rsi, rcx
+  mov edi, edx
+  lea rbx, [lay_img + 24 * LAYERS]
+.image:
+  sub rbx, 24
+  call rsi
+  dec edi
+  jnz .image
+  BACK 32, rbx, rsi, rdi
+
+; drop_sized(): those destroyed, and the layers; nothing on the GPU uses them any more
 drop_sized:
   push rbx
   sub rsp, 32
-  lea rbx, [fb_img]
-  call drop_image
-  lea rbx, [disp_img]
-  call drop_image
-  lea rbx, [cb_img]
-  call drop_image
+  lea rcx, [drop_image]
+  mov edx, IMAGES
+  call each_image
   lea rbx, [rb_buf]
   call drop_buffer
   lea rbx, [mss_buf]
@@ -2669,15 +2724,20 @@ drop_pipes:
   xor r8d, r8d
   jmp vkDestroyPipeline                           ; (this call's shadow space is .drop's caller's)
 
-; write_dset(): the descriptor set's seven, what they are now
+; write_dset(ecx = a layer): its descriptor set's seven, what they are now: the frame buffer's (0)
+; or its own image, or for one that there was no room for the copy buffer (lay_to)
 write_dset:
   push rbx
   push rsi
   push rdi
   sub rsp, 48
+  mov ebx, ecx
   call zero_scratch
   lea rsi, [scratch + 512]                        ; image infos at +0 / +24 / +48, buffer infos at +96 / +120 / +144 / +168
-  mov rax, [fb_view]
+  lea eax, [rbx + rbx*2]
+  mov rax, [rbp + rax*8 + PIPE_OFS(fb_view)]
+  test rax, rax
+  cmovz rax, [cb_view]
   mov [rsi + 8], rax
   mov dword [rsi + 16], LAYOUT_GENERAL
   mov rax, [disp_view]
@@ -2698,14 +2758,14 @@ write_dset:
   mov rax, [mss_buf]
   mov [rsi + 168], rax
   mov qword [rsi + 168 + 16], -1
+  mov r8, [rbp + rbx*8 + PIPE_OFS(dset)]
   lea rdi, [scratch]                              ; VkWriteDescriptorSet[7]
   xor ecx, ecx
 .wr:
   imul edx, ecx, 64
   lea rbx, [rdi + rdx]
   mov dword [rbx], ST_WRITE_DSET
-  mov rax, [dset]
-  mov [rbx + 16], rax
+  mov [rbx + 16], r8
   mov [rbx + 24], ecx
   mov dword [rbx + 32], 1
   cmp ecx, 6                                      ; (6: a buffer, its info at +168)
@@ -2738,19 +2798,13 @@ write_dset:
   call vkUpdateDescriptorSets
   BACK 48, rbx, rsi, rdi
 
-; clear_sized(): recorded into the open command buffer: the three images to GENERAL, and the frame
-; buffer, the display and the multisample store cleared to 0
-clear_sized:
+; clear_image(rbx = an image's place): recorded into the open command buffer: the image to GENERAL and
+; cleared to 0; nothing when there is none
+clear_image:
+  mov rcx, [rbx]
+  test rcx, rcx
+  jz set_bind.out
   sub rsp, 56
-  mov rcx, [fb_img]
-  mov edx, LAYOUT_UNDEFINED
-  mov r8d, LAYOUT_GENERAL
-  call image_barrier
-  mov rcx, [disp_img]
-  mov edx, LAYOUT_UNDEFINED
-  mov r8d, LAYOUT_GENERAL
-  call image_barrier
-  mov rcx, [cb_img]
   mov edx, LAYOUT_UNDEFINED
   mov r8d, LAYOUT_GENERAL
   call image_barrier
@@ -2763,21 +2817,23 @@ clear_sized:
   mov dword [rax + 28], 0
   mov dword [rax + 32], 1
   mov rcx, [cmdbuf]
-  mov rdx, [fb_img]
+  mov rdx, [rbx]
   mov r8d, LAYOUT_GENERAL
   mov r9, rax
   mov dword [rsp + 32], 1
   lea rax, [rax + 16]
   mov [rsp + 40], rax
   call vkCmdClearColorImage
-  mov rcx, [cmdbuf]                               ; (the display: a present of the other pipe's can
-  mov rdx, [disp_img]                             ; come before its first)
-  mov r8d, LAYOUT_GENERAL
-  lea r9, [scratch + 1536]
-  mov dword [rsp + 32], 1
-  lea rax, [r9 + 16]
-  mov [rsp + 40], rax
-  call vkCmdClearColorImage
+  add rsp, 56
+  ret
+
+; clear_sized(): every image cleared (the display too: a present of the other pipe's can come before
+; its first), and the multisample store
+clear_sized:
+  sub rsp, 56
+  lea rcx, [clear_image]
+  mov edx, IMAGES
+  call each_image
   mov rcx, [cmdbuf]                               ; the multisample store: zeros (raster.c ms_alloc's
   mov rdx, [mss_buf]                              ; calloc: depth 0, stencil 0)
   xor r8d, r8d
@@ -2804,12 +2860,6 @@ vk_pipe:
   rep movsb
   cmp qword [cmdpool], 0
   je .images
-  cmp dword [rec_open], 0                         ; (what the last run recorded and didn't submit:
-  je .lut                                         ; its slot's fence waits for that)
-  xor ecx, ecx
-  xor edx, edx
-  call submit
-.lut:
   call fill_lut
   jmp .start
 
@@ -2897,12 +2947,12 @@ vk_pipe:
   call zero_scratch
   lea rax, [scratch + 256]                        ; VkDescriptorPoolSize[2]
   mov dword [rax], DESC_STORAGE_IMAGE
-  mov dword [rax + 4], 3
+  mov dword [rax + 4], 3 * (1 + LAYERS)
   mov dword [rax + 8], DESC_STORAGE_BUFFER
-  mov dword [rax + 12], 4
+  mov dword [rax + 12], 4 * (1 + LAYERS)
   lea rdx, [scratch]                              ; VkDescriptorPoolCreateInfo
   mov dword [rdx], ST_DPOOL_CI
-  mov dword [rdx + 20], 1                         ; maxSets
+  mov dword [rdx + 20], 1 + LAYERS                ; maxSets
   mov dword [rdx + 24], 2
   mov [rdx + 32], rax
   mov rcx, [device]
@@ -2912,18 +2962,23 @@ vk_pipe:
   call vkCreateDescriptorPool
   CHECK
   call zero_scratch
+  lea rdi, [scratch + 256]                        ; (the layout, for each set)
+  mov ecx, 1 + LAYERS
+  mov rax, [dsl]
+  rep stosq
   lea rdx, [scratch]                              ; VkDescriptorSetAllocateInfo
   mov dword [rdx], ST_DSET_AI
   mov rax, [dpool]
   mov [rdx + 16], rax
-  mov dword [rdx + 24], 1
-  lea rax, [dsl]
+  mov dword [rdx + 24], 1 + LAYERS
+  lea rax, [scratch + 256]
   mov [rdx + 32], rax
   mov rcx, [device]
   lea r8, [dset]
   STEP 18
   call vkAllocateDescriptorSets
   CHECK
+  xor ecx, ecx
   call write_dset
 
   ; commands and synchronisation
@@ -3121,6 +3176,7 @@ disp_format:
   test eax, eax
   jnz .failed
 .made:
+  xor ecx, ecx
   call write_dset
   call begin_cmd
   call clear_sized
@@ -3327,12 +3383,22 @@ vk_draw:
   jmp .scan_next
 .not_snap:
   cmp eax, DRAW_IMAGE                             ; (a copy: an Image record of references)
-  jne .scan_next
+  jne .not_image
   cmp dword [rcx + IMG_KIND*4], IMAGE_REF
   jne .scan_next
   test r10d, 1
   jnz .cut
   or r10d, 2
+  jmp .scan_next
+.not_image:
+  cmp eax, DRAW_TO                                ; what comes next goes into another layer
+  jne .scan_next
+  cmp edi, esi
+  jne .cut
+  mov ecx, [rcx + draw_t.x0]
+  call lay_to
+  inc esi
+  jmp .batch
 .scan_next:
   bts r8d, eax
   inc edi
@@ -3441,16 +3507,10 @@ gl_begin:
   mov rcx, [cmdbuf]
   xor r8d, r8d                                    ; VK_SUBPASS_CONTENTS_INLINE
   call vkCmdBeginRenderPass
-  mov rcx, [cmdbuf]
+  mov ecx, [lay]
   xor edx, edx                                    ; VK_PIPELINE_BIND_POINT_GRAPHICS
   mov r8, [gl_plyt]
-  xor r9d, r9d
-  mov dword [rsp + 32], 1
-  lea rax, [dset]
-  mov [rsp + 40], rax
-  mov dword [rsp + 48], 0
-  mov qword [rsp + 56], 0
-  call vkCmdBindDescriptorSets
+  call set_bind
   lea r9, [scratch + 2144]                        ; VkViewport: depth 0 .. 1
   mov dword [r9], 0
   mov dword [r9 + 4], 0
@@ -3632,7 +3692,7 @@ gl_pass:
   cmp r9d, ecx
   ja .out
   mov ecx, [rdi + DR_BUF*4]
-  cmp ecx, 3
+  cmp ecx, 6
   ja .out
   shl ecx, 16
   mov eax, r8d
@@ -3686,30 +3746,21 @@ gl_run:
   cmp eax, r12d
   ja .broken
   imul ebx, r14d, DRAW_WORDS                      ; its words
-  mov eax, [rdi + GL_KIND*4]                      ; the primitive (0-2; 3 / 4 polymode's; 5 / 6
-  cmp eax, 12                                     ; smooth lines and points, with their block; 7
-  ja .next                                        ; smooth triangles, with none; 8 polymode's edges
-  cmp eax, 11                                     ; stippled, with the stipple block; 9 / 10 wide
-  jb .kind_10                                     ; lines and edges, with or without it; 11 / 12
-  test dword [rdi + GL_FLAGS*4], GL_F_MS          ; multisampled lines and points, with the
-  jz .next                                        ; multisample block)
-  jmp .kind_ok
-.kind_10:
-  cmp eax, 9
-  jae .kind_ok
-  cmp eax, 8
-  jne .kind_7
-  test dword [rdi + GL_FLAGS*4], GL_F_STIP
-  jz .next
-  jmp .kind_ok
-.kind_7:
-  cmp eax, 7
-  je .kind_ok
-  cmp eax, 5
-  jb .kind_ok
-  test dword [rdi + GL_FLAGS*4], GL_F_SMOOTH
-  jz .next
-.kind_ok:
+  mov eax, [rdi + GL_KIND*4]                      ; the kind, one that there is, the smooth ones
+  mov ecx, [rdi + GL_FLAGS*4]                     ; and the multisampled ones with their block
+  mov edx, GK_PLAIN
+  test ecx, GL_F_SMOOTH
+  jz .kind_ms
+  or edx, GK_SMOOTH
+.kind_ms:
+  test ecx, GL_F_MS
+  jz .kind
+  or edx, GK_MS
+.kind:
+  cmp eax, 31
+  ja .next
+  bt edx, eax
+  jnc .next
   mov ecx, [rdi + GL_STRIDE*4]                    ; the stride
   cmp ecx, 8
   jb .next
@@ -3830,17 +3881,9 @@ gl_run:
   cmp ecx, GL_BLK_N                               ; (gl_blk's blocks)
   jb .ends
   test r8d, GL_F_STIP                             ; (a line record's stipple block: a count a
-  jz .ends_c                                      ; segment, [GL_VERTS] / 2 of them)
-  mov edx, [rdi + GL_KIND*4]
-  cmp edx, 1
-  je .ends_s
-  cmp edx, 9
-  je .ends_s
-  cmp edx, 11
-  je .ends_s
-  cmp edx, 5
-  jne .ends_c
-.ends_s:
+  jz .ends_c                                      ; segment, [GL_VERTS] / 2 of them, but for
+  cmp dword [rdi + GL_KIND*4], GL_K_POLY          ; polygon mode's edges)
+  jae .ends_c
   mov edx, [rdi + GL_VERTS*4]
   shr edx, 1
   add rax, rdx
@@ -3890,22 +3933,16 @@ gl_run:
   jb .next
   ucomiss xmm0, [f_gl_lim]
   ja .next
-  mov eax, [rdi + GL_KIND*4]                      ; points (and polymode's vertices): the size 1 ..
-  cmp eax, 2                                      ; 64 (1 without large points; multisampled ones,
-  je .psize                                       ; kind 12, are squares of two triangles)
-  cmp eax, 4
-  je .psize
-  cmp eax, 12
+  mov eax, [rdi + GL_KIND*4]                      ; the device's points (and polygon mode's corners
+  and eax, 15                                     ; drawn with them): the size 1 .. 64, 1 without
+  cmp eax, 2                                      ; large points (all others are triangles)
   jne .size_ok
-.psize:
   movss xmm0, [rdi + GL_SIZE*4]
   ucomiss xmm0, [f_gl_one]
   jp .next
   jb .next
   ucomiss xmm0, [f_gl_max]
   ja .next
-  cmp dword [rdi + GL_KIND*4], 12
-  je .size_ok
   cmp dword [gl_large], 0
   jne .size_ok
   ucomiss xmm0, [f_gl_one]
@@ -3955,8 +3992,8 @@ gl_run:
   sub eax, [rdx + 4]
   sub eax, [rdx + 12]
   mov [rdx + 4], eax                              ; h - y0 - height
-  ; what the record needs set, where it isn't already (gr_pipe ..): the pipeline (gl_pix), a triangles'
-  ; or a multisampled one the first that has what the record does (gv_spec)
+  ; what the record needs set, where it isn't already (gr_pipe ..): the pipeline, the points', or the
+  ; first of the others that has what the record does (gv_spec)
   mov edx, [rdi + GL_KIND*4]
   mov ebx, [gr_key]
   xor eax, eax                                    ; eax = the first of those
@@ -3968,10 +4005,12 @@ gl_run:
   add eax, GM_FIRST - 2 * GM_N
   jmp .spec
 .one:
-  lea rcx, [gl_pix]
-  mov eax, [rcx + rdx*4]
-  test eax, eax
-  jnz .picked
+  mov ecx, edx
+  and ecx, 15
+  cmp ecx, 2
+  mov ecx, GV_N
+  cmove eax, ecx
+  je .picked
 .spec:
   mov ebx, eax
   xor eax, eax
@@ -4038,33 +4077,6 @@ gl_run:
   vmovdqu [gr_places], xmm0
   call gl_places
 .placed:
-  movss xmm1, [f_gl_one]                          ; the line width: lines' (and polymode's edges',
-  mov eax, [rdi + GL_KIND*4]                      ; stippled or not) GL_SIZE, 1 .. 16 (1 without
-  cmp eax, 1                                      ; wide lines); 1 for the others
-  je .lwide
-  cmp eax, 8
-  je .lwide
-  cmp eax, 3
-  jne .width
-.lwide:
-  cmp dword [gl_wide], 0
-  je .width
-  movss xmm0, [rdi + GL_SIZE*4]
-  ucomiss xmm0, [f_gl_one]
-  jp .width
-  jb .width
-  movss xmm1, xmm0
-  mov eax, 0x41800000                             ; (16.0)
-  movd xmm0, eax
-  minss xmm1, xmm0
-.width:
-  movd eax, xmm1
-  cmp eax, [gr_width]
-  je .widthed
-  mov [gr_width], eax
-  mov rcx, [cmdbuf]
-  call vkCmdSetLineWidth
-.widthed:
   imul eax, esi, DRAW_WORDS                       ; the push constant: the record's first word
   add eax, [draw_base]
   mov [scratch + 2176], eax
@@ -4076,61 +4088,26 @@ gl_run:
   lea rax, [scratch + 2176]
   mov [rsp + 40], rax
   call vkCmdPushConstants
-  mov rcx, [cmdbuf]
-  mov edx, [rdi + GL_VERTS*4]                     ; the vertices (smooth lines: 6 a segment of
-  mov r8d, [rdi + GL_KIND*4]                      ; two; smooth points: 6 each; smooth triangles:
-  test r8d, r8d                                   ; whole ones, each corner reading all three
-  jnz .count5                                     ; of its vertices; gl.vert; a multisampled
-  test dword [rdi + GL_FLAGS*4], GL_F_MS          ; record's triangles so too, smooth_tri, and
-  jnz .count3                                     ; its lines and points, 11 and 12, as smooth
-  jmp .count                                      ; lines' and points': ms_seg, ms_point)
-.count5:
-  cmp r8d, 5
-  je .count_s
-  cmp r8d, 11
-  je .count_s
-  cmp r8d, 12
-  je .count_p
-  cmp r8d, 6
-  jne .count7
-.count_p:
-  imul edx, edx, 6
-  jmp .count
-.count7:
-  cmp r8d, 7
-  jne .count8
-.count3:
-  mov eax, edx
-  xor edx, edx
-  mov r9d, 3
-  div r9d
-  imul edx, eax, 3
-  jmp .count
-.count8:
-  cmp r8d, 8                                      ; (polymode's edges stippled: a line list, six
-  jne .count9                                     ; vertices a triangle: gl.vert stip_edge)
-  mov eax, edx
-  xor edx, edx
-  mov r9d, 3
-  div r9d
-  imul edx, eax, 6
-  jmp .count
-.count9:
-  cmp r8d, 9                                      ; (wide lines: six corners a segment of two;
-  jne .count10                                    ; gl.vert wide_seg)
-.count_s:
-  shr edx, 1
-  imul edx, edx, 6
-  jmp .count
-.count10:
-  cmp r8d, 10                                     ; (wide edges: 18 corners a triangle; gl.vert
-  jne .count                                      ; wide_edge)
-  mov eax, edx
-  xor edx, edx
-  mov r9d, 3
-  div r9d
-  imul edx, eax, 18
+  mov ecx, [rdi + GL_KIND*4]                      ; the vertices gl.vert makes of the record's whole
+  mov eax, ecx                                    ; primitives (gl_per)
+  and eax, 15
+  lea r8, [gl_per]
+  movzx r9d, byte [r8 + rax*2]
+  movzx r8d, byte [r8 + rax*2 + 1]
+  cmp ecx, GL_K_POLY
+  jb .count
+  mov r9d, 3                                      ; (polygon mode: each of a triangle's outline's
+  imul ecx, r8d, 3 + 8                            ; pieces, its edges and its cuts along the clip
+  imul r8d, r8d, 3 + 2                            ; planes, 2 or 8: gl.vert main, planes)
+  test dword [rdi + GL_FLAGS*4], GL_F_CLIP
+  cmovnz r8d, ecx
 .count:
+  mov eax, [rdi + GL_VERTS*4]
+  xor edx, edx
+  div r9d
+  imul r8d, eax
+  mov edx, r8d
+  mov rcx, [cmdbuf]
   mov r8d, 1
   xor r9d, r9d
   mov dword [rsp + 32], 0
@@ -4272,7 +4249,7 @@ vk_read_tm:
 ; disp_update(): record present.comp (fb -> disp) into the open command buffer, with the display
 ; tables as they are now copied into the open slot's copy (the header: its caller submits the slot
 ; next, so one a submission, and the slot's previous one has finished, so nothing still reads
-; that copy)
+; that copy, and nothing is drawn after it with the frame buffer's set)
 disp_update:
   push rsi
   push rdi
@@ -4306,6 +4283,8 @@ disp_update:
   mov [pc_fudge], eax
   lea rcx, [pc_slot]
   call push_pc                                    ; (present.comp's slot)
+  xor ecx, ecx                                    ; (the frame buffer, whatever is drawn into)
+  call lay_bind
   mov rcx, [pipe_present]
   mov edx, [g_vof_w]                              ; the active area, 16 x 16 a workgroup
   add edx, 15
@@ -5279,27 +5258,27 @@ bmp_write:
   BACK 32, rbx, rsi, rdi, r12, r13, r14, r15
 
 ; u8 *vk_read_fb(u32 x0 ecx, u32 y0 edx, u32 x1 r8d, u32 y1 r9d, u32 src [rsp + 40]): a rectangle
-; (inclusive) of colour buffer src (0 / 1) of the frame buffer, with src = 2 of the copy buffer
-; (what the read's Snap kept), or with src = 3 of the frame buffer's depth band (R the depth's bits
-; 15:0, G 31:16: venice HLE's reads of IRIS GL's readsource(SRC_ZBUFFER), gfx/hlex.asm hx_read),
-; or with src = 4 of its plane words' band (R word 3, G word 2: venice HLE's reads of the overlay
-; and underlay planes); src = RD_SRC_RAW (16) gives four rectangles, one after another: colour
-; buffers 0 and 1, the depth and the plane words (X's ReadDisplay's pixel words: raster.asm
-; raster_snap_pixel and raw_word, gfx/hlex.asm hx_read; until 2026-12-07 src | 8 gave a colour
-; buffer's and the plane words'), drawn up to date first, on the host: rows y0 up, each x1 - x0 + 1
-; pixels of four u16 (R, G, B, A as stored).  The emulator waits for the GPU here, on this slot's
-; fence alone: a host read (raster_snap_pixel) needs the pixels, and only the GPU has them.
-; raster.asm asks for a colour buffer only when nothing has been drawn since the read's Snap, so
-; it is what the Snap saw, with the 64 rows either side of the read's: it keeps them for later
-; reads while nothing is drawn, without coming here (docs/re-renderer.md "How a list is drawn").  Otherwise it
-; asks for the copy buffer, the Snap's rectangle.  The pointer is good until the next readback
-; through rb or a dump (g_rb_gen counts those).  A rectangle not wholly inside the band (x0 <= x1
-; < w, y0 <= y1 < h, unsigned, g_recfg's) returns 0 and records nothing: the copy region must lie
-; within the image (VUID-vkCmdCopyImageToBuffer-imageOffset-00197/00198), and the first version,
-; which copied raster.asm's rectangle unclipped from an image without TRANSFER_SRC, hung the
-; host's GPU and the whole machine (2026-11-02).  It fits in rb (fb_bytes at most, four times that
-; for RD_SRC_RAW; rb holds FB_BANDS times it).  Like vk_draw, it aligns its own stack for its
-; raster.asm callers.
+; (inclusive) of colour buffer src (0 / 1) of the frame buffer, or of the layer drawn into now
+; (lay_to; 0 when there was no room for it), with src = 2 of the copy buffer (what the read's Snap
+; kept), or with src = 3 of the frame buffer's depth band (R the depth's bits 15:0, G 31:16: venice
+; HLE's reads of IRIS GL's readsource(SRC_ZBUFFER), gfx/hlex.asm hx_read), or with src = 4 of its
+; plane words' band (R word 3, G word 2: venice HLE's reads of the overlay and underlay planes); src
+; = RD_SRC_RAW (16) gives four rectangles, one after another: colour buffers 0 and 1, the depth and
+; the plane words (X's ReadDisplay's pixel words: raster.asm raster_snap_pixel and raw_word,
+; gfx/hlex.asm hx_read; until 2026-12-07 src | 8 gave a colour buffer's and the plane words'), drawn
+; up to date first, on the host: rows y0 up, each x1 - x0 + 1 pixels of four u16 (R, G, B, A as
+; stored).  The emulator waits for the GPU here, on this slot's fence alone: a host read
+; (raster_snap_pixel) needs the pixels, and only the GPU has them.  raster.asm asks for a colour
+; buffer only when nothing has been drawn since the read's Snap, so it is what the Snap saw, with
+; the 64 rows either side of the read's: it keeps them for later reads while nothing is drawn,
+; without coming here (docs/re-renderer.md "How a list is drawn").  Otherwise it asks for the copy
+; buffer, the Snap's rectangle.  The pointer is good until the next readback through rb or a dump
+; (g_rb_gen counts those).  A rectangle not wholly inside the band (x0 <= x1 < w, y0 <= y1 < h,
+; unsigned, g_recfg's) returns 0 and records nothing: the copy region must lie within the image
+; (VUID-vkCmdCopyImageToBuffer-imageOffset-00197/00198), and the first version, which copied
+; raster.asm's rectangle unclipped from an image without TRANSFER_SRC, hung the host's GPU and the
+; whole machine (2026-11-02).  It fits in rb (fb_bytes at most, four times that for RD_SRC_RAW; rb
+; holds FB_BANDS times it).  Like vk_draw, it aligns its own stack for its raster.asm callers.
 vk_read_fb:
   VT_ROUTE vt_post_read
   push rbx
@@ -5331,6 +5310,14 @@ vk_read_fb:
   call vk_draw
   call begin_cmd                                  ; (the draws' writes visible: their last barrier,
                                                   ; or this slot's first)
+  mov eax, [lay]                                  ; the image
+  lea eax, [rax + rax*2]
+  mov rax, [rbp + rax*8 + PIPE_OFS(fb_img)]
+  cmp r13d, 2
+  cmove rax, [cb_img]
+  mov [rsp + 40], rax
+  test rax, rax
+  jz .out
   inc dword [g_rb_gen]                            ; (rb changes)
   inc dword [st_rt]
   lea rax, [scratch + 1800]                       ; VkBufferImageCopy: the rectangle, tight
@@ -5398,11 +5385,7 @@ vk_read_fb:
   mov dword [rsp + 32], 4
 .one:
   mov rcx, [cmdbuf]
-  mov rdx, [fb_img]
-  cmp r13d, 2
-  jne .img
-  mov rdx, [cb_img]
-.img:
+  mov rdx, [rsp + 40]
   mov r8d, LAYOUT_GENERAL
   mov r9, [rb_buf]
   mov [rsp + 40], rax
@@ -5435,10 +5418,21 @@ vk_finish:
   jz .no
   cmp dword [g_vk_nowin], 0
   je .idle
+  cmp dword [rec_open], 0                         ; (recorded and not submitted: its slot's fence waits
+  je .sent                                        ; for that, and it may draw into a layer)
+  xor ecx, ecx
+  xor edx, edx
+  call submit
+.sent:
   call wait_last                                  ; (no presents: its own submissions are all there
-  push rsi                                        ; is, and another viewer may be using the device)
+                                                  ; is, and another viewer may be using the device)
+  lea rcx, [drop_image]                           ; its objects stay for the process's next run, but
+  mov edx, LAYERS                                 ; the layers' images, a screen's memory each
+  call each_image
+  mov dword [lay_ok], 1
+  push rsi
   push rdi
-  call kept                                       ; its objects stay for the process's next run
+  call kept
   mov rdi, rax
   lea rsi, [rbp + vk_obj]
   mov ecx, VK_OBJ_BYTES

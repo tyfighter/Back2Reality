@@ -89,7 +89,7 @@ numbers differ ([re-hle.md](re-hle.md) "Microcode versions").
 | The FIFO of (tag, data) entries | `fifo` (unbounded) | ring, `CP_FIFO_MAX` 65536, an array of the pipe's (`fifo_ptr`), its head and tail in `cp_t` | |
 | Default command ([Destinations](#destinations-wri-and-wrd)), unpacker, readback queue, column counter | `scmd`, `uword`/`ubits`/`uskip`/`ucol`/`urows`/`ustart`, `rb`, `pbn` | `scmd`, `uword`/`ubits`/`uskip`/`ucol`/`urows`/`ustart`, `rbq` (16), `pbn` | GUESS (see Streams); the name INFERRED |
 
-[gfx.inc:757](../gfx/gfx.inc#L757) has the whole `cp_t`; [cp.c](../tools/re/repipe/cp.c) the
+[gfx.inc:750](../gfx/gfx.inc#L750) has the whole `cp_t`; [cp.c](../tools/re/repipe/cp.c) the
 model's.
 
 ### Named registers
@@ -594,8 +594,9 @@ texels are made, is [re-raster.md](re-raster.md) "Frame buffer to texture memory
 
 SGI's names (INFERRED: the microcode report's Appendices A and B): u.hi 60 is
 `cp_framebuffertextureload`, u.hi FF `cp_feed_cp_from_gef`, u.hi 83 `cp_do_read`; GE 0x220 is
-`GE_FRAMEBUFFER_TEXLOAD` (its 6.2 + 2739 routine, 0xFFECC7E0, is the handler below), 0x58
-`GE_FEED_CP_FROM_GEF`, 0x2C4 `GE_PIXELS_BROADCAST` and 0x2C8 `GE_PIXEND_BROADCAST`.
+`GE_FRAMEBUFFER_TEXLOAD` (its 6.2 + 2739 routine, 0xFFECC7E0, is the handler below; 6.5.22's is
+0xFFECD7C0), 0x58 `GE_FEED_CP_FROM_GEF`, 0x2C4 `GE_PIXELS_BROADCAST` and 0x2C8
+`GE_PIXEND_BROADCAST`.
 
 1. **u.hi 60** (26 words): 20 raw words to every GE's packet (slots 0f, 1c, 01-04, 06, 07, 0d, 0e,
    08-0c, 1b, 1a, 11, 15, 10), then `[0][03] = 1`, CTR1 = the components (1-4), CTR0, `[0][02]`,
@@ -608,14 +609,14 @@ SGI's names (INFERRED: the microcode report's Appendices A and B): u.hi 60 is
    | Word | Goes to | Meaning | shad |
    |---|---|---|---|
    | 0 | slot 0x0F | 0 for a copy (ge.u's handler copies nothing otherwise) | 0 |
-   | 1 | 0x1C | not known (not tried) | 0 |
+   | 1 | 0x1C | 1: the read's bank and the colours' first word are words 15 and 16, not the context's (CONFIRMED from 6.5.22's code, `sub_FFECD7C0`; 0 in every copy seen) | 0 |
    | 2, 3 | 0x01, 0x02 | the texture's bank << 20 and offset in 2-word units: 0x3010 = 0x600000 \| both | 0, 0; 0x100000, 0; 0, 0x10000 (its three) |
    | 4, 5 | 0x03, 0x04 | not known (not tried) | 0, 3 |
    | 6, 7 | 0x06, 0x07 | the texture's W and H | 512, 512 |
    | 8, 9 | 0x0D, 0x0E | the source's x and y in the window (its lower left) | 0, 0 |
-   | 10 | 0x08 | the texel kind (`venice.h` `DST_TEXEL_*`, as u.hi 5F's word 9: `I_16` 1 ... `RGBA_12` 9) | 1 |
+   | 10 | 0x08 | the texel kind in the low byte (`venice.h` `DST_TEXEL_*`, as u.hi 5F's word 9: `I_16` 1 to `RGBA_12` 9); 6.5.22's glCopyTexImage2D sends 0x1407, kind 7, with the bits above as in its loads (CONFIRMED 2027-01-01 from a recording; what they mean isn't known) | 1 |
    | 11-14 | 0x09-0x0C | s0, t0, s1 and t1, the texels asked for | 0, 0, 511, 511 |
-   | 15, 16 | 0x1B, 0x1A | not known: nothing ge.u wrote changed with them | 0, 0 |
+   | 15, 16 | 0x1B, 0x1A | with word 1 set, the read's bank and the colours' first word (0x8005's bits 17:12); else nothing ge.u wrote changed with them. 6.5.22's kernel sends 0 and 4 | 0, 0 |
    | 17, 18 | 0x11, 0x15 | a scale and a bias: 1.0 and 0 in every copy seen (another scale scales every component: not modelled) | 1.0, 0 |
    | 19 | 0x10 | the components (1-4) | 1 |
    | 20 | CTR1 | the components again | 1 |

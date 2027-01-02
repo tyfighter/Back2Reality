@@ -142,7 +142,7 @@ def make(inp, outp):
     recs.append(gl_record(0, q, rgb=False, buf=2, vp=(100.0, 100.0, 200.0, 100.0), sc=(100, 100, 199, 199)))
     # a white line square, 3 pixels wide, in the screen's top right quarter
     L = [(0.6, 0.6), (0.9, 0.6), (0.9, 0.6), (0.9, 0.9), (0.9, 0.9), (0.6, 0.9), (0.6, 0.9), (0.6, 0.6)]
-    recs.append(gl_record(1, [(x, y, 0, 1, 1, 1, 1, 1) for x, y in L], size=3.0))
+    recs.append(gl_record(9, [(x, y, 0, 1, 1, 1, 1, 1) for x, y in L], size=3.0))
     # yellow points, 4 pixels, along the bottom
     recs.append(gl_record(2, [(-0.9 + 0.1 * i, -0.9, 0, 1, 1, 1, 0, 1) for i in range(10)], size=4.0))
     # culling: with back faces culled (flag 8), a counter-clockwise triangle (raster y up) is drawn,
@@ -194,7 +194,7 @@ def make(inp, outp):
     # (docs/re-hle.md "Lines' depth")
     recs.append(gl_record(0, [(-1, -1, -1, 1, 1, 0, 1, 1), (1, -1, -1, 1, 1, 0, 1, 1), (0, 1, -1, 1, 1, 0, 1, 1)],
                           vp=(1150.0, 600.0, 100.0, 100.0), sc=(1150, 600, 1249, 699)))
-    n, w = gl_record(1, [(-1, 0.01, -1, 1, 0, 1, 0, 1), (1, 0.01, -1, 1, 0, 1, 0, 1)],
+    n, w = gl_record(9, [(-1, 0.01, -1, 1, 0, 1, 0, 1), (1, 0.01, -1, 1, 0, 1, 0, 1)],
                      vp=(1150.0, 700.0, 100.0, 100.0), sc=(1150, 700, 1249, 799))
     w[lay.GL_ZTEST] = 0x1F; w[lay.GL_ZSCALE] = f(1000.5); w[lay.GL_ZOFF] = f(5000.0)
     recs.append((n, w))

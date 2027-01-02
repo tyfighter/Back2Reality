@@ -377,13 +377,15 @@ technical manual and what is a GUESS).
 ### On the host's network
 
 `b2r --ether ADAPTER` puts the LANCE on a host adapter's network ([host/net.asm](../host/net.asm)):
-the guest is a machine of that network, with its own station address. ADAPTER is the
-adapter's Windows name (`Get-NetAdapter`'s Name, such as `Ethernet`), its description, its
-`{GUID}`, or `auto`, the first Ethernet adapter that is up and has a default gateway; a name that
-matches none lists them, and the run ends. `--mac XX:XX:XX:XX:XX:XX` sets the ID PROM's address:
-two emulators on one network need different ones (IRIX 5.3's driver wants the first byte to be 08,
-and ide's io 11 wants SGI's prefix 08:00:69). Without `--ether` nothing is loaded and no frame
-leaves the emulator.
+the guest is a machine of that network, with its own station address. ADAPTER is the adapter's
+Windows name (`Get-NetAdapter`'s Name, such as `Ethernet`), its description, its `{GUID}`, or
+`auto`, the first Ethernet adapter that is up and has a default gateway. Where there is no such
+adapter, the log lists those that there are, and the machine runs without a network until there is
+one. The run ends (exit code 2) where there is no Npcap, or where Npcap refuses the adapter.
+
+`--mac XX:XX:XX:XX:XX:XX` sets the ID PROM's address: two emulators on one network need different
+ones (IRIX 5.3's driver wants the first byte to be 08, and ide's io 11 wants SGI's prefix 08:00:69).
+Without `--ether` nothing is loaded and no frame leaves the emulator.
 
 Decision (Ty, 2026-12-14): the wire is Npcap on the host's adapter, installed without its WinPcap
 compatibility mode.
@@ -419,6 +421,19 @@ How it works:
 - A frame waits for the next round's `lance_tick`; while the guest idles, `dev_wait`'s naps (at
   most 0.5 ms, [timing.md](timing.md)) bound that wait, since nothing wakes the run loop for a
   frame (INFERRED from the run loop; not measured).
+- **An adapter goes away and comes back:** the PC sleeps, a plug is pulled, a driver is started
+  again. Then a read or a send fails. Each thread waits 2 s, closes its handle, looks for the
+  adapter and opens it again, for as long as that takes. After a sleep (the clock that counts it is
+  a second or more ahead of the one that doesn't) both handles are made anew without an error too.
+  What the guest sends meanwhile is lost, as on a wire that nobody else is on. The log says "the
+  adapter is away", with the reason, and then "the machine is on the network". Npcap's own list of
+  changes is why the handles are new and why there is a wait (read 2027-01-01): one that lived
+  through such a change could receive nothing more without an error (1.73) or keep the whole PC from
+  receiving (before 1.79), and one that was closed just while its adapter went could crash Windows
+  (before 1.80).
+- **The first send that fails** is logged once, with Npcap's reason (`net: sending fails: ...`): an
+  adapter that takes nothing from another station's address, as many wireless ones (INFERRED), shows
+  itself so.
 - At exit the counts are logged: `net: sent N frames (F failed); received ... the LANCE took ...`.
 
 The host's own network stack hears what the guest sends, because NDIS loops sent frames back to the
@@ -426,7 +441,10 @@ adapter's other protocols: the guest's ARP broadcasts and its unicasts to the ho
 (CONFIRMED 2026-12-14, by comparing the guest's ARP table with the adapter's address). So the guest
 reaches the PC it runs on as well as the other machines.
 
-Not checked: throughput; the large-send cutting; PROM mode.
+`build.ps1 -Test` checks all of this but the real thing: [test/nettest.py](../test/nettest.py) plays
+the board, Npcap, Windows' list of adapters and its clocks, with frames of every kind, large sends,
+both filters, and an adapter that isn't there yet, goes away, refuses or sleeps. Not checked on a
+real network: throughput; the large-send cutting; PROM mode; a sleep of the PC.
 
 What a guest at an address of 192.0.2.0/24, IRIX's default, sends stays inside B2R, all but a DHCP
 request ([files.md](files.md#addresses)). IRIX's `/etc/init.d/network` uses "standalone network
@@ -571,7 +589,7 @@ stale), on every board.
 | `u64 io_vme_read(node_t *, u32 pa)`, `void io_vme_write(...)` | VME A24/A32 loopback | node.asm, pa 0x12-0x13xxxxxx and 0x20-0x3fxxxxxx |
 | `void io_berr(node_t *, u32 pa, u32 type)` | MPBERR capture (type: the MPSR BET, or 1 for the IP17's DMA-class read); preserves all but rax, r8 | node.asm `bus_error`, sys/ip17.asm |
 | `void io_update_irq()` | deliver rising enabled requests | this module, `io_tick` |
-| `void io_tick()` | `scsi_tick`, `lance_tick` (with `BOARD_LANCE`), `io_update_irq()` | host run loop after every round ([host/b2r.asm:4995](../host/b2r.asm#L4995)), the system thread when the CPUs have their own |
+| `void io_tick()` | `scsi_tick`, `lance_tick` (with `BOARD_LANCE`), `io_update_irq()` | host run loop after every round ([host/b2r.asm:5002](../host/b2r.asm#L5002)), the system thread when the CPUs have their own |
 | `void io_scsi_dma(u32 ctl, u8 *buf, u32 bytes, u32 into_memory)` | SCSI DMA through the mapper | wd33c93.asm |
 | `g_ioprom`, `g_ioprom_size` | the PROM image | host (`-i`) |
 | `g_switch` | switch register value | host (`-s`) |
@@ -619,8 +637,9 @@ Logging: modelled accesses are logged under `TRACE_DEV` (`-t`); storage accesses
   mode (above); the desktop's `chost`, which needs `objectserver` at IRIS, hasn't been run with the
   LANCE (a live RealityEngine run).
 - **Other adapters than one wired Ethernet adapter** (Wi-Fi, adapters that strip VLAN tags or
-  coalesce differently) haven't been tried; Npcap can't send from another address on most Wi-Fi
-  adapters (INFERRED from 802.11's addressing, not tested).
+  coalesce differently) haven't been tried. Npcap can't send from another address on most Wi-Fi
+  adapters (INFERRED from 802.11's addressing, not tested), so `auto` takes none of them; one that
+  is named is tried. [ideas.md](ideas.md#threads-and-the-system) has a way for them.
 - **DHCP on IRIX 5.3** ("DHCP", above). Why the router ignores 5.3's DISCOVERs from 255.255.255.0
   isn't known (GUESS above); a DISCOVER sent from the host with that source would show it.
 

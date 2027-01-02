@@ -441,7 +441,7 @@ A pair is the FP half at the 8-aligned pc and the core half at pc + 4:
 - A value in flight is a `Val`: a float at single or double precision, or a raw 64-bit integer
   ([i860.c](../tools/re/repipe/i860.c)). Raw values (from `fix`, `ftrunc`, `fiadd`, `fmlow`, the
   graphics ops) read as 0.0 when used as an arithmetic operand (the JIT copies this,
-  [gfx.inc:597](../gfx/gfx.inc#L597)).
+  [gfx.inc:590](../gfx/gfx.inc#L590)).
 - **Rounding** ([i860.c](../tools/re/repipe/i860.c)): every result is the exact value rounded
   once to the destination precision by FSR RM (bits 3:2: nearest even, down, up, toward zero)
   with FZ (bit 0) flushing results below the smallest normal to zero. ge.u runs with FSR = 1 (FZ,
@@ -555,7 +555,7 @@ serialised by `gw_tr_lock`, and a flush waits until no other worker is inside `g
 
 ### State: `ge_t`
 
-([gfx.inc:675](../gfx/gfx.inc#L675)) r[32], f[32], their pair snapshots `snap_r`/`snap_f`, the
+([gfx.inc:668](../gfx/gfx.inc#L668)) r[32], f[32], their pair snapshots `snap_r`/`snap_f`, the
 control registers (PSR's CC/LCC/SC kept apart and composed by `ld.c`), pc, mode, status, `icount`
 (units, pairs count 2, as `i860.c`), KR/KI/T and the adder, multiplier, load and graphics pipeline
 stages as `ge_val`s (bits in their own precision + a kind: single, double, raw32, raw64), MERGE,

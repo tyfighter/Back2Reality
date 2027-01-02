@@ -339,7 +339,7 @@ extern mpg_vsync, mpg_vsync_due, g_fl_wait
 extern pipe_start, pipe_stop, g_pipe_frame, g_pipe_svc, g_pipe_msgs, pipe_workers
 PIPE_EXTERN g_pipe_threaded
 extern vt_start, vt_stop, g_vk_none              ; (gfx/vkthread.asm)
-extern g_vk_told, dlg_gone                       ; (gfx/vk.asm, host/dialog.asm)
+extern g_vk_told, g_vk_bad, dlg_gone             ; (gfx/vk.asm, host/dialog.asm)
 extern g_gl_ok                                   ; (gfx/vk.asm: venice HLE's GL pipeline exists)
 extern pipe_busy, pipe_awake, pipe_publish, g_pipe_pub
 extern mt_start, mt_stop, mt_lock, mt_unlock, mt_time, mt_place, mt_looks, mt_nap, mt_waits, g_time, g_limit
@@ -3377,7 +3377,7 @@ report_cpu_r4k:
   push rbx
   push rsi
   push rdi
-  sub rsp, 40                                     ; (3 pushes: 40 keeps rsp aligned)
+  sub rsp, 32
   mov edi, edx
   mov esi, ecx
   lea rax, [cpus]
@@ -3461,7 +3461,7 @@ report_cpu_r4k:
   LOG NL, "  hi=", HEX64 qword [rbx + r4k_t.hi], "  lo=", HEX64 qword [rbx + r4k_t.lo]
 .done:
   call log_nl
-  add rsp, 40
+  add rsp, 32
   pop rdi
   pop rsi
   pop rbx
@@ -4558,10 +4558,17 @@ main:
   call ExitProcess
 .vk_fail:                                         ; (the pipes' drawing would call it all the same:
   ; until 2026-12-11 the run went on to that, and died of it)
+  mov eax, [g_vk_bad]
+  add eax, 2                                      ; VK_ERROR_OUT_OF_DEVICE_MEMORY, _OUT_OF_HOST_MEMORY
+  cmp eax, 1
+  ja .vk_cant
+  LOG "b2r: there is too little free graphics memory for a RealityEngine (-G), which takes ", \
+      "400 MB a display, and more: end other programs that draw", NL, FLUSH
+  jmp .vk_end
+.vk_cant:
   LOG "b2r: the graphics card or its driver can't draw a RealityEngine (-G): that takes ", \
       "Vulkan 1.3 with 64-bit and 16-bit integers in shaders. A newer driver may help", NL, FLUSH
-  mov ecx, 2
-  call ExitProcess
+  jmp .vk_end
 .vk_done:
   ; --aso: its sound's way (docs/aso.md "The sound on Windows"): with a window that is there to be
   ; looked at to the host's output, unless --sound says otherwise

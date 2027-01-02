@@ -1,0 +1,286 @@
+# pk1: IRIS GL's picking (docs/re-pick.md "The pick volume"): a name a case, as se3, and points and the
+# character position by the pixel, in igl's RGB window (gt5, IRIX 6.2).  A character position's hit
+# comes from every GE (the words that differ); libgl drops the repeats, and venice HLE writes one
+8B 1
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+8B 2
+6B 1.0 0 0 0 0 1.0 0 0 0 0 1.0 0 0 0 0 1.0
+149 2
+B7 0
+B9 0
+# 1: inside
+B8 101
+04 0
+0F -0.5 -0.5 0.25
+0F 0.5 -0.5 0.5
+0F 0.0 0.5 -0.5
+08 0
+# 2: outside a plane
+93 0 0.0 0.0 0.0 -1.0
+130 1.0 0
+B8 102
+04 0
+0F -0.5 -0.5 0.25
+0F 0.5 -0.5 0.5
+0F 0.0 0.5 -0.5
+08 0
+130 0 0
+# 3: cut by a plane
+93 0 1.0 0.0 0.0 0.0
+130 1.0 0
+B8 103
+04 0
+0F -0.5 -0.5 0.25
+0F 0.5 -0.5 0.5
+0F 0.0 0.5 -0.5
+08 0
+# 4: a point outside it
+B8 104
+01 0
+0F -0.5 0.0 0.0
+08 0
+# 5: a point inside it
+B8 105
+01 0
+0F 0.5 0.0 0.0
+08 0
+# 6: a line outside it
+B8 106
+02 0
+0F -0.5 0.0 0.0
+0F -0.25 0.5 0.0
+08 0
+# 7: a line cut by it
+B8 107
+02 0
+0F -0.5 0.0 0.0
+0F 0.25 0.5 0.0
+08 0
+130 0 0
+# 8: cut away by two planes
+93 0 1.0 0.0 0.0 0.0
+130 1.0 0
+93 1 -1.0 0.0 0.0 -0.25
+130 1.0 1
+B8 108
+04 0
+0F -0.5 -0.5 0.25
+0F 0.5 -0.5 0.5
+0F 0.0 0.5 -0.5
+08 0
+130 0 0
+130 0 1
+# 9: back culled, a back face
+138 1 0
+B8 109
+04 0
+0F 0.0 0.5 -0.5
+0F 0.5 -0.5 0.5
+0F -0.5 -0.5 0.25
+08 0
+# 10: back culled, a front face
+B8 10a
+04 0
+0F -0.5 -0.5 0.25
+0F 0.5 -0.5 0.5
+0F 0.0 0.5 -0.5
+08 0
+# 11: back culled, no area
+B8 10b
+04 0
+0F 0.0 0.0 0.0
+0F 0.5 0.25 0.0
+0F 0.25 0.125 0.0
+08 0
+# 12: back culled, no area, the other order
+B8 10c
+04 0
+0F 0.25 0.125 0.0
+0F 0.5 0.25 0.0
+0F 0.0 0.0 0.0
+08 0
+# 13: back culled, one point thrice
+B8 10d
+04 0
+0F 0.1 0.1 0.0
+0F 0.1 0.1 0.0
+0F 0.1 0.1 0.0
+08 0
+138 0 0
+# 14: front culled, a back face
+138 0 1
+B8 10e
+04 0
+0F 0.0 0.5 -0.5
+0F 0.5 -0.5 0.5
+0F -0.5 -0.5 0.25
+08 0
+# 15: front culled, a front face
+B8 10f
+04 0
+0F -0.5 -0.5 0.25
+0F 0.5 -0.5 0.5
+0F 0.0 0.5 -0.5
+08 0
+# 16: front culled, no area
+B8 110
+04 0
+0F 0.0 0.0 0.0
+0F 0.5 0.25 0.0
+0F 0.25 0.125 0.0
+08 0
+# 17: front culled, no area, the other order
+B8 111
+04 0
+0F 0.25 0.125 0.0
+0F 0.5 0.25 0.0
+0F 0.0 0.0 0.0
+08 0
+# 18: front culled, one point thrice
+B8 112
+04 0
+0F 0.1 0.1 0.0
+0F 0.1 0.1 0.0
+0F 0.1 0.1 0.0
+08 0
+138 0 0
+# 19: fill, its edges and corners outside
+13C 1
+B8 113
+04 0
+0F -3.0 -3.0 0.0
+0F 3.0 -3.0 0.0
+0F 0.0 5.0 0.0
+08 0
+13C 1
+# 20: line, its edges and corners outside
+13C 3
+B8 114
+04 0
+0F -3.0 -3.0 0.0
+0F 3.0 -3.0 0.0
+0F 0.0 5.0 0.0
+08 0
+13C 1
+# 21: point, its edges and corners outside
+13C 2
+B8 115
+04 0
+0F -3.0 -3.0 0.0
+0F 3.0 -3.0 0.0
+0F 0.0 5.0 0.0
+08 0
+13C 1
+# 22: a polygon from x = 1.0002
+B8 116
+04 0
+0F 1.0002 0.0 0.0
+0F 2.0002 0.0 0.0
+0F 1.0002 1.0 0.0
+08 0
+# 23: a point at x = 1.0002
+B8 117
+01 0
+0F 1.0002 0.0 0.0
+08 0
+# 24: a polygon from x = 1.0006
+B8 118
+04 0
+0F 1.0006 0.0 0.0
+0F 2.0006 0.0 0.0
+0F 1.0006 1.0 0.0
+08 0
+# 25: a point at x = 1.0006
+B8 119
+01 0
+0F 1.0006 0.0 0.0
+08 0
+# 26: past z = 1
+B8 11a
+04 0
+0F 0.0 0.0 1.01
+0F 0.5 0.0 1.5
+0F 0.0 0.5 1.1
+08 0
+# 27: half a strip culled
+138 1 0
+B8 11b
+06 0
+0F -0.5 -0.5 0.0
+0F -0.5 0.5 0.0
+0F 0.0 -0.5 0.0
+0F 0.0 0.5 0.0
+0F 0.5 -0.5 0.5
+0F 0.5 0.5 0.5
+08 0
+138 0 0
+# 28: hollow
+13C 4
+B8 11c
+04 0
+0F -0.5 -0.5 0.25
+0F 0.5 -0.5 0.5
+0F 0.0 0.5 -0.5
+08 0
+13C 1
+# 29: a point 2^-9 inside the left edge
+B8 11d
+01 0
+0F -0.998047 0.0 0.0
+08 0
+# 30: a point 2^-17 inside the left edge
+B8 11e
+01 0
+0F -0.999992 0.0 0.0
+08 0
+# 31: a point 2^-18 inside the left edge
+B8 11f
+01 0
+0F -0.999996 0.0 0.0
+08 0
+# 32: a point 2^-19 inside the left edge
+B8 120
+01 0
+0F -0.999998 0.0 0.0
+08 0
+# 33: a point 2^-17 past the right edge
+B8 121
+01 0
+0F 1.000008 0.0 0.0
+08 0
+# 34: a point 2^-18 past the right edge
+B8 122
+01 0
+0F 1.000004 0.0 0.0
+08 0
+# 35: a point 2^-19 past the right edge
+B8 123
+01 0
+0F 1.000002 0.0 0.0
+08 0
+# 36: the character position at 0.5, 0
+B8 124
+173 0.5 0.0 0.0 1.0
+# 37: the character position at 1, 0
+B8 125
+173 1.0 0.0 0.0 1.0
+# 38: the character position at -1, 0
+B8 126
+173 -1.0 0.0 0.0 1.0
+# 39: the character position at 1.0003, 0
+B8 127
+173 1.0003 0.0 0.0 1.0
+# 40: the character position at 0, -1
+B8 128
+173 0.0 -1.0 0.0 1.0
+# 41: the character position at 0, 1
+B8 129
+173 0.0 1.0 0.0 1.0
+# 42: the last
+B8 12a
+04 0
+0F -0.5 -0.5 0.25
+0F 0.5 -0.5 0.5
+0F 0.0 0.5 -0.5
+08 0
+149 0

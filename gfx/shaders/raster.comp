@@ -88,14 +88,14 @@ layout(push_constant) uniform PC { uint n; uint base; uint tex; } pc;
 ivec2 p;
 uvec4 c0, c1, zs;
 
-// An entry's a: 0 / 1 colour (into the buffer(s) eb names: 0, 1, 2 = both), 2 | k << 4 = a plane
+// An entry's a: 0 / 1 colour (into the buffer or buffers eb names), 2 | k << 4 = a plane
 // draw (gfx.inc [17]: the colour's R, an index, into the planes k names under the mask in bits
 // 15:8 with bit 6, the colour kept: plane_put).  ew (gfx.inc [18]) bit 10, tested in draw: the
 // entry draws only where the pixel's clip ID is bits 29:24 (the window and clip IDs, the popup,
 // overlay and underlay planes are written as plane words, a Fill's [8] bit 6: X's fills of them,
 // both the GEs' and venice HLE's, wrote them through bits 8 and 9 and a = 3 until 2026-12-06).
-// eb = 3: no colour buffer (a triangle drawn for its depth and stencil tests only: raster.c
-// no_colour), so put writes nothing.
+// eb: [DR_BUF] (bins.glsl buf0); 3 no colour buffer (a triangle drawn for its depth and stencil tests
+// only: raster.c draw_buf), so put writes nothing.
 uint eb, ew;
 
 // The words of the record being drawn, its header's and the two entries' after it, read at once
@@ -176,23 +176,24 @@ void plane_put(uint a, uint v)
     if (n != q) plset(n);
 }
 
-// A colour c written (raster.c put): into the planes a plane draw names (c.a = 2 | k << 4: plane_put),
-// or into the buffer(s) eb names (frag.glsl put_px), RGB (c.a's bit 0 clear) with its alpha, c.a's bits
-// 15:4, or a colour index
+// the pixel of the buffer eb's operations take
+uvec4 get() { return op_buf1(eb) ? c1 : c0; }
+
+// A colour c written (raster.c put): into the planes a plane draw names (c.a = 2 | k << 4:
+// plane_put), or, RGB (c.a's bit 0 clear) with its alpha, c.a's bits 15:4, or a colour index,
+// through the logic op once (frag.glsl lopped) into the buffer or buffers eb names, each under the
+// colour mask (put_px)
 void put(uvec4 c)
 {
     if (eb == 3u) return;
     if ((c.a & 15u) == 2u) plane_put(c.a, c.r);
     else {
-        bool rgb = (c.a & 1u) == 0u;
-        if (eb != 1u) c0 = put_px(c.rgb, c.a >> 4, rgb, c0, ew, cmon, cm);
-        if (eb != 0u) c1 = put_px(c.rgb, c.a >> 4, rgb, c1, ew, cmon, cm);
+        c = lopped(ew, c, get());
+        if (buf0(eb)) c0 = put_px(c, c0, cmon, cm);
+        if (buf1(eb)) c1 = put_px(c, c1, cmon, cm);
         if ((ew & 0x10000u) != 0u) ms_tag(true);       // (a multisample layout's: its samples now
     }                                                   // the buffer's, raster.c put)
 }
-
-// the pixel in the buffer eb reads (buffer 1 for 1, else buffer 0)
-uvec4 get() { return eb == 1u ? c1 : c0; }
 
 // The pixel's accumulation buffer (the fourth band), read and written in place, unlike the rest of
 // the pixel: no registers held for it through the batch, which only powerflip's backgrounds use.
@@ -203,7 +204,7 @@ void aset(ivec3 v) { imageStore(fb, p + ivec2(BAND_ACC * W, 0), uvec4(uvec3(v) &
 
 // An accumulation buffer operation (gfx.inc: a Tri with flag 64; raster.c acc_poly, whose arithmetic
 // this is to the bit): 1 accumulate, 2 clear-accumulate (from colour buffer eb), 3 IRIS GL's return
-// and 7 OpenGL's (into it: IRIS GL's accumulators hold its 8-bit pixel units, x 16 back to colour),
+// and 7 OpenGL's (into eb's: IRIS GL's accumulators hold its 8-bit pixel units, x 16 back to colour),
 // 4 multiply, 5 add; wt the weight (0x8008, unsigned).  The accumulators saturate at 16 bits, the
 // returned colour clamps to 0..4095: c, and true.
 bool acc(uint op, uint wt, inout uvec4 c)
@@ -675,12 +676,12 @@ void smp_zs(uint s, uvec2 v)
 {
     [[unroll]] for (uint k = 0u; k < MSN; k++) if (k == s) smp[k].zw = v;
 }
-// The samples' average into the draw bank's buffer (both with eb 2).  It is due (ms_due) from a
-// fragment drawn into them until something else is to read or write the colour buffers, or a
-// fragment goes to another bank or in another format (frag, draw), or the tile's entries end: not a
-// fragment at a time, which most often the next one's would replace.  due_eb, due_n and due_m8 are
-// what it is to be made with.  A sample whose own tag is still set (MS_TAG) has no colour yet, and the
-// buffer keeps its own until every sample has.
+// The samples' average into the buffer or buffers drawn into.  It is due (ms_due) from a fragment
+// drawn into them until something else is to read or write the colour buffers, or a fragment goes
+// to another bank or in another format (frag, draw), or the tile's entries end: not a fragment at a
+// time, which most often the next one's would replace.  due_eb, due_n and due_m8 are what it is to
+// be made with.  A sample whose own tag is still set (MS_TAG) has no colour yet, and the buffer
+// keeps its own until every sample has.
 bool ms_due = false;
 uint due_eb, due_n;
 bool due_m8;
@@ -693,8 +694,8 @@ void ms_sync()
     ms_due = false;
     if ((tg & MS_TAG) != 0u) return;
     uvec4 r = ms_resolve(sum, due_n, due_m8);
-    if (due_eb != 1u) c0 = r;
-    if (due_eb != 0u) c1 = r;
+    if (buf0(due_eb)) c0 = r;
+    if (buf1(due_eb)) c1 = r;
 }
 
 // The stencil and depth tests (frag.glsl zs_test) of the fragment at (dx, dy) from the start pixel:
@@ -747,34 +748,36 @@ uint zs_tests(int dx, int dy, ms_t ms, uint msk)
     return pass;
 }
 
-// What an Edge (edge) or a Tri (tri) leaves the fragment stage: the Tri record that says how to draw
-// the pixel (a Tri itself, an Edge's fragment block; NO_FRAG for none: what they left in c is the
-// pixel's colour), the pixel from its start pixel, cov / covd of it covered (a smooth polygon's
-// samples, of 64; a smooth line's or point's coverage, of 128; else all of it), its samples in a
-// multisample layout, and where in the pixel its colour and alpha are taken (tri_cover)
+// What an Edge (edge) or a Tri (tri) leaves the fragment stage: the Tri record that says how to
+// draw the pixel (a Tri itself, an Edge's fragment block; NO_FRAG for none: what they left in c is
+// the pixel's colour), the pixel from its start pixel, cov / covd of it covered (a smooth polygon's
+// samples, of 64; a smooth line's or point's coverage, of 128; else all of it, 1 of 1), its samples
+// in a multisample layout, and where in the pixel its colour and alpha are taken (tri_cover)
 struct frag_t { uint o; int dx, dy, cov, covd; uint msk; ivec2 at; };
 const uint NO_FRAG = ~0u;                           // (not 0: the draw buffer's first record is there)
 
 // The fragment stage (raster.c frag_px) at a pixel an Edge or a Tri covers (f): the alpha test, the
 // stencil and depth tests, the texture through its environment, fog, blending: as raster.c's, the
 // planes stepping from the start pixel (signed by the scan's directions: raster.asm shade_setup).
-// c is the record's flat colour and its a (gfx.inc [5..7], [17]), then what the pixel takes (put):
-// true when it does.
+// A smooth primitive's colour index has the coverage as its low four bits, all of it 15.  c is the
+// record's flat colour and its a (gfx.inc [5..7], [17]), then what the pixel takes (put): true when
+// it does.
 //
 // The alpha test (raster.c frag_atest: [27] bits 14:12 the compare, AF_*, 11:0 the ref, 12 bits; 0
 // none: raster.asm atest_here) comes before the stencil and the depth, so there the texel is fetched
 // first; else a fragment the tests drop fetches none.
 //
-// A multisample layout's RGB fragment (flag 0x4000; raster.c ms_px) is drawn into its samples (ms_here):
-// those in msk (a multisample polygon's, line's or point's inside it, else all).  With its record's
-// [1] bit 10 they are ANDed with the alpha-to-mask table's entry for the fragment's alpha >> 8
-// ([8..15]) and the sample mask (y & 1) << 1 | (x & 1) ([16..17]), nothing done when none is left;
-// with bit 9 (alpha to one) the alpha is 4095 for the alpha test, the blending and the write (raster.c's
-// ms header).  The alpha test once, on the fragment; each sample's tests (zs_tests); the fragment's
-// one colour (f.at) into each sample that passed, over the sample's own colour (over, then the logic op
-// and the colour mask: put_px; ms_keep: RGB 8/8/8 keeps 8 bits, the alpha 4095); then the samples'
-// average, truncated (ms_resolve), into the draw bank's buffer (both with eb 2), the pixel untagged: in
-// time (ms_sync).  A tagged pixel's samples take the bank's colour first.
+// A multisample layout's RGB fragment (flag 0x4000; raster.c ms_px) is drawn into its samples
+// (ms_here): those in msk (a multisample polygon's, line's or point's inside it, else all).  With
+// its record's [1] bit 10 they are ANDed with the alpha-to-mask table's entry for the fragment's
+// alpha >> 8 ([8..15]) and the sample mask (y & 1) << 1 | (x & 1) ([16..17]), nothing done when
+// none is left; with bit 9 (alpha to one) the alpha is 4095 for the alpha test, the blending and
+// the write (raster.c's ms header).  The alpha test once, on the fragment; each sample's tests
+// (zs_tests); the fragment's one colour (f.at) into each sample that passed, over the sample's own
+// colour (over, then the logic op and the colour mask: lopped, put_px; ms_keep: RGB 8/8/8 keeps 8
+// bits, the alpha 4095); then the samples' average, truncated (ms_resolve), into the buffers drawn
+// into, the pixel untagged: in time (ms_sync).  A tagged pixel's samples take its colour first, in
+// the buffer the operations take (get).
 bool frag(frag_t f, inout uvec4 c)
 {
     uint o = f.o, fl = R0(TRI_FLAGS) & SP_FLAGS;
@@ -808,6 +811,7 @@ bool frag(frag_t f, inout uvec4 c)
     bool lab = (fl & 1u) != 0u;                     // (a label: its flat colour)
     uvec3 c3 = c.rgb;
     if (!lab) c3 = shade(c.a, fl, dxy, tx);
+    if (f.covd > 1 && (c.a & 1u) != 0u) c3.r = (c3.r & ~15u) | uint(min(16 * f.cov / f.covd, 15));
     if ((fl & 0x2000u) != 0u) c3 = fogged(c3, fl, o, f.dx, f.dy);
     uint bm = R0(DR_BLEND);
     ivec4 k = ivec4(0);
@@ -817,7 +821,7 @@ bool frag(frag_t f, inout uvec4 c)
         c = uvec4(v.rgb, lab || (c.a & 15u) == 0u ? v.a : c.a);
         return true;
     }
-    if (ms_tagged()) {                              // (a tagged pixel: its samples the bank's)
+    if (ms_tagged()) {                              // (a tagged pixel: its samples the buffer's)
         uvec2 g = ms_pack(get());
         [[unroll]] for (uint s = 0u; s < MSN; s++) if (s < ms.n) smp[s].xy = g;
         sm_ch |= (1u << ms.n) - 1u;
@@ -830,12 +834,12 @@ bool frag(frag_t f, inout uvec4 c)
         uvec2 pv = ms_pack(ms_keep(v, m8));
         [[unroll]] for (uint s = 0u; s < MSN; s++)
             if (((pass >> s) & 1u) != 0u)
-                smp[s].xy = cmon ? ms_pack(ms_keep(put_px(c3, uint(a), true, ms_col(smp[s]), 0u, true, cm), m8)) : pv;
+                smp[s].xy = cmon ? ms_pack(ms_keep(put_px(v, ms_col(smp[s]), true, cm), m8)) : pv;
     } else
         for (uint mm = pass; mm != 0u; mm &= mm - 1u) {
             uint s = uint(findLSB(mm));
             uvec4 sc = ms_col(smp_get(s)), v = over(lab, c3, a, tx, bm, k, sc);
-            smp_col(s, ms_pack(ms_keep(put_px(v.rgb, v.a >> 4, true, sc, ew, cmon, cm), m8)));
+            smp_col(s, ms_pack(ms_keep(put_px(lopped(ew, v, sc), sc, cmon, cm), m8)));
         }
     ms_due = true; due_eb = eb; due_n = ms.n; due_m8 = m8;
     return false;
@@ -943,7 +947,7 @@ bool edge(uint o, out frag_t f)
     uint e1 = o + DRAW_WORDS, fl = R0(EDGE_FLAGS) & SP_EDGE;
     int fx = int(R0(EDGE_FX)), fy = int(R0(EDGE_FY)), xs = int(R0(EDGE_X0)), ys = int(R0(EDGE_YS));
     int dx = fx * (p.x - xs), dy = fy * (p.y - ys);
-    f = frag_t(NO_FRAG, p.x - xs, p.y - ys, 255, 255, 0xffffffffu, ivec2(0));
+    f = frag_t(NO_FRAG, p.x - xs, p.y - ys, 1, 1, 0xffffffffu, ivec2(0));
     if ((fl & 1u) != 0u) {                          // line stipple: i = the steps along the major
         int i = (fl & 64u) != 0u ? dy : dx;         // axis (flag 64: y; raster.c prim)
         int bit = (int(R0(EDGE_PIDX)) + (int(R0(EDGE_PCNT)) + i) / int(R0(EDGE_PREP))) & 15;
@@ -960,7 +964,8 @@ bool edge(uint o, out frag_t f)
     // the fragment block (flag 32; raster.c prim, glyph): a Tri's words after the record's own
     // entries (2, 3 with the rows or a smooth line's table, 4 with a smooth point's), its start
     // pixel (xs, ys).  A smooth line (flag 8) or point (16) scales the alpha by its coverage entry in
-    // 7 bits (for the alpha test, the blending and the alpha planes: raster.c prim).  A line's: for
+    // 7 bits (for the alpha test, the blending and the alpha planes: raster.c prim), or an index has its
+    // sixteenths in its low four bits (frag).  A line's: for
     // |E1 + E2| / 2 (64 steps over the half band, 2^19 a unit) in entry 2's table, and by the distance
     // to its nearer end, E3 or E3 + E4, in 32nds of a pixel, within one.  A point's: for (|E3 + E4| /
     // 2, |E1 + E2| / 2) (16 steps each: frag.glsl smooth_entry), in the 48 words of entries 2-3.
@@ -1002,12 +1007,13 @@ bool tri(uint o, inout uvec4 c, out frag_t f)
 {
     uint e2 = o + 2u * DRAW_WORDS, e3 = e2 + DRAW_WORDS, fl = R0(TRI_FLAGS) & SP_FLAGS;
     int dx = p.x - int(R0(TRI_XS)), dy = p.y - int(R0(TRI_YS));
-    f = frag_t(o, dx, dy, 64, 64, 0xffffffffu, ivec2(0));   // a smooth polygon: its samples' count, which
+    f = frag_t(o, dx, dy, 1, 1, 0xffffffffu, ivec2(0));     // a smooth polygon: its samples' count, which
                                                     // scales the alpha (raster.c poly: truncated,
     uint mo = (fl & 0x8000u) != 0u ? ms_rec(o) : ~0u;   // after the texel's), drawn whole
     if ((fl & 0x1000u) != 0u) {                     // unblended; a multisample polygon (0x8000):
-        f.cov = tri_cover(dx, dy, f.at);        // the samples inside it (ms_cover: raster.c
-        if (f.cov == 0) return false;               // poly's msp), in the same box
+        f.cov = tri_cover(dx, dy, f.at);            // the samples inside it (ms_cover: raster.c
+        f.covd = 64;                                // poly's msp), in the same box
+        if (f.cov == 0) return false;
     } else if (mo != ~0u) {
         f.msk = ms_cover(dx, dy, f.at);
         if (f.msk == 0u) return false;
@@ -1034,10 +1040,9 @@ bool tri(uint o, inout uvec4 c, out frag_t f)
     return true;
 }
 
-// an image run: pixel i's Load Data word (gfx.inc), a value or a copy buffer reference; or
-// a copy onto itself (IMAGE_SELF: raster.asm inplace), the pixel colour buffer [21] bit 0
-// has here, its rows [20], and no data entries, blended and logic-opped over buffer bit 1's
-// pixel where bit 2 is set (ge.u's FRONT_AND_BACK parts), else the buffer written's
+// an image run: pixel i's Load Data word (gfx.inc), a value or a copy buffer reference; or a copy
+// onto itself (IMAGE_SELF: raster.asm inplace), the pixel colour buffer [21] has here (2: the copy
+// buffer), its rows [20], and no data entries
 bool image(uint o, out uvec4 v)                     // v: the pixel, its alpha in A's bits 15:4 (RGB)
 {
     int i = p.x - int(R0(DR_X0));
@@ -1045,9 +1050,9 @@ bool image(uint o, out uvec4 v)                     // v: the pixel, its alpha i
     if (i < 0 || uint(i) >= R0(IMG_N) || !inrows(int(R0(DR_Y0)))) return false;   // (the vertical zoom)
     uint kind = R0(IMG_KIND);
     uint lo = 0u, hi = 0u, f0 = 0u, f1 = 0u, f2 = 0u;
-    uint sd = kind == IMAGE_SELF ? R0(IMG_BUFS) : 0u;
     if (kind == IMAGE_SELF)
-        v = ((sd & 1u) != 0u ? c1 : c0) & uvec4(0xffffu, 0xffffu, 0xffffu, 0xfff1u);
+        v = (R0(IMG_BUF) == 2u ? imageLoad(cb, p) : R0(IMG_BUF) != 0u ? c1 : c0)
+            & uvec4(0xffffu, 0xffffu, 0xffffu, 0xfff1u);
     else {
         uint q = o + DRAW_WORDS * (1u + uint(i) / IMG_PER) + 1u + 2u * (uint(i) % IMG_PER);
         lo = d[q]; hi = d[q + 1u];
@@ -1076,16 +1081,9 @@ bool image(uint o, out uvec4 v)                     // v: the pixel, its alpha i
     // its ops ([11] / [12], no depth test), then blending ([22..24], RGBA), the logic op and
     // the colour mask (put: [18], [25..26])
     if (!tests(R0(IMG_SMODE), R0(IMG_SREF), 0)) return false;
-    uvec4 dp = (sd & 4u) != 0u ? ((sd & 2u) != 0u ? c1 : c0) : get();   // (the destination)
     uint bm = R0(DR_BLEND);
     if (bm != 0u && (v.a & 15u) == 0u)
-        v = over(false, v.rgb, int(v.a >> 4), uvec4(0u), bm, blend_k(R0(DR_BKRG), R0(DR_BKBA)), dp);
-    if ((sd & 4u) != 0u && (ew & 0x800u) != 0u) {  // the logic op over that pixel here, put's
-        bool rgb = (v.a & 1u) == 0u;                // over the buffer written's (raster.c img_put)
-        uvec3 n = lopped(ew, v.rgb, rgb, dp.rgb);
-        v = uvec4(n, rgb ? lop(ew, uvec3(v.a >> 4), uvec3(dp.a >> 4)).r << 4 : v.a);
-        ew &= ~0x800u;
-    }
+        v = over(false, v.rgb, int(v.a >> 4), uvec4(0u), bm, blend_k(R0(DR_BKRG), R0(DR_BKBA)), get());
     return true;
 }
 

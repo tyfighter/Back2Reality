@@ -2846,29 +2846,30 @@ hx_rdrect:
 
 ; hx_read(u32 *out rcx, u32 max edx, rdm_t *mode r8) -> eax = its words: the answer to u.hi 87's
 ; read, or a GL context's u.hi 86 (RDK_FLOAT: the GEs' float path), at u.hi FF (gfx/hle.asm
-; h_pixgo), what the program copies from the rdata page after the flag: h rows of wpr = ceil(w bpp /
-; 32) words, each pixel's bits from bit 31 down (as PutImage's), at most max words.  mode = 0: X's
-; context, with X's own state (GetImage, venReadImage): u.hi 87's rectangle as it is (X's
-; coordinates are the screen's), the top row first (X sends PM_TTOB 1 before its reads), bpp =
-; PM_SIZE, the current GC's colour buffer, the colour index (the popup planes' value for the popup
-; visual), or with u.hi C4 {1} an ABGR word, 32 bits.  Else a GL context's read as gfx/hlegl.asm
-; hgl_rdmode describes it: the window's origin added, its bits, what a pixel holds, the buffer (the
-; depth too: as stored, or as GL's float) and the order of the rows.  An RGB channel is its 12-bit
-; value's top 8 bits (RDK_GL's fields: hx_c12; RDK_FLOAT's floats c x 4097 / 2^24, or hx_fint of one),
-; alpha the alpha planes' 12 bits alike (the colour's A bits 15:4, as raster_snap_pixel gives them
-; the MPG; all ones until 2026-12-06, when neither model kept alpha).  The pixels are the
-; GPU's, the frame buffer drawn up to date first and waited for (vk.asm vk_read_fb, as the JIT's
-; host reads get theirs: raster.asm raster_snap_pixel).  A row off the screen is row y mod 1024: the
-; RE's for row 1024, which reads row 0 (CONFIRMED by SGI's newtoy images: its window sat at y 0
-; there, and its SaveImage's 1,025 rows end with row 0's pixels again); below the screen by the same
-; rule (INFERRED: our sessions' newtoy, a row lower, reads row -1 first; below since 2026-12-01,
-; above since 2026-12-02); on a screen over 1024 rows high, mod 2048 (GUESS: a video format's past
-; 1280 x 1024).  Zeros where there are none: left or right of the screen, its rows past the top
-; there, getest (no GPU).  X's ReadDisplay (u.lo C7 {6, w} before each read: RDK_RAW) gets pixel
-; word w of each pixel as venice JIT's host reads get it (raster.asm raw_word: the plane words, or
-; both colour buffers' colours in the layout of the pixel's display ID's IMP entry), from the four
-; bands (vk_read_fb's RD_SRC_RAW), which serve the reads of the 64 rows either side while nothing
-; is drawn (X reads each row five times, w = 0, 2, 4, 6, 8; zeros until 2026-12-07).
+; h_pixgo), what the program copies from the rdata page after the flag: h rows of ceil(w bpp / 32)
+; words (rdm_t.shr's 0x100: one row's bits right behind the other's), each pixel's bits from bit 31
+; down (as PutImage's), at most max words.  mode = 0: X's context, with X's own state (GetImage,
+; venReadImage): u.hi 87's rectangle as it is (X's coordinates are the screen's), the top row first
+; (X sends PM_TTOB 1 before its reads), bpp = PM_SIZE, the current GC's colour buffer, the colour
+; index (the popup planes' value for the popup visual), or with u.hi C4 {1} an ABGR word, 32 bits.
+; Else a GL context's read as gfx/hlegl.asm hgl_rdmode describes it: the window's origin added, its
+; bits, what a pixel holds, the buffer (the depth too: as stored, or as GL's float) and the order of
+; the rows.  An RGB channel is its 12-bit value's top 8 bits (RDK_GL's fields: hx_c12; RDK_FLOAT's
+; floats c x 4097 / 2^24, or hx_fint of one), alpha the alpha planes' 12 bits alike (the colour's A
+; bits 15:4, as raster_snap_pixel gives them the MPG; all ones until 2026-12-06, when neither model
+; kept alpha).  The pixels are the GPU's, the frame buffer drawn up to date first and waited for
+; (vk.asm vk_read_fb, as the JIT's host reads get theirs: raster.asm raster_snap_pixel).  A row off
+; the screen is row y mod 1024: the RE's for row 1024, which reads row 0 (CONFIRMED by SGI's newtoy
+; images: its window sat at y 0 there, and its SaveImage's 1,025 rows end with row 0's pixels
+; again); below the screen by the same rule (INFERRED: our sessions' newtoy, a row lower, reads row
+; -1 first; below since 2026-12-01, above since 2026-12-02); on a screen over 1024 rows high, mod
+; 2048 (GUESS: a video format's past 1280 x 1024).  Zeros where there are none: left or right of the
+; screen, its rows past the top there, getest (no GPU).  X's ReadDisplay (u.lo C7 {6, w} before each
+; read: RDK_RAW) gets pixel word w of each pixel as venice JIT's host reads get it (raster.asm
+; raw_word: the plane words, or both colour buffers' colours in the layout of the pixel's display
+; ID's IMP entry), from the four bands (vk_read_fb's RD_SRC_RAW), which serve the reads of the 64
+; rows either side while nothing is drawn (X reads each row five times, w = 0, 2, 4, 6, 8; zeros
+; until 2026-12-07).
 hx_read:
   push rbx
   push rsi
@@ -2878,8 +2879,8 @@ hx_read:
   push r14
   push r15
   sub rsp, 160                                    ; [32] vk_read_fb's 5th argument; [40..52] the
-  mov rdi, rcx                                    ; rectangle on the screen, clipped; [56] wpr;
-                                                  ; [60] RDK_*; [64] the band; [68] 1: the top row
+  mov rdi, rcx                                    ; rectangle on the screen, clipped; [56] a row's
+                                                  ; bits; [60] RDK_*; [64] the band; [68] 1: the top row
                                                   ; first; [72] x, [76] y (the bottom row), [80] w,
                                                   ; [84] h: the rectangle on the screen; [88] raw;
                                                   ; [92] gn, [96] gbits, [100] gsrc (RDK_GL,
@@ -2987,12 +2988,17 @@ hx_read:
   cmp eax, 4096
   cmova eax, ecx
   mov [rsp + 84], eax
-  mov eax, [rsp + 80]                             ; wpr, then the words: wpr h, at most max
+  mov eax, [rsp + 80]                             ; a row's bits, whole words but rectread's
   imul eax, [rsp + 136]
+  test byte [rsp + 141], 1
+  jnz .packed
+  add eax, 31
+  and eax, -32
+.packed:
+  mov [rsp + 56], eax
+  imul eax, [rsp + 84]                            ; then the words, at most max
   add eax, 31
   shr eax, 5
-  mov [rsp + 56], eax
-  imul eax, [rsp + 84]
   cmp eax, edx
   cmova eax, edx
   mov r15d, eax                                   ; the words
@@ -3158,7 +3164,7 @@ hx_read:
   inc ecx
   imul eax, ecx
   mov r14d, eax                                   ; its first pixel in the read-back
-  mov r12d, r13d                                  ; its first word in the answer
+  mov r12d, r13d                                  ; its first bit in the answer
   imul r12d, [rsp + 56]
   xor ebx, ebx                                    ; the column i
 .col:
@@ -3402,9 +3408,9 @@ hx_read:
   shr eax, cl
   mov ecx, ebx                                    ; its bits: i PM_SIZE from bit 31 down
   imul ecx, [rsp + 136]
+  add ecx, r12d
   mov r8d, ecx
-  shr r8d, 5
-  add r8d, r12d                                   ; the word
+  shr r8d, 5                                      ; the word
   cmp r8d, r15d
   jae .next_col
   mov r9d, [rsp + 136]
@@ -3477,16 +3483,16 @@ hx_c12:
   ret
 
 ; hx_comp(eax = a component's bits, ebx = the column, r11d = the component, r9d = its bits, 8, 16 or
-; 32, r10d = the components a pixel, r12d = the row's first word, r15d = the answer's words, rdi = the
-; answer): into its place, (column x components + component) x bits from bit 31 of the row's first word
-; down.  Clobbers eax, ecx, r8, r10
+; 32, r10d = the components a pixel, r12d = the row's first bit, r15d = the answer's words, rdi = the
+; answer): into its place, (column x components + component) x bits behind the row's first, a word's
+; from bit 31 down.  Clobbers eax, ecx, r8, r10
 hx_comp:
   imul r10d, ebx
   add r10d, r11d
   imul r10d, r9d
+  add r10d, r12d
   mov r8d, r10d
   shr r8d, 5
-  add r8d, r12d
   cmp r8d, r15d
   jae .out
   and r10d, 31

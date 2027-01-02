@@ -1121,8 +1121,41 @@ section .text
 
 LOG_LINES equ 400                                 ; the most that are shown
 
+; log_row(rdi = where a row of the log begins, eax = 1: in the middle of a line, r13d = how many
+; letters a row takes, two fewer there) -> rsi = its text, rdx = its end (the letter there isn't in
+; it), rdi and eax = the same of the next one.  A line that is too long goes on behind its last
+; blank that fits
+log_row:
+  lea ecx, [rax * 2]
+  sub ecx, r13d
+  mov rsi, rdi
+  xor r8d, r8d
+.letter:
+  mov rdx, rdi
+  movzx eax, word [rdi]
+  test eax, eax
+  jz .ret
+  add rdi, 2
+  cmp eax, 10
+  je .line
+  cmp eax, ' '
+  cmove r8, rdx
+  inc ecx
+  jle .letter
+  mov eax, 1
+  mov rdi, rdx
+  test r8, r8
+  jz .ret                                         ; (one long word)
+  mov rdx, r8
+  lea rdi, [r8 + 2]
+  ret
+.line:
+  xor eax, eax
+.ret:
+  ret
+
 ; mach_log(ecx = a machine): what B2R said when it ran last: page's part
-FN mach_log, 32, rbx, rsi, rdi, r12
+FN mach_log, 32 + 16, rbx, rsi, rdi, r12, r13, r14
   mov esi, ecx
   MACH rbx, ecx
   CUT t, head, page, 34
@@ -1138,35 +1171,55 @@ FN mach_log, 32, rbx, rsi, rdi, r12
   SKIP t, page, 12
   mov ecx, esi
   call log_read
-  mov eax, [log_lines]
-  mov ecx, 3
+  mov edx, T_MONO                                 ; how many letters a row takes: the page's width without the card's edges
+  call tx_64
+  lea ecx, [rax + 1]                              ; (never 0)
+  shr eax, 5
+  mov r14d, eax                                   ; two letters
+  PX eax, 32
+  neg eax
+  add eax, [page + box_t.r]
+  sub eax, [page + box_t.l]
+  shl eax, 6
+  xor edx, edx
+  div ecx
+  mov ecx, 8                                      ; (some at least, or a row would take none)
   cmp eax, ecx
   cmovb eax, ecx
+  mov r13d, eax
+  xor r12d, r12d                                  ; how many rows there are
+  xor eax, eax
+  mov rdi, [log_from]
+  cmp [log_lines], eax
+  je .counted
+.count:
+  call log_row
+  inc r12d
+  cmp word [rdi], 0
+  jne .count
+.counted:
+  mov eax, 3
+  cmp eax, r12d
+  cmovb eax, r12d
   imul eax, eax, 20
   add eax, 24
   CUT t, low, page, eax
   lea rcx, [low]
   call k_card
   PAD low, low, 16, 12
-  cmp dword [log_lines], 0
-  jne .lines
+  xor ebx, ebx
+  mov rdi, [log_from]
+  test r12d, r12d
+  jnz .row
   TEXT low, T_BODY | T_CENTRE, C_TX3, "Nothing yet"
   OUT
-.lines:
-  mov rdi, [log_from]
-  mov r12d, [log_lines]
-.line:
+.row:
   CUT t, row, low, 20
-  mov rsi, rdi                                    ; (one line: cut out for as long as it is drawn)
-.end:
-  movzx eax, word [rdi]
-  test eax, eax
-  jz .have
-  add rdi, 2
-  cmp eax, 10
-  jne .end
-  mov word [rdi - 2], 0
-.have:
+  mov eax, ebx                                    ; (1: in the middle of a line, and a little to the right)
+  imul ebx, r14d
+  add [row + box_t.l], ebx
+  call log_row
+  mov ebx, eax
   mov eax, [row + box_t.b]                        ; (only what is seen)
   movsx ecx, word [clip_now + 2]
   cmp eax, ecx
@@ -1175,14 +1228,16 @@ FN mach_log, 32, rbx, rsi, rdi, r12
   movsx ecx, word [clip_now + 6]
   cmp eax, ecx
   jge .next
+  mov r12, rdx                                    ; (cut out for as long as it is drawn)
+  mov ax, [rdx]
+  mov [rsp + 32], ax
+  mov word [rdx], 0
   TEXT row, T_MONO, C_TX2, rsi
+  mov ax, [rsp + 32]
+  mov [r12], ax
 .next:
   cmp word [rdi], 0
-  je .out
-  mov word [rdi - 2], 10
-  dec r12d
-  jnz .line
-.out:
+  jne .row
 FNEND
 
 ; log_read(ecx = a machine): its log.txt, when it isn't that one that is there already

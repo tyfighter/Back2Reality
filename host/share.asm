@@ -172,6 +172,7 @@ ERR_SHARED    equ 32                              ; somebody has it open, and do
 ERR_EOF       equ 38
 ERR_EXISTS    equ 80
 ERR_PARAM     equ 87
+ERR_FILLED    equ 145                             ; the folder isn't empty
 ERR_THERE     equ 183
 ERR_NOTDIR    equ 267
 
@@ -3342,51 +3343,64 @@ path_rename:
   mov [r8 + 16], eax
   and dword [rsp + 32], 0
 .try:
+  test rbx, rbx
+  jz .old
   mov rcx, rbx
   mov edx, INFO_RENAME2
   mov r8, [renaming_ptr]
   mov r9d, [r8 + 16]
   add r9d, 24
   call SetFileInformationByHandle
+  jmp .tried
+.old:
+  mov rcx, rsi
+  mov rdx, rdi
+  mov r8d, 1                                      ; MOVEFILE_REPLACE_EXISTING
+  call MoveFileExW
+.tried:
   xor r12d, r12d
   test eax, eax
   jnz .close
   call GetLastError
   mov r12d, eax
-  cmp eax, ERR_ACCESS                             ; (it is a folder, and something in it is open)
+  mov ecx, eax
+  call unknown
+  jc .older
+  cmp r12d, ERR_ACCESS                            ; (it is a folder, and something in it is open)
   jne .close
   mov ecx, [rsp + 32]
   inc dword [rsp + 32]
   call again
   jc .try
 .close:
-  mov rcx, rbx
+  mov rcx, rbx                                    ; (0 is fine)
   call CloseHandle
-  mov ecx, r12d
-  call unknown
-  jnc .out
-  mov rcx, rdi                                    ; a file system without that: the older way
+.out:
+  mov eax, r12d
+  BACK 40, rbx, rsi, rdi, r12
+.older:                                           ; a file system without that: the older way
+  mov rcx, rbx
+  xor ebx, ebx
+  test rcx, rcx
+  jz .out
+  call CloseHandle
+  mov rcx, rdi
   call make_rw
   mov rcx, rsi
   call GetFileAttributesW
   test eax, ATTR_DIR
-  jz .move
+  jz .try
   mov rcx, rdi                                    ; (it doesn't put a folder in another one's place)
   call RemoveDirectoryW
-.move:
-  mov rcx, rsi
-  mov rdx, rdi
-  mov r8d, 1                                      ; MOVEFILE_REPLACE_EXISTING
-  call MoveFileExW
-  xor r12d, r12d
   test eax, eax
-  jnz .out
+  jnz .try
+  call GetLastError
+  cmp eax, ERR_FILLED                             ; (the other one has to be empty)
+  jne .try
 .error:
   call GetLastError
   mov r12d, eax
-.out:
-  mov eax, r12d
-  BACK 40, rbx, rsi, rdi, r12
+  jmp .out
 
 ; eax = sh_link(rcx = a file's node, rdx = a folder's, r8 = an IRIX name, r9d = its bytes): NE_OK: the
 ; file has that name as well; or an error

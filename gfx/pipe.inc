@@ -77,7 +77,7 @@ PS_GEF          equ 0x200
 PS_GEWORK       equ 0x180
 PS_JIT          equ 0x400
 PS_CAPTURE      equ 0x80
-PS_VK           equ 0x1800
+PS_VK           equ 0x1C00
 PS_VKTHREAD     equ 0x200
 PS_MPG          equ 0x2300
 PS_FCG          equ 0x400

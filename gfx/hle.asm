@@ -111,7 +111,7 @@ extern hx_screen, hx_gcload, hx_gcsel, hx_gcover, hx_scissor, hx_box1, hx_box4, 
 extern hx_wplanes, hx_stload, hx_stsel, hx_span1, hx_span4, hx_point1, hx_point8, hx_pointrel
 extern hx_pointabs, hx_line, hx_text, hx_textbg, hx_glyph, hx_bitmap, hx_arc, hx_pixmode
 extern hx_rgbmode, hx_copy, hx_image, hx_go, hx_rdrect, hx_read, hx_glyphend, hx_init   ; (gfx/hlex.asm: X's drawing)
-extern hgl_init, hgl_bank, hgl_initctx, hgl_newctx, hgl_window ; (gfx/hlegl.asm: IRIS GL)
+extern hgl_init, hgl_bank, hgl_initctx, hgl_newctx, hgl_window, gl_own ; (gfx/hlegl.asm: IRIS GL)
 extern hgl_bgn, hgl_end, hgl_pclos, hgl_swaptmesh, hgl_v2f, hgl_v3f, hgl_v4f, hgl_v2i, hgl_v3i
 extern hgl_fogon, hgl_fogdef, hgl_glfogf, hgl_glfogi, hgl_depthcue, hgl_rgbrange
 extern hgl_c3f, hgl_c4f, hgl_cpack, hgl_color, hgl_colorf, hgl_c3i
@@ -301,8 +301,8 @@ align 8
 ucode_vers:                                       ; (the report's names for the images; the traces)
   VER s_v53,  25940, 225450, 0xc27eb3bb36fd52f1, 0x41b96a1ca8862f31,  4, 1, 0, 28   ; cp10, ge12 (bt2)
   VER s_v918, 26045, 221724, 0x835804626ffdef32, 0x4f262b14df70949a, 18, 3, VF_918, 29  ; cp13, ge19 (rec9)
-  VER s_v62,  26042, 197604, 0xeb98d7c33decb7e1, 0x2b8ccdb9ab54a796, 18, 3, VF_918 | VF_TGGET | VF_HGRAM | VF_VP2560 | VF_CMAD, 49  ; cp15, ge23 (shad62)
-  VER s_v65,  26000, 199512, 0xe4fc95bd045befd5, 0xe871161f91d158b7, 18, 3, VF_918 | VF_TGGET | VF_HGRAM | VF_VP2560 | VF_CMAD | VF_GL11, 48  ; the Onyx's (gr5)
+  VER s_v62,  26042, 197604, 0xeb98d7c33decb7e1, 0x2b8ccdb9ab54a796, 18, 3, VF_918 | VF_TGGET | VF_HGRAM | VF_VP2560 | VF_CMAD | VF_STRCOL | VF_CHECK, 49  ; cp15, ge23 (shad62)
+  VER s_v65,  26000, 199512, 0xe4fc95bd045befd5, 0xe871161f91d158b7, 18, 3, VF_918 | VF_TGGET | VF_HGRAM | VF_VP2560 | VF_CMAD | VF_STRCOL | VF_CHECK | VF_GL11, 48  ; the Onyx's (gr5)
 ucode_vers_end:
 s_region:   db "u.lou.hip.lop.hi"                  ; 4 characters a region (tag >> 8)
 
@@ -702,7 +702,7 @@ cmd_table:
   CMD 0x31F, 1     ; p.hi 1F                                     traced
   CMD 0x320, 3     ; p.hi 20                                     cp_ge_pagekey: the kernel, after ten p.hi 09s {0 or 1, 3, 10} (docs/re-ge.md); nothing to carry out
   CMD 0x337, W_TAG ; p.hi 37                                     cp.u version: 1 word in 5.3, 3 from 6.1 on (REPORT.md)
-  CMD 0x339, 2     ; p.hi 39                                     p.hi 39 {bank, bank}: patch 0918's bank on display for OpenGL (rec9; gfx/hlegl.asm hgl_glbank)
+  CMD 0x339, 2     ; p.hi 39                                     p.hi 39 {bank, bank}: the banks on display of what OpenGL draws into and of what it reads (from patch 0918 on; gfx/hlegl.asm hgl_glbank)
   CMD 0x3FC, W_FC  ; p.hi FC  wg_flush                           traced: 32 92 96 100 160 ...
   CMD 0x3FD, W_TAG ; p.hi FD                                     traced: 1 2
   CMD 0x3FE, 1     ; p.hi FE                                     traced
@@ -891,8 +891,8 @@ hnd_table:
   HND 0x0B1, hgl_bmend
   HND 0x0AF, hgl_bitmapaf                         ;     (through the CP's swap modes, two-word rows)
   HND 0x0B3, hgl_glstipple                        ;   glPolygonStipple (IRIS GL's pattern rows)
-  HND 0x337, hgl_glbank                           ;   the bank on display (the kernel's p.hi 37)
-  HND 0x339, hgl_glbank                           ;     from patch 0918: p.hi 39 {bank, bank}
+  HND 0x337, hgl_glbank                           ;   the kernel's: the bank on display; from 6.1's cp.u on where
+  HND 0x339, hgl_glbank                           ;     what is read lies, and the banks by p.hi 39
   HND 0x080, hgl_gllmf                            ;   glLightModelfv
   HND 0x061, hgl_glcolx                           ;   glColor's integer forms
   HND 0x062, hgl_glcolx
@@ -2269,7 +2269,7 @@ suspend:
   push rbx
   push rsi
   push rdi
-  sub rsp, 32
+  sub rsp, 40                                     ; (3 pushes, and cmd_end has no frame of its own)
   inc qword [n_susp]
   mov rbx, [bank_cur]
   call susp_drop
@@ -2301,7 +2301,7 @@ suspend:
   mov eax, [cur_tag]
   mov [rbx + bank_t.s_tag], eax
 .out:
-  add rsp, 32
+  add rsp, 40
   pop rdi
   pop rsi
   pop rbx
@@ -5456,7 +5456,7 @@ h_pixgo:
   call rdata
 .out:
   add rsp, 40
-  ret
+  jmp gl_own                                      ; (gl_read's: a read or a copy into texture memory)
 
 ; rd_answer(u32 *out rcx, u32 max edx, rdm_t *mode r8) -> eax = its words: hx_read's pixels, after
 ; the count when the read has one (rd_lead: readpixels' and readRGB's)

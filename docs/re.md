@@ -166,7 +166,7 @@ position independent ([gfx/i860jit.asm:19](../gfx/i860jit.asm#L19)). The shaders
 SPIR-V by `build.ps1`, not generated.
 
 Configuration: the first pipe in MP Bus slot 12 (pa 0x17000000), **8 GEs** on the GE8 board (MPG
-UBUS_STATUS jumpers 7, `GE_GE8` in [gfx/gfx.inc:593](../gfx/gfx.inc#L593)) and **12** on the Onyx's
+UBUS_STATUS jumpers 7, `GE_GE8` in [gfx/gfx.inc:586](../gfx/gfx.inc#L586)) and **12** on the Onyx's
 GE10 (`GE_GE10`, [ip19.md](ip19.md)), one RM4 (two or four with `--rms`:
 [re-raster.md](re-raster.md#tiles-pixel-sizes-and-the-rm-count); RM5s with `--rmtype 5`:
 [re-raster.md](re-raster.md#texture-memory-and-the-rm-type)), a 1280x1024 frame buffer (a

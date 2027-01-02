@@ -520,7 +520,7 @@ stuck (Ty's notes).
 The VC bus carries the DG2 display board's registers. The model keeps a 64K-word store `vc`.
 
 - **Writes.** A CPU write goes to 0x704 or 0x708 at the address in 0x700. It updates the store, is
-  traced (kind 4), and goes to `gfx_vc` ([gfx/raster.asm:9883](../gfx/raster.asm#L9883)) for
+  traced (kind 4), and goes to `gfx_vc` ([gfx/raster.asm:10114](../gfx/raster.asm#L10114)) for
   scan-out: display lists, XMAPs, colormap, cursor ([re-display.md](re-display.md)).
 - **Reads.** A CPU read writes 0x720, triggers 0x724, and reads 0x018.
   [`vc_read`](../sys/mpg.asm#L2857) returns the store, except:
@@ -775,7 +775,7 @@ A write with bit 0 clear only stores the bit ("released").
 | `g_pipe_nge` | number of GEs: 0 until `pipe_init` gives it the board's, `GE_GE8` (8) or behind an FCG `GE_GE10` (12); `getest -t` sets it from the trace's first read of UBUS_STATUS or of the FCG's 0xa818 |
 
 There is one CP and `g_pipe_nge` GEs, each with its own 2 MiB of DRAM. They share the translations
-([gfx/gfx.inc:592](../gfx/gfx.inc#L592)).
+([gfx/gfx.inc:585](../gfx/gfx.inc#L585)).
 
 **Threads.** Without the pipe thread (`-u`, `-a`, or `-g`, which keeps both sides in one order for
 the trace; and in `getest`) everything runs synchronously on the CPUs' thread, inside the guest's
@@ -914,7 +914,7 @@ The host calls each of these for every pipe: `mpg_init` once, after setting `g_g
 `g_ge8prom_size` / `g_mpg_trace` ([:4484-4514](../host/b2r.asm#L4484)), `mpg_vsync` and
 `mpg_service` after every round (the retrace once it is due; the end of the GE's hold, and with
 the pipe thread its queued stores), and `mpg_finish` at exit, which flushes and closes the trace
-([:5589](../host/b2r.asm#L5589)).
+([:5596](../host/b2r.asm#L5596)).
 
 ### The MPG trace
 

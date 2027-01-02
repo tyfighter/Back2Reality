@@ -5,8 +5,8 @@
 // but no sample in no order, so none of them can write what a pixel's samples share.  This does it,
 // for each pixel with a sample they drew (ms.glsl MS_NEW, cleared here):
 //   - a tagged pixel (the plane band's A bit 0 clear: gfx.inc "Multisampling") has its other samples
-//     take its draw bank's colour, and is untagged;
-//   - the samples' average, truncated, goes into the draw bank's buffer (both with [DR_BUF] 2).
+//     take its colour, in the buffer that the records' operations take, and is untagged;
+//   - the samples' average, truncated, goes into the buffer or buffers that [DR_BUF] names.
 // gl.frag's other pipelines do both at each fragment, raster.comp at a pixel's last.
 //
 // pc.n: the samples a pixel, N | RGB 8/8/8 << 8 | the records' [DR_BUF] << 16; pc.base: the store's width
@@ -40,7 +40,7 @@ void main()
     bool tag = (pw.a & 1u) == 0u;
     uvec2 g = uvec2(0u);
     if (tag) {
-        g = ms_pack(imageLoad(fb, eb == 1u ? p1 : p));
+        g = ms_pack(imageLoad(fb, op_buf1(eb) ? p1 : p));
         pw.a |= 1u;
         imageStore(fb, pq, pw);
     }
@@ -56,6 +56,6 @@ void main()
         sum += ms_term(ms_col(uvec4(v, 0u, 0u)), m8);
     }
     uvec4 r = ms_resolve(sum, n, m8);
-    if (eb != 1u) imageStore(fb, p, r);
-    if (eb != 0u) imageStore(fb, p1, r);
+    if (buf0(eb)) imageStore(fb, p, r);
+    if (buf1(eb)) imageStore(fb, p1, r);
 }

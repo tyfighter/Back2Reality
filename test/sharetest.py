@@ -12,6 +12,7 @@ All of it happens in folders of its own, which are gone at the end.
     dates in a guest whose clock is years behind; permissions; links; renaming; removing;
   - folders of thousands of files, listed while files come and go;
   - what programs on Windows do to the same files in the meantime; folders that may only be read;
+  - renaming and removing on a drive with another file system than NTFS;
   - what was dropped on the window: what IRIX takes out of there, and that nothing it can ask for changes
     anything of it on Windows;
   - thousands of steps at random, each checked against a small file system in Python;
@@ -82,6 +83,7 @@ FULL, TWICE, BIG = 0x10001, 0x10002, 0x10004
 TOP, DROPPED = 0x1a5e, 0x1a5f                                     # the numbers of /host's file system, and of the one that a drop is on
 volume = U.in_dll(lib, "g_volume")
 P.in_dll(lib, "g_real").value = P.from_address(ctypes.addressof(k32.GetVolumeInformationByHandleW)).value
+P.in_dll(lib, "g_set").value = P.from_address(ctypes.addressof(k32.SetFileInformationByHandle)).value
 
 # one datagram's room, with a page after it that can't be touched
 PAGE = 4096
@@ -1745,6 +1747,18 @@ class Tree:
         self.check(f, a)
 
 
+def t_other(p):
+    """a drive that isn't NTFS (a USB stick's exFAT, a network's): files are removed and renamed the older way there"""
+    other = U.in_dll(lib, "g_other")
+    other.value = 1
+    try:
+        for t in t_rename, t_remove, t_windows, t_ahead:
+            t(p)
+            p.drop()
+    finally:
+        other.value = 0
+
+
 def t_random(p):
     steps, tree = 12000, Tree(p)
     for step in range(steps):
@@ -1866,7 +1880,7 @@ def speed(p):
 
 def main():
     random.seed(SEED)
-    tests = (t_rpc, t_top, t_shares, t_files, t_names, t_capitals, t_dates, t_modes, t_links, t_rename, t_remove, t_big, t_readonly, t_windows, t_drops, t_drives, t_idle, t_ahead, t_random, t_spoilt, speed)
+    tests = (t_rpc, t_top, t_shares, t_files, t_names, t_capitals, t_dates, t_modes, t_links, t_rename, t_remove, t_big, t_readonly, t_windows, t_drops, t_drives, t_idle, t_ahead, t_other, t_random, t_spoilt, speed)
     only, bad = sys.argv[3:], 0
     p = Place()
     try:

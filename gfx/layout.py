@@ -116,10 +116,13 @@ TABLE = [
 
     ('#', 'The draw list (raster.asm builds it, vk.asm draws it, in order; gfx.inc "the draw list" says what each word '
           'means): records of one or more entries of DRAW_WORDS u32s, each entry after a record\'s first of type 0, '
-          'which the passes skip (types 2, 3, 4, 6, 7, 8 unused; DRAW_FOGT, DRAW_TEXF, DRAW_TLUT and DRAW_MSST tables '
-          'the Tris after them name, binned by no pass; DRAW_GL drawn by the graphics pipeline alone)'),
+          'which the passes skip (types 3, 4, 6, 7, 8 unused; DRAW_FOGT, DRAW_TEXF, DRAW_TLUT and DRAW_MSST tables '
+          'the Tris after them name, binned by no pass; DRAW_GL drawn by the graphics pipeline alone, DRAW_TO '
+          'vk.asm\'s own)'),
     ('DRAW_WORDS', 28, ''),
     ('DRAW_FILL', 1, 'the types'),
+    ('DRAW_TO', 2, 'what the records after it draw into and read from: its x0 a pixel buffer\'s number, 0 the frame '
+                   'buffer (vk.asm lay_to)'),
     ('DRAW_SNAP', 5, ''),
     ('DRAW_TRI', 9, ''),
     ('DRAW_EDGE', 10, ''),
@@ -142,7 +145,7 @@ TABLE = [
     ('DR_A', 17, 'the pixels\' A: 0 RGB (the alpha in 15:4), 1 an index, 2 | k << 4 a plane draw'),
     ('DR_WID', 18, 'the clip-ID test (bit 10, the ID 29:24), the logic op (bit 11, GL\'s code 15:12), the '
                    'multisample tag (bit 16)'),
-    ('DR_BUF', 19, 'the colour buffer written: 0, 1, 2 both, 3 none'),
+    ('DR_BUF', 19, 'the colour buffers written: 0, 1, 2 both, 3 none; + 4 with the other one\'s pixel in the operations'),
     ('DR_BLEND', 22, 'blending: 0x80000000 | sfactor | dfactor << 4 | equation << 8 (0: none)'),
     ('DR_BKRG', 23, 'the blend constant, R | G << 16'),
     ('DR_BKBA', 24, 'and B | A << 16'),
@@ -165,7 +168,7 @@ TABLE = [
     ('IMG_SMODE', 11, 'the stencil test, as a Tri\'s TRI_MODE'),
     ('IMG_SREF', 12, 'its ref and mask, as a Tri\'s TRI_REF'),
     ('IMG_ROWS', 20, 'the rows each pixel fills (the vertical zoom; 0 = 1)'),
-    ('IMG_BUFS', 21, 'a copy onto itself\'s buffers: bit 0 the one read, bit 2 blended over bit 1\'s'),
+    ('IMG_BUF', 21, 'the colour buffer a copy onto itself reads, or 2, the copy buffer'),
     ('IMG_PER', 13, 'pixels a data entry'),
     ('IMAGE_REF', 2, 'the kinds but values and indexes: references'),
     ('IMAGE_STENCIL', 3, 'stencil indexes'),
@@ -271,7 +274,8 @@ TABLE = [
     ('#', 'GL (venice HLE, gfx/hlegl.asm; gl.vert, gl.frag): the header, its vertices and its blocks'),
     ('GL_ENTS', 1, 'its entries, the header\'s too'),
     ('GL_VERTS', 2, 'its vertices'),
-    ('GL_KIND', 3, 'the primitives: 0 triangles, 1 lines, 2 points, 3-12 (gfx.inc)'),
+    ('GL_KIND', 3, 'the primitives (gfx.inc): 0 triangles, 7 smooth; 2 points, 6 smooth, 12 multisampled; 9 lines, 5, 11'),
+    ('GL_K_POLY', 16, 'added: polygon mode\'s, the triangles\' outlines drawn as those lines or points'),
     ('GL_STRIDE', 4, 'a vertex\'s words'),
     ('GL_VTX', 5, 'the first vertex\'s word, from the header'),
     ('GL_MAT', 6, 'the matrix\'s (16 floats, column-major)'),
@@ -289,7 +293,7 @@ TABLE = [
     ('GL_V_POS', 0, 'a vertex: x, y, z, w'),
     ('GL_V_COL', 4, 'R, G, B, A (or the index in R)'),
     ('GL_V_NRM', 8, 'the normal'),
-    ('GL_V_LIT', 11, '1.0 when unlit (and 2 x a kind 10 triangle\'s hidden edges)'),
+    ('GL_V_LIT', 11, '1.0 when unlit (and 2 x a polygon mode triangle\'s hidden edges | hidden corners << 3)'),
     ('GL_V_TEX', 12, 'the texture coordinate (u, v, r, q)'),
     ('GL_V_SPH', 8, 'a fast sphere\'s (GL_F_SPH): its depth (24 bits), depth radius, colour R | G << 12, B'),
     ('GL_F_RGB', 1, 'GL_FLAGS: RGB (else colour index)'),
@@ -360,7 +364,7 @@ TABLE = [
     ('GL_LS_WORDS', 2, 'the line stipple block\'s fixed words:'),
     ('GL_LS_PAT', 0, 'the pattern'),
     ('GL_LS_REP', 1, 'the repeat'),
-    ('GL_LS_SEG', 2, 'segment s\'s count at 2 + s (kinds 1, 5, 9, 11)'),
+    ('GL_LS_SEG', 2, 'segment s\'s count at 2 + s (none for polygon mode\'s edges)'),
     ('GL_RB_WORDS', 1, 'the round point block\'s fixed words (hlegl.asm rp_block):'),
     ('GL_RB_D', 0, 'the footprint\'s side D: 2, 3 or 5 pixels; its table from 1 on, two masks a word'),
     ('GL_RB_T2', 72, 'the table\'s words for D = 2: 6 x 6 places, 4 masks each'),
@@ -473,7 +477,7 @@ def nasm():
     o += ['  %-10s resd 1' % ('.%s:' % name.lower().replace('sp_', '')) for name in SPEC]
     o += ['endstruc', 'SPEC_N                  equ %d' % len(SPEC), '',
           '; the GL record\'s blocks from [GL_BLOCKS] on, in order: flag, words (vk.asm gl_blk; the line stipple',
-          '; block\'s fixed words: kinds 1, 5, 9 and 11 add one a segment; the round point block\'s: its',
+          '; block\'s fixed words: kinds 5, 9 and 11 add one a segment; the round point block\'s: its',
           '; table after them, GL_RB_T2, T3 or T5 words by its D)',
           '%macro GL_BLK_TABLE 0']
     o += ['  dd %s, %s' % fw for fw in GL_BLOCK_ORDER]
@@ -504,7 +508,11 @@ def glsl():
     o += ['    return o;                                       // (%s)' % GL_BLOCK_ORDER[-1][0], '}',
           '', "// Whether a record's kind (its type, a GL record's [GL_KIND]) is k: never, in a pipeline whose",
           '// records have none of kind k',
-          'bool is_kind(uint kind, uint k) { return (SP_KINDS & (1u << k)) != 0u && kind == k; }']
+          'bool is_kind(uint kind, uint k) { return (SP_KINDS & (1u << k)) != 0u && kind == k; }',
+          "// Whether a GL record's are lines or points of kind k, polygon mode's with them, and whether they are",
+          "// polygon mode's",
+          'bool is_shape(uint kind, uint k) { return (SP_KINDS & (0x10001u << k)) != 0u && (kind & 15u) == k; }',
+          'bool is_poly(uint kind) { return (SP_KINDS >> GL_K_POLY) != 0u && kind >= GL_K_POLY; }']
     return '\n'.join(o) + '\n'
 
 def write(path, text):

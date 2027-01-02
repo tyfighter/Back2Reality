@@ -5,7 +5,7 @@
 %ifndef SCREEN_INC
 %define SCREEN_INC 1
 
-SWAP_MAX        equ 8                             ; a window's swapchain images at most
+SWAP_MAX        equ 16                            ; a window's swapchain images at most
 
 ; a window.  g_windows has PIPES_MAX of them, g_nwindows used (gfx/screen.asm scr_place).
 struc win_t

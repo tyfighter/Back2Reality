@@ -373,8 +373,9 @@ def main():
     me = [sys.executable, "-I", "-X", "utf8", os.path.abspath(__file__), DLL, str(SEED)]
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         runs = [subprocess.Popen(me + [kinds, folder], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for kinds in ("110", "001")]
-        ends = {"addresses": "mem: no addresses for the emulator's memory", "large": "mem: no memory for a large thing (MiB: 17408)",
-                "ram": "mem: no memory for too much RAM (MiB: 17408)", "many": "mem: no memory for region %d (MiB: 1)" % (REGIONS_MAX - 1)}
+        more = "\nmem: Windows has no more: end other programs, or give the machine less memory or fewer processors"
+        ends = {"addresses": "mem: no addresses for the emulator's memory", "large": "mem: no memory for a large thing (MiB: 17408)" + more,
+                "ram": "mem: no memory for too much RAM (MiB: 17408)" + more, "many": "mem: no memory for region %d (MiB: 1)" % (REGIONS_MAX - 1) + more}
         dead = {k: subprocess.Popen(me + ["die", k], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for k in ends}
         bad = 0
         for r in runs:

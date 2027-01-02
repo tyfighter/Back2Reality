@@ -35,9 +35,10 @@ folds the list away.
 
 - The first tab, *Library*, always stays. It shows the machine that is chosen in the list, in three
   parts: *Overview* (its last screen, its hardware, its notes), *Files* (what its folder and its
-  settings name, and how much of this PC's disk that takes) and *Log* (what its last run said). A
-  click on a line of the hardware opens the settings at that place. For a machine that runs, the
-  picture is its screen as it is now, once a second.
+  settings name, and how much of this PC's disk that takes) and *Log* (what its last run said, a
+  line that is too long for the page on two or more). A click on a line of the hardware opens the
+  settings at that place. For a machine that runs, the picture is its screen as it is now, once a
+  second.
 - A machine that runs has a tab with its screen. Above the screen is a row of tools (shut down, full
   screen, desktop size, CD-ROM, files, a picture, the console, a window of its own), below it a line
   with its state: how busy its processors are, its disks, network and sound at work, how many
@@ -109,10 +110,13 @@ One window with nine pages: *Processors and memory*, *Graphics*, *Disks and CDs*
 and serial ports*, *Shared folders*, *Window and keys*, *Name and notes*, *Advanced* (the PROM and
 NVRAM files, and more options for the command line). It works on a copy of the settings: *Save* puts
 what was changed into the machine and its file, and anything else that closes the window drops it.
-After each change the rest is made to fit again, so that the pages never show a machine that
-`b2r` would refuse: a POWER Series has the processors of its model, a second display needs at
-most four processors on it, a larger desktop needs more raster managers ([system.md](system.md) has
-the rules). A machine that runs keeps what it started with; the settings are for its next start.
+After each change the rest is made to fit again, so that the pages never show a machine that `b2r`
+would refuse: a POWER Series has the processors of its model, a second display needs at most four
+processors on it, a larger desktop needs more raster managers ([system.md](system.md) has the
+rules). A machine that runs keeps what it started with; the settings are for its next start. The
+page *Network* says so if Npcap isn't on this PC, or if *Automatic* finds no adapter with a cable
+now: the machine starts all the same and joins the network later
+([ioboard.md](ioboard.md#on-the-hosts-network)).
 
 A change of an Onyx's boards needs `update` in its PROM's Command Monitor once ([ip19.md](ip19.md),
 "The PROM's record of the boards"); the page says so. The interface doesn't write an NVRAM that is
@@ -341,14 +345,16 @@ that is there is never touched.
   place of the grooves. In the sources a path is written as text (`PATH "M 3 8 h 10"`); what the
   program has is a byte or two for each number, which `path_lines` (`ui/icons.asm`) reads as it
   draws.
-- Each window has a swapchain in FIFO mode, with as few images as the surface allows, and one
-  submission is on its way at a time.
+- Each window has a swapchain in FIFO mode, with as few images as the surface allows (there is room
+  for 16), and one submission is on its way at a time.
 - Sizes are in units of 1/96 inch and drawn at the monitor's scale; a window that is moved to
   another monitor follows.
 - It draws on the graphics card that a machine would take, by the same routine (`vk_choose`,
   [re-renderer.md](re-renderer.md#vulkan-objects)).
 - When the device is lost, as while the graphics driver is being changed, the next paint makes
-  another one with all that belongs to it. Until there is one again, that is tried once a second.
+  another one with all that belongs to it. Until there is one again, that is tried once a second. A
+  window that is closed meanwhile doesn't wait for what the lost one still had to draw, which may
+  never end.
 - What Vulkan is asked for in structures that never change (the pipeline, the passes, the samplers)
   is mostly zeros, so the program has a list of the 187 values that aren't, and `dr_make` puts them
   in place once (`ui/vulkan.asm`, `made`).

@@ -56,7 +56,7 @@ section .text
   VKS CmdBlitImage, CmdClearColorImage, CmdCopyBuffer, CmdCopyBufferToImage
   VKS CmdCopyImageToBuffer, CmdDispatch, CmdDispatchIndirect, CmdDraw, CmdEndRenderPass
   VKS CmdEndRendering, CmdFillBuffer, CmdPipelineBarrier, CmdPushConstants, CmdResetQueryPool
-  VKS CmdSetCullMode, CmdSetLineWidth, CmdSetScissor, CmdSetViewport, CmdWriteTimestamp
+  VKS CmdSetCullMode, CmdSetScissor, CmdSetViewport, CmdWriteTimestamp
   VKS CreateBuffer, CreateCommandPool, CreateComputePipelines, CreateDescriptorPool
   VKS CreateDescriptorSetLayout, CreateDevice, CreateFence, CreateFramebuffer
   VKS CreateGraphicsPipelines, CreateImage, CreateImageView, CreateInstance

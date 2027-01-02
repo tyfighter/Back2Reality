@@ -1209,6 +1209,8 @@ FN dr_begin, 32, rbx
   test eax, eax
   jz .out
   call gpu_done
+  cmp dword [lost], 0                             ; (by now)
+  jne .no
   cmp dword [rbx + view_t.w], 0
   je .no                                          ; (a minimized window)
   cmp dword [rbx + view_t.h], 0
@@ -1359,6 +1361,7 @@ FN chain_make, 32 + 16, rbx, rsi
 .none:
   and qword [rbx + view_t.chain], 0
 .no:
+  and qword [rbx + view_t.cw], 0                  ; (half of it may be there: it isn't drawn with)
   xor eax, eax
 FNEND
 
@@ -1386,6 +1389,8 @@ FN dr_close, 32, rbx, rsi
   cmp rax, [dr_dev]
   jne .free
   call gpu_done
+  cmp dword [lost], 0                             ; (a driver that hangs may never say that the queue is idle)
+  jne .free
   mov rcx, [vk_queue]
   call vkQueueWaitIdle
 .free:

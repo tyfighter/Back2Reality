@@ -148,7 +148,7 @@ the body solid grey under its text and borders.
   0x01C0607C): inverted `0000 8070` / `0000 8071` for the walls and the model, `0000 8002` for the
   8 triangles after each wall's 2. The command is u.hi A2, whose word 2 is how many colour buffers
   are enabled; injecting its values decoded the program
-  ([../re-raster.md](../re-raster.md#no-colour-buffer-depth-only)).
+  ([../re-raster.md](../re-raster.md#the-draws-buffers)).
 - A triangle with no colour buffer now writes only its depth and stencil, in the model and the
   emulator. **Live** (run 7, `build/old/p4/demos_run7.txt`, newton alone): no bands, and the final
   screen matches the model's replay pixel for pixel.

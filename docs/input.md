@@ -762,7 +762,7 @@ loop and idle skipping.
 `mouse_poll` and `kbd_poll` run every millisecond of the device clock, after a round of the run
 loop (`dev_due`, on either clock); `pace` runs with `poll_input`, `con_flush` and
 `gfx_tick` every `IO_CYCLES` (256,000 cycles of CPU 0)
-([host/b2r.asm:5062-5086](../host/b2r.asm#L5062)).
+([host/b2r.asm:5069-5093](../host/b2r.asm#L5069)).
 
 ## Evidence
 

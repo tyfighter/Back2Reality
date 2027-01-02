@@ -196,7 +196,7 @@ $exports = @("mem_start", "mem_get", "mem_take", "mem_commit", "mem_give", "more
              "g_fail,DATA", "g_arrays,DATA", "g_arrays_n,DATA", "g_mem_base,DATA", "g_mem_end,DATA", "g_mem_n,DATA",
              "g_mem_tab,DATA", "g_blk_n,DATA", "g_blk_tab,DATA") | ForEach-Object { "/export:$_" }
 & $link /nologo /dll /noentry /nodefaultlib /debug /incremental:no /noimplib /noexp @exports `
-    "/out:$(Join-Path $out 'memtest.dll')" (GfxObj "memtest") (GfxObj "mem") $ptrs "$sdk\kernel32.lib"
+    "/out:$(Join-Path $out 'memtest.dll')" (GfxObj "memtest") (GfxObj "mem") (GfxObj "logf") $ptrs "$sdk\kernel32.lib"
 if ($LASTEXITCODE -ne 0) { throw "link failed: memtest.dll" }
 # irixcurtest.exe: sys\irixcur.asm's search and formula on a made-up guest RAM (IRIX 5.3's and
 # 6.2's venice_data among decoys); -Test runs it
@@ -292,7 +292,8 @@ foreach ($m in "share", "nfs") { Assemble (Join-Path $root "host\$m.asm") (GfxOb
 Assemble (Join-Path $root "test\sharetest.asm") (GfxObj "sharetest") $libinc
 $exports = @("nfs_call", "nfs_report", "share_init", "share_add", "share_drop", "share_tick", "share_enter", "share_leave",
              "share_idle", "drop_new", "drop_add", "drop_used", "drop_taken", "stage_seen", "if_stored", "if_shown", "if_device", "g_slow,DATA",
-             "g_shares_ptr,DATA", "g_text,DATA", "g_text_n,DATA", "g_places,DATA", "g_volume,DATA", "g_real,DATA") | ForEach-Object { "/export:$_" }
+             "g_shares_ptr,DATA", "g_text,DATA", "g_text_n,DATA", "g_places,DATA", "g_volume,DATA", "g_real,DATA",
+             "g_other,DATA", "g_set,DATA") | ForEach-Object { "/export:$_" }
 & $link /nologo /dll /entry:ptrs_start /nodefaultlib /debug /incremental:no /noimplib /noexp @exports `
     "/out:$(Join-Path $out 'sharetest.dll')" (GfxObj "sharetest") (GfxObj "share_test") (GfxObj "nfs_test") (GfxObj "irixfile_test") (GfxObj "osutil") (GfxObj "ptrs") (GfxObj "plainmem") "$sdk\kernel32.lib" "$sdk\user32.lib" "$sdk\ntdll.lib"
 if ($LASTEXITCODE -ne 0) { throw "link failed: sharetest.dll" }
@@ -354,6 +355,14 @@ $exports = @("ser_open", "ser_read", "ser_room", "ser_put", "ser_kick", "ser_set
 & $link /nologo /dll /noentry /nodefaultlib /debug /incremental:no /noimplib /noexp @exports `
     "/out:$(Join-Path $out 'serialtest.dll')" (GfxObj "serialtest") $ptrs
 if ($LASTEXITCODE -ne 0) { throw "link failed: serialtest.dll" }
+# nettest.dll: the Ethernet on the computer's network (host\net.asm), for test\nettest.py, which plays
+# Windows with its adapters, Npcap, the time and the board; -Test runs it
+Assemble (Join-Path $root "test\nettest.asm") (GfxObj "nettest") @("-dMEM_STATIC", "-I", "$root\test\", "-I", "$root\host\")
+$exports = @("net_open", "net_filter", "net_tx", "net_tx_room", "net_tx_kick", "net_rx_peek", "net_rx_pop", "net_report",
+             "net_crc", "g_calls,DATA", "g_names,DATA", "g_crooked,DATA", "g_pcap,DATA") | ForEach-Object { "/export:$_" }
+& $link /nologo /dll /entry:ptrs_start /nodefaultlib /debug /incremental:no /noimplib /noexp @exports `
+    "/out:$(Join-Path $out 'nettest.dll')" (GfxObj "nettest") (GfxObj "logf") (GfxObj "ptrs")
+if ($LASTEXITCODE -ne 0) { throw "link failed: nettest.dll" }
 # uitest.dll: the menus "Copy files", "Shared folders" and "Desktop size", their dialogs, and the
 # question before a window closes (host\copyui.asm, shareui.asm, sizeui.asm, control.asm, dialog.asm)
 # with the copies, the folders and the pipes' video formats behind them, for test\uitest.py, which
@@ -625,4 +634,6 @@ if ($Test) {
     if ($LASTEXITCODE -ne 0) { throw "soundtest failed" }
     & python -I -X utf8 (Join-Path $root "test\serialtest.py") (Join-Path $out "serialtest.dll")
     if ($LASTEXITCODE -ne 0) { throw "serialtest failed" }
+    & python -I -X utf8 (Join-Path $root "test\nettest.py") (Join-Path $out "nettest.dll")
+    if ($LASTEXITCODE -ne 0) { throw "nettest failed" }
 }

@@ -123,6 +123,10 @@ class Module:
 
     def new(m): m.bound += 1; return m.bound - 1
 
+    def decorate(m, new):
+        """new decorations: their place is in front of the types"""
+        at = next(k for k, i in enumerate(m.glob) if i.op.startswith("OpType")); m.glob[at:at] = new
+
     def body(m):
         """each (function, block, instruction)"""
         for f in m.fns:
@@ -244,8 +248,8 @@ def inline(m):
             body = [Block(own(x.id), [Ins(i.op, i.type, own(i.id), [own(y) if r else y for y, r in zip(i.w,
                                                             i.ref)], i.ref) for i in x.ins])
                                                             for x in f.blocks]
-            m.glob += [Ins(i.op, 0, 0, [ids[i.w[0]]] + i.w[1:], i.ref) for i in m.glob
-                       if i.op == "OpDecorate" and i.w[0] in ids]
+            m.decorate([Ins(i.op, 0, 0, [ids[i.w[0]]] + i.w[1:], i.ref) for i in m.glob
+                        if i.op == "OpDecorate" and i.w[0] in ids])
             for x in body:
                 # (no first values: a loop would fill them but once)
                 assert all(len(i.w) == 1 for i in x.ins if i.op == "OpVariable")
@@ -587,8 +591,8 @@ def outline(m, most=8, ways=200):
         ids = {x: m.new() for x in have + open_}; t = d[have[0]].type
         body = [Ins(i.op, i.type, ids[i.id], [ids.get(x, x) if r else x for x, r in zip(i.w, i.ref)], i.ref)
                 for i in b.ins if i.id in have]
-        m.glob += [Ins("OpDecorate", 0, 0, (ids[x],) + w, i.ref) for x in have for w in marked[x]
-                   for i in m.glob if i.op == "OpDecorate" and i.w == [x, *w]]
+        m.decorate([Ins("OpDecorate", 0, 0, (ids[x],) + w, i.ref) for x in have for w in marked[x]
+                    for i in m.glob if i.op == "OpDecorate" and i.w == [x, *w]])
         f = Fn(Ins("OpFunction", t, m.new(), [0, m.glob_id("OpTypeFunction", 0, [t] + [d[x].type
                                                             for x in open_], None)], [False, True]),
                [Ins("OpFunctionParameter", d[x].type, ids[x]) for x in open_], [Block(m.new(), body

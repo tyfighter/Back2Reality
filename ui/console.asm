@@ -15,7 +15,7 @@
 %include "app.inc"
 
 global con_paint, con_key, con_char, con_more, con_free
-global do_CON, do_CONCOPY, do_CONPASTE, do_CONTEXT
+global do_CON, do_CONCOPY, do_CONPASTE, do_CONTEXT, tx_64
 
 extern clip_put, clip_get                         ; (edit.asm)
 extern os_valloc, os_vfree                        ; (sys/osutil.asm)
@@ -86,6 +86,11 @@ text_y:    resd 1
 run_text:  resw COLS + 8
 
 section .text
+
+; tx_64(edx = T_CON or T_MONO) -> eax = how wide 64 letters of it are, pixels
+tx_64:
+  LEAW rcx, "0000000000000000000000000000000000000000000000000000000000000000"
+  jmp tx_width
 
 ; con_of(ecx = a machine) -> rax = its con_t, with all in it that was said; 0: there is no memory for one, or it doesn't run
 FN con_of, 32, rbx, rsi, rdi
@@ -1168,9 +1173,8 @@ FN con_paint, 32 + 16, rbx, rsi, rdi, r12, r13, r14
   ; a line's height and a letter's width
   PX eax, 19
   mov [line_h], eax
-  LEAW rcx, "0000000000000000000000000000000000000000000000000000000000000000"
   mov edx, T_CON
-  call tx_width
+  call tx_64
   shl eax, 16 - 6
   mov [cell_w], eax
   ; how high all is, and how far it is scrolled

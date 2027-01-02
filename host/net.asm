@@ -16,7 +16,8 @@
 ;  The adapter (--ether NAME): its Windows name ("Ethernet", Get-NetAdapter's Name), its
 ;  description, its GUID with the braces, or "auto": the first Ethernet adapter that is up and
 ;  has a default gateway (iphlpapi's GetAdaptersAddresses, loaded the same way).  Npcap's device
-;  is \Device\NPF_{GUID}.
+;  is \Device\NPF_{GUID}.  Where there is no such adapter the machine runs without a network until
+;  there is one.
 ;
 ;  Two pcap handles on it:
 ;    the receive handle: promiscuous (the adapter must take frames for the guest's address, not
@@ -42,6 +43,19 @@
 ;      lance_tx leaves a frame in the guest's ring while this one is full).
 ;  Each ring has one writer and one reader; x86 keeps stores in order, so a frame is complete
 ;  when the reader sees the index that publishes it.
+;
+;  An adapter goes away: the PC sleeps, a plug is pulled, a driver is started again.  Then reading
+;  and sending fail, and each thread closes its handle and looks for the adapter and opens it
+;  again, every AWAY ms until that works (ready).  What the guest sends meanwhile is lost, as on a
+;  wire that nobody else is on.  What Npcap's list of changes says of such a handle
+;  (npcap.com/changelog, read 2027-01-01):
+;    - since 1.60 it may go on by itself when the adapter is back, and since 1.73 it does so after
+;      every pause of the network's drivers;
+;    - 1.73 could then receive nothing without an error (mended in 1.74), and before 1.79 a handle
+;      open while its adapter was switched off and on kept the whole PC from receiving until the
+;      handle was closed: so there is always a new one, after a sleep without an error too;
+;    - before 1.80 Windows could crash if a handle was closed just while its adapter went away: so
+;      AWAY ms pass first.
 ;
 ;  The receive thread makes each frame what the LANCE would have taken off the wire:
 ;    - The host's own sends to the guest come through Npcap before the adapter has done the work
@@ -72,14 +86,15 @@
 default rel
 bits 64
 
-global net_open, net_report, net_check, net_crc, net_filter
+global net_open, net_report, net_crc, net_filter
 global net_tx, net_tx_room, net_tx_kick, net_rx_peek, net_rx_pop
 global g_net_on, g_net_taken, g_net_sent, g_net_unwanted, g_net_off
 
-extern log_str, log_dec, log_hex8, log_char, log_nl, log_flush
+extern log_hex8, log_char, log_flush
 extern GetSystemDirectoryA, LoadLibraryExA, LoadLibraryA, GetProcAddress
-extern CreateThread, CreateEventA, SetEvent, WaitForSingleObject, CloseHandle, WideCharToMultiByte
-extern os_valloc, os_vfree                        ; (sys/osutil.asm)
+extern CreateEventA, SetEvent, WaitForSingleObject, WideCharToMultiByte
+extern Sleep, GetTickCount64, QueryUnbiasedInterruptTime
+extern os_valloc, os_vfree, os_thread             ; (sys/osutil.asm)
 
 RXN         equ 1024                              ; frames the receive ring holds (a power of 2)
 TXN         equ 256                               ; the send ring's
@@ -93,6 +108,7 @@ KBUF        equ 8 << 20                           ; the driver's buffer for the 
 KBUF_TX     equ 64 << 10                          ; the send handle's (it captures nothing)
 RX_WAIT     equ 100                               ; ms: a read's longest wait (a filter change waits
                                                   ; at most this long)
+AWAY        equ 2000                              ; ms between two tries to open a lost adapter
 LOAD_WITH_ALTERED_SEARCH_PATH equ 8
 GAA_FLAGS   equ 0x8e                              ; INCLUDE_GATEWAYS | SKIP_DNS_SERVER | SKIP_MULTICAST
                                                   ; | SKIP_ANYCAST
@@ -108,13 +124,10 @@ AA_GATEWAY  equ 0xd0                              ; the first gateway's record, 
 ; pcap_pkthdr (Windows: a 32-bit timeval): caplen at 8.  bpf_program: 16 bytes.
 PH_CAPLEN   equ 8
 
-; wpcap.dll's functions, in pc_fn by these offsets (pc_names' order)
+; wpcap.dll's functions, in pc_fn by these offsets (pc_names' order; hopen calls those from
+; P_SNAPLEN to P_ACTIVATE one after the other)
 P_CREATE    equ 0 * 8
 P_SNAPLEN   equ 1 * 8
-P_PROMISC   equ 2 * 8
-P_TIMEOUT   equ 3 * 8
-P_IMMEDIATE equ 4 * 8
-P_BUFSIZE   equ 5 * 8
 P_ACTIVATE  equ 6 * 8
 P_GETERR    equ 7 * 8
 P_COMPILE   equ 8 * 8
@@ -123,8 +136,30 @@ P_FREECODE  equ 10 * 8
 P_SEND      equ 11 * 8
 P_NEXT      equ 12 * 8
 P_VERSION   equ 13 * 8
-P_STATUS    equ 14 * 8
+P_CLOSE     equ 14 * 8
 P_COUNT     equ 15
+
+; A handle
+struc hnd_t
+  .pcap:    resq 1                                ; (pcap_t *), 0: none
+  .lost:    resd 1                                ; 0: in use, H_LOST, or H_NEVER: there has been none yet
+  .asked:   resd 5                                ; what it is opened with: the longest frame, promiscuous
+endstruc                                          ; or not, how long a read waits, each frame as it comes
+H_NEVER     equ 1                                 ; or not, the driver's buffer
+H_LOST      equ 2
+NO_ADAPTER  equ -1                                ; hopen: the adapter isn't there; REFUSED: Npcap's
+REFUSED     equ -2                                ; reason is in net_msg
+; net_state
+ST_ON       equ 0
+ST_AWAY     equ 1
+ST_REFUSED  equ 2
+
+section .data
+align 8, db 0
+rx_h:       dq 0
+            dd H_NEVER, SNAPLEN, 1, RX_WAIT, 1, KBUF
+tx_h:       dq 0
+            dd H_NEVER, 128, 0, RX_WAIT, 0, KBUF_TX
 
 section .rdata
 pc_names:
@@ -142,7 +177,7 @@ pc_names:
   db "pcap_sendpacket", 0
   db "pcap_next_ex", 0
   db "pcap_lib_version", 0
-  db "pcap_statustostr", 0
+  db "pcap_close", 0
   db 0
 s_wpcap:    db "\Npcap\wpcap.dll", 0
 s_iphlp:    db "iphlpapi.dll", 0
@@ -153,9 +188,7 @@ s_f_dst:    db "(ether dst ", 0
 s_f_mc:     db " or ether multicast) and ", 0
 s_f_src:    db "not ether src ", 0
 s_f_none:   db "ether[0] & 0 != 0", 0             ; (the send handle's: never true)
-s_pcfail:   db "net: Npcap: ", 0
-s_rxerr:    db "net: receiving has stopped: ", 0
-s_flterr:   db "net: the capture filter wasn't changed: ", 0
+s_slept:    db "this PC has slept", 0
 
 align 16
 crc_tab:                                          ; the reflected CRC-32 (0xedb88320), a byte at a
@@ -188,11 +221,12 @@ flt_req:    resd 1                                ; filter changes asked for (ne
 flt_done:   resd 1                                ; ... and made (rx_thread)
 flt_prom:   resd 1                                ; the LANCE's PROM bit
 flt_mac:    resb 8                                ; the guest's station address, wire order
-net_err:    resd 1                                ; bit 0: rx_thread ended, bit 1: a filter failed
-net_err_said: resd 1                              ; (the bits net_check has logged)
+net_state:  resd 1                                ; ST_*: whether the machine is on the network ...
+net_said:   resd 1                                ; ... and what the log has said of that
+tx_bad:     resd 1                                ; 1: a send has failed, 2: the log has said so
 pc_fn:      resq P_COUNT
-pc_rx:      resq 1                                ; the receive handle (pcap_t *)
-pc_tx:      resq 1                                ; the send handle
+gaa_fn:     resq 1                                ; GetAdaptersAddresses
+net_want:   resq 1                                ; --ether's word
 tx_event:   resq 1
 rx_ring:    resq 1
 tx_ring:    resq 1
@@ -206,14 +240,12 @@ n_tx_err:   resq 1                                ; pcap_sendpacket failed
 g_net_taken: resq 1                               ; (sys/lance.asm) received into the guest's ring
 g_net_unwanted: resq 1                            ; ... not for the LANCE's addresses
 g_net_off:  resq 1                                ; ... while its receiver was off
-net_errbuf: resb 256                              ; pcap_create's message
-rx_errmsg:  resb 256                              ; the receive thread's last message
+net_msg:    resb 256                              ; why the network is away (pcap's messages have
+                                                  ; 256 bytes at most)
 flt_str:    resb 128                              ; the filter's text
 net_path:   resb 320
-net_dev:    resb 128                              ; \Device\NPF_{GUID}
 net_name:   resb 128                              ; the adapter's Windows name and description,
 net_desc:   resb 128                              ; for the log
-gaa_size:   resd 1
 
 section .text
 
@@ -442,23 +474,294 @@ csum_fin:
   and eax, 0xffff
   ret
 
-; ── opening the adapter ─────────────────────────────────────────────────────────────────────────
+; ── the adapter and its handles ─────────────────────────────────────────────────────────────────
+
+; rax = this PC's adapters, the first one's IP_ADAPTER_ADDRESSES (os_vfree gives them back), or 0
+adapters:
+  push rbx
+  sub rsp, 64
+  mov dword [rsp + 48], 1 << 16
+.more:
+  mov ecx, [rsp + 48]
+  add ecx, 4096                                   ; (should one more have come meanwhile)
+  call os_valloc
+  mov rbx, rax
+  test rax, rax
+  jz .out
+  xor ecx, ecx                                    ; AF_UNSPEC
+  mov edx, GAA_FLAGS
+  xor r8d, r8d
+  mov r9, rbx
+  lea rax, [rsp + 48]                             ; (how much it needs, when that is more)
+  mov [rsp + 32], rax
+  call [gaa_fn]
+  test eax, eax
+  jz .out
+  mov [rsp + 52], eax
+  mov rcx, rbx
+  call os_vfree
+  xor ebx, ebx
+  cmp dword [rsp + 52], ERROR_BUFFER_OVERFLOW
+  je .more
+.out:
+  mov rax, rbx
+  BACK 64, rbx
+
+; eax = 1 when --ether means the adapter at rbx: with "auto" a wired one that is up and knows a way
+; out of its network, else the one with that name, description or GUID
+meant:
+  push rsi
+  sub rsp, 32
+  mov rsi, [net_want]
+  mov rcx, rsi
+  lea rdx, [s_auto]
+  call same_ci
+  test eax, eax
+  jz .named
+  xor eax, eax
+  cmp dword [rbx + AA_IFTYPE], 6
+  jne .out
+  cmp dword [rbx + AA_OPER], 1
+  jne .out
+  cmp [rbx + AA_GATEWAY], rax
+  setne al
+  jmp .out
+.named:
+  mov rcx, rsi
+  mov rdx, [rbx + AA_NAME]
+  call same_ci
+  test eax, eax
+  jnz .out
+  mov rcx, rsi
+  mov rdx, [rbx + AA_FRIENDLY]
+  call same_name
+  test eax, eax
+  jnz .out
+  mov rcx, rsi
+  mov rdx, [rbx + AA_DESC]
+  call same_name
+.out:
+  add rsp, 32
+  pop rsi
+  ret
+
+; the names of the adapter at rbx for the log: net_name, net_desc
+names:
+  mov rcx, [rbx + AA_FRIENDLY]
+  lea rdx, [net_name]
+  call w2a
+  mov rcx, [rbx + AA_DESC]
+  lea rdx, [net_desc]
+  jmp w2a
+
+; eax = 1: the adapter that --ether means is there, its device's name for Npcap is at rdi (up to 64
+; bytes) and its names are in net_name and net_desc; 0: it isn't
+find:
+  push rbx
+  push rsi
+  push r12
+  sub rsp, 32
+  call adapters
+  test rax, rax
+  jz .out
+  mov r12, rax
+  mov rbx, rax
+.adapter:
+  call meant
+  test eax, eax
+  jnz .there
+  mov rbx, [rbx + AA_NEXT]
+  test rbx, rbx
+  jnz .adapter
+  jmp .free
+.there:
+  call names
+  lea rsi, [s_npf]
+  call put_str
+  mov rsi, [rbx + AA_NAME]
+  call put_str
+.free:
+  mov rcx, r12
+  call os_vfree
+  xor eax, eax
+  test rbx, rbx
+  setnz al
+.out:
+  add rsp, 32
+  pop r12
+  pop rsi
+  pop rbx
+  ret
+
+; net_msg = what Npcap says about the handle of the row at rbx
+hmsg:
+  push rsi
+  push rdi
+  sub rsp, 40
+  mov rcx, [rbx + hnd_t.pcap]
+  call [pc_fn + P_GETERR]
+  mov rsi, rax
+  lea rdi, [net_msg]
+  call put_str
+  add rsp, 40
+  pop rdi
+  pop rsi
+  ret
+
+; eax = 0: the handle of the row at rbx takes what it should, the receive handle the guest's frames
+; (flt_mac, flt_prom), the send handle none; else Npcap's reason is in net_msg
+hfilter:
+  push rsi
+  push rdi
+  sub rsp, 56                                     ; [rsp + 40]: the bpf_program
+  lea r8, [s_f_none]
+  xor r9d, r9d                                    ; (optimized it would be refused: "expression
+  lea rax, [rx_h]                                 ; rejects all packets")
+  cmp rbx, rax
+  jne .text
+  lea rdi, [flt_str]
+  cmp dword [flt_prom], 0
+  jne .src
+  lea rsi, [s_f_dst]
+  call put_str
+  lea rsi, [flt_mac]
+  call put_mac
+  lea rsi, [s_f_mc]
+  call put_str
+.src:
+  lea rsi, [s_f_src]
+  call put_str
+  lea rsi, [flt_mac]
+  call put_mac
+  lea r8, [flt_str]
+  mov r9d, 1
+.text:
+  mov rcx, [rbx + hnd_t.pcap]
+  lea rdx, [rsp + 40]
+  or dword [rsp + 32], -1                         ; PCAP_NETMASK_UNKNOWN
+  call [pc_fn + P_COMPILE]
+  test eax, eax
+  jnz .err
+  mov rcx, [rbx + hnd_t.pcap]
+  lea rdx, [rsp + 40]
+  call [pc_fn + P_SETFILTER]
+  mov esi, eax
+  lea rcx, [rsp + 40]
+  call [pc_fn + P_FREECODE]
+  mov eax, esi
+  test eax, eax
+  jz .out
+.err:
+  call hmsg
+  or eax, -1
+.out:
+  add rsp, 56
+  pop rdi
+  pop rsi
+  ret
+
+; the handle of the row at rbx, if there is one, is closed
+hclose:
+  xor ecx, ecx
+  xchg rcx, [rbx + hnd_t.pcap]
+  jrcxz .out
+  sub rsp, 40
+  call [pc_fn + P_CLOSE]
+  add rsp, 40
+.out:
+  ret
+
+; eax = 0: the row at rbx has a handle on the adapter that --ether means, with its filter (> 0: and
+; Npcap has a warning, in net_msg); NO_ADAPTER; or REFUSED, and Npcap's reason is in net_msg
+hopen:
+  push rsi
+  push rdi
+  sub rsp, 64 + 40                                ; [rsp + 32]: the device's name
+  lea rdi, [rsp + 32]
+  call find
+  dec eax
+  js .out
+  lea rcx, [rsp + 32]
+  lea rdx, [net_msg]
+  call [pc_fn + P_CREATE]
+  mov [rbx + hnd_t.pcap], rax
+  test rax, rax
+  jz .refused
+  xor esi, esi
+.ask:                                             ; what it is opened with; behind that pcap_activate,
+  lea rax, [pc_fn + P_SNAPLEN]                    ; which takes the handle alone
+  mov rcx, [rbx + hnd_t.pcap]
+  mov edx, [rbx + hnd_t.asked + rsi * 4]
+  call [rax + rsi * 8]
+  inc esi
+  cmp esi, (P_ACTIVATE - P_SNAPLEN) / 8
+  jbe .ask
+  mov edi, eax
+  test eax, eax
+  jz .filter
+  call hmsg
+  test edi, edi
+  js .close
+.filter:
+  call hfilter
+  test eax, eax
+  jnz .close
+  mov eax, edi
+  jmp .out
+.close:
+  call hclose
+.refused:
+  push REFUSED
+  pop rax
+.out:
+  add rsp, 64 + 40
+  pop rdi
+  pop rsi
+  ret
+
+; The handle of the row at rbx can be used when this returns: one that is lost is closed and opened
+; again, every AWAY ms until that works (why not at once: this file's header).  Where Npcap refuses
+; the first one there ever was, it will go on refusing, and if it lets only administrators in,
+; Windows asks the person each time: so that was the last try.
+ready:
+  cmp dword [rbx + hnd_t.lost], 0
+  je .out
+  sub rsp, 40
+.again:
+  mov ecx, AWAY
+.wait:
+  call Sleep
+  call hclose
+  call hopen
+  test eax, eax
+  jns .there
+  inc eax                                         ; (NO_ADAPTER)
+  jz .again
+  cmp dword [rbx + hnd_t.lost], H_NEVER
+  jne .again
+  mov dword [net_state], ST_REFUSED
+  or ecx, -1
+  jmp .wait
+.there:
+  xor eax, eax
+  mov [rbx + hnd_t.lost], eax
+  mov [net_state], eax
+  add rsp, 40
+.out:
+  ret
 
 ;
 ; u32 net_open(rcx = the adapter's name or "auto", rdx = the guest's station address, 6 bytes in
-; wire order): Npcap on the host adapter, the rings and the two threads.  0 when attached; else the
-; reason is in the log.
+; wire order): Npcap, the rings and the two threads, and the handles if the adapter is there.  0: the
+; guest has its network, now or as soon as the adapter comes; else the reason is in the log.
 ;
 net_open:
   push rbx
   push rsi
   push rdi
   push r12
-  push r13
-  push r14
-  push r15
-  sub rsp, 64
-  mov r12, rcx                                    ; the name
+  sub rsp, 40
+  mov [net_want], rcx
   mov eax, [rdx]                                  ; the first filter's address
   mov [flt_mac], eax
   mov ax, [rdx + 4]
@@ -481,170 +784,33 @@ net_open:
   call LoadLibraryExA
   test rax, rax
   jz .nonpcap
-  mov r13, rax
+  mov rbx, rax
   lea rsi, [pc_names]
   lea rdi, [pc_fn]
 .fn:
   cmp byte [rsi], 0
   je .fns
-  mov rcx, r13
+  mov rcx, rbx
   mov rdx, rsi
   call GetProcAddress
   test rax, rax
   jz .nofn
-  mov [rdi], rax
-  add rdi, 8
+  stosq
 .skip:
   lodsb
   test al, al
   jnz .skip
   jmp .fn
 .fns:
-  ; the adapters
   lea rcx, [s_iphlp]
   call LoadLibraryA
-  test rax, rax
-  jz .noiphlp
   mov rcx, rax
   lea rdx, [s_gaa]
   call GetProcAddress
   test rax, rax
   jz .noiphlp
-  mov r14, rax
-  mov dword [gaa_size], 1 << 16
-.gaa:
-  mov ecx, [gaa_size]
-  add ecx, 4096
-  call os_valloc
-  test rax, rax
-  jz .nomem
-  mov r15, rax
-  xor ecx, ecx                                    ; AF_UNSPEC
-  mov edx, GAA_FLAGS
-  xor r8d, r8d
-  mov r9, r15
-  lea rax, [gaa_size]
-  mov [rsp + 32], rax
-  call r14
-  cmp eax, ERROR_BUFFER_OVERFLOW
-  jne .gaa_done
-  mov rcx, r15                                    ; (gaa_size is now what it needs)
-  call os_vfree
-  jmp .gaa
-.gaa_done:
-  test eax, eax
-  jnz .gaafail
-  mov rcx, r12
-  lea rdx, [s_auto]
-  call same_ci
-  mov esi, eax                                    ; 1: auto
-  mov rbx, r15
-.ad:
-  test rbx, rbx
-  jz .noad
-  test esi, esi
-  jz .byname
-  cmp dword [rbx + AA_IFTYPE], 6
-  jne .adnext
-  cmp dword [rbx + AA_OPER], 1
-  jne .adnext
-  cmp qword [rbx + AA_GATEWAY], 0
-  jne .found
-  jmp .adnext
-.byname:
-  mov rcx, r12
-  mov rdx, [rbx + AA_NAME]
-  call same_ci
-  test eax, eax
-  jnz .found
-  mov rdx, [rbx + AA_FRIENDLY]
-  test rdx, rdx
-  jz .bydesc
-  mov rcx, r12
-  call same_name
-  test eax, eax
-  jnz .found
-.bydesc:
-  mov rdx, [rbx + AA_DESC]
-  test rdx, rdx
-  jz .adnext
-  mov rcx, r12
-  call same_name
-  test eax, eax
-  jnz .found
-.adnext:
-  mov rbx, [rbx + AA_NEXT]
-  jmp .ad
-.found:
-  mov rcx, [rbx + AA_FRIENDLY]
-  lea rdx, [net_name]
-  call w2a
-  mov rcx, [rbx + AA_DESC]
-  lea rdx, [net_desc]
-  call w2a
-  lea rdi, [net_dev]
-  lea rsi, [s_npf]
-  call put_str
-  mov rsi, [rbx + AA_NAME]
-  call put_str
-  mov rcx, r15
-  call os_vfree
-  ; the receive handle
-  lea rcx, [net_dev]
-  lea rdx, [net_errbuf]
-  call [pc_fn + P_CREATE]
-  test rax, rax
-  jz .pcfail_create
-  mov [pc_rx], rax
-  mov rcx, rax
-  mov edx, SNAPLEN
-  call [pc_fn + P_SNAPLEN]
-  mov rcx, [pc_rx]
-  mov edx, 1
-  call [pc_fn + P_PROMISC]
-  mov rcx, [pc_rx]
-  mov edx, RX_WAIT
-  call [pc_fn + P_TIMEOUT]
-  mov rcx, [pc_rx]
-  mov edx, 1
-  call [pc_fn + P_IMMEDIATE]
-  mov rcx, [pc_rx]
-  mov edx, KBUF
-  call [pc_fn + P_BUFSIZE]
-  mov rcx, [pc_rx]
-  call activate
-  test eax, eax
-  jnz .fail
-  call rx_set_filter
-  test eax, eax
-  jnz .fltfail
-  ; the send handle: captures nothing
-  lea rcx, [net_dev]
-  lea rdx, [net_errbuf]
-  call [pc_fn + P_CREATE]
-  test rax, rax
-  jz .pcfail_create
-  mov [pc_tx], rax
-  mov rcx, rax
-  mov edx, 128
-  call [pc_fn + P_SNAPLEN]
-  mov rcx, [pc_tx]
-  mov edx, RX_WAIT
-  call [pc_fn + P_TIMEOUT]
-  mov rcx, [pc_tx]
-  mov edx, KBUF_TX
-  call [pc_fn + P_BUFSIZE]
-  mov rcx, [pc_tx]
-  call activate
-  test eax, eax
-  jnz .fail
-  mov rcx, [pc_tx]
-  lea rdx, [s_f_none]
-  xor r8d, r8d
-  call set_filter
-  test eax, eax
-  jnz .fltfail
-  ; the rings, the send thread's event, the threads
+  mov [gaa_fn], rax
+  ; the rings, and the send thread's event
   mov ecx, (RXN + TXN) * SLOT
   call os_valloc
   test rax, rax
@@ -657,18 +823,30 @@ net_open:
   xor r8d, r8d
   xor r9d, r9d
   call CreateEventA
-  test rax, rax
-  jz .nothread
   mov [tx_event], rax
-  lea r8, [rx_thread]
-  call start_thread
+  ; the handles, this first time from here: what is wrong ends the run
+  lea rbx, [rx_h]
+.handle:
+  call hopen
   test eax, eax
-  jz .nothread
-  lea r8, [tx_thread]
-  call start_thread
-  test eax, eax
-  jz .nothread
-  mov dword [g_net_on], 1
+  jz .open
+  jns .warned
+  inc eax                                         ; (NO_ADAPTER: the threads look for it)
+  jz .next
+  mov dword [net_state], ST_REFUSED
+  call net_say
+  jmp .fail
+.warned:
+  LOG "net: Npcap's warning: ", TEXT net_msg, NL
+.open:
+  and dword [rbx + hnd_t.lost], 0
+.next:
+  add rbx, tx_h - rx_h
+  lea rax, [tx_h]
+  cmp rbx, rax
+  jbe .handle
+  cmp dword [rx_h + hnd_t.lost], 0
+  jne .none
   ; "net: the LANCE is on Ethernet (its description); the guest is 08:00:69:15:00:01; Npcap
   ; version ..." (the host's own address and GUID stay out of the log)
   LOG "net: the LANCE is on ", TEXT net_name, " (", TEXT net_desc, "); the guest is "
@@ -677,196 +855,71 @@ net_open:
   LOG "; "
   call [pc_fn + P_VERSION]
   LOG STR rax, NL, FLUSH
+.threads:
+  lea rcx, [rx_thread]
+  xor r8d, r8d
+  call os_thread
+  test rax, rax
+  jz .nothread
+  lea rcx, [tx_thread]
+  xor r8d, r8d
+  call os_thread
+  test rax, rax
+  jz .nothread
+  mov dword [g_net_on], 1
   xor eax, eax
-  jmp .out
-.nonpcap:
-  LOG "net: --ether needs Npcap (npcap.com): no ", TEXT net_path
-  jmp .fail_nl
-.nofn:
-  LOG "net: Npcap's wpcap.dll has no ", STR rsi
-  jmp .fail_nl
-.noiphlp:
-  LOG "net: no GetAdaptersAddresses in iphlpapi.dll"
-  jmp .fail_nl
-.gaafail:
-  mov ebx, eax
-  LOG "net: GetAdaptersAddresses failed: ", DEC ebx
-  jmp .fail_nl
-.noad:
-  test esi, esi
-  jz .noname
-  LOG "net: --ether auto: no Ethernet adapter is up with a default gateway", NL
+.out:
+  BACK 40, rbx, rsi, rdi, r12
+.none:                                            ; no such adapter: which there are
+  mov rcx, [net_want]
+  lea rdx, [s_auto]
+  call same_ci
+  test eax, eax
+  jz .named
+  LOG "net: --ether auto: no Ethernet adapter is up with a default gateway (Wi-Fi takes no frames from a second machine)", NL
   jmp .list
-.noname:
-  LOG "net: --ether: no host adapter called ", STR r12, NL
-.list:                                            ; every adapter: name  (description)  {GUID}
+.named:
+  LOG "net: --ether: no host adapter called ", STR qword [net_want], NL
+.list:
   LOG "net: the host's adapters (--ether takes the name, the description or the {GUID}):", NL
-  mov rbx, r15
-.li:
+  call adapters
+  mov r12, rax
+  mov rbx, rax
+.adapter:
   test rbx, rbx
-  jz .fail
-  LOG "net:   "
-  mov rcx, [rbx + AA_FRIENDLY]
-  lea rdx, [net_name]
-  call w2a
-  LOG TEXT net_name, "  ("
-  mov rcx, [rbx + AA_DESC]
-  lea rdx, [net_desc]
-  call w2a
-  LOG TEXT net_desc, ")  ", STR qword [rbx + AA_NAME], NL
+  jz .listed
+  call names
+  LOG "net:   ", TEXT net_name, "  (", TEXT net_desc, ")  ", STR qword [rbx + AA_NAME], NL
   mov rbx, [rbx + AA_NEXT]
-  jmp .li
-.pcfail_create:
-  lea rcx, [s_pcfail]
-  call log_str
-  lea rcx, [net_errbuf]
-  call log_str
-  jmp .fail_nl
-.fltfail:
-  lea rcx, [s_pcfail]
-  call log_str
-  lea rcx, [rx_errmsg]
-  call log_str
-  jmp .fail_nl
+  jmp .adapter
+.listed:
+  mov rcx, r12
+  jrcxz .waits
+  call os_vfree
+.waits:
+  LOG "net: the machine runs without the network until there is one", NL
+  mov eax, ST_AWAY
+  mov [net_state], eax
+  mov [net_said], eax
+  jmp .threads
+.nonpcap:
+  LOG "net: --ether needs Npcap (npcap.com): no ", TEXT net_path, NL
+  jmp .fail
+.nofn:
+  LOG "net: Npcap's wpcap.dll has no ", STR rsi, NL
+  jmp .fail
+.noiphlp:
+  LOG "net: no GetAdaptersAddresses in iphlpapi.dll", NL
+  jmp .fail
 .nomem:
-  LOG "net: no memory for the rings"
-  jmp .fail_nl
+  LOG "net: no memory for the rings", NL
+  jmp .fail
 .nothread:
-  LOG "net: a thread couldn't be made"
-.fail_nl:
-  call log_nl
+  LOG "net: a thread couldn't be made", NL
 .fail:
   call log_flush
   mov eax, 1
-.out:
-  BACK 64, rbx, rsi, rdi, r12, r13, r14, r15
-
-; eax = 0 when pcap_activate(rcx) succeeded (a warning is logged), else 1 with its message logged
-activate:
-  push rbx
-  push rsi
-  sub rsp, 40
-  mov rbx, rcx
-  call [pc_fn + P_ACTIVATE]
-  test eax, eax
-  jz .ok
-  mov esi, eax
-  lea rcx, [s_pcfail]
-  test esi, esi
-  jns .warn
-  call log_str
-  jmp .say
-.warn:
-  LOG "net: Npcap's warning: "
-.say:
-  mov ecx, esi
-  call [pc_fn + P_STATUS]
-  LOG STR rax, ": "
-  mov rcx, rbx
-  call [pc_fn + P_GETERR]
-  LOG STR rax, NL
-  test esi, esi
-  jns .ok
-  mov eax, 1
   jmp .out
-.ok:
-  xor eax, eax
-.out:
-  BACK 40, rbx, rsi
-
-; eax = 1 when the thread at r8 was made (it runs on without its handle)
-start_thread:
-  sub rsp, 56
-  xor ecx, ecx
-  xor edx, edx
-  xor r9d, r9d
-  mov qword [rsp + 32], 0
-  mov qword [rsp + 40], 0
-  call CreateThread
-  test rax, rax
-  jz .no
-  mov rcx, rax
-  call CloseHandle
-  mov eax, 1
-  jmp .out
-.no:
-  xor eax, eax
-.out:
-  add rsp, 56
-  ret
-
-; eax = 0 when the BPF program in text rdx is the filter of handle rcx, optimized when r8d = 1 (not
-; for the send handle's, which libpcap's optimizer would refuse: "expression rejects all
-; packets"); else -1, with pcap's message in rx_errmsg
-set_filter:
-  push rbx
-  push rsi
-  sub rsp, 72                                     ; [rsp + 48]: the bpf_program
-  mov rbx, rcx
-  mov r9d, r8d
-  mov r8, rdx
-  lea rdx, [rsp + 48]
-  mov rcx, rbx
-  or dword [rsp + 32], -1                         ; PCAP_NETMASK_UNKNOWN
-  call [pc_fn + P_COMPILE]
-  test eax, eax
-  jnz .err
-  mov rcx, rbx
-  lea rdx, [rsp + 48]
-  call [pc_fn + P_SETFILTER]
-  mov esi, eax
-  lea rcx, [rsp + 48]
-  call [pc_fn + P_FREECODE]
-  test esi, esi
-  jnz .err
-  xor eax, eax
-  jmp .out
-.err:
-  mov rcx, rbx
-  call [pc_fn + P_GETERR]
-  lea rdx, [rx_errmsg]
-  xor ecx, ecx
-.cp:
-  mov r8b, [rax + rcx]
-  mov [rdx + rcx], r8b
-  test r8b, r8b
-  jz .cpd
-  inc ecx
-  cmp ecx, 255
-  jb .cp
-  mov byte [rdx + rcx], 0
-.cpd:
-  or eax, -1
-.out:
-  BACK 72, rbx, rsi
-
-; eax = 0 when the receive handle's filter is the one for flt_mac and flt_prom (above)
-rx_set_filter:
-  push rsi
-  push rdi
-  sub rsp, 40
-  lea rdi, [flt_str]
-  cmp dword [flt_prom], 0
-  jne .src
-  lea rsi, [s_f_dst]
-  call put_str
-  lea rsi, [flt_mac]
-  call put_mac
-  lea rsi, [s_f_mc]
-  call put_str
-.src:
-  lea rsi, [s_f_src]
-  call put_str
-  lea rsi, [flt_mac]
-  call put_mac
-  mov rcx, [pc_rx]
-  lea rdx, [flt_str]
-  mov r8d, 1
-  call set_filter
-  add rsp, 40
-  pop rdi
-  pop rsi
-  ret
 
 ; ── the LANCE's side (under the device lock) ────────────────────────────────────────────────────
 
@@ -907,7 +960,10 @@ net_tx_room:
 
 ; void net_tx(rcx = a frame, edx = its length, FCS not included): into the send ring (after
 ; net_tx_room); net_tx_kick sends.  A frame longer than the wire's is cut (babble isn't modelled).
+; Without an adapter it is lost.
 net_tx:
+  cmp dword [tx_h + hnd_t.lost], 0
+  jne tx_lost
   push rsi
   push rdi
   mov rax, [tx_head]
@@ -936,47 +992,62 @@ net_tx_kick:
   add rsp, 40
   ret
 
+; one frame more that wasn't sent (the guest's side counts here, and the send thread)
+tx_lost:
+  lock inc qword [n_tx_err]
+  ret
+
 ; rax = the oldest frame in the receive ring: its length (with the FCS) at [rax], the frame at
-; rax + 8; 0 when the ring is empty
+; rax + 8; 0 when the ring is empty (then net_say has the log say what is new about the network)
 net_rx_peek:
   mov rax, [rx_tail]
   cmp rax, [rx_head]
-  je .none
+  je net_say
   and eax, RXN - 1
   imul rax, rax, SLOT
   add rax, [rx_ring]
   ret
-.none:
+
+; eax = 0: net_say: the log says it when the adapter has gone or come, and when a send has failed for
+; the first time
+net_say:
   xor eax, eax
+  mov ecx, [net_state]
+  cmp ecx, [net_said]
+  jne .say
+  test ecx, ecx                                   ; (without an adapter sending fails, of course)
+  jnz .ret
+  cmp dword [tx_bad], 1
+  je .sending
+.ret:
+  ret
+.sending:
+  sub rsp, 40
+  LOG "net: sending fails: ", TEXT net_msg, NL
+  inc dword [tx_bad]
+  jmp .out
+.say:
+  sub rsp, 40
+  mov [net_said], ecx
+  cmp ecx, ST_AWAY
+  je .away
+  ja .refused
+  LOG "net: the machine is on the network: ", TEXT net_name, " (", TEXT net_desc, ")", NL
+  and dword [tx_bad], 2                           ; (that is over, if it hasn't been said)
+  jmp .out
+.away:
+  LOG "net: the adapter is away (", TEXT net_msg, "); the machine is on the network again when it is back", NL
+  jmp .out
+.refused:
+  LOG "net: Npcap: ", TEXT net_msg, NL
+.out:
+  add rsp, 40
   ret
 
 ; void net_rx_pop(): that frame is done with
 net_rx_pop:
   inc qword [rx_tail]
   ret
-
-; void net_check(): a receive thread's trouble to the log, once
-net_check:
-  mov eax, [net_err]
-  cmp eax, [net_err_said]
-  jne .say
-  ret
-.say:
-  push rbx
-  sub rsp, 32
-  mov ebx, eax
-  xor eax, [net_err_said]
-  mov [net_err_said], ebx
-  lea rcx, [s_rxerr]
-  test eax, 1
-  jnz .msg
-  lea rcx, [s_flterr]
-.msg:
-  call log_str
-  lea rcx, [rx_errmsg]
-  call log_str
-  call log_nl
-  BACK 32, rbx
 
 ; void net_report(): the counts, at the run's end (attached only)
 net_report:
@@ -985,7 +1056,7 @@ net_report:
   ret
 .go:
   sub rsp, 40
-  call net_check
+  call net_say
   LOG "net: sent ", DEC qword [g_net_sent], " frames (", DEC qword [n_tx_err], \
       " failed); received ", DEC qword [n_rx_q], " for the guest (", DEC qword [n_rx_split], \
       " segments cut from large ones, ", DEC qword [n_rx_big], " too large, ", \
@@ -997,47 +1068,72 @@ net_report:
 
 ; ── the receive thread ──────────────────────────────────────────────────────────────────────────
 
-; DWORD rx_thread(void *): pcap_next_ex until an error (logged by net_check)
+; eax = how many ms this PC has slept since it was started: the one clock goes on then, the other
+; one doesn't
+slept:
+  sub rsp, 40
+  lea rcx, [rsp + 32]
+  call QueryUnbiasedInterruptTime                 ; (in 100 ns)
+  call GetTickCount64
+  mov r8, rax
+  mov rax, [rsp + 32]
+  xor edx, edx
+  mov ecx, 10000
+  div rcx
+  sub r8d, eax
+  mov eax, r8d
+  add rsp, 40
+  ret
+
+; DWORD rx_thread(void *): every frame that Npcap has for the guest.  Never returns.
 rx_thread:
   push rbx
   push rsi
   push rdi
   sub rsp, 48                                     ; [rsp + 32] the header, [rsp + 40] the frame
+  lea rbx, [rx_h]
+  call slept
+  mov edi, eax
 .loop:
+  call ready
   mov eax, [flt_req]
   cmp eax, [flt_done]
   je .read
   mov [flt_done], eax                             ; (a change asked for meanwhile: the next time)
-  call rx_set_filter
+  call hfilter
   test eax, eax
-  jz .read
-  or dword [net_err], 2
+  jnz .lost
 .read:
-  mov rcx, [pc_rx]
+  mov rcx, [rbx + hnd_t.pcap]
   lea rdx, [rsp + 32]
   lea r8, [rsp + 40]
   call [pc_fn + P_NEXT]
-  cmp eax, 1
-  je .got
-  test eax, eax
-  jz .loop                                        ; (the wait ended with nothing)
-  mov rcx, [pc_rx]                                ; an error: the message, then the thread ends
-  call [pc_fn + P_GETERR]
-  lea rdx, [rx_errmsg]
-  xor ecx, ecx
-.cp:
-  mov r8b, [rax + rcx]
-  mov [rdx + rcx], r8b
-  test r8b, r8b
-  jz .cpd
-  inc ecx
-  cmp ecx, 255
-  jb .cp
-  mov byte [rdx + rcx], 0
-.cpd:
-  or dword [net_err], 1
-  xor eax, eax
-  BACK 48, rbx, rsi, rdi
+  dec eax
+  jz .got
+  inc eax
+  jnz .err
+  call slept                                      ; (the wait has ended with nothing)
+  mov ecx, eax
+  sub eax, edi
+  cmp eax, 1000
+  jl .loop
+  mov edi, ecx
+  push rdi
+  lea rsi, [s_slept]
+  lea rdi, [net_msg]
+  call put_str
+  pop rdi
+  jmp .lost
+.err:
+  call hmsg
+.lost:                                            ; both handles anew (the send thread's by itself)
+  mov eax, ST_AWAY
+  mov [net_state], eax
+  inc eax                                         ; (H_LOST)
+  mov [rx_h + hnd_t.lost], eax
+  mov [tx_h + hnd_t.lost], eax
+  call net_tx_kick
+  jmp .loop
 .got:
   inc qword [n_rx_in]
   mov rax, [rsp + 32]
@@ -1372,28 +1468,35 @@ rx_split:
 tx_thread:
   push rbx
   sub rsp, 32
+  lea rbx, [tx_h]
+  jmp .next
 .wait:
   mov rcx, [tx_event]
-  mov edx, -1                                     ; INFINITE
+  or edx, -1                                      ; INFINITE
   call WaitForSingleObject
 .next:
+  call ready
   mov rax, [tx_tail]
   cmp rax, [tx_head]
   je .wait
   and eax, TXN - 1
   imul rax, rax, SLOT
   add rax, [tx_ring]
-  mov rbx, rax
-  mov rcx, [pc_tx]
-  lea rdx, [rbx + SLOT_DATA]
-  mov r8d, [rbx]
+  mov rcx, [rbx + hnd_t.pcap]
+  lea rdx, [rax + SLOT_DATA]
+  mov r8d, [rax]
   call [pc_fn + P_SEND]
   test eax, eax
   jnz .err
   inc qword [g_net_sent]
-  jmp .sent
-.err:
-  inc qword [n_tx_err]
 .sent:
   inc qword [tx_tail]
   jmp .next
+.err:
+  call tx_lost
+  call hmsg
+  mov dword [rbx + hnd_t.lost], H_LOST
+  cmp dword [tx_bad], 0
+  jne .sent
+  inc dword [tx_bad]
+  jmp .sent

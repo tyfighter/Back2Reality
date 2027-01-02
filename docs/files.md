@@ -136,7 +136,8 @@ works across the two.
 
 Hard links, symbolic links and the kept `x` need a file system that has them. On NTFS they all work.
 Elsewhere IRIX is told that it can't be done, or the `x` is what the file looks like (from the code;
-only NTFS has been tried).
+only NTFS has been tried). Renaming and removing go Windows' older way there
+([test/sharetest.py](../test/sharetest.py) plays such a drive).
 
 ## Limits
 
@@ -1224,7 +1225,7 @@ window's edge and the look for an icon are untried there. Ty has dragged files b
 - **Record locks:** B2R could be the lock manager's other side, but IRIX's own `lockd` is in the NFS
   product.
 - Windows drives that aren't NTFS (a USB stick's exFAT, a network drive), and two shared folders on
-  two drives: the code has ways for them, and none has been tried.
+  two drives: the code has ways for them, and no real one has been tried.
 - If a lease is renewed with another address while IRIX runs, `proclaim` restarts the network and
   the route to B2R is gone until the next start, or `sh /etc/init.d/b2r start`. `b2r.rc` takes the
   first of two Ethernet interfaces; no machine here has two.

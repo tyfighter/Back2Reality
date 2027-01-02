@@ -1,69 +1,69 @@
-1,095,680 b2r.exe
-  312,175 gfx/vk data
-   67,673 gfx/hlegl code
+1,092,608 b2r.exe
+  308,288 gfx/vk data
+   67,103 gfx/hlegl code
    49,683 r4k/r4kjit code
-   32,418 gfx/raster code
+   33,099 gfx/raster code
    27,323 r3k/r3k code
    22,619 gfx/i860jit code
-   20,169 host/b2r code
-   18,323 gfx/vk code
+   20,189 host/b2r code
+   18,247 gfx/vk code
    15,713 sys/ip19 code
    15,702 gfx/screen code
-   14,951 gfx/hle code
+   14,955 gfx/hle code
    14,187 host/copy code
-   13,797 host/share code
+   13,842 host/share code
    12,522 r4k/r4k code
    11,855 r4k/r4kjit data
    10,808 b2r.res data
+   10,556 gfx/hlex code
    10,541 gfx/cp code
-   10,540 gfx/hlex code
-   10,101 ui/settings code
+   10,130 ui/settings code
    10,012 gfx/i860jit data
     9,263 sys/mpg code
     8,685 ui/vulkan data
-    7,850 gfx/hlegl data
+    7,882 gfx/hlegl data
     7,585 host/copyui data
     6,903 host/drop code
-    6,764 ui/process code
+    6,722 ui/process code
     6,635 host/sound code
     6,558 host/dragout code
+    6,462 ui/library code
     6,352 host/iso9660 code
-    6,322 ui/library code
+    6,321 host/b2r data
     6,292 sys/irixfix data
     6,184 sys/mt code
-    6,178 host/b2r data
     6,014 sys/io4 code
     5,996 host/link code
-    5,796 ui/tabs code
     5,640 ui/machine code
     5,615 ui/icons data
-    5,508 ui/menu code
-    5,488 ui/vulkan code
+    5,601 ui/tabs code
+    5,531 ui/vulkan code
+    5,460 ui/menu code
     5,457 r4k/r4kmmu code
     5,338 sys/ip17 code
     5,330 gfx/hle data
     5,181 gfx/pipe code
-    5,050 ui/settings data
+    5,167 ui/settings data
     5,005 sys/mouse code
-    4,965 ui/frame code
-    4,952 Import:KERNEL32.dll data
-    4,715 ui/newmach code
-    4,352 ui/console code
-    4,307 ui/ask code
+    4,998 Import:KERNEL32.dll data
+    4,716 ui/frame code
+    4,709 ui/newmach code
+    4,326 ui/console code
+    4,289 ui/ask code
     4,214 sys/fcg code
     4,179 r4k/r4kcache code
     4,068 sys/s1scsi code
     4,036 Import:USER32.dll data
     3,996 host/copy data
-    3,907 ui/edit code
-    3,891 ui/kit code
+    3,879 ui/edit code
     3,871 sys/irixfix code
-    3,754 host/net code
+    3,827 ui/kit code
     3,750 gfx/gework code
+    3,713 host/net code
     3,684 sys/aso code
     3,431 r3k/r3kfast code
     3,320 sys/asoser code
-    3,260 gfx/raster data
+    3,236 gfx/raster data
     3,224 ui/icons code
     3,203 host/media code
     3,099 gfx/cp data
@@ -74,31 +74,31 @@
     2,769 host/page code
     2,760 sys/node code
     2,580 sys/lance code
+    2,531 host/net data
     2,418 r4k/r4kdec code
     2,390 sys/fxidle code
     2,378 gfx/vkthread code
     2,327 ui/machine data
     2,290 host/irixfile code
-    2,272 host/net data
-    2,061 gfx/vkload data
+    2,045 gfx/vkload data
     2,014 sys/scsidev code
     1,994 sys/ds1216 code
     1,986 r4k/r4kfpu code
     1,984 host/nfs code
     1,956 host/sizeui code
     1,942 gfx/capture code
-    1,936 ui/main code
-    1,927 ui/bar code
+    1,913 ui/main code
+    1,909 ui/bar code
     1,865 sys/machine code
     1,838 host/xclient code
     1,832 gfx/pstat code
-    1,794 ui/view code
+    1,788 ui/view code
     1,774 ui/library data
     1,746 sys/scn2681 code
     1,740 r3k/r3k data
-    1,730 sys/mem code
     1,705 sys/machine data
     1,685 sys/irixptr code
+    1,667 sys/mem code
     1,661 host/r4kprof code
     1,660 host/serial code
     1,637 sys/i8254 code
@@ -128,21 +128,21 @@
     1,025 sys/mouse data
     1,005 sys/irixr10k code
       967 host/sound data
+      935 host/dialog code
       923 host/drop data
-      920 host/dialog code
       882 gfx/vof code
       882 gfx/pipe data
       876 host/sizeui data
       864 r3k/r3k_decode data
       847 gfx/gework data
-      828 Import:KERNEL32.dll code
+      834 Import:KERNEL32.dll code
       810 sys/hostcpu code
       804 ui/menu data
       790 sys/irixcur code
       731 r4k/r4k data
       721 sys/hostcpu data
       708 Import:USER32.dll code
-      684 gfx/vkload code
+      678 gfx/vkload code
       665 sys/l2 code
       661 sys/osutil code
       659 gfx/capture data
@@ -158,14 +158,15 @@
       458 ui/text data
       451 ui/view data
       447 sys/irixcur data
+      416 host/dialog data
       404 host/page data
       400 ui/steps code
-      397 host/dialog data
       384 ui/nvram code
       368 gfx/hlex data
       357 sys/ip17 data
       350 sys/node data
       337 gfx/pipes code
+      319 sys/mem data
       285 host/xclient data
       278 host/share data
       257 sys/ptrs code
@@ -179,7 +180,6 @@
       225 ui/nvram data
       222 sys/mt data
       217 ui/console data
-      215 sys/mem data
       210 ui/steps data
       209 r3k/r3kcache code
       204 sys/irixr10k data

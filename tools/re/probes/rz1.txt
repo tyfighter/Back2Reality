@@ -1,0 +1,98 @@
+# rz1: IRIS GL's lrectread, at each size of a pixel (pixmode's PM_SIZE, u.hi 7C 5), and rectread from
+# each read source that readsource names, loadbanks' (u.hi A2's word 7): the colour buffers 0 and 1 and
+# the depth (-1), in the three layouts that IRIX 6.2's libgl asks for (u.hi 4F): one colour buffer, two,
+# and one with a 24-bit accumulation buffer.  SGI's microcode names the depth by its words' place, as
+# bank 1, 2 and 3 (docs/re-raster.md "The readback path"), and rectread's rows follow each other without
+# a gap, where lrectread's begin at a word each: 5 x 3 pixels have rows of 2 1/2 words.  In igl's acbuf
+# cell (gt6, IRIX 6.2), at (16, 16)
+14F a1c4287
+14E 0
+1A2 1 10 1 0 0 0 0 0
+180 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 8
+187 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 10
+187 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 20
+187 5 3 10 10 2 4
+1FF DEADBEEF
+1A2 1 10 1 0 0 0 0 ffffffff
+180 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 8
+187 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 10
+187 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 20
+187 5 3 10 10 2 4
+1FF DEADBEEF
+14F d28434a
+14E 0
+1A2 1 10 1 0 0 0 0 0
+180 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 8
+187 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 10
+187 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 20
+187 5 3 10 10 2 4
+1FF DEADBEEF
+1A2 1 10 1 0 0 0 0 1
+180 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 8
+187 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 10
+187 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 20
+187 5 3 10 10 2 4
+1FF DEADBEEF
+1A2 1 10 1 0 0 0 0 ffffffff
+180 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 8
+187 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 10
+187 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 20
+187 5 3 10 10 2 4
+1FF DEADBEEF
+14F 101c440d
+14E 18
+1A2 1 10 1 0 0 0 0 0
+180 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 8
+187 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 10
+187 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 20
+187 5 3 10 10 2 4
+1FF DEADBEEF
+1A2 1 10 1 0 0 0 0 ffffffff
+180 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 8
+187 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 10
+187 5 3 10 10 2 4
+1FF DEADBEEF
+17C 5 20
+187 5 3 10 10 2 4
+1FF DEADBEEF
+1A2 1 10 1 0 0 0 0 0
